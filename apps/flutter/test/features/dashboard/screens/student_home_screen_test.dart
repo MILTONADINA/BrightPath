@@ -4,7 +4,7 @@
 // fees section, and every navigation tap through a GoRouter harness. The sync
 // indicator providers are overridden so no platform channel is touched.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

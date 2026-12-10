@@ -4,6 +4,7 @@ import {
 } from './gotrue-mfa-provider.helper';
 import type { BffMfaCustody } from './bff-mfa-custody.helper';
 import type { CeremonyContext } from './ceremony-context.helper';
+import { providerRequestPrincipal } from '../provider-principal-request.helper';
 
 // TOTP enrolment against the real GoTrue reply shape. Measured on
 // supabase/gotrue v2.197 (local staging, 2026-11-19): the enrolment reply is
@@ -72,6 +73,9 @@ describe('GoTrue TOTP enrolment', () => {
     await expect(provider(transport).enrollTotp(USER, CTX)).resolves.toEqual({
       factorId: FACTOR,
       otpauthUri: expect.stringMatching(/^otpauth:\/\/totp\//),
+    });
+    expect(providerRequestPrincipal(transport.mock.calls[0][1])).toEqual({
+      userId: USER,
     });
   });
 

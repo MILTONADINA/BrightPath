@@ -24,10 +24,8 @@ part 'library_fine_policy_version_view.g.dart';
 @BuiltValue()
 abstract class LibraryFinePolicyVersionView
     implements
-        Built<
-          LibraryFinePolicyVersionView,
-          LibraryFinePolicyVersionViewBuilder
-        > {
+        Built<LibraryFinePolicyVersionView,
+            LibraryFinePolicyVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class LibraryFinePolicyVersionView
 
   LibraryFinePolicyVersionView._();
 
-  factory LibraryFinePolicyVersionView([
-    void updates(LibraryFinePolicyVersionViewBuilder b),
-  ]) = _$LibraryFinePolicyVersionView;
+  factory LibraryFinePolicyVersionView(
+          [void updates(LibraryFinePolicyVersionViewBuilder b)]) =
+      _$LibraryFinePolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFinePolicyVersionViewBuilder b) => b;
@@ -78,7 +76,7 @@ class _$LibraryFinePolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFinePolicyVersionView,
-    _$LibraryFinePolicyVersionView,
+    _$LibraryFinePolicyVersionView
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$LibraryFinePolicyVersionViewSerializer
     LibraryFinePolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

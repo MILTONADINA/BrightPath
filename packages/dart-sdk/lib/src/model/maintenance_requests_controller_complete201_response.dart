@@ -20,10 +20,8 @@ part 'maintenance_requests_controller_complete201_response.g.dart';
 @BuiltValue()
 abstract class MaintenanceRequestsControllerComplete201Response
     implements
-        Built<
-          MaintenanceRequestsControllerComplete201Response,
-          MaintenanceRequestsControllerComplete201ResponseBuilder
-        > {
+        Built<MaintenanceRequestsControllerComplete201Response,
+            MaintenanceRequestsControllerComplete201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class MaintenanceRequestsControllerComplete201Response
 
   MaintenanceRequestsControllerComplete201Response._();
 
-  factory MaintenanceRequestsControllerComplete201Response([
-    void updates(MaintenanceRequestsControllerComplete201ResponseBuilder b),
-  ]) = _$MaintenanceRequestsControllerComplete201Response;
+  factory MaintenanceRequestsControllerComplete201Response(
+          [void updates(
+              MaintenanceRequestsControllerComplete201ResponseBuilder b)]) =
+      _$MaintenanceRequestsControllerComplete201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    MaintenanceRequestsControllerComplete201ResponseBuilder b,
-  ) => b;
+          MaintenanceRequestsControllerComplete201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<MaintenanceRequestsControllerComplete201Response>
-  get serializer =>
-      _$MaintenanceRequestsControllerComplete201ResponseSerializer();
+      get serializer =>
+          _$MaintenanceRequestsControllerComplete201ResponseSerializer();
 }
 
 class _$MaintenanceRequestsControllerComplete201ResponseSerializer
@@ -59,7 +58,7 @@ class _$MaintenanceRequestsControllerComplete201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceRequestsControllerComplete201Response,
-    _$MaintenanceRequestsControllerComplete201Response,
+    _$MaintenanceRequestsControllerComplete201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$MaintenanceRequestsControllerComplete201ResponseSerializer
     MaintenanceRequestsControllerComplete201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

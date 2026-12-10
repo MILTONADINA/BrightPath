@@ -18,10 +18,8 @@ part 'passkey_authenticator_selection_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyAuthenticatorSelectionDto
     implements
-        Built<
-          PasskeyAuthenticatorSelectionDto,
-          PasskeyAuthenticatorSelectionDtoBuilder
-        > {
+        Built<PasskeyAuthenticatorSelectionDto,
+            PasskeyAuthenticatorSelectionDtoBuilder> {
   @BuiltValueField(wireName: r'residentKey')
   PasskeyAuthenticatorSelectionDtoResidentKeyEnum get residentKey;
   // enum residentKeyEnum {  required,  };
@@ -35,9 +33,9 @@ abstract class PasskeyAuthenticatorSelectionDto
 
   PasskeyAuthenticatorSelectionDto._();
 
-  factory PasskeyAuthenticatorSelectionDto([
-    void updates(PasskeyAuthenticatorSelectionDtoBuilder b),
-  ]) = _$PasskeyAuthenticatorSelectionDto;
+  factory PasskeyAuthenticatorSelectionDto(
+          [void updates(PasskeyAuthenticatorSelectionDtoBuilder b)]) =
+      _$PasskeyAuthenticatorSelectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyAuthenticatorSelectionDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAuthenticatorSelectionDto,
-    _$PasskeyAuthenticatorSelectionDto,
+    _$PasskeyAuthenticatorSelectionDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
     yield r'residentKey';
     yield serializers.serialize(
       object.residentKey,
-      specifiedType: const FullType(
-        PasskeyAuthenticatorSelectionDtoResidentKeyEnum,
-      ),
+      specifiedType:
+          const FullType(PasskeyAuthenticatorSelectionDtoResidentKeyEnum),
     );
     yield r'requireResidentKey';
     yield serializers.serialize(
@@ -78,9 +75,8 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
     yield r'userVerification';
     yield serializers.serialize(
       object.userVerification,
-      specifiedType: const FullType(
-        PasskeyAuthenticatorSelectionDtoUserVerificationEnum,
-      ),
+      specifiedType:
+          const FullType(PasskeyAuthenticatorSelectionDtoUserVerificationEnum),
     );
   }
 
@@ -90,11 +86,9 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
     PasskeyAuthenticatorSelectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +106,8 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
         case r'residentKey':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyAuthenticatorSelectionDtoResidentKeyEnum,
-            ),
+            specifiedType:
+                const FullType(PasskeyAuthenticatorSelectionDtoResidentKeyEnum),
           ) as PasskeyAuthenticatorSelectionDtoResidentKeyEnum;
           result.residentKey = valueDes;
           break;
@@ -129,8 +122,7 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PasskeyAuthenticatorSelectionDtoUserVerificationEnum,
-            ),
+                PasskeyAuthenticatorSelectionDtoUserVerificationEnum),
           ) as PasskeyAuthenticatorSelectionDtoUserVerificationEnum;
           result.userVerification = valueDes;
           break;
@@ -169,10 +161,11 @@ class PasskeyAuthenticatorSelectionDtoResidentKeyEnum extends EnumClass {
       _$passkeyAuthenticatorSelectionDtoResidentKeyEnum_required_;
 
   static Serializer<PasskeyAuthenticatorSelectionDtoResidentKeyEnum>
-  get serializer => _$passkeyAuthenticatorSelectionDtoResidentKeyEnumSerializer;
+      get serializer =>
+          _$passkeyAuthenticatorSelectionDtoResidentKeyEnumSerializer;
 
   const PasskeyAuthenticatorSelectionDtoResidentKeyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PasskeyAuthenticatorSelectionDtoResidentKeyEnum> get values =>
       _$passkeyAuthenticatorSelectionDtoResidentKeyEnumValues;
@@ -186,15 +179,16 @@ class PasskeyAuthenticatorSelectionDtoUserVerificationEnum extends EnumClass {
       _$passkeyAuthenticatorSelectionDtoUserVerificationEnum_required_;
 
   static Serializer<PasskeyAuthenticatorSelectionDtoUserVerificationEnum>
-  get serializer =>
-      _$passkeyAuthenticatorSelectionDtoUserVerificationEnumSerializer;
+      get serializer =>
+          _$passkeyAuthenticatorSelectionDtoUserVerificationEnumSerializer;
 
   const PasskeyAuthenticatorSelectionDtoUserVerificationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PasskeyAuthenticatorSelectionDtoUserVerificationEnum>
-  get values => _$passkeyAuthenticatorSelectionDtoUserVerificationEnumValues;
+      get values =>
+          _$passkeyAuthenticatorSelectionDtoUserVerificationEnumValues;
   static PasskeyAuthenticatorSelectionDtoUserVerificationEnum valueOf(
-    String name,
-  ) => _$passkeyAuthenticatorSelectionDtoUserVerificationEnumValueOf(name);
+          String name) =>
+      _$passkeyAuthenticatorSelectionDtoUserVerificationEnumValueOf(name);
 }

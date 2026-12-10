@@ -52,9 +52,9 @@ abstract class RecordRedundancyProposalDto
 
   RecordRedundancyProposalDto._();
 
-  factory RecordRedundancyProposalDto([
-    void updates(RecordRedundancyProposalDtoBuilder b),
-  ]) = _$RecordRedundancyProposalDto;
+  factory RecordRedundancyProposalDto(
+          [void updates(RecordRedundancyProposalDtoBuilder b)]) =
+      _$RecordRedundancyProposalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordRedundancyProposalDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$RecordRedundancyProposalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordRedundancyProposalDto,
-    _$RecordRedundancyProposalDto,
+    _$RecordRedundancyProposalDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$RecordRedundancyProposalDtoSerializer
     RecordRedundancyProposalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

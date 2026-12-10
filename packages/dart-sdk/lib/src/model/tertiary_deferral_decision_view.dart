@@ -25,10 +25,8 @@ part 'tertiary_deferral_decision_view.g.dart';
 @BuiltValue()
 abstract class TertiaryDeferralDecisionView
     implements
-        Built<
-          TertiaryDeferralDecisionView,
-          TertiaryDeferralDecisionViewBuilder
-        > {
+        Built<TertiaryDeferralDecisionView,
+            TertiaryDeferralDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class TertiaryDeferralDecisionView
 
   TertiaryDeferralDecisionView._();
 
-  factory TertiaryDeferralDecisionView([
-    void updates(TertiaryDeferralDecisionViewBuilder b),
-  ]) = _$TertiaryDeferralDecisionView;
+  factory TertiaryDeferralDecisionView(
+          [void updates(TertiaryDeferralDecisionViewBuilder b)]) =
+      _$TertiaryDeferralDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralDecisionViewBuilder b) => b;
@@ -78,7 +76,7 @@ class _$TertiaryDeferralDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralDecisionView,
-    _$TertiaryDeferralDecisionView,
+    _$TertiaryDeferralDecisionView
   ];
 
   @override
@@ -151,11 +149,9 @@ class _$TertiaryDeferralDecisionViewSerializer
     TertiaryDeferralDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

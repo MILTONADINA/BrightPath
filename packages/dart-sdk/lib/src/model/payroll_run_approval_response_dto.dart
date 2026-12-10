@@ -21,10 +21,8 @@ part 'payroll_run_approval_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollRunApprovalResponseDto
     implements
-        Built<
-          PayrollRunApprovalResponseDto,
-          PayrollRunApprovalResponseDtoBuilder
-        > {
+        Built<PayrollRunApprovalResponseDto,
+            PayrollRunApprovalResponseDtoBuilder> {
   @BuiltValueField(wireName: r'approverId')
   String get approverId;
 
@@ -46,9 +44,9 @@ abstract class PayrollRunApprovalResponseDto
 
   PayrollRunApprovalResponseDto._();
 
-  factory PayrollRunApprovalResponseDto([
-    void updates(PayrollRunApprovalResponseDtoBuilder b),
-  ]) = _$PayrollRunApprovalResponseDto;
+  factory PayrollRunApprovalResponseDto(
+          [void updates(PayrollRunApprovalResponseDtoBuilder b)]) =
+      _$PayrollRunApprovalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollRunApprovalResponseDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$PayrollRunApprovalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunApprovalResponseDto,
-    _$PayrollRunApprovalResponseDto,
+    _$PayrollRunApprovalResponseDto
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$PayrollRunApprovalResponseDtoSerializer
     PayrollRunApprovalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +165,8 @@ class _$PayrollRunApprovalResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PayrollRunApprovalResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PayrollRunApprovalResponseDtoStatusEnum),
           ) as PayrollRunApprovalResponseDtoStatusEnum;
           result.status = valueDes;
           break;

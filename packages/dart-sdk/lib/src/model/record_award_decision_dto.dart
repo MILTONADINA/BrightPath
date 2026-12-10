@@ -47,9 +47,9 @@ abstract class RecordAwardDecisionDto
 
   RecordAwardDecisionDto._();
 
-  factory RecordAwardDecisionDto([
-    void updates(RecordAwardDecisionDtoBuilder b),
-  ]) = _$RecordAwardDecisionDto;
+  factory RecordAwardDecisionDto(
+          [void updates(RecordAwardDecisionDtoBuilder b)]) =
+      _$RecordAwardDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordAwardDecisionDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$RecordAwardDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordAwardDecisionDto,
-    _$RecordAwardDecisionDto,
+    _$RecordAwardDecisionDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$RecordAwardDecisionDtoSerializer
     RecordAwardDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

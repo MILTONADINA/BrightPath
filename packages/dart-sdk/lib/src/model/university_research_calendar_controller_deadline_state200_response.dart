@@ -20,10 +20,8 @@ part 'university_research_calendar_controller_deadline_state200_response.g.dart'
 @BuiltValue()
 abstract class UniversityResearchCalendarControllerDeadlineState200Response
     implements
-        Built<
-          UniversityResearchCalendarControllerDeadlineState200Response,
-          UniversityResearchCalendarControllerDeadlineState200ResponseBuilder
-        > {
+        Built<UniversityResearchCalendarControllerDeadlineState200Response,
+            UniversityResearchCalendarControllerDeadlineState200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchCalendarControllerDeadlineState200Response
 
   UniversityResearchCalendarControllerDeadlineState200Response._();
 
-  factory UniversityResearchCalendarControllerDeadlineState200Response([
-    void updates(
-      UniversityResearchCalendarControllerDeadlineState200ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchCalendarControllerDeadlineState200Response;
+  factory UniversityResearchCalendarControllerDeadlineState200Response(
+          [void updates(
+              UniversityResearchCalendarControllerDeadlineState200ResponseBuilder
+                  b)]) =
+      _$UniversityResearchCalendarControllerDeadlineState200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchCalendarControllerDeadlineState200ResponseBuilder b,
-  ) => b;
+          UniversityResearchCalendarControllerDeadlineState200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchCalendarControllerDeadlineState200Response
-  >
-  get serializer =>
-      _$UniversityResearchCalendarControllerDeadlineState200ResponseSerializer();
+          UniversityResearchCalendarControllerDeadlineState200Response>
+      get serializer =>
+          _$UniversityResearchCalendarControllerDeadlineState200ResponseSerializer();
 }
 
 class _$UniversityResearchCalendarControllerDeadlineState200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchCalendarControllerDeadlineState200Response
-        > {
+            UniversityResearchCalendarControllerDeadlineState200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchCalendarControllerDeadlineState200Response,
-    _$UniversityResearchCalendarControllerDeadlineState200Response,
+    _$UniversityResearchCalendarControllerDeadlineState200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityResearchCalendarControllerDeadlineState200ResponseSerializer
     UniversityResearchCalendarControllerDeadlineState200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityResearchCalendarControllerDeadlineState200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchCalendarControllerDeadlineState200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

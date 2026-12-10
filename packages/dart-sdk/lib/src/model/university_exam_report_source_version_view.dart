@@ -16,10 +16,8 @@ part 'university_exam_report_source_version_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportSourceVersionView
     implements
-        Built<
-          UniversityExamReportSourceVersionView,
-          UniversityExamReportSourceVersionViewBuilder
-        > {
+        Built<UniversityExamReportSourceVersionView,
+            UniversityExamReportSourceVersionViewBuilder> {
   @BuiltValueField(wireName: r'watermark')
   DateTime? get watermark;
 
@@ -28,9 +26,9 @@ abstract class UniversityExamReportSourceVersionView
 
   UniversityExamReportSourceVersionView._();
 
-  factory UniversityExamReportSourceVersionView([
-    void updates(UniversityExamReportSourceVersionViewBuilder b),
-  ]) = _$UniversityExamReportSourceVersionView;
+  factory UniversityExamReportSourceVersionView(
+          [void updates(UniversityExamReportSourceVersionViewBuilder b)]) =
+      _$UniversityExamReportSourceVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportSourceVersionViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$UniversityExamReportSourceVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportSourceVersionView,
-    _$UniversityExamReportSourceVersionView,
+    _$UniversityExamReportSourceVersionView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$UniversityExamReportSourceVersionViewSerializer
     UniversityExamReportSourceVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

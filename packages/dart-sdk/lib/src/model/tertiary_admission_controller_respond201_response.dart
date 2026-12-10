@@ -20,10 +20,8 @@ part 'tertiary_admission_controller_respond201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionControllerRespond201Response
     implements
-        Built<
-          TertiaryAdmissionControllerRespond201Response,
-          TertiaryAdmissionControllerRespond201ResponseBuilder
-        > {
+        Built<TertiaryAdmissionControllerRespond201Response,
+            TertiaryAdmissionControllerRespond201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryAdmissionControllerRespond201Response
 
   TertiaryAdmissionControllerRespond201Response._();
 
-  factory TertiaryAdmissionControllerRespond201Response([
-    void updates(TertiaryAdmissionControllerRespond201ResponseBuilder b),
-  ]) = _$TertiaryAdmissionControllerRespond201Response;
+  factory TertiaryAdmissionControllerRespond201Response(
+          [void updates(
+              TertiaryAdmissionControllerRespond201ResponseBuilder b)]) =
+      _$TertiaryAdmissionControllerRespond201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionControllerRespond201ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionControllerRespond201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAdmissionControllerRespond201Response>
-  get serializer => _$TertiaryAdmissionControllerRespond201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAdmissionControllerRespond201ResponseSerializer();
 }
 
 class _$TertiaryAdmissionControllerRespond201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryAdmissionControllerRespond201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionControllerRespond201Response,
-    _$TertiaryAdmissionControllerRespond201Response,
+    _$TertiaryAdmissionControllerRespond201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryAdmissionControllerRespond201ResponseSerializer
     TertiaryAdmissionControllerRespond201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

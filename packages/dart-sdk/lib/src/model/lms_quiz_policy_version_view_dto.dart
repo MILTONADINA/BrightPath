@@ -114,9 +114,9 @@ abstract class LmsQuizPolicyVersionViewDto
 
   LmsQuizPolicyVersionViewDto._();
 
-  factory LmsQuizPolicyVersionViewDto([
-    void updates(LmsQuizPolicyVersionViewDtoBuilder b),
-  ]) = _$LmsQuizPolicyVersionViewDto;
+  factory LmsQuizPolicyVersionViewDto(
+          [void updates(LmsQuizPolicyVersionViewDtoBuilder b)]) =
+      _$LmsQuizPolicyVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizPolicyVersionViewDtoBuilder b) => b;
@@ -131,7 +131,7 @@ class _$LmsQuizPolicyVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizPolicyVersionViewDto,
-    _$LmsQuizPolicyVersionViewDto,
+    _$LmsQuizPolicyVersionViewDto
   ];
 
   @override
@@ -272,11 +272,9 @@ class _$LmsQuizPolicyVersionViewDtoSerializer
     LmsQuizPolicyVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

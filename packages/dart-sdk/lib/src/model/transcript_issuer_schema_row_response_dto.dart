@@ -23,10 +23,8 @@ part 'transcript_issuer_schema_row_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerSchemaRowResponseDto
     implements
-        Built<
-          TranscriptIssuerSchemaRowResponseDto,
-          TranscriptIssuerSchemaRowResponseDtoBuilder
-        > {
+        Built<TranscriptIssuerSchemaRowResponseDto,
+            TranscriptIssuerSchemaRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,7 +42,7 @@ abstract class TranscriptIssuerSchemaRowResponseDto
 
   @BuiltValueField(wireName: r'allowed_fields')
   BuiltList<TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum>
-  get allowedFields;
+      get allowedFields;
   // enum allowedFieldsEnum {  learner_name,  student_number,  programme_name,  courses,  credits_earned,  cumulative_gpa,  completion_status,  issue_date,  };
 
   @BuiltValueField(wireName: r'approved_by')
@@ -55,9 +53,9 @@ abstract class TranscriptIssuerSchemaRowResponseDto
 
   TranscriptIssuerSchemaRowResponseDto._();
 
-  factory TranscriptIssuerSchemaRowResponseDto([
-    void updates(TranscriptIssuerSchemaRowResponseDtoBuilder b),
-  ]) = _$TranscriptIssuerSchemaRowResponseDto;
+  factory TranscriptIssuerSchemaRowResponseDto(
+          [void updates(TranscriptIssuerSchemaRowResponseDtoBuilder b)]) =
+      _$TranscriptIssuerSchemaRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuerSchemaRowResponseDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$TranscriptIssuerSchemaRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerSchemaRowResponseDto,
-    _$TranscriptIssuerSchemaRowResponseDto,
+    _$TranscriptIssuerSchemaRowResponseDto
   ];
 
   @override
@@ -111,9 +109,8 @@ class _$TranscriptIssuerSchemaRowResponseDtoSerializer
     yield r'allowed_fields';
     yield serializers.serialize(
       object.allowedFields,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum)]),
     );
     yield r'approved_by';
     yield serializers.serialize(
@@ -133,11 +130,9 @@ class _$TranscriptIssuerSchemaRowResponseDtoSerializer
     TranscriptIssuerSchemaRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -191,7 +186,7 @@ class _$TranscriptIssuerSchemaRowResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum),
+              FullType(TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum)
             ]),
           ) as BuiltList<TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum>;
           result.allowedFields.replace(valueDes);
@@ -242,45 +237,46 @@ class _$TranscriptIssuerSchemaRowResponseDtoSerializer
 class TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'learner_name')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  learnerName =
+      learnerName =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_learnerName;
   @BuiltValueEnumConst(wireName: r'student_number')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  studentNumber =
+      studentNumber =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_studentNumber;
   @BuiltValueEnumConst(wireName: r'programme_name')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  programmeName =
+      programmeName =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_programmeName;
   @BuiltValueEnumConst(wireName: r'courses')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum courses =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_courses;
   @BuiltValueEnumConst(wireName: r'credits_earned')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  creditsEarned =
+      creditsEarned =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_creditsEarned;
   @BuiltValueEnumConst(wireName: r'cumulative_gpa')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  cumulativeGpa =
+      cumulativeGpa =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_cumulativeGpa;
   @BuiltValueEnumConst(wireName: r'completion_status')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum
-  completionStatus =
+      completionStatus =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_completionStatus;
   @BuiltValueEnumConst(wireName: r'issue_date')
   static const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum issueDate =
       _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnum_issueDate;
 
   static Serializer<TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum>
-  get serializer =>
-      _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumSerializer;
+      get serializer =>
+          _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumSerializer;
 
   const TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum>
-  get values => _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumValues;
+      get values =>
+          _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumValues;
   static TranscriptIssuerSchemaRowResponseDtoAllowedFieldsEnum valueOf(
-    String name,
-  ) => _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumValueOf(name);
+          String name) =>
+      _$transcriptIssuerSchemaRowResponseDtoAllowedFieldsEnumValueOf(name);
 }

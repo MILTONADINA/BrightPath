@@ -20,10 +20,8 @@ part 'alumni_mentorship_measures_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipMeasuresControllerRecord201Response
     implements
-        Built<
-          AlumniMentorshipMeasuresControllerRecord201Response,
-          AlumniMentorshipMeasuresControllerRecord201ResponseBuilder
-        > {
+        Built<AlumniMentorshipMeasuresControllerRecord201Response,
+            AlumniMentorshipMeasuresControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniMentorshipMeasuresControllerRecord201Response
 
   AlumniMentorshipMeasuresControllerRecord201Response._();
 
-  factory AlumniMentorshipMeasuresControllerRecord201Response([
-    void updates(AlumniMentorshipMeasuresControllerRecord201ResponseBuilder b),
-  ]) = _$AlumniMentorshipMeasuresControllerRecord201Response;
+  factory AlumniMentorshipMeasuresControllerRecord201Response(
+          [void updates(
+              AlumniMentorshipMeasuresControllerRecord201ResponseBuilder b)]) =
+      _$AlumniMentorshipMeasuresControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniMentorshipMeasuresControllerRecord201ResponseBuilder b,
-  ) => b;
+          AlumniMentorshipMeasuresControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipMeasuresControllerRecord201Response>
-  get serializer =>
-      _$AlumniMentorshipMeasuresControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$AlumniMentorshipMeasuresControllerRecord201ResponseSerializer();
 }
 
 class _$AlumniMentorshipMeasuresControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniMentorshipMeasuresControllerRecord201Response
-        > {
+            AlumniMentorshipMeasuresControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipMeasuresControllerRecord201Response,
-    _$AlumniMentorshipMeasuresControllerRecord201Response,
+    _$AlumniMentorshipMeasuresControllerRecord201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniMentorshipMeasuresControllerRecord201ResponseSerializer
     AlumniMentorshipMeasuresControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$AlumniMentorshipMeasuresControllerRecord201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipMeasureResultResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipMeasureResultResponseDto),
           ) as AlumniMentorshipMeasureResultResponseDto;
           result.data.replace(valueDes);
           break;

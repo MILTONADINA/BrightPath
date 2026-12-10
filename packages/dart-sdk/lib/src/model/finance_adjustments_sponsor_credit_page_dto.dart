@@ -19,10 +19,8 @@ part 'finance_adjustments_sponsor_credit_page_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsSponsorCreditPageDto
     implements
-        Built<
-          FinanceAdjustmentsSponsorCreditPageDto,
-          FinanceAdjustmentsSponsorCreditPageDtoBuilder
-        > {
+        Built<FinanceAdjustmentsSponsorCreditPageDto,
+            FinanceAdjustmentsSponsorCreditPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<FinanceAdjustmentsSponsorCreditDto> get items;
 
@@ -36,9 +34,9 @@ abstract class FinanceAdjustmentsSponsorCreditPageDto
 
   FinanceAdjustmentsSponsorCreditPageDto._();
 
-  factory FinanceAdjustmentsSponsorCreditPageDto([
-    void updates(FinanceAdjustmentsSponsorCreditPageDtoBuilder b),
-  ]) = _$FinanceAdjustmentsSponsorCreditPageDto;
+  factory FinanceAdjustmentsSponsorCreditPageDto(
+          [void updates(FinanceAdjustmentsSponsorCreditPageDtoBuilder b)]) =
+      _$FinanceAdjustmentsSponsorCreditPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsSponsorCreditPageDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsSponsorCreditPageDto,
-    _$FinanceAdjustmentsSponsorCreditPageDto,
+    _$FinanceAdjustmentsSponsorCreditPageDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsSponsorCreditDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceAdjustmentsSponsorCreditDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -82,8 +79,7 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
     yield serializers.serialize(
       object.completeness,
       specifiedType: const FullType(
-        FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum,
-      ),
+          FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum),
     );
   }
 
@@ -93,11 +89,9 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
     FinanceAdjustmentsSponsorCreditPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +109,8 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsSponsorCreditDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsSponsorCreditDto)]),
           ) as BuiltList<FinanceAdjustmentsSponsorCreditDto>;
           result.items.replace(valueDes);
           break;
@@ -133,8 +126,7 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum,
-            ),
+                FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum),
           ) as FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -174,15 +166,16 @@ class FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum extends EnumClass {
       _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnum_COMPLETE;
 
   static Serializer<FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum>
-  get serializer =>
-      _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumSerializer;
 
   const FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum>
-  get values => _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumValues;
+      get values =>
+          _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumValues;
   static FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsSponsorCreditPageDtoCompletenessEnumValueOf(name);
 }

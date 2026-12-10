@@ -20,10 +20,8 @@ part 'aid_sponsor_credits_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AidSponsorCreditsControllerList200Response
     implements
-        Built<
-          AidSponsorCreditsControllerList200Response,
-          AidSponsorCreditsControllerList200ResponseBuilder
-        > {
+        Built<AidSponsorCreditsControllerList200Response,
+            AidSponsorCreditsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AidSponsorCreditsControllerList200Response
 
   AidSponsorCreditsControllerList200Response._();
 
-  factory AidSponsorCreditsControllerList200Response([
-    void updates(AidSponsorCreditsControllerList200ResponseBuilder b),
-  ]) = _$AidSponsorCreditsControllerList200Response;
+  factory AidSponsorCreditsControllerList200Response(
+          [void updates(AidSponsorCreditsControllerList200ResponseBuilder b)]) =
+      _$AidSponsorCreditsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AidSponsorCreditsControllerList200ResponseBuilder b) =>
@@ -48,7 +46,8 @@ abstract class AidSponsorCreditsControllerList200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AidSponsorCreditsControllerList200Response>
-  get serializer => _$AidSponsorCreditsControllerList200ResponseSerializer();
+      get serializer =>
+          _$AidSponsorCreditsControllerList200ResponseSerializer();
 }
 
 class _$AidSponsorCreditsControllerList200ResponseSerializer
@@ -56,7 +55,7 @@ class _$AidSponsorCreditsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AidSponsorCreditsControllerList200Response,
-    _$AidSponsorCreditsControllerList200Response,
+    _$AidSponsorCreditsControllerList200Response
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$AidSponsorCreditsControllerList200ResponseSerializer
     AidSponsorCreditsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +125,8 @@ class _$AidSponsorCreditsControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsSponsorCreditPageDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsSponsorCreditPageDto),
           ) as FinanceAdjustmentsSponsorCreditPageDto;
           result.data.replace(valueDes);
           break;

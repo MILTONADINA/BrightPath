@@ -20,10 +20,8 @@ part 'university_exam_venue_evidence_controller_record_evidence201_response.g.da
 @BuiltValue()
 abstract class UniversityExamVenueEvidenceControllerRecordEvidence201Response
     implements
-        Built<
-          UniversityExamVenueEvidenceControllerRecordEvidence201Response,
-          UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder
-        > {
+        Built<UniversityExamVenueEvidenceControllerRecordEvidence201Response,
+            UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamVenueEvidenceControllerRecordEvidence201Response
 
   UniversityExamVenueEvidenceControllerRecordEvidence201Response._();
 
-  factory UniversityExamVenueEvidenceControllerRecordEvidence201Response([
-    void updates(
-      UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamVenueEvidenceControllerRecordEvidence201Response;
+  factory UniversityExamVenueEvidenceControllerRecordEvidence201Response(
+          [void updates(
+              UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder
+                  b)]) =
+      _$UniversityExamVenueEvidenceControllerRecordEvidence201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder b,
-  ) => b;
+          UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamVenueEvidenceControllerRecordEvidence201Response
-  >
-  get serializer =>
-      _$UniversityExamVenueEvidenceControllerRecordEvidence201ResponseSerializer();
+          UniversityExamVenueEvidenceControllerRecordEvidence201Response>
+      get serializer =>
+          _$UniversityExamVenueEvidenceControllerRecordEvidence201ResponseSerializer();
 }
 
 class _$UniversityExamVenueEvidenceControllerRecordEvidence201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamVenueEvidenceControllerRecordEvidence201Response
-        > {
+            UniversityExamVenueEvidenceControllerRecordEvidence201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamVenueEvidenceControllerRecordEvidence201Response,
-    _$UniversityExamVenueEvidenceControllerRecordEvidence201Response,
+    _$UniversityExamVenueEvidenceControllerRecordEvidence201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamVenueEvidenceControllerRecordEvidence201ResponseSerializer
     UniversityExamVenueEvidenceControllerRecordEvidence201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamVenueEvidenceControllerRecordEvidence201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamVenueEvidenceControllerRecordEvidence201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

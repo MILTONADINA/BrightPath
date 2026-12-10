@@ -58,7 +58,7 @@ class _$UserBlockResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     UserBlockResponseDto,
-    _$UserBlockResponseDto,
+    _$UserBlockResponseDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$UserBlockResponseDtoSerializer
     UserBlockResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

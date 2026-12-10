@@ -20,10 +20,8 @@ part 'enrollments_mutations_controller_withdraw200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsMutationsControllerWithdraw200Response
     implements
-        Built<
-          EnrollmentsMutationsControllerWithdraw200Response,
-          EnrollmentsMutationsControllerWithdraw200ResponseBuilder
-        > {
+        Built<EnrollmentsMutationsControllerWithdraw200Response,
+            EnrollmentsMutationsControllerWithdraw200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EnrollmentsMutationsControllerWithdraw200Response
 
   EnrollmentsMutationsControllerWithdraw200Response._();
 
-  factory EnrollmentsMutationsControllerWithdraw200Response([
-    void updates(EnrollmentsMutationsControllerWithdraw200ResponseBuilder b),
-  ]) = _$EnrollmentsMutationsControllerWithdraw200Response;
+  factory EnrollmentsMutationsControllerWithdraw200Response(
+          [void updates(
+              EnrollmentsMutationsControllerWithdraw200ResponseBuilder b)]) =
+      _$EnrollmentsMutationsControllerWithdraw200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsMutationsControllerWithdraw200ResponseBuilder b,
-  ) => b;
+          EnrollmentsMutationsControllerWithdraw200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsMutationsControllerWithdraw200Response>
-  get serializer =>
-      _$EnrollmentsMutationsControllerWithdraw200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsMutationsControllerWithdraw200ResponseSerializer();
 }
 
 class _$EnrollmentsMutationsControllerWithdraw200ResponseSerializer
@@ -59,7 +58,7 @@ class _$EnrollmentsMutationsControllerWithdraw200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentsMutationsControllerWithdraw200Response,
-    _$EnrollmentsMutationsControllerWithdraw200Response,
+    _$EnrollmentsMutationsControllerWithdraw200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EnrollmentsMutationsControllerWithdraw200ResponseSerializer
     EnrollmentsMutationsControllerWithdraw200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

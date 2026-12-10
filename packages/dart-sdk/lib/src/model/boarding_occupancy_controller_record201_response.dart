@@ -20,10 +20,8 @@ part 'boarding_occupancy_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class BoardingOccupancyControllerRecord201Response
     implements
-        Built<
-          BoardingOccupancyControllerRecord201Response,
-          BoardingOccupancyControllerRecord201ResponseBuilder
-        > {
+        Built<BoardingOccupancyControllerRecord201Response,
+            BoardingOccupancyControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class BoardingOccupancyControllerRecord201Response
 
   BoardingOccupancyControllerRecord201Response._();
 
-  factory BoardingOccupancyControllerRecord201Response([
-    void updates(BoardingOccupancyControllerRecord201ResponseBuilder b),
-  ]) = _$BoardingOccupancyControllerRecord201Response;
+  factory BoardingOccupancyControllerRecord201Response(
+          [void updates(
+              BoardingOccupancyControllerRecord201ResponseBuilder b)]) =
+      _$BoardingOccupancyControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingOccupancyControllerRecord201ResponseBuilder b,
-  ) => b;
+          BoardingOccupancyControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingOccupancyControllerRecord201Response>
-  get serializer => _$BoardingOccupancyControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$BoardingOccupancyControllerRecord201ResponseSerializer();
 }
 
 class _$BoardingOccupancyControllerRecord201ResponseSerializer
@@ -58,7 +58,7 @@ class _$BoardingOccupancyControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BoardingOccupancyControllerRecord201Response,
-    _$BoardingOccupancyControllerRecord201Response,
+    _$BoardingOccupancyControllerRecord201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$BoardingOccupancyControllerRecord201ResponseSerializer
     BoardingOccupancyControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

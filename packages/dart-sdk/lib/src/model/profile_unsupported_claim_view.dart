@@ -33,9 +33,9 @@ abstract class ProfileUnsupportedClaimView
 
   ProfileUnsupportedClaimView._();
 
-  factory ProfileUnsupportedClaimView([
-    void updates(ProfileUnsupportedClaimViewBuilder b),
-  ]) = _$ProfileUnsupportedClaimView;
+  factory ProfileUnsupportedClaimView(
+          [void updates(ProfileUnsupportedClaimViewBuilder b)]) =
+      _$ProfileUnsupportedClaimView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProfileUnsupportedClaimViewBuilder b) => b;
@@ -50,7 +50,7 @@ class _$ProfileUnsupportedClaimViewSerializer
   @override
   final Iterable<Type> types = const [
     ProfileUnsupportedClaimView,
-    _$ProfileUnsupportedClaimView,
+    _$ProfileUnsupportedClaimView
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$ProfileUnsupportedClaimViewSerializer
     ProfileUnsupportedClaimView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

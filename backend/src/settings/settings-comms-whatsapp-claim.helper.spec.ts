@@ -402,7 +402,10 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
 
     expect(h.metaFetch).toHaveBeenCalledWith(
       expect.stringContaining(FREE_PHONE_ID),
-      { headers: { Authorization: 'Bearer owner-token' } },
+      {
+        headers: { Authorization: 'Bearer owner-token' },
+        signal: expect.any(AbortSignal),
+      },
     );
     const updateArg = h.prisma.whatsapp_settings.update.mock.calls[0][0];
     expect(updateArg.data.phone_number_id).toBe(FREE_PHONE_ID);

@@ -70,7 +70,7 @@ class _$ImportHistoryItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ImportHistoryItemDto,
-    _$ImportHistoryItemDto,
+    _$ImportHistoryItemDto
   ];
 
   @override
@@ -95,9 +95,8 @@ class _$ImportHistoryItemDtoSerializer
       yield r'import_type';
       yield serializers.serialize(
         object.importType,
-        specifiedType: const FullType.nullable(
-          ImportHistoryItemDtoImportTypeEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(ImportHistoryItemDtoImportTypeEnum),
       );
     }
     if (object.fileName != null) {
@@ -146,11 +145,9 @@ class _$ImportHistoryItemDtoSerializer
     ImportHistoryItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,9 +179,8 @@ class _$ImportHistoryItemDtoSerializer
         case r'import_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ImportHistoryItemDtoImportTypeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ImportHistoryItemDtoImportTypeEnum),
           ) as ImportHistoryItemDtoImportTypeEnum?;
           if (valueDes == null) continue;
           result.importType = valueDes;

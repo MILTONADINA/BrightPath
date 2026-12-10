@@ -17,10 +17,8 @@ part 'maintenance_completion_meter_row_dto.g.dart';
 @BuiltValue()
 abstract class MaintenanceCompletionMeterRowDto
     implements
-        Built<
-          MaintenanceCompletionMeterRowDto,
-          MaintenanceCompletionMeterRowDtoBuilder
-        > {
+        Built<MaintenanceCompletionMeterRowDto,
+            MaintenanceCompletionMeterRowDtoBuilder> {
   @BuiltValueField(wireName: r'meter')
   String get meter;
 
@@ -33,9 +31,9 @@ abstract class MaintenanceCompletionMeterRowDto
 
   MaintenanceCompletionMeterRowDto._();
 
-  factory MaintenanceCompletionMeterRowDto([
-    void updates(MaintenanceCompletionMeterRowDtoBuilder b),
-  ]) = _$MaintenanceCompletionMeterRowDto;
+  factory MaintenanceCompletionMeterRowDto(
+          [void updates(MaintenanceCompletionMeterRowDtoBuilder b)]) =
+      _$MaintenanceCompletionMeterRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MaintenanceCompletionMeterRowDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$MaintenanceCompletionMeterRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceCompletionMeterRowDto,
-    _$MaintenanceCompletionMeterRowDto,
+    _$MaintenanceCompletionMeterRowDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$MaintenanceCompletionMeterRowDtoSerializer
     MaintenanceCompletionMeterRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

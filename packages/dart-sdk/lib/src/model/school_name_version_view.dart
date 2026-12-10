@@ -56,9 +56,8 @@ abstract class SchoolNameVersionView
 
   SchoolNameVersionView._();
 
-  factory SchoolNameVersionView([
-    void updates(SchoolNameVersionViewBuilder b),
-  ]) = _$SchoolNameVersionView;
+  factory SchoolNameVersionView(
+      [void updates(SchoolNameVersionViewBuilder b)]) = _$SchoolNameVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SchoolNameVersionViewBuilder b) => b;
@@ -73,7 +72,7 @@ class _$SchoolNameVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     SchoolNameVersionView,
-    _$SchoolNameVersionView,
+    _$SchoolNameVersionView
   ];
 
   @override
@@ -142,11 +141,9 @@ class _$SchoolNameVersionViewSerializer
     SchoolNameVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'tvet_competency_eligibility_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyEligibilityView
     implements
-        Built<
-          TvetCompetencyEligibilityView,
-          TvetCompetencyEligibilityViewBuilder
-        > {
+        Built<TvetCompetencyEligibilityView,
+            TvetCompetencyEligibilityViewBuilder> {
   @BuiltValueField(wireName: r'result')
   TvetCompetencyEligibilityViewResultEnum get result;
   // enum resultEnum {  no_rule,  eligible,  not_eligible,  };
@@ -42,9 +40,9 @@ abstract class TvetCompetencyEligibilityView
 
   TvetCompetencyEligibilityView._();
 
-  factory TvetCompetencyEligibilityView([
-    void updates(TvetCompetencyEligibilityViewBuilder b),
-  ]) = _$TvetCompetencyEligibilityView;
+  factory TvetCompetencyEligibilityView(
+          [void updates(TvetCompetencyEligibilityViewBuilder b)]) =
+      _$TvetCompetencyEligibilityView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyEligibilityViewBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TvetCompetencyEligibilityViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyEligibilityView,
-    _$TvetCompetencyEligibilityView,
+    _$TvetCompetencyEligibilityView
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$TvetCompetencyEligibilityViewSerializer
     TvetCompetencyEligibilityView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$TvetCompetencyEligibilityViewSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyEligibilityViewResultEnum,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyEligibilityViewResultEnum),
           ) as TvetCompetencyEligibilityViewResultEnum;
           result.result = valueDes;
           break;

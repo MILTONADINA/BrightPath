@@ -20,10 +20,8 @@ part 'tvet_logbook_attest_controller_attest_entry201_response.g.dart';
 @BuiltValue()
 abstract class TvetLogbookAttestControllerAttestEntry201Response
     implements
-        Built<
-          TvetLogbookAttestControllerAttestEntry201Response,
-          TvetLogbookAttestControllerAttestEntry201ResponseBuilder
-        > {
+        Built<TvetLogbookAttestControllerAttestEntry201Response,
+            TvetLogbookAttestControllerAttestEntry201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TvetLogbookAttestControllerAttestEntry201Response
 
   TvetLogbookAttestControllerAttestEntry201Response._();
 
-  factory TvetLogbookAttestControllerAttestEntry201Response([
-    void updates(TvetLogbookAttestControllerAttestEntry201ResponseBuilder b),
-  ]) = _$TvetLogbookAttestControllerAttestEntry201Response;
+  factory TvetLogbookAttestControllerAttestEntry201Response(
+          [void updates(
+              TvetLogbookAttestControllerAttestEntry201ResponseBuilder b)]) =
+      _$TvetLogbookAttestControllerAttestEntry201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetLogbookAttestControllerAttestEntry201ResponseBuilder b,
-  ) => b;
+          TvetLogbookAttestControllerAttestEntry201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetLogbookAttestControllerAttestEntry201Response>
-  get serializer =>
-      _$TvetLogbookAttestControllerAttestEntry201ResponseSerializer();
+      get serializer =>
+          _$TvetLogbookAttestControllerAttestEntry201ResponseSerializer();
 }
 
 class _$TvetLogbookAttestControllerAttestEntry201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TvetLogbookAttestControllerAttestEntry201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookAttestControllerAttestEntry201Response,
-    _$TvetLogbookAttestControllerAttestEntry201Response,
+    _$TvetLogbookAttestControllerAttestEntry201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TvetLogbookAttestControllerAttestEntry201ResponseSerializer
     TvetLogbookAttestControllerAttestEntry201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

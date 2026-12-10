@@ -21,9 +21,8 @@ part 'institution_rules_programmes_controller_append_certification201_response.g
 abstract class InstitutionRulesProgrammesControllerAppendCertification201Response
     implements
         Built<
-          InstitutionRulesProgrammesControllerAppendCertification201Response,
-          InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder
-        > {
+            InstitutionRulesProgrammesControllerAppendCertification201Response,
+            InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +37,33 @@ abstract class InstitutionRulesProgrammesControllerAppendCertification201Respons
 
   InstitutionRulesProgrammesControllerAppendCertification201Response._();
 
-  factory InstitutionRulesProgrammesControllerAppendCertification201Response([
-    void updates(
-      InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder
-      b,
-    ),
-  ]) = _$InstitutionRulesProgrammesControllerAppendCertification201Response;
+  factory InstitutionRulesProgrammesControllerAppendCertification201Response(
+          [void updates(
+              InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder
+                  b)]) =
+      _$InstitutionRulesProgrammesControllerAppendCertification201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder b,
-  ) => b;
+          InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    InstitutionRulesProgrammesControllerAppendCertification201Response
-  >
-  get serializer =>
-      _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerializer();
+          InstitutionRulesProgrammesControllerAppendCertification201Response>
+      get serializer =>
+          _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerializer();
 }
 
 class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionRulesProgrammesControllerAppendCertification201Response
-        > {
+            InstitutionRulesProgrammesControllerAppendCertification201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionRulesProgrammesControllerAppendCertification201Response,
-    _$InstitutionRulesProgrammesControllerAppendCertification201Response,
+    _$InstitutionRulesProgrammesControllerAppendCertification201Response
   ];
 
   @override
@@ -86,9 +83,8 @@ class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerial
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        InstitutionRulesCertificationVersionResponseDto,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesCertificationVersionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -112,11 +108,9 @@ class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerial
     InstitutionRulesProgrammesControllerAppendCertification201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,7 +119,7 @@ class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerial
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required InstitutionRulesProgrammesControllerAppendCertification201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -142,9 +136,8 @@ class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerial
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionRulesCertificationVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionRulesCertificationVersionResponseDto),
           ) as InstitutionRulesCertificationVersionResponseDto;
           result.data.replace(valueDes);
           break;
@@ -172,7 +165,7 @@ class _$InstitutionRulesProgrammesControllerAppendCertification201ResponseSerial
 
   @override
   InstitutionRulesProgrammesControllerAppendCertification201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

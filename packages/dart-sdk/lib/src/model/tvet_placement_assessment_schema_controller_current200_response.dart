@@ -20,10 +20,8 @@ part 'tvet_placement_assessment_schema_controller_current200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentSchemaControllerCurrent200Response
     implements
-        Built<
-          TvetPlacementAssessmentSchemaControllerCurrent200Response,
-          TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder
-        > {
+        Built<TvetPlacementAssessmentSchemaControllerCurrent200Response,
+            TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TvetPlacementAssessmentSchemaControllerCurrent200Response
 
   TvetPlacementAssessmentSchemaControllerCurrent200Response._();
 
-  factory TvetPlacementAssessmentSchemaControllerCurrent200Response([
-    void updates(
-      TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementAssessmentSchemaControllerCurrent200Response;
+  factory TvetPlacementAssessmentSchemaControllerCurrent200Response(
+          [void updates(
+              TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder
+                  b)]) =
+      _$TvetPlacementAssessmentSchemaControllerCurrent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder b,
-  ) => b;
+          TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementAssessmentSchemaControllerCurrent200Response>
-  get serializer =>
-      _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer();
 }
 
 class _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementAssessmentSchemaControllerCurrent200Response
-        > {
+            TvetPlacementAssessmentSchemaControllerCurrent200Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentSchemaControllerCurrent200Response,
-    _$TvetPlacementAssessmentSchemaControllerCurrent200Response,
+    _$TvetPlacementAssessmentSchemaControllerCurrent200Response
   ];
 
   @override
@@ -83,9 +80,8 @@ class _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        TvetPlacementAssessmentSchemaCurrentResponseDto,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementAssessmentSchemaCurrentResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +105,9 @@ class _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer
     TvetPlacementAssessmentSchemaControllerCurrent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +116,7 @@ class _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementAssessmentSchemaControllerCurrent200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +133,8 @@ class _$TvetPlacementAssessmentSchemaControllerCurrent200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementAssessmentSchemaCurrentResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementAssessmentSchemaCurrentResponseDto),
           ) as TvetPlacementAssessmentSchemaCurrentResponseDto;
           result.data.replace(valueDes);
           break;

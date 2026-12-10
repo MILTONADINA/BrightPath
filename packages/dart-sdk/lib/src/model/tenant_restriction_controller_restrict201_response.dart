@@ -20,10 +20,8 @@ part 'tenant_restriction_controller_restrict201_response.g.dart';
 @BuiltValue()
 abstract class TenantRestrictionControllerRestrict201Response
     implements
-        Built<
-          TenantRestrictionControllerRestrict201Response,
-          TenantRestrictionControllerRestrict201ResponseBuilder
-        > {
+        Built<TenantRestrictionControllerRestrict201Response,
+            TenantRestrictionControllerRestrict201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TenantRestrictionControllerRestrict201Response
 
   TenantRestrictionControllerRestrict201Response._();
 
-  factory TenantRestrictionControllerRestrict201Response([
-    void updates(TenantRestrictionControllerRestrict201ResponseBuilder b),
-  ]) = _$TenantRestrictionControllerRestrict201Response;
+  factory TenantRestrictionControllerRestrict201Response(
+          [void updates(
+              TenantRestrictionControllerRestrict201ResponseBuilder b)]) =
+      _$TenantRestrictionControllerRestrict201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantRestrictionControllerRestrict201ResponseBuilder b,
-  ) => b;
+          TenantRestrictionControllerRestrict201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantRestrictionControllerRestrict201Response>
-  get serializer =>
-      _$TenantRestrictionControllerRestrict201ResponseSerializer();
+      get serializer =>
+          _$TenantRestrictionControllerRestrict201ResponseSerializer();
 }
 
 class _$TenantRestrictionControllerRestrict201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TenantRestrictionControllerRestrict201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TenantRestrictionControllerRestrict201Response,
-    _$TenantRestrictionControllerRestrict201Response,
+    _$TenantRestrictionControllerRestrict201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TenantRestrictionControllerRestrict201ResponseSerializer
     TenantRestrictionControllerRestrict201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

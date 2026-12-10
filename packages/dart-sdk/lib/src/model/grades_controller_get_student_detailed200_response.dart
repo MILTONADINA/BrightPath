@@ -20,10 +20,8 @@ part 'grades_controller_get_student_detailed200_response.g.dart';
 @BuiltValue()
 abstract class GradesControllerGetStudentDetailed200Response
     implements
-        Built<
-          GradesControllerGetStudentDetailed200Response,
-          GradesControllerGetStudentDetailed200ResponseBuilder
-        > {
+        Built<GradesControllerGetStudentDetailed200Response,
+            GradesControllerGetStudentDetailed200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class GradesControllerGetStudentDetailed200Response
 
   GradesControllerGetStudentDetailed200Response._();
 
-  factory GradesControllerGetStudentDetailed200Response([
-    void updates(GradesControllerGetStudentDetailed200ResponseBuilder b),
-  ]) = _$GradesControllerGetStudentDetailed200Response;
+  factory GradesControllerGetStudentDetailed200Response(
+          [void updates(
+              GradesControllerGetStudentDetailed200ResponseBuilder b)]) =
+      _$GradesControllerGetStudentDetailed200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradesControllerGetStudentDetailed200ResponseBuilder b,
-  ) => b;
+          GradesControllerGetStudentDetailed200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradesControllerGetStudentDetailed200Response>
-  get serializer => _$GradesControllerGetStudentDetailed200ResponseSerializer();
+      get serializer =>
+          _$GradesControllerGetStudentDetailed200ResponseSerializer();
 }
 
 class _$GradesControllerGetStudentDetailed200ResponseSerializer
@@ -58,7 +58,7 @@ class _$GradesControllerGetStudentDetailed200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     GradesControllerGetStudentDetailed200Response,
-    _$GradesControllerGetStudentDetailed200Response,
+    _$GradesControllerGetStudentDetailed200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$GradesControllerGetStudentDetailed200ResponseSerializer
     GradesControllerGetStudentDetailed200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

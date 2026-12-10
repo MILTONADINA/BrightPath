@@ -20,10 +20,8 @@ part 'university_faculty_versions_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class UniversityFacultyVersionsControllerHistory200Response
     implements
-        Built<
-          UniversityFacultyVersionsControllerHistory200Response,
-          UniversityFacultyVersionsControllerHistory200ResponseBuilder
-        > {
+        Built<UniversityFacultyVersionsControllerHistory200Response,
+            UniversityFacultyVersionsControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityFacultyVersionsControllerHistory200Response
 
   UniversityFacultyVersionsControllerHistory200Response._();
 
-  factory UniversityFacultyVersionsControllerHistory200Response([
-    void updates(
-      UniversityFacultyVersionsControllerHistory200ResponseBuilder b,
-    ),
-  ]) = _$UniversityFacultyVersionsControllerHistory200Response;
+  factory UniversityFacultyVersionsControllerHistory200Response(
+      [void updates(
+          UniversityFacultyVersionsControllerHistory200ResponseBuilder
+              b)]) = _$UniversityFacultyVersionsControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityFacultyVersionsControllerHistory200ResponseBuilder b,
-  ) => b;
+          UniversityFacultyVersionsControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityFacultyVersionsControllerHistory200Response>
-  get serializer =>
-      _$UniversityFacultyVersionsControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$UniversityFacultyVersionsControllerHistory200ResponseSerializer();
 }
 
 class _$UniversityFacultyVersionsControllerHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityFacultyVersionsControllerHistory200Response
-        > {
+            UniversityFacultyVersionsControllerHistory200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityFacultyVersionsControllerHistory200Response,
-    _$UniversityFacultyVersionsControllerHistory200Response,
+    _$UniversityFacultyVersionsControllerHistory200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityFacultyVersionsControllerHistory200ResponseSerializer
     UniversityFacultyVersionsControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityFacultyVersionsControllerHistory200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityFacultyVersionsControllerHistory200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$UniversityFacultyVersionsControllerHistory200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelFacultyVersionPageDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelFacultyVersionPageDto),
           ) as InstitutionModelFacultyVersionPageDto;
           result.data.replace(valueDes);
           break;

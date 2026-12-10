@@ -18,10 +18,8 @@ part 'release_manifest_history_entry_view.g.dart';
 @BuiltValue()
 abstract class ReleaseManifestHistoryEntryView
     implements
-        Built<
-          ReleaseManifestHistoryEntryView,
-          ReleaseManifestHistoryEntryViewBuilder
-        > {
+        Built<ReleaseManifestHistoryEntryView,
+            ReleaseManifestHistoryEntryViewBuilder> {
   @BuiltValueField(wireName: r'from_state')
   String? get fromState;
 
@@ -36,9 +34,9 @@ abstract class ReleaseManifestHistoryEntryView
 
   ReleaseManifestHistoryEntryView._();
 
-  factory ReleaseManifestHistoryEntryView([
-    void updates(ReleaseManifestHistoryEntryViewBuilder b),
-  ]) = _$ReleaseManifestHistoryEntryView;
+  factory ReleaseManifestHistoryEntryView(
+          [void updates(ReleaseManifestHistoryEntryViewBuilder b)]) =
+      _$ReleaseManifestHistoryEntryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseManifestHistoryEntryViewBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ReleaseManifestHistoryEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseManifestHistoryEntryView,
-    _$ReleaseManifestHistoryEntryView,
+    _$ReleaseManifestHistoryEntryView
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$ReleaseManifestHistoryEntryViewSerializer
     ReleaseManifestHistoryEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

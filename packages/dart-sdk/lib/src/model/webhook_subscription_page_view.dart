@@ -27,9 +27,9 @@ abstract class WebhookSubscriptionPageView
 
   WebhookSubscriptionPageView._();
 
-  factory WebhookSubscriptionPageView([
-    void updates(WebhookSubscriptionPageViewBuilder b),
-  ]) = _$WebhookSubscriptionPageView;
+  factory WebhookSubscriptionPageView(
+          [void updates(WebhookSubscriptionPageViewBuilder b)]) =
+      _$WebhookSubscriptionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookSubscriptionPageViewBuilder b) => b;
@@ -44,7 +44,7 @@ class _$WebhookSubscriptionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookSubscriptionPageView,
-    _$WebhookSubscriptionPageView,
+    _$WebhookSubscriptionPageView
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$WebhookSubscriptionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WebhookSubscriptionViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WebhookSubscriptionViewDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -77,11 +76,9 @@ class _$WebhookSubscriptionPageViewSerializer
     WebhookSubscriptionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +96,8 @@ class _$WebhookSubscriptionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WebhookSubscriptionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WebhookSubscriptionViewDto)]),
           ) as BuiltList<WebhookSubscriptionViewDto>;
           result.data.replace(valueDes);
           break;

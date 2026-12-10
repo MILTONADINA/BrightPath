@@ -19,10 +19,8 @@ part 'asset_stock_reconciliation_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockReconciliationResultDto
     implements
-        Built<
-          AssetStockReconciliationResultDto,
-          AssetStockReconciliationResultDtoBuilder
-        > {
+        Built<AssetStockReconciliationResultDto,
+            AssetStockReconciliationResultDtoBuilder> {
   /// Operation id of the run
   @BuiltValueField(wireName: r'operation_id')
   String get operationId;
@@ -45,9 +43,9 @@ abstract class AssetStockReconciliationResultDto
 
   AssetStockReconciliationResultDto._();
 
-  factory AssetStockReconciliationResultDto([
-    void updates(AssetStockReconciliationResultDtoBuilder b),
-  ]) = _$AssetStockReconciliationResultDto;
+  factory AssetStockReconciliationResultDto(
+          [void updates(AssetStockReconciliationResultDtoBuilder b)]) =
+      _$AssetStockReconciliationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockReconciliationResultDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$AssetStockReconciliationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockReconciliationResultDto,
-    _$AssetStockReconciliationResultDto,
+    _$AssetStockReconciliationResultDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$AssetStockReconciliationResultDtoSerializer
     AssetStockReconciliationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

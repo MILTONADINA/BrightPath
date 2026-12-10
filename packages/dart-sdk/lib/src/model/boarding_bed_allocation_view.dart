@@ -99,9 +99,9 @@ abstract class BoardingBedAllocationView
 
   BoardingBedAllocationView._();
 
-  factory BoardingBedAllocationView([
-    void updates(BoardingBedAllocationViewBuilder b),
-  ]) = _$BoardingBedAllocationView;
+  factory BoardingBedAllocationView(
+          [void updates(BoardingBedAllocationViewBuilder b)]) =
+      _$BoardingBedAllocationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingBedAllocationViewBuilder b) => b;
@@ -116,7 +116,7 @@ class _$BoardingBedAllocationViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingBedAllocationView,
-    _$BoardingBedAllocationView,
+    _$BoardingBedAllocationView
   ];
 
   @override
@@ -257,11 +257,9 @@ class _$BoardingBedAllocationViewSerializer
     BoardingBedAllocationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'recruitment_decisions_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentDecisionsControllerRecord201Response
     implements
-        Built<
-          RecruitmentDecisionsControllerRecord201Response,
-          RecruitmentDecisionsControllerRecord201ResponseBuilder
-        > {
+        Built<RecruitmentDecisionsControllerRecord201Response,
+            RecruitmentDecisionsControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RecruitmentDecisionsControllerRecord201Response
 
   RecruitmentDecisionsControllerRecord201Response._();
 
-  factory RecruitmentDecisionsControllerRecord201Response([
-    void updates(RecruitmentDecisionsControllerRecord201ResponseBuilder b),
-  ]) = _$RecruitmentDecisionsControllerRecord201Response;
+  factory RecruitmentDecisionsControllerRecord201Response(
+          [void updates(
+              RecruitmentDecisionsControllerRecord201ResponseBuilder b)]) =
+      _$RecruitmentDecisionsControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentDecisionsControllerRecord201ResponseBuilder b,
-  ) => b;
+          RecruitmentDecisionsControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentDecisionsControllerRecord201Response>
-  get serializer =>
-      _$RecruitmentDecisionsControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$RecruitmentDecisionsControllerRecord201ResponseSerializer();
 }
 
 class _$RecruitmentDecisionsControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$RecruitmentDecisionsControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentDecisionsControllerRecord201Response,
-    _$RecruitmentDecisionsControllerRecord201Response,
+    _$RecruitmentDecisionsControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RecruitmentDecisionsControllerRecord201ResponseSerializer
     RecruitmentDecisionsControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

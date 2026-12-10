@@ -19,10 +19,8 @@ part 'principal_capabilities_reinstate_grant_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesReinstateGrantDto
     implements
-        Built<
-          PrincipalCapabilitiesReinstateGrantDto,
-          PrincipalCapabilitiesReinstateGrantDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesReinstateGrantDto,
+            PrincipalCapabilitiesReinstateGrantDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -42,9 +40,9 @@ abstract class PrincipalCapabilitiesReinstateGrantDto
 
   PrincipalCapabilitiesReinstateGrantDto._();
 
-  factory PrincipalCapabilitiesReinstateGrantDto([
-    void updates(PrincipalCapabilitiesReinstateGrantDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesReinstateGrantDto;
+  factory PrincipalCapabilitiesReinstateGrantDto(
+          [void updates(PrincipalCapabilitiesReinstateGrantDtoBuilder b)]) =
+      _$PrincipalCapabilitiesReinstateGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesReinstateGrantDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$PrincipalCapabilitiesReinstateGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesReinstateGrantDto,
-    _$PrincipalCapabilitiesReinstateGrantDto,
+    _$PrincipalCapabilitiesReinstateGrantDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$PrincipalCapabilitiesReinstateGrantDtoSerializer
     PrincipalCapabilitiesReinstateGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'admissions_offer_response_summary_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsOfferResponseSummaryDto
     implements
-        Built<
-          AdmissionsOfferResponseSummaryDto,
-          AdmissionsOfferResponseSummaryDtoBuilder
-        > {
+        Built<AdmissionsOfferResponseSummaryDto,
+            AdmissionsOfferResponseSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class AdmissionsOfferResponseSummaryDto
 
   AdmissionsOfferResponseSummaryDto._();
 
-  factory AdmissionsOfferResponseSummaryDto([
-    void updates(AdmissionsOfferResponseSummaryDtoBuilder b),
-  ]) = _$AdmissionsOfferResponseSummaryDto;
+  factory AdmissionsOfferResponseSummaryDto(
+          [void updates(AdmissionsOfferResponseSummaryDtoBuilder b)]) =
+      _$AdmissionsOfferResponseSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsOfferResponseSummaryDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$AdmissionsOfferResponseSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsOfferResponseSummaryDto,
-    _$AdmissionsOfferResponseSummaryDto,
+    _$AdmissionsOfferResponseSummaryDto
   ];
 
   @override
@@ -92,9 +90,8 @@ class _$AdmissionsOfferResponseSummaryDtoSerializer
     yield r'response';
     yield serializers.serialize(
       object.response,
-      specifiedType: const FullType(
-        AdmissionsOfferResponseSummaryDtoResponseEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsOfferResponseSummaryDtoResponseEnum),
     );
     yield r'capacity_outcome';
     yield serializers.serialize(
@@ -114,11 +111,9 @@ class _$AdmissionsOfferResponseSummaryDtoSerializer
     AdmissionsOfferResponseSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +152,8 @@ class _$AdmissionsOfferResponseSummaryDtoSerializer
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsOfferResponseSummaryDtoResponseEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsOfferResponseSummaryDtoResponseEnum),
           ) as AdmissionsOfferResponseSummaryDtoResponseEnum;
           result.response = valueDes;
           break;
@@ -218,10 +212,11 @@ class AdmissionsOfferResponseSummaryDtoResponseEnum extends EnumClass {
       _$admissionsOfferResponseSummaryDtoResponseEnum_WITHDRAWN;
 
   static Serializer<AdmissionsOfferResponseSummaryDtoResponseEnum>
-  get serializer => _$admissionsOfferResponseSummaryDtoResponseEnumSerializer;
+      get serializer =>
+          _$admissionsOfferResponseSummaryDtoResponseEnumSerializer;
 
   const AdmissionsOfferResponseSummaryDtoResponseEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsOfferResponseSummaryDtoResponseEnum> get values =>
       _$admissionsOfferResponseSummaryDtoResponseEnumValues;

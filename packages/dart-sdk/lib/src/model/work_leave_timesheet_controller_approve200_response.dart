@@ -20,10 +20,8 @@ part 'work_leave_timesheet_controller_approve200_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimesheetControllerApprove200Response
     implements
-        Built<
-          WorkLeaveTimesheetControllerApprove200Response,
-          WorkLeaveTimesheetControllerApprove200ResponseBuilder
-        > {
+        Built<WorkLeaveTimesheetControllerApprove200Response,
+            WorkLeaveTimesheetControllerApprove200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveTimesheetControllerApprove200Response
 
   WorkLeaveTimesheetControllerApprove200Response._();
 
-  factory WorkLeaveTimesheetControllerApprove200Response([
-    void updates(WorkLeaveTimesheetControllerApprove200ResponseBuilder b),
-  ]) = _$WorkLeaveTimesheetControllerApprove200Response;
+  factory WorkLeaveTimesheetControllerApprove200Response(
+          [void updates(
+              WorkLeaveTimesheetControllerApprove200ResponseBuilder b)]) =
+      _$WorkLeaveTimesheetControllerApprove200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTimesheetControllerApprove200ResponseBuilder b,
-  ) => b;
+          WorkLeaveTimesheetControllerApprove200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTimesheetControllerApprove200Response>
-  get serializer =>
-      _$WorkLeaveTimesheetControllerApprove200ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTimesheetControllerApprove200ResponseSerializer();
 }
 
 class _$WorkLeaveTimesheetControllerApprove200ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveTimesheetControllerApprove200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimesheetControllerApprove200Response,
-    _$WorkLeaveTimesheetControllerApprove200Response,
+    _$WorkLeaveTimesheetControllerApprove200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveTimesheetControllerApprove200ResponseSerializer
     WorkLeaveTimesheetControllerApprove200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

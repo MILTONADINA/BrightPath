@@ -20,10 +20,8 @@ part 'asset_stock_ledger_controller_get_balance200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockLedgerControllerGetBalance200Response
     implements
-        Built<
-          AssetStockLedgerControllerGetBalance200Response,
-          AssetStockLedgerControllerGetBalance200ResponseBuilder
-        > {
+        Built<AssetStockLedgerControllerGetBalance200Response,
+            AssetStockLedgerControllerGetBalance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetStockLedgerControllerGetBalance200Response
 
   AssetStockLedgerControllerGetBalance200Response._();
 
-  factory AssetStockLedgerControllerGetBalance200Response([
-    void updates(AssetStockLedgerControllerGetBalance200ResponseBuilder b),
-  ]) = _$AssetStockLedgerControllerGetBalance200Response;
+  factory AssetStockLedgerControllerGetBalance200Response(
+          [void updates(
+              AssetStockLedgerControllerGetBalance200ResponseBuilder b)]) =
+      _$AssetStockLedgerControllerGetBalance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockLedgerControllerGetBalance200ResponseBuilder b,
-  ) => b;
+          AssetStockLedgerControllerGetBalance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockLedgerControllerGetBalance200Response>
-  get serializer =>
-      _$AssetStockLedgerControllerGetBalance200ResponseSerializer();
+      get serializer =>
+          _$AssetStockLedgerControllerGetBalance200ResponseSerializer();
 }
 
 class _$AssetStockLedgerControllerGetBalance200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetStockLedgerControllerGetBalance200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockLedgerControllerGetBalance200Response,
-    _$AssetStockLedgerControllerGetBalance200Response,
+    _$AssetStockLedgerControllerGetBalance200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetStockLedgerControllerGetBalance200ResponseSerializer
     AssetStockLedgerControllerGetBalance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

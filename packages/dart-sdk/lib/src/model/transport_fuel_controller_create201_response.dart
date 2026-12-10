@@ -20,10 +20,8 @@ part 'transport_fuel_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class TransportFuelControllerCreate201Response
     implements
-        Built<
-          TransportFuelControllerCreate201Response,
-          TransportFuelControllerCreate201ResponseBuilder
-        > {
+        Built<TransportFuelControllerCreate201Response,
+            TransportFuelControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TransportFuelControllerCreate201Response
 
   TransportFuelControllerCreate201Response._();
 
-  factory TransportFuelControllerCreate201Response([
-    void updates(TransportFuelControllerCreate201ResponseBuilder b),
-  ]) = _$TransportFuelControllerCreate201Response;
+  factory TransportFuelControllerCreate201Response(
+          [void updates(TransportFuelControllerCreate201ResponseBuilder b)]) =
+      _$TransportFuelControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportFuelControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TransportFuelControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportFuelControllerCreate201Response,
-    _$TransportFuelControllerCreate201Response,
+    _$TransportFuelControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TransportFuelControllerCreate201ResponseSerializer
     TransportFuelControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

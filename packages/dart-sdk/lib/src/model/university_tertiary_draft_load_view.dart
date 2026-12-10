@@ -17,10 +17,8 @@ part 'university_tertiary_draft_load_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryDraftLoadView
     implements
-        Built<
-          UniversityTertiaryDraftLoadView,
-          UniversityTertiaryDraftLoadViewBuilder
-        > {
+        Built<UniversityTertiaryDraftLoadView,
+            UniversityTertiaryDraftLoadViewBuilder> {
   @BuiltValueField(wireName: r'course_count')
   int get courseCount;
 
@@ -32,9 +30,9 @@ abstract class UniversityTertiaryDraftLoadView
 
   UniversityTertiaryDraftLoadView._();
 
-  factory UniversityTertiaryDraftLoadView([
-    void updates(UniversityTertiaryDraftLoadViewBuilder b),
-  ]) = _$UniversityTertiaryDraftLoadView;
+  factory UniversityTertiaryDraftLoadView(
+          [void updates(UniversityTertiaryDraftLoadViewBuilder b)]) =
+      _$UniversityTertiaryDraftLoadView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryDraftLoadViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$UniversityTertiaryDraftLoadViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryDraftLoadView,
-    _$UniversityTertiaryDraftLoadView,
+    _$UniversityTertiaryDraftLoadView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$UniversityTertiaryDraftLoadViewSerializer
     UniversityTertiaryDraftLoadView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -22,10 +22,8 @@ part 'alumni_event_model_operations_item_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelOperationsItemResponseDto
     implements
-        Built<
-          AlumniEventModelOperationsItemResponseDto,
-          AlumniEventModelOperationsItemResponseDtoBuilder
-        > {
+        Built<AlumniEventModelOperationsItemResponseDto,
+            AlumniEventModelOperationsItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'reservation_id')
   String get reservationId;
 
@@ -48,9 +46,9 @@ abstract class AlumniEventModelOperationsItemResponseDto
 
   AlumniEventModelOperationsItemResponseDto._();
 
-  factory AlumniEventModelOperationsItemResponseDto([
-    void updates(AlumniEventModelOperationsItemResponseDtoBuilder b),
-  ]) = _$AlumniEventModelOperationsItemResponseDto;
+  factory AlumniEventModelOperationsItemResponseDto(
+          [void updates(AlumniEventModelOperationsItemResponseDtoBuilder b)]) =
+      _$AlumniEventModelOperationsItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventModelOperationsItemResponseDtoBuilder b) =>
@@ -66,7 +64,7 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelOperationsItemResponseDto,
-    _$AlumniEventModelOperationsItemResponseDto,
+    _$AlumniEventModelOperationsItemResponseDto
   ];
 
   @override
@@ -100,17 +98,15 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
     yield r'accommodations';
     yield serializers.serialize(
       object.accommodations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniEventModelAccommodationResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniEventModelAccommodationResponseDto)]),
     );
     if (object.feeClearance != null) {
       yield r'fee_clearance';
       yield serializers.serialize(
         object.feeClearance,
         specifiedType: const FullType(
-          AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum,
-        ),
+            AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum),
       );
     }
   }
@@ -121,11 +117,9 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
     AlumniEventModelOperationsItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +165,8 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
         case r'accommodations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniEventModelAccommodationResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniEventModelAccommodationResponseDto)]),
           ) as BuiltList<AlumniEventModelAccommodationResponseDto>;
           result.accommodations.replace(valueDes);
           break;
@@ -181,8 +174,7 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum,
-            ),
+                AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum),
           ) as AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum;
           result.feeClearance = valueDes;
           break;
@@ -220,36 +212,38 @@ class AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum
   /// Present only when the caller holds alumni.event.fee.read
   @BuiltValueEnumConst(wireName: r'CLEARED')
   static const AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum
-  CLEARED = _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_CLEARED;
+      CLEARED =
+      _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_CLEARED;
 
   /// Present only when the caller holds alumni.event.fee.read
   @BuiltValueEnumConst(wireName: r'NOT_CLEARED')
   static const AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum
-  NOT_CLEARED =
+      NOT_CLEARED =
       _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_NOT_CLEARED;
 
   /// Present only when the caller holds alumni.event.fee.read
   @BuiltValueEnumConst(wireName: r'UNKNOWN')
   static const AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum
-  UNKNOWN = _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_UNKNOWN;
+      UNKNOWN =
+      _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_UNKNOWN;
 
   /// Present only when the caller holds alumni.event.fee.read
   @BuiltValueEnumConst(wireName: r'NOT_APPLICABLE')
   static const AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum
-  NOT_APPLICABLE =
+      NOT_APPLICABLE =
       _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnum_NOT_APPLICABLE;
 
   static Serializer<AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum>
-  get serializer =>
-      _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumSerializer;
+      get serializer =>
+          _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumSerializer;
 
   const AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum>
-  get values =>
-      _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumValues;
+      get values =>
+          _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumValues;
   static AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum valueOf(
-    String name,
-  ) => _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumValueOf(name);
+          String name) =>
+      _$alumniEventModelOperationsItemResponseDtoFeeClearanceEnumValueOf(name);
 }

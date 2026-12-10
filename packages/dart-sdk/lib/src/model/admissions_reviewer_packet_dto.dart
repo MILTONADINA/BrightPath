@@ -58,9 +58,9 @@ abstract class AdmissionsReviewerPacketDto
 
   AdmissionsReviewerPacketDto._();
 
-  factory AdmissionsReviewerPacketDto([
-    void updates(AdmissionsReviewerPacketDtoBuilder b),
-  ]) = _$AdmissionsReviewerPacketDto;
+  factory AdmissionsReviewerPacketDto(
+          [void updates(AdmissionsReviewerPacketDtoBuilder b)]) =
+      _$AdmissionsReviewerPacketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsReviewerPacketDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AdmissionsReviewerPacketDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsReviewerPacketDto,
-    _$AdmissionsReviewerPacketDto,
+    _$AdmissionsReviewerPacketDto
   ];
 
   @override
@@ -109,23 +109,20 @@ class _$AdmissionsReviewerPacketDtoSerializer
     yield r'evidence_requests';
     yield serializers.serialize(
       object.evidenceRequests,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsPacketEvidenceRequestDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AdmissionsPacketEvidenceRequestDto)]),
     );
     yield r'evidence_items';
     yield serializers.serialize(
       object.evidenceItems,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsPacketEvidenceItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AdmissionsPacketEvidenceItemDto)]),
     );
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsPacketCorrectionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AdmissionsPacketCorrectionDto)]),
     );
     yield r'latest_review';
     yield object.latestReview == null
@@ -149,11 +146,9 @@ class _$AdmissionsReviewerPacketDtoSerializer
     AdmissionsReviewerPacketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,27 +194,24 @@ class _$AdmissionsReviewerPacketDtoSerializer
         case r'evidence_requests':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketEvidenceRequestDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsPacketEvidenceRequestDto)]),
           ) as BuiltList<AdmissionsPacketEvidenceRequestDto>;
           result.evidenceRequests.replace(valueDes);
           break;
         case r'evidence_items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketEvidenceItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsPacketEvidenceItemDto)]),
           ) as BuiltList<AdmissionsPacketEvidenceItemDto>;
           result.evidenceItems.replace(valueDes);
           break;
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketCorrectionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsPacketCorrectionDto)]),
           ) as BuiltList<AdmissionsPacketCorrectionDto>;
           result.corrections.replace(valueDes);
           break;

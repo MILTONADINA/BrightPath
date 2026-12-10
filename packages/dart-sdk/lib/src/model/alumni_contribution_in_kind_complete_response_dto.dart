@@ -20,10 +20,8 @@ part 'alumni_contribution_in_kind_complete_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionInKindCompleteResponseDto
     implements
-        Built<
-          AlumniContributionInKindCompleteResponseDto,
-          AlumniContributionInKindCompleteResponseDtoBuilder
-        > {
+        Built<AlumniContributionInKindCompleteResponseDto,
+            AlumniContributionInKindCompleteResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -39,14 +37,15 @@ abstract class AlumniContributionInKindCompleteResponseDto
 
   @BuiltValueField(wireName: r'custody_outcome')
   AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum
-  get custodyOutcome;
+      get custodyOutcome;
   // enum custodyOutcomeEnum {  received,  partially_received,  };
 
   AlumniContributionInKindCompleteResponseDto._();
 
-  factory AlumniContributionInKindCompleteResponseDto([
-    void updates(AlumniContributionInKindCompleteResponseDtoBuilder b),
-  ]) = _$AlumniContributionInKindCompleteResponseDto;
+  factory AlumniContributionInKindCompleteResponseDto(
+          [void updates(
+              AlumniContributionInKindCompleteResponseDtoBuilder b)]) =
+      _$AlumniContributionInKindCompleteResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionInKindCompleteResponseDtoBuilder b) =>
@@ -54,7 +53,8 @@ abstract class AlumniContributionInKindCompleteResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionInKindCompleteResponseDto>
-  get serializer => _$AlumniContributionInKindCompleteResponseDtoSerializer();
+      get serializer =>
+          _$AlumniContributionInKindCompleteResponseDtoSerializer();
 }
 
 class _$AlumniContributionInKindCompleteResponseDtoSerializer
@@ -63,7 +63,7 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionInKindCompleteResponseDto,
-    _$AlumniContributionInKindCompleteResponseDto,
+    _$AlumniContributionInKindCompleteResponseDto
   ];
 
   @override
@@ -89,9 +89,8 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniContributionInKindCompleteResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionInKindCompleteResponseDtoStateEnum),
     );
     yield r'acceptance_version';
     yield serializers.serialize(
@@ -102,8 +101,7 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
     yield serializers.serialize(
       object.custodyOutcome,
       specifiedType: const FullType(
-        AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum,
-      ),
+          AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum),
     );
   }
 
@@ -113,11 +111,9 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
     AlumniContributionInKindCompleteResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,8 +147,7 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionInKindCompleteResponseDtoStateEnum,
-            ),
+                AlumniContributionInKindCompleteResponseDtoStateEnum),
           ) as AlumniContributionInKindCompleteResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -167,8 +162,7 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum,
-            ),
+                AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum),
           ) as AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
@@ -204,50 +198,49 @@ class _$AlumniContributionInKindCompleteResponseDtoSerializer
 class AlumniContributionInKindCompleteResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CUSTODY_CONFIRMED')
   static const AlumniContributionInKindCompleteResponseDtoStateEnum
-  CUSTODY_CONFIRMED =
+      CUSTODY_CONFIRMED =
       _$alumniContributionInKindCompleteResponseDtoStateEnum_CUSTODY_CONFIRMED;
 
   static Serializer<AlumniContributionInKindCompleteResponseDtoStateEnum>
-  get serializer =>
-      _$alumniContributionInKindCompleteResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniContributionInKindCompleteResponseDtoStateEnumSerializer;
 
   const AlumniContributionInKindCompleteResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionInKindCompleteResponseDtoStateEnum>
-  get values => _$alumniContributionInKindCompleteResponseDtoStateEnumValues;
+      get values =>
+          _$alumniContributionInKindCompleteResponseDtoStateEnumValues;
   static AlumniContributionInKindCompleteResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniContributionInKindCompleteResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniContributionInKindCompleteResponseDtoStateEnumValueOf(name);
 }
 
 class AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'received')
   static const AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum
-  received =
+      received =
       _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum_received;
   @BuiltValueEnumConst(wireName: r'partially_received')
   static const AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum
-  partiallyReceived =
+      partiallyReceived =
       _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum_partiallyReceived;
 
   static Serializer<
-    AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum
-  >
-  get serializer =>
-      _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumSerializer;
+          AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum>
+      get serializer =>
+          _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumSerializer;
 
   const AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum>
-  get values =>
-      _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumValues;
+      get values =>
+          _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumValues;
   static AlumniContributionInKindCompleteResponseDtoCustodyOutcomeEnum valueOf(
-    String name,
-  ) => _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$alumniContributionInKindCompleteResponseDtoCustodyOutcomeEnumValueOf(
+          name);
 }

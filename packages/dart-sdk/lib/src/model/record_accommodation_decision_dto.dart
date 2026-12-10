@@ -20,10 +20,8 @@ part 'record_accommodation_decision_dto.g.dart';
 @BuiltValue()
 abstract class RecordAccommodationDecisionDto
     implements
-        Built<
-          RecordAccommodationDecisionDto,
-          RecordAccommodationDecisionDtoBuilder
-        > {
+        Built<RecordAccommodationDecisionDto,
+            RecordAccommodationDecisionDtoBuilder> {
   /// Latest decision version the caller read (0 when none exists); a stale value is refused
   @BuiltValueField(wireName: r'expected_version')
   num get expectedVersion;
@@ -35,7 +33,7 @@ abstract class RecordAccommodationDecisionDto
   /// Operational adjustments only; no clinical detail is accepted
   @BuiltValueField(wireName: r'operational_adjustments')
   BuiltList<RecordAccommodationDecisionDtoOperationalAdjustmentsEnum>
-  get operationalAdjustments;
+      get operationalAdjustments;
   // enum operationalAdjustmentsEnum {  extra_time,  accessible_room,  scribe,  };
 
   /// Reason for the decision
@@ -48,9 +46,9 @@ abstract class RecordAccommodationDecisionDto
 
   RecordAccommodationDecisionDto._();
 
-  factory RecordAccommodationDecisionDto([
-    void updates(RecordAccommodationDecisionDtoBuilder b),
-  ]) = _$RecordAccommodationDecisionDto;
+  factory RecordAccommodationDecisionDto(
+          [void updates(RecordAccommodationDecisionDtoBuilder b)]) =
+      _$RecordAccommodationDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordAccommodationDecisionDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$RecordAccommodationDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordAccommodationDecisionDto,
-    _$RecordAccommodationDecisionDto,
+    _$RecordAccommodationDecisionDto
   ];
 
   @override
@@ -84,16 +82,14 @@ class _$RecordAccommodationDecisionDtoSerializer
     yield r'decision_status';
     yield serializers.serialize(
       object.decisionStatus,
-      specifiedType: const FullType(
-        RecordAccommodationDecisionDtoDecisionStatusEnum,
-      ),
+      specifiedType:
+          const FullType(RecordAccommodationDecisionDtoDecisionStatusEnum),
     );
     yield r'operational_adjustments';
     yield serializers.serialize(
       object.operationalAdjustments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordAccommodationDecisionDtoOperationalAdjustmentsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(RecordAccommodationDecisionDtoOperationalAdjustmentsEnum)]),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -113,11 +109,9 @@ class _$RecordAccommodationDecisionDtoSerializer
     RecordAccommodationDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -143,23 +137,18 @@ class _$RecordAccommodationDecisionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordAccommodationDecisionDtoDecisionStatusEnum,
-            ),
+                RecordAccommodationDecisionDtoDecisionStatusEnum),
           ) as RecordAccommodationDecisionDtoDecisionStatusEnum;
           result.decisionStatus = valueDes;
           break;
         case r'operational_adjustments':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    RecordAccommodationDecisionDtoOperationalAdjustmentsEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(RecordAccommodationDecisionDtoOperationalAdjustmentsEnum)
+            ]),
+          ) as BuiltList<
+              RecordAccommodationDecisionDtoOperationalAdjustmentsEnum>;
           result.operationalAdjustments.replace(valueDes);
           break;
         case r'reason':
@@ -214,44 +203,44 @@ class RecordAccommodationDecisionDtoDecisionStatusEnum extends EnumClass {
       _$recordAccommodationDecisionDtoDecisionStatusEnum_withdrawn;
 
   static Serializer<RecordAccommodationDecisionDtoDecisionStatusEnum>
-  get serializer =>
-      _$recordAccommodationDecisionDtoDecisionStatusEnumSerializer;
+      get serializer =>
+          _$recordAccommodationDecisionDtoDecisionStatusEnumSerializer;
 
   const RecordAccommodationDecisionDtoDecisionStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordAccommodationDecisionDtoDecisionStatusEnum>
-  get values => _$recordAccommodationDecisionDtoDecisionStatusEnumValues;
+      get values => _$recordAccommodationDecisionDtoDecisionStatusEnumValues;
   static RecordAccommodationDecisionDtoDecisionStatusEnum valueOf(
-    String name,
-  ) => _$recordAccommodationDecisionDtoDecisionStatusEnumValueOf(name);
+          String name) =>
+      _$recordAccommodationDecisionDtoDecisionStatusEnumValueOf(name);
 }
 
 class RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'extra_time')
   static const RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
-  extraTime =
+      extraTime =
       _$recordAccommodationDecisionDtoOperationalAdjustmentsEnum_extraTime;
   @BuiltValueEnumConst(wireName: r'accessible_room')
   static const RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
-  accessibleRoom =
+      accessibleRoom =
       _$recordAccommodationDecisionDtoOperationalAdjustmentsEnum_accessibleRoom;
   @BuiltValueEnumConst(wireName: r'scribe')
   static const RecordAccommodationDecisionDtoOperationalAdjustmentsEnum scribe =
       _$recordAccommodationDecisionDtoOperationalAdjustmentsEnum_scribe;
 
   static Serializer<RecordAccommodationDecisionDtoOperationalAdjustmentsEnum>
-  get serializer =>
-      _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumSerializer;
+      get serializer =>
+          _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumSerializer;
 
   const RecordAccommodationDecisionDtoOperationalAdjustmentsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordAccommodationDecisionDtoOperationalAdjustmentsEnum>
-  get values =>
-      _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumValues;
+      get values =>
+          _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumValues;
   static RecordAccommodationDecisionDtoOperationalAdjustmentsEnum valueOf(
-    String name,
-  ) => _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumValueOf(name);
+          String name) =>
+      _$recordAccommodationDecisionDtoOperationalAdjustmentsEnumValueOf(name);
 }

@@ -25,10 +25,8 @@ part 'lms_assignment_attempt_version_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentAttemptVersionViewDto
     implements
-        Built<
-          LmsAssignmentAttemptVersionViewDto,
-          LmsAssignmentAttemptVersionViewDtoBuilder
-        > {
+        Built<LmsAssignmentAttemptVersionViewDto,
+            LmsAssignmentAttemptVersionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class LmsAssignmentAttemptVersionViewDto
 
   LmsAssignmentAttemptVersionViewDto._();
 
-  factory LmsAssignmentAttemptVersionViewDto([
-    void updates(LmsAssignmentAttemptVersionViewDtoBuilder b),
-  ]) = _$LmsAssignmentAttemptVersionViewDto;
+  factory LmsAssignmentAttemptVersionViewDto(
+          [void updates(LmsAssignmentAttemptVersionViewDtoBuilder b)]) =
+      _$LmsAssignmentAttemptVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentAttemptVersionViewDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentAttemptVersionViewDto,
-    _$LmsAssignmentAttemptVersionViewDto,
+    _$LmsAssignmentAttemptVersionViewDto
   ];
 
   @override
@@ -109,9 +107,8 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentAttemptVersionViewDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentAttemptVersionViewDtoStateEnum),
     );
     yield r'payload_type';
     yield object.payloadType == null
@@ -119,8 +116,7 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
         : serializers.serialize(
             object.payloadType,
             specifiedType: const FullType.nullable(
-              LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum,
-            ),
+                LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum),
           );
     yield r'text_content';
     yield object.textContent == null
@@ -163,11 +159,9 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
     LmsAssignmentAttemptVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,9 +200,8 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentAttemptVersionViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentAttemptVersionViewDtoStateEnum),
           ) as LmsAssignmentAttemptVersionViewDtoStateEnum;
           result.state = valueDes;
           break;
@@ -216,8 +209,7 @@ class _$LmsAssignmentAttemptVersionViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum,
-            ),
+                LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum),
           ) as LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum?;
           if (valueDes == null) continue;
           result.payloadType = valueDes;
@@ -308,10 +300,10 @@ class LmsAssignmentAttemptVersionViewDtoStateEnum extends EnumClass {
       _$lmsAssignmentAttemptVersionViewDtoStateEnum_corrected;
 
   static Serializer<LmsAssignmentAttemptVersionViewDtoStateEnum>
-  get serializer => _$lmsAssignmentAttemptVersionViewDtoStateEnumSerializer;
+      get serializer => _$lmsAssignmentAttemptVersionViewDtoStateEnumSerializer;
 
   const LmsAssignmentAttemptVersionViewDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentAttemptVersionViewDtoStateEnum> get values =>
       _$lmsAssignmentAttemptVersionViewDtoStateEnumValues;
@@ -331,15 +323,15 @@ class LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum extends EnumClass {
       _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnum_link;
 
   static Serializer<LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum>
-  get serializer =>
-      _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumSerializer;
 
   const LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum>
-  get values => _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumValues;
+      get values => _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumValues;
   static LmsAssignmentAttemptVersionViewDtoPayloadTypeEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentAttemptVersionViewDtoPayloadTypeEnumValueOf(name);
 }

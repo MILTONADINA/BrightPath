@@ -20,10 +20,8 @@ part 'offline_boundaries_controller_manifest200_response.g.dart';
 @BuiltValue()
 abstract class OfflineBoundariesControllerManifest200Response
     implements
-        Built<
-          OfflineBoundariesControllerManifest200Response,
-          OfflineBoundariesControllerManifest200ResponseBuilder
-        > {
+        Built<OfflineBoundariesControllerManifest200Response,
+            OfflineBoundariesControllerManifest200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class OfflineBoundariesControllerManifest200Response
 
   OfflineBoundariesControllerManifest200Response._();
 
-  factory OfflineBoundariesControllerManifest200Response([
-    void updates(OfflineBoundariesControllerManifest200ResponseBuilder b),
-  ]) = _$OfflineBoundariesControllerManifest200Response;
+  factory OfflineBoundariesControllerManifest200Response(
+          [void updates(
+              OfflineBoundariesControllerManifest200ResponseBuilder b)]) =
+      _$OfflineBoundariesControllerManifest200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OfflineBoundariesControllerManifest200ResponseBuilder b,
-  ) => b;
+          OfflineBoundariesControllerManifest200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OfflineBoundariesControllerManifest200Response>
-  get serializer =>
-      _$OfflineBoundariesControllerManifest200ResponseSerializer();
+      get serializer =>
+          _$OfflineBoundariesControllerManifest200ResponseSerializer();
 }
 
 class _$OfflineBoundariesControllerManifest200ResponseSerializer
@@ -59,7 +58,7 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OfflineBoundariesControllerManifest200Response,
-    _$OfflineBoundariesControllerManifest200Response,
+    _$OfflineBoundariesControllerManifest200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
     OfflineBoundariesControllerManifest200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

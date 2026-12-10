@@ -18,10 +18,8 @@ part 'staff_payroll_reconciliation_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollReconciliationResponseDto
     implements
-        Built<
-          StaffPayrollReconciliationResponseDto,
-          StaffPayrollReconciliationResponseDtoBuilder
-        > {
+        Built<StaffPayrollReconciliationResponseDto,
+            StaffPayrollReconciliationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'instructionId')
   String get instructionId;
 
@@ -34,9 +32,9 @@ abstract class StaffPayrollReconciliationResponseDto
 
   StaffPayrollReconciliationResponseDto._();
 
-  factory StaffPayrollReconciliationResponseDto([
-    void updates(StaffPayrollReconciliationResponseDtoBuilder b),
-  ]) = _$StaffPayrollReconciliationResponseDto;
+  factory StaffPayrollReconciliationResponseDto(
+          [void updates(StaffPayrollReconciliationResponseDtoBuilder b)]) =
+      _$StaffPayrollReconciliationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollReconciliationResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$StaffPayrollReconciliationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollReconciliationResponseDto,
-    _$StaffPayrollReconciliationResponseDto,
+    _$StaffPayrollReconciliationResponseDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$StaffPayrollReconciliationResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        StaffPayrollReconciliationResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(StaffPayrollReconciliationResponseDtoStateEnum),
     );
   }
 
@@ -87,11 +84,9 @@ class _$StaffPayrollReconciliationResponseDtoSerializer
     StaffPayrollReconciliationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$StaffPayrollReconciliationResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollReconciliationResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollReconciliationResponseDtoStateEnum),
           ) as StaffPayrollReconciliationResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -179,10 +173,11 @@ class StaffPayrollReconciliationResponseDtoStateEnum extends EnumClass {
       _$staffPayrollReconciliationResponseDtoStateEnum_UNRESOLVED;
 
   static Serializer<StaffPayrollReconciliationResponseDtoStateEnum>
-  get serializer => _$staffPayrollReconciliationResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$staffPayrollReconciliationResponseDtoStateEnumSerializer;
 
   const StaffPayrollReconciliationResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffPayrollReconciliationResponseDtoStateEnum> get values =>
       _$staffPayrollReconciliationResponseDtoStateEnumValues;

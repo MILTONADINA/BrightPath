@@ -42,9 +42,9 @@ abstract class EnrolmentBatchCreateDto
 
   EnrolmentBatchCreateDto._();
 
-  factory EnrolmentBatchCreateDto([
-    void updates(EnrolmentBatchCreateDtoBuilder b),
-  ]) = _$EnrolmentBatchCreateDto;
+  factory EnrolmentBatchCreateDto(
+          [void updates(EnrolmentBatchCreateDtoBuilder b)]) =
+      _$EnrolmentBatchCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentBatchCreateDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$EnrolmentBatchCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentBatchCreateDto,
-    _$EnrolmentBatchCreateDto,
+    _$EnrolmentBatchCreateDto
   ];
 
   @override
@@ -93,9 +93,8 @@ class _$EnrolmentBatchCreateDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EnrolmentBatchItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EnrolmentBatchItemDto)]),
     );
   }
 
@@ -105,11 +104,9 @@ class _$EnrolmentBatchCreateDtoSerializer
     EnrolmentBatchCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +152,8 @@ class _$EnrolmentBatchCreateDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EnrolmentBatchItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EnrolmentBatchItemDto)]),
           ) as BuiltList<EnrolmentBatchItemDto>;
           result.items.replace(valueDes);
           break;

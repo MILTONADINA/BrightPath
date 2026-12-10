@@ -115,9 +115,8 @@ class _$PayrollMemberDtoSerializer
     yield r'adjustments';
     yield serializers.serialize(
       object.adjustments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollAdjustmentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PayrollAdjustmentDto)]),
     );
   }
 
@@ -127,11 +126,9 @@ class _$PayrollMemberDtoSerializer
     PayrollMemberDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,9 +196,8 @@ class _$PayrollMemberDtoSerializer
         case r'adjustments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollAdjustmentDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PayrollAdjustmentDto)]),
           ) as BuiltList<PayrollAdjustmentDto>;
           result.adjustments.replace(valueDes);
           break;

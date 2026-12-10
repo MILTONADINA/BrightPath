@@ -28,9 +28,9 @@ abstract class PlacementLogDisputeDto
 
   PlacementLogDisputeDto._();
 
-  factory PlacementLogDisputeDto([
-    void updates(PlacementLogDisputeDtoBuilder b),
-  ]) = _$PlacementLogDisputeDto;
+  factory PlacementLogDisputeDto(
+          [void updates(PlacementLogDisputeDtoBuilder b)]) =
+      _$PlacementLogDisputeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementLogDisputeDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PlacementLogDisputeDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementLogDisputeDto,
-    _$PlacementLogDisputeDto,
+    _$PlacementLogDisputeDto
   ];
 
   @override
@@ -79,11 +79,9 @@ class _$PlacementLogDisputeDtoSerializer
     PlacementLogDisputeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

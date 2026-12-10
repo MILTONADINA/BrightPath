@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+import { resolveOutboxBody } from './comm-dispatch-effect-authority.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
 import { findCurrentPreference } from '../comm-preference-rules.helper';
@@ -36,16 +37,14 @@ export interface ClaimedOutboxRow {
   organization_id: string;
   purpose: string;
   recipient_relationship_id: string;
-  body: string;
+  body: string | null;
   generation: number;
   enqueued_by: string;
   effect_id: string;
-  /**
-   * FR-010/FR-023: the conversation message this row delivers, when the row carries
-   * one. The claim returns the column (comm-outbox-transition.helper.ts); enqueue does
-   * not fill it yet, so until it does no message restriction applies to a row.
-   */
+  /** FR-010/FR-023: the conversation message this row delivers, when the row carries one. */
   message_id?: string | null;
+  /** FR-023: the recipient operation this row's outcome is written back to. */
+  recipient_operation_id?: string | null;
 }
 
 /**
@@ -53,7 +52,7 @@ export interface ClaimedOutboxRow {
  * the row returns to the queue until the window ends and is rechecked in full again.
  */
 export type OutboxRecheck =
-  | { ok: true; phone: string }
+  | { ok: true; phone: string; body: string }
   | { ok: false; reason: string; deferUntil?: Date };
 
 type RecheckClient = Pick<
@@ -65,6 +64,7 @@ type RecheckClient = Pick<
   | 'communication_sms_budget_policies'
   | 'communication_provider_acceptances'
   | 'comm_outbox'
+  | 'comm_messages'
   | 'tenants'
   | '$queryRaw'
   | 'message_opt_ins'
@@ -103,6 +103,8 @@ export async function recheckOutboxRow(
   ) {
     return { ok: false, reason: SUPPRESS_MODERATION_RESTRICTED };
   }
+  const body = await resolveOutboxBody(prisma, row);
+  if (!body) return { ok: false, reason: 'AUTHORITY_NOT_CURRENT' };
   const link = await prisma.comm_recipient_relationships.findFirst({
     where: {
       id: row.recipient_relationship_id,
@@ -182,7 +184,7 @@ export async function recheckOutboxRow(
   }
 
   const policy = await findActiveSmsBudget(prisma, tenantId, now);
-  if (!policy || evaluateSmsBudget(policy, row.body, 0, 0)) {
+  if (!policy || evaluateSmsBudget(policy, body, 0, 0)) {
     return { ok: false, reason: SUPPRESS_BUDGET };
   }
 
@@ -199,5 +201,5 @@ export async function recheckOutboxRow(
   if (!entitlement.allowed) {
     return { ok: false, reason: entitlement.reason ?? SUPPRESS_ENTITLEMENT };
   }
-  return { ok: true, phone: guardian.phone_primary };
+  return { ok: true, phone: guardian.phone_primary, body };
 }

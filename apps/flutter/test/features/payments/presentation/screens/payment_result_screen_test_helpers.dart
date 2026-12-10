@@ -2,7 +2,7 @@
 //
 // Shared helpers for PaymentResultScreen split tests.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:brightpath/features/payments/presentation/screens/payment_result_screen.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';

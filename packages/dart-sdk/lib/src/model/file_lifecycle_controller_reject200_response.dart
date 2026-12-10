@@ -20,10 +20,8 @@ part 'file_lifecycle_controller_reject200_response.g.dart';
 @BuiltValue()
 abstract class FileLifecycleControllerReject200Response
     implements
-        Built<
-          FileLifecycleControllerReject200Response,
-          FileLifecycleControllerReject200ResponseBuilder
-        > {
+        Built<FileLifecycleControllerReject200Response,
+            FileLifecycleControllerReject200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class FileLifecycleControllerReject200Response
 
   FileLifecycleControllerReject200Response._();
 
-  factory FileLifecycleControllerReject200Response([
-    void updates(FileLifecycleControllerReject200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerReject200Response;
+  factory FileLifecycleControllerReject200Response(
+          [void updates(FileLifecycleControllerReject200ResponseBuilder b)]) =
+      _$FileLifecycleControllerReject200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileLifecycleControllerReject200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$FileLifecycleControllerReject200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FileLifecycleControllerReject200Response,
-    _$FileLifecycleControllerReject200Response,
+    _$FileLifecycleControllerReject200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$FileLifecycleControllerReject200ResponseSerializer
     FileLifecycleControllerReject200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

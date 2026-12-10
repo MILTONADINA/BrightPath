@@ -20,10 +20,8 @@ part 'alumni_staff_consent_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class AlumniStaffConsentControllerHistory200Response
     implements
-        Built<
-          AlumniStaffConsentControllerHistory200Response,
-          AlumniStaffConsentControllerHistory200ResponseBuilder
-        > {
+        Built<AlumniStaffConsentControllerHistory200Response,
+            AlumniStaffConsentControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniStaffConsentControllerHistory200Response
 
   AlumniStaffConsentControllerHistory200Response._();
 
-  factory AlumniStaffConsentControllerHistory200Response([
-    void updates(AlumniStaffConsentControllerHistory200ResponseBuilder b),
-  ]) = _$AlumniStaffConsentControllerHistory200Response;
+  factory AlumniStaffConsentControllerHistory200Response(
+          [void updates(
+              AlumniStaffConsentControllerHistory200ResponseBuilder b)]) =
+      _$AlumniStaffConsentControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniStaffConsentControllerHistory200ResponseBuilder b,
-  ) => b;
+          AlumniStaffConsentControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniStaffConsentControllerHistory200Response>
-  get serializer =>
-      _$AlumniStaffConsentControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$AlumniStaffConsentControllerHistory200ResponseSerializer();
 }
 
 class _$AlumniStaffConsentControllerHistory200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniStaffConsentControllerHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStaffConsentControllerHistory200Response,
-    _$AlumniStaffConsentControllerHistory200Response,
+    _$AlumniStaffConsentControllerHistory200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniStaffConsentControllerHistory200ResponseSerializer
     AlumniStaffConsentControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

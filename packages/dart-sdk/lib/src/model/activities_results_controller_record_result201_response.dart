@@ -20,10 +20,8 @@ part 'activities_results_controller_record_result201_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesResultsControllerRecordResult201Response
     implements
-        Built<
-          ActivitiesResultsControllerRecordResult201Response,
-          ActivitiesResultsControllerRecordResult201ResponseBuilder
-        > {
+        Built<ActivitiesResultsControllerRecordResult201Response,
+            ActivitiesResultsControllerRecordResult201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ActivitiesResultsControllerRecordResult201Response
 
   ActivitiesResultsControllerRecordResult201Response._();
 
-  factory ActivitiesResultsControllerRecordResult201Response([
-    void updates(ActivitiesResultsControllerRecordResult201ResponseBuilder b),
-  ]) = _$ActivitiesResultsControllerRecordResult201Response;
+  factory ActivitiesResultsControllerRecordResult201Response(
+          [void updates(
+              ActivitiesResultsControllerRecordResult201ResponseBuilder b)]) =
+      _$ActivitiesResultsControllerRecordResult201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesResultsControllerRecordResult201ResponseBuilder b,
-  ) => b;
+          ActivitiesResultsControllerRecordResult201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesResultsControllerRecordResult201Response>
-  get serializer =>
-      _$ActivitiesResultsControllerRecordResult201ResponseSerializer();
+      get serializer =>
+          _$ActivitiesResultsControllerRecordResult201ResponseSerializer();
 }
 
 class _$ActivitiesResultsControllerRecordResult201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesResultsControllerRecordResult201Response
-        > {
+            ActivitiesResultsControllerRecordResult201Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesResultsControllerRecordResult201Response,
-    _$ActivitiesResultsControllerRecordResult201Response,
+    _$ActivitiesResultsControllerRecordResult201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ActivitiesResultsControllerRecordResult201ResponseSerializer
     ActivitiesResultsControllerRecordResult201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

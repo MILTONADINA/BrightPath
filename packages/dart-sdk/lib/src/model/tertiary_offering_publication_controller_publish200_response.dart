@@ -20,10 +20,8 @@ part 'tertiary_offering_publication_controller_publish200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryOfferingPublicationControllerPublish200Response
     implements
-        Built<
-          TertiaryOfferingPublicationControllerPublish200Response,
-          TertiaryOfferingPublicationControllerPublish200ResponseBuilder
-        > {
+        Built<TertiaryOfferingPublicationControllerPublish200Response,
+            TertiaryOfferingPublicationControllerPublish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryOfferingPublicationControllerPublish200Response
 
   TertiaryOfferingPublicationControllerPublish200Response._();
 
-  factory TertiaryOfferingPublicationControllerPublish200Response([
-    void updates(
-      TertiaryOfferingPublicationControllerPublish200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryOfferingPublicationControllerPublish200Response;
+  factory TertiaryOfferingPublicationControllerPublish200Response(
+      [void updates(
+          TertiaryOfferingPublicationControllerPublish200ResponseBuilder
+              b)]) = _$TertiaryOfferingPublicationControllerPublish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryOfferingPublicationControllerPublish200ResponseBuilder b,
-  ) => b;
+          TertiaryOfferingPublicationControllerPublish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryOfferingPublicationControllerPublish200Response>
-  get serializer =>
-      _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer();
+      get serializer =>
+          _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer();
 }
 
 class _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryOfferingPublicationControllerPublish200Response
-        > {
+            TertiaryOfferingPublicationControllerPublish200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryOfferingPublicationControllerPublish200Response,
-    _$TertiaryOfferingPublicationControllerPublish200Response,
+    _$TertiaryOfferingPublicationControllerPublish200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer
     TertiaryOfferingPublicationControllerPublish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryOfferingPublicationControllerPublish200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$TertiaryOfferingPublicationControllerPublish200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryOfferingPublicationView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryOfferingPublicationView),
           ) as UniversityTertiaryOfferingPublicationView;
           result.data.replace(valueDes);
           break;

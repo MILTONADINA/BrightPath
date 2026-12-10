@@ -30,9 +30,8 @@ abstract class WebhookRevocationView
 
   WebhookRevocationView._();
 
-  factory WebhookRevocationView([
-    void updates(WebhookRevocationViewBuilder b),
-  ]) = _$WebhookRevocationView;
+  factory WebhookRevocationView(
+      [void updates(WebhookRevocationViewBuilder b)]) = _$WebhookRevocationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookRevocationViewBuilder b) => b;
@@ -47,7 +46,7 @@ class _$WebhookRevocationViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookRevocationView,
-    _$WebhookRevocationView,
+    _$WebhookRevocationView
   ];
 
   @override
@@ -81,11 +80,9 @@ class _$WebhookRevocationViewSerializer
     WebhookRevocationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

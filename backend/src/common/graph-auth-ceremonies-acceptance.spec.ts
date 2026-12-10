@@ -232,6 +232,16 @@ async function recoverySequence(): Promise<void> {
     ),
   ).rejects.toBeDefined();
   expect(provider.passwords.size).toBe(0);
+  // Reconcile a simulated ambiguous response, never a still-running provider.
+  await expect(
+    store.settle(
+      store.rows[0].id,
+      'intent-d5-race-01',
+      'indeterminate',
+      undefined,
+      store.rows[0].attempt_count,
+    ),
+  ).resolves.toBe(true);
   // The winner's lost response replays exactly once. FR-013 allows 3
   // verifications per artifact per 900 s and the winner spent the third, so
   // a replay within that window is refused without effect...

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { providerAxios } from '../common/provider-http-deadline.helper';
 import {
   MpesaDefinitiveRejectionError,
   MpesaProviderOutcomeUnknownError,
@@ -13,6 +14,8 @@ export {
 } from '../financial/financial-mpesa-initiation.helper';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const MPESA_TOKEN_TIMEOUT_MS = 10000;
+const MPESA_STK_TIMEOUT_MS = 15000;
 const mpesaTimestamp = (ms: number) => {
   const d = new Date(ms);
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -50,9 +53,12 @@ export async function raiseMpesaStkPush(
   ).toString('base64');
   let tokenRes;
   try {
-    tokenRes = await axios.get(
+    tokenRes = await providerAxios.get(
       `${base}/oauth/v1/generate?grant_type=client_credentials`,
-      { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
+      {
+        headers: { Authorization: `Basic ${auth}` },
+        timeout: MPESA_TOKEN_TIMEOUT_MS,
+      },
     );
   } catch (error) {
     throw new MpesaRequestNotSentError(
@@ -67,7 +73,7 @@ export async function raiseMpesaStkPush(
   ).toString('base64');
   let res;
   try {
-    res = await axios.post(
+    res = await providerAxios.post(
       `${base}/mpesa/stkpush/v1/processrequest`,
       {
         BusinessShortCode: shortcode,
@@ -82,7 +88,10 @@ export async function raiseMpesaStkPush(
         AccountReference: dto.invoiceId,
         TransactionDesc: 'Fee payment',
       },
-      { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: MPESA_STK_TIMEOUT_MS,
+      },
     );
   } catch (error) {
     const detail = (error as Error)?.message ?? String(error);

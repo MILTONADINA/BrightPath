@@ -21,9 +21,8 @@ part 'provider_data_exchange_diagnostics_controller_engage_kill_switch200_respon
 abstract class ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
     implements
         Built<
-          ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
-          ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
-        > {
+            ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
+            ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Respo
 
   ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response._();
 
-  factory ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response([
-    void updates(
-      ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
-      b,
-    ),
-  ]) = _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response;
+  factory ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response(
+          [void updates(
+              ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
+                  b)]) =
+      _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
-    b,
-  ) => b;
+          ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-  >
-  get serializer =>
-      _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSerializer();
+          ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response>
+      get serializer =>
+          _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSerializer();
 }
 
 class _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-        > {
+            ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
-    _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
+    _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSeri
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSeri
   Object serialize(
     Serializers serializers,
     ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSeri
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200ResponseSeri
 
   @override
   ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

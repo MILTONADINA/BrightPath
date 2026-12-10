@@ -20,10 +20,8 @@ part 'security_operations_controller_register201_response.g.dart';
 @BuiltValue()
 abstract class SecurityOperationsControllerRegister201Response
     implements
-        Built<
-          SecurityOperationsControllerRegister201Response,
-          SecurityOperationsControllerRegister201ResponseBuilder
-        > {
+        Built<SecurityOperationsControllerRegister201Response,
+            SecurityOperationsControllerRegister201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SecurityOperationsControllerRegister201Response
 
   SecurityOperationsControllerRegister201Response._();
 
-  factory SecurityOperationsControllerRegister201Response([
-    void updates(SecurityOperationsControllerRegister201ResponseBuilder b),
-  ]) = _$SecurityOperationsControllerRegister201Response;
+  factory SecurityOperationsControllerRegister201Response(
+          [void updates(
+              SecurityOperationsControllerRegister201ResponseBuilder b)]) =
+      _$SecurityOperationsControllerRegister201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityOperationsControllerRegister201ResponseBuilder b,
-  ) => b;
+          SecurityOperationsControllerRegister201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityOperationsControllerRegister201Response>
-  get serializer =>
-      _$SecurityOperationsControllerRegister201ResponseSerializer();
+      get serializer =>
+          _$SecurityOperationsControllerRegister201ResponseSerializer();
 }
 
 class _$SecurityOperationsControllerRegister201ResponseSerializer
@@ -59,7 +58,7 @@ class _$SecurityOperationsControllerRegister201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOperationsControllerRegister201Response,
-    _$SecurityOperationsControllerRegister201Response,
+    _$SecurityOperationsControllerRegister201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SecurityOperationsControllerRegister201ResponseSerializer
     SecurityOperationsControllerRegister201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

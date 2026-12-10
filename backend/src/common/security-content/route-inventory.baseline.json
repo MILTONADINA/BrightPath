@@ -53,8 +53,6 @@
     "partial_binding|entitlements/entitlements-quota.controller.ts|EntitlementsQuotaController.checkQuota.Query:increment",
     "partial_binding|entitlements/plan-templates.controller.ts|PlanTemplatesController.findAll.Query:cursor",
     "partial_binding|entitlements/plan-templates.controller.ts|PlanTemplatesController.findAll.Query:status",
-    "partial_binding|export/export-grades.controller.ts|ExportGradesController.exportGrades.Query:studentId",
-    "partial_binding|export/export-grades.controller.ts|ExportGradesController.exportGrades.Query:termId",
     "partial_binding|finance/billing-rate-limit.controller.ts|BillingRateLimitController.getUsageStats.Query:operation",
     "partial_binding|finance/billing.controller.ts|BillingController.getCurrentUsage.Query:featureKey",
     "partial_binding|finance/finance-dashboard.controller.ts|FinanceDashboardController.paymentPlans.Query:studentId",

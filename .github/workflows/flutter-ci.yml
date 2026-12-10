@@ -76,7 +76,7 @@ jobs:
       - name: Generate the coverage surface (real denominator)
         # `flutter test --coverage` reports only the libraries some test
         # actually imported. A file no test touches produces no SF record in
-        # lcov.info at all — confirmed against the pinned Flutter 3.44.2 — so
+        # lcov.info at all — confirmed before the Flutter 3.50.1 migration — so
         # the floor below was dividing by a denominator that SHRANK whenever
         # untested code was added, and could never fail for the one thing it
         # exists to catch: new code arriving with no tests.

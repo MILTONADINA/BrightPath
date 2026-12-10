@@ -20,10 +20,8 @@ part 'lms_assignment_journey_learner_controller_published_version200_response.g.
 @BuiltValue()
 abstract class LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
     implements
-        Built<
-          LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
-          LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder
-        > {
+        Built<LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
+            LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
 
   LmsAssignmentJourneyLearnerControllerPublishedVersion200Response._();
 
-  factory LmsAssignmentJourneyLearnerControllerPublishedVersion200Response([
-    void updates(
-      LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder b,
-    ),
-  ]) = _$LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
+  factory LmsAssignmentJourneyLearnerControllerPublishedVersion200Response(
+          [void updates(
+              LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder
+                  b)]) =
+      _$LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
-  >
-  get serializer =>
-      _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializer();
+          LmsAssignmentJourneyLearnerControllerPublishedVersion200Response>
+      get serializer =>
+          _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializer();
 }
 
 class _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
-        > {
+            LmsAssignmentJourneyLearnerControllerPublishedVersion200Response> {
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
-    _$LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
+    _$LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializ
     LmsAssignmentJourneyLearnerControllerPublishedVersion200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$LmsAssignmentJourneyLearnerControllerPublishedVersion200ResponseSerializ
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyPublishedVersionDto,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentJourneyPublishedVersionDto),
           ) as LmsAssignmentJourneyPublishedVersionDto;
           result.data.replace(valueDes);
           break;

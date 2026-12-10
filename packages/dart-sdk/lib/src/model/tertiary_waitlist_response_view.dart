@@ -17,10 +17,8 @@ part 'tertiary_waitlist_response_view.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistResponseView
     implements
-        Built<
-          TertiaryWaitlistResponseView,
-          TertiaryWaitlistResponseViewBuilder
-        > {
+        Built<TertiaryWaitlistResponseView,
+            TertiaryWaitlistResponseViewBuilder> {
   @BuiltValueField(wireName: r'offer_id')
   String get offerId;
 
@@ -32,9 +30,9 @@ abstract class TertiaryWaitlistResponseView
 
   TertiaryWaitlistResponseView._();
 
-  factory TertiaryWaitlistResponseView([
-    void updates(TertiaryWaitlistResponseViewBuilder b),
-  ]) = _$TertiaryWaitlistResponseView;
+  factory TertiaryWaitlistResponseView(
+          [void updates(TertiaryWaitlistResponseViewBuilder b)]) =
+      _$TertiaryWaitlistResponseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistResponseViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryWaitlistResponseViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistResponseView,
-    _$TertiaryWaitlistResponseView,
+    _$TertiaryWaitlistResponseView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TertiaryWaitlistResponseViewSerializer
     TertiaryWaitlistResponseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

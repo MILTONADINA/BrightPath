@@ -38,9 +38,8 @@ abstract class CreatePurposeGrantDto
 
   CreatePurposeGrantDto._();
 
-  factory CreatePurposeGrantDto([
-    void updates(CreatePurposeGrantDtoBuilder b),
-  ]) = _$CreatePurposeGrantDto;
+  factory CreatePurposeGrantDto(
+      [void updates(CreatePurposeGrantDtoBuilder b)]) = _$CreatePurposeGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePurposeGrantDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$CreatePurposeGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePurposeGrantDto,
-    _$CreatePurposeGrantDto,
+    _$CreatePurposeGrantDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$CreatePurposeGrantDtoSerializer
     CreatePurposeGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

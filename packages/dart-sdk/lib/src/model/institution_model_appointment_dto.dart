@@ -32,10 +32,8 @@ part 'institution_model_appointment_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAppointmentDto
     implements
-        Built<
-          InstitutionModelAppointmentDto,
-          InstitutionModelAppointmentDtoBuilder
-        > {
+        Built<InstitutionModelAppointmentDto,
+            InstitutionModelAppointmentDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -94,9 +92,9 @@ abstract class InstitutionModelAppointmentDto
 
   InstitutionModelAppointmentDto._();
 
-  factory InstitutionModelAppointmentDto([
-    void updates(InstitutionModelAppointmentDtoBuilder b),
-  ]) = _$InstitutionModelAppointmentDto;
+  factory InstitutionModelAppointmentDto(
+          [void updates(InstitutionModelAppointmentDtoBuilder b)]) =
+      _$InstitutionModelAppointmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAppointmentDtoBuilder b) => b;
@@ -111,7 +109,7 @@ class _$InstitutionModelAppointmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAppointmentDto,
-    _$InstitutionModelAppointmentDto,
+    _$InstitutionModelAppointmentDto
   ];
 
   @override
@@ -152,9 +150,8 @@ class _$InstitutionModelAppointmentDtoSerializer
     yield r'office_code';
     yield serializers.serialize(
       object.officeCode,
-      specifiedType: const FullType(
-        InstitutionModelAppointmentDtoOfficeCodeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAppointmentDtoOfficeCodeEnum),
     );
     yield r'unit_kind';
     yield serializers.serialize(
@@ -215,9 +212,8 @@ class _$InstitutionModelAppointmentDtoSerializer
     yield r'authority_effect';
     yield serializers.serialize(
       object.authorityEffect,
-      specifiedType: const FullType(
-        InstitutionModelAppointmentDtoAuthorityEffectEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAppointmentDtoAuthorityEffectEnum),
     );
   }
 
@@ -227,11 +223,9 @@ class _$InstitutionModelAppointmentDtoSerializer
     InstitutionModelAppointmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -285,18 +279,16 @@ class _$InstitutionModelAppointmentDtoSerializer
         case r'office_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelAppointmentDtoOfficeCodeEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelAppointmentDtoOfficeCodeEnum),
           ) as InstitutionModelAppointmentDtoOfficeCodeEnum;
           result.officeCode = valueDes;
           break;
         case r'unit_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelAppointmentDtoUnitKindEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelAppointmentDtoUnitKindEnum),
           ) as InstitutionModelAppointmentDtoUnitKindEnum;
           result.unitKind = valueDes;
           break;
@@ -370,8 +362,7 @@ class _$InstitutionModelAppointmentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelAppointmentDtoAuthorityEffectEnum,
-            ),
+                InstitutionModelAppointmentDtoAuthorityEffectEnum),
           ) as InstitutionModelAppointmentDtoAuthorityEffectEnum;
           result.authorityEffect = valueDes;
           break;
@@ -416,14 +407,15 @@ class InstitutionModelAppointmentDtoOfficeCodeEnum extends EnumClass {
       _$institutionModelAppointmentDtoOfficeCodeEnum_DEPARTMENT_CHAIR;
   @BuiltValueEnumConst(wireName: r'DEPUTY_DEPARTMENT_CHAIR')
   static const InstitutionModelAppointmentDtoOfficeCodeEnum
-  DEPUTY_DEPARTMENT_CHAIR =
+      DEPUTY_DEPARTMENT_CHAIR =
       _$institutionModelAppointmentDtoOfficeCodeEnum_DEPUTY_DEPARTMENT_CHAIR;
 
   static Serializer<InstitutionModelAppointmentDtoOfficeCodeEnum>
-  get serializer => _$institutionModelAppointmentDtoOfficeCodeEnumSerializer;
+      get serializer =>
+          _$institutionModelAppointmentDtoOfficeCodeEnumSerializer;
 
   const InstitutionModelAppointmentDtoOfficeCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAppointmentDtoOfficeCodeEnum> get values =>
       _$institutionModelAppointmentDtoOfficeCodeEnumValues;
@@ -440,7 +432,7 @@ class InstitutionModelAppointmentDtoUnitKindEnum extends EnumClass {
       _$institutionModelAppointmentDtoUnitKindEnum_department;
 
   static Serializer<InstitutionModelAppointmentDtoUnitKindEnum>
-  get serializer => _$institutionModelAppointmentDtoUnitKindEnumSerializer;
+      get serializer => _$institutionModelAppointmentDtoUnitKindEnumSerializer;
 
   const InstitutionModelAppointmentDtoUnitKindEnum._(String name) : super(name);
 
@@ -457,15 +449,15 @@ class InstitutionModelAppointmentDtoAuthorityEffectEnum extends EnumClass {
       _$institutionModelAppointmentDtoAuthorityEffectEnum_none;
 
   static Serializer<InstitutionModelAppointmentDtoAuthorityEffectEnum>
-  get serializer =>
-      _$institutionModelAppointmentDtoAuthorityEffectEnumSerializer;
+      get serializer =>
+          _$institutionModelAppointmentDtoAuthorityEffectEnumSerializer;
 
   const InstitutionModelAppointmentDtoAuthorityEffectEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAppointmentDtoAuthorityEffectEnum>
-  get values => _$institutionModelAppointmentDtoAuthorityEffectEnumValues;
+      get values => _$institutionModelAppointmentDtoAuthorityEffectEnumValues;
   static InstitutionModelAppointmentDtoAuthorityEffectEnum valueOf(
-    String name,
-  ) => _$institutionModelAppointmentDtoAuthorityEffectEnumValueOf(name);
+          String name) =>
+      _$institutionModelAppointmentDtoAuthorityEffectEnumValueOf(name);
 }

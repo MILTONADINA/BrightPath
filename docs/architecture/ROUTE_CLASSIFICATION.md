@@ -502,3 +502,19 @@ single-use in the export service.
 | `POST /api/v1/privacy/rights-cases/:id/access-export/capabilities` | **PRT** | desktop-heavy | Issue single-use export capability |
 | `POST /api/v1/privacy/rights-exports/redeem` | **PRT** | desktop-heavy | Redeem once; no interceptor replay |
 | `GET /api/v1/privacy/telemetry/signals` | **PRT** | desktop-heavy | Signal health; separate from analytics |
+
+## 22. Communication dispatch boundary (feature 09 FR-023)
+
+`POST /communication/dispatches` is an authenticated, tenant/leaf/resource
+backend operation, registered but disabled in FIRST_SCHOOL_PORTAL_V1 under
+feature 09 O-09-1. It accepts opaque message/audience references, not recipients
+or a caller-selected school/purpose. It does not send during the request.
+
+The existing composition families `/communication`, `/teacher/messages`,
+`/principal/broadcast` and `/hod/communications` are APP, not PRT policy or
+template administration. `DispatchComposer` remains present but unmounted in
+the portal; this change adds no route, navigation entry, native shell or
+provider. Feature 09's generic `/portal/communication/*` screen paragraph is
+in tension with this route-level classification; the stricter surface boundary
+is retained pending an explicit reconciliation. `/admin/communications` remains
+PRT policy configuration, not a dispatch-composition exception.

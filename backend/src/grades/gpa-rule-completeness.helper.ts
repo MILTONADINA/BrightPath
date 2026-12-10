@@ -36,7 +36,7 @@ export interface GpaRuleVersion {
  * can express are accepted; a value outside the list is refused at activation
  * and on read, never approximated. Elements the data carries no marker for
  * (transfer, incomplete, amnesty, programme change) accept only the value that
- * matches the data as stored; see PR-NOTES.md.
+ * matches the data as stored; see docs/history/PR-NOTES.md.
  */
 export const GPA_RULE_VALUES: Record<GpaRuleElement, readonly string[]> = {
   publication_states: ['published'],

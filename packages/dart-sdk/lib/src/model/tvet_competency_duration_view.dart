@@ -35,9 +35,9 @@ abstract class TvetCompetencyDurationView
 
   TvetCompetencyDurationView._();
 
-  factory TvetCompetencyDurationView([
-    void updates(TvetCompetencyDurationViewBuilder b),
-  ]) = _$TvetCompetencyDurationView;
+  factory TvetCompetencyDurationView(
+          [void updates(TvetCompetencyDurationViewBuilder b)]) =
+      _$TvetCompetencyDurationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyDurationViewBuilder b) => b;
@@ -52,7 +52,7 @@ class _$TvetCompetencyDurationViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyDurationView,
-    _$TvetCompetencyDurationView,
+    _$TvetCompetencyDurationView
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$TvetCompetencyDurationViewSerializer
     TvetCompetencyDurationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

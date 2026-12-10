@@ -20,10 +20,8 @@ part 'offline_preload_dataset_controller_describe_dataset200_response.g.dart';
 @BuiltValue()
 abstract class OfflinePreloadDatasetControllerDescribeDataset200Response
     implements
-        Built<
-          OfflinePreloadDatasetControllerDescribeDataset200Response,
-          OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder
-        > {
+        Built<OfflinePreloadDatasetControllerDescribeDataset200Response,
+            OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class OfflinePreloadDatasetControllerDescribeDataset200Response
 
   OfflinePreloadDatasetControllerDescribeDataset200Response._();
 
-  factory OfflinePreloadDatasetControllerDescribeDataset200Response([
-    void updates(
-      OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder b,
-    ),
-  ]) = _$OfflinePreloadDatasetControllerDescribeDataset200Response;
+  factory OfflinePreloadDatasetControllerDescribeDataset200Response(
+          [void updates(
+              OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder
+                  b)]) =
+      _$OfflinePreloadDatasetControllerDescribeDataset200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder b,
-  ) => b;
+          OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OfflinePreloadDatasetControllerDescribeDataset200Response>
-  get serializer =>
-      _$OfflinePreloadDatasetControllerDescribeDataset200ResponseSerializer();
+      get serializer =>
+          _$OfflinePreloadDatasetControllerDescribeDataset200ResponseSerializer();
 }
 
 class _$OfflinePreloadDatasetControllerDescribeDataset200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OfflinePreloadDatasetControllerDescribeDataset200Response
-        > {
+            OfflinePreloadDatasetControllerDescribeDataset200Response> {
   @override
   final Iterable<Type> types = const [
     OfflinePreloadDatasetControllerDescribeDataset200Response,
-    _$OfflinePreloadDatasetControllerDescribeDataset200Response,
+    _$OfflinePreloadDatasetControllerDescribeDataset200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$OfflinePreloadDatasetControllerDescribeDataset200ResponseSerializer
     OfflinePreloadDatasetControllerDescribeDataset200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$OfflinePreloadDatasetControllerDescribeDataset200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OfflinePreloadDatasetControllerDescribeDataset200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

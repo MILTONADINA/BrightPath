@@ -20,10 +20,8 @@ part 'attendance_correction_controller_correct201_response.g.dart';
 @BuiltValue()
 abstract class AttendanceCorrectionControllerCorrect201Response
     implements
-        Built<
-          AttendanceCorrectionControllerCorrect201Response,
-          AttendanceCorrectionControllerCorrect201ResponseBuilder
-        > {
+        Built<AttendanceCorrectionControllerCorrect201Response,
+            AttendanceCorrectionControllerCorrect201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AttendanceCorrectionControllerCorrect201Response
 
   AttendanceCorrectionControllerCorrect201Response._();
 
-  factory AttendanceCorrectionControllerCorrect201Response([
-    void updates(AttendanceCorrectionControllerCorrect201ResponseBuilder b),
-  ]) = _$AttendanceCorrectionControllerCorrect201Response;
+  factory AttendanceCorrectionControllerCorrect201Response(
+          [void updates(
+              AttendanceCorrectionControllerCorrect201ResponseBuilder b)]) =
+      _$AttendanceCorrectionControllerCorrect201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendanceCorrectionControllerCorrect201ResponseBuilder b,
-  ) => b;
+          AttendanceCorrectionControllerCorrect201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendanceCorrectionControllerCorrect201Response>
-  get serializer =>
-      _$AttendanceCorrectionControllerCorrect201ResponseSerializer();
+      get serializer =>
+          _$AttendanceCorrectionControllerCorrect201ResponseSerializer();
 }
 
 class _$AttendanceCorrectionControllerCorrect201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AttendanceCorrectionControllerCorrect201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceCorrectionControllerCorrect201Response,
-    _$AttendanceCorrectionControllerCorrect201Response,
+    _$AttendanceCorrectionControllerCorrect201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AttendanceCorrectionControllerCorrect201ResponseSerializer
     AttendanceCorrectionControllerCorrect201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -31,9 +31,9 @@ abstract class StudentListResponseDto
 
   StudentListResponseDto._();
 
-  factory StudentListResponseDto([
-    void updates(StudentListResponseDtoBuilder b),
-  ]) = _$StudentListResponseDto;
+  factory StudentListResponseDto(
+          [void updates(StudentListResponseDtoBuilder b)]) =
+      _$StudentListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentListResponseDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$StudentListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentListResponseDto,
-    _$StudentListResponseDto,
+    _$StudentListResponseDto
   ];
 
   @override
@@ -67,9 +67,8 @@ class _$StudentListResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StudentListItemResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(StudentListItemResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -84,11 +83,9 @@ class _$StudentListResponseDtoSerializer
     StudentListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,9 +110,8 @@ class _$StudentListResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StudentListItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StudentListItemResponseDto)]),
           ) as BuiltList<StudentListItemResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'admissions_lead_controller_record_follow_up201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadControllerRecordFollowUp201Response
     implements
-        Built<
-          AdmissionsLeadControllerRecordFollowUp201Response,
-          AdmissionsLeadControllerRecordFollowUp201ResponseBuilder
-        > {
+        Built<AdmissionsLeadControllerRecordFollowUp201Response,
+            AdmissionsLeadControllerRecordFollowUp201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsLeadControllerRecordFollowUp201Response
 
   AdmissionsLeadControllerRecordFollowUp201Response._();
 
-  factory AdmissionsLeadControllerRecordFollowUp201Response([
-    void updates(AdmissionsLeadControllerRecordFollowUp201ResponseBuilder b),
-  ]) = _$AdmissionsLeadControllerRecordFollowUp201Response;
+  factory AdmissionsLeadControllerRecordFollowUp201Response(
+          [void updates(
+              AdmissionsLeadControllerRecordFollowUp201ResponseBuilder b)]) =
+      _$AdmissionsLeadControllerRecordFollowUp201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsLeadControllerRecordFollowUp201ResponseBuilder b,
-  ) => b;
+          AdmissionsLeadControllerRecordFollowUp201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsLeadControllerRecordFollowUp201Response>
-  get serializer =>
-      _$AdmissionsLeadControllerRecordFollowUp201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsLeadControllerRecordFollowUp201ResponseSerializer();
 }
 
 class _$AdmissionsLeadControllerRecordFollowUp201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsLeadControllerRecordFollowUp201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadControllerRecordFollowUp201Response,
-    _$AdmissionsLeadControllerRecordFollowUp201Response,
+    _$AdmissionsLeadControllerRecordFollowUp201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsLeadControllerRecordFollowUp201ResponseSerializer
     AdmissionsLeadControllerRecordFollowUp201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

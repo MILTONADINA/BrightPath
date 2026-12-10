@@ -20,10 +20,8 @@ part 'communication_preview_check_controller_record_check201_response.g.dart';
 @BuiltValue()
 abstract class CommunicationPreviewCheckControllerRecordCheck201Response
     implements
-        Built<
-          CommunicationPreviewCheckControllerRecordCheck201Response,
-          CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder
-        > {
+        Built<CommunicationPreviewCheckControllerRecordCheck201Response,
+            CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class CommunicationPreviewCheckControllerRecordCheck201Response
 
   CommunicationPreviewCheckControllerRecordCheck201Response._();
 
-  factory CommunicationPreviewCheckControllerRecordCheck201Response([
-    void updates(
-      CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder b,
-    ),
-  ]) = _$CommunicationPreviewCheckControllerRecordCheck201Response;
+  factory CommunicationPreviewCheckControllerRecordCheck201Response(
+          [void updates(
+              CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder
+                  b)]) =
+      _$CommunicationPreviewCheckControllerRecordCheck201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder b,
-  ) => b;
+          CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationPreviewCheckControllerRecordCheck201Response>
-  get serializer =>
-      _$CommunicationPreviewCheckControllerRecordCheck201ResponseSerializer();
+      get serializer =>
+          _$CommunicationPreviewCheckControllerRecordCheck201ResponseSerializer();
 }
 
 class _$CommunicationPreviewCheckControllerRecordCheck201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommunicationPreviewCheckControllerRecordCheck201Response
-        > {
+            CommunicationPreviewCheckControllerRecordCheck201Response> {
   @override
   final Iterable<Type> types = const [
     CommunicationPreviewCheckControllerRecordCheck201Response,
-    _$CommunicationPreviewCheckControllerRecordCheck201Response,
+    _$CommunicationPreviewCheckControllerRecordCheck201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$CommunicationPreviewCheckControllerRecordCheck201ResponseSerializer
     CommunicationPreviewCheckControllerRecordCheck201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$CommunicationPreviewCheckControllerRecordCheck201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CommunicationPreviewCheckControllerRecordCheck201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

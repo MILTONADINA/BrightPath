@@ -18,10 +18,8 @@ part 'tertiary_registration_course_outcome_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationCourseOutcomeDto
     implements
-        Built<
-          TertiaryRegistrationCourseOutcomeDto,
-          TertiaryRegistrationCourseOutcomeDtoBuilder
-        > {
+        Built<TertiaryRegistrationCourseOutcomeDto,
+            TertiaryRegistrationCourseOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'offering_id')
   String get offeringId;
 
@@ -36,9 +34,9 @@ abstract class TertiaryRegistrationCourseOutcomeDto
 
   TertiaryRegistrationCourseOutcomeDto._();
 
-  factory TertiaryRegistrationCourseOutcomeDto([
-    void updates(TertiaryRegistrationCourseOutcomeDtoBuilder b),
-  ]) = _$TertiaryRegistrationCourseOutcomeDto;
+  factory TertiaryRegistrationCourseOutcomeDto(
+          [void updates(TertiaryRegistrationCourseOutcomeDtoBuilder b)]) =
+      _$TertiaryRegistrationCourseOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationCourseOutcomeDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationCourseOutcomeDto,
-    _$TertiaryRegistrationCourseOutcomeDto,
+    _$TertiaryRegistrationCourseOutcomeDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        TertiaryRegistrationCourseOutcomeDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationCourseOutcomeDtoOutcomeEnum),
     );
     yield r'reason';
     yield object.reason == null
@@ -82,8 +79,7 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
         : serializers.serialize(
             object.reason,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationCourseOutcomeDtoReasonEnum,
-            ),
+                TertiaryRegistrationCourseOutcomeDtoReasonEnum),
           );
   }
 
@@ -93,11 +89,9 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
     TertiaryRegistrationCourseOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +116,8 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationCourseOutcomeDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationCourseOutcomeDtoOutcomeEnum),
           ) as TertiaryRegistrationCourseOutcomeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -132,8 +125,7 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationCourseOutcomeDtoReasonEnum,
-            ),
+                TertiaryRegistrationCourseOutcomeDtoReasonEnum),
           ) as TertiaryRegistrationCourseOutcomeDtoReasonEnum?;
           if (valueDes == null) continue;
           result.reason = valueDes;
@@ -176,10 +168,11 @@ class TertiaryRegistrationCourseOutcomeDtoOutcomeEnum extends EnumClass {
       _$tertiaryRegistrationCourseOutcomeDtoOutcomeEnum_notCommitted;
 
   static Serializer<TertiaryRegistrationCourseOutcomeDtoOutcomeEnum>
-  get serializer => _$tertiaryRegistrationCourseOutcomeDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationCourseOutcomeDtoOutcomeEnumSerializer;
 
   const TertiaryRegistrationCourseOutcomeDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationCourseOutcomeDtoOutcomeEnum> get values =>
       _$tertiaryRegistrationCourseOutcomeDtoOutcomeEnumValues;
@@ -199,10 +192,11 @@ class TertiaryRegistrationCourseOutcomeDtoReasonEnum extends EnumClass {
       _$tertiaryRegistrationCourseOutcomeDtoReasonEnum_committedNothing;
 
   static Serializer<TertiaryRegistrationCourseOutcomeDtoReasonEnum>
-  get serializer => _$tertiaryRegistrationCourseOutcomeDtoReasonEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationCourseOutcomeDtoReasonEnumSerializer;
 
   const TertiaryRegistrationCourseOutcomeDtoReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationCourseOutcomeDtoReasonEnum> get values =>
       _$tertiaryRegistrationCourseOutcomeDtoReasonEnumValues;

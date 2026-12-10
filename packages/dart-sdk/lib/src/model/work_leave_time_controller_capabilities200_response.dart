@@ -20,10 +20,8 @@ part 'work_leave_time_controller_capabilities200_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimeControllerCapabilities200Response
     implements
-        Built<
-          WorkLeaveTimeControllerCapabilities200Response,
-          WorkLeaveTimeControllerCapabilities200ResponseBuilder
-        > {
+        Built<WorkLeaveTimeControllerCapabilities200Response,
+            WorkLeaveTimeControllerCapabilities200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveTimeControllerCapabilities200Response
 
   WorkLeaveTimeControllerCapabilities200Response._();
 
-  factory WorkLeaveTimeControllerCapabilities200Response([
-    void updates(WorkLeaveTimeControllerCapabilities200ResponseBuilder b),
-  ]) = _$WorkLeaveTimeControllerCapabilities200Response;
+  factory WorkLeaveTimeControllerCapabilities200Response(
+          [void updates(
+              WorkLeaveTimeControllerCapabilities200ResponseBuilder b)]) =
+      _$WorkLeaveTimeControllerCapabilities200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTimeControllerCapabilities200ResponseBuilder b,
-  ) => b;
+          WorkLeaveTimeControllerCapabilities200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTimeControllerCapabilities200Response>
-  get serializer =>
-      _$WorkLeaveTimeControllerCapabilities200ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTimeControllerCapabilities200ResponseSerializer();
 }
 
 class _$WorkLeaveTimeControllerCapabilities200ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveTimeControllerCapabilities200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimeControllerCapabilities200Response,
-    _$WorkLeaveTimeControllerCapabilities200Response,
+    _$WorkLeaveTimeControllerCapabilities200Response
   ];
 
   @override
@@ -78,9 +77,8 @@ class _$WorkLeaveTimeControllerCapabilities200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        StaffWorkLeaveCaptureCapabilitiesResponseDto,
-      ),
+      specifiedType:
+          const FullType(StaffWorkLeaveCaptureCapabilitiesResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +102,9 @@ class _$WorkLeaveTimeControllerCapabilities200ResponseSerializer
     WorkLeaveTimeControllerCapabilities200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$WorkLeaveTimeControllerCapabilities200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveCaptureCapabilitiesResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveCaptureCapabilitiesResponseDto),
           ) as StaffWorkLeaveCaptureCapabilitiesResponseDto;
           result.data.replace(valueDes);
           break;

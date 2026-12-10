@@ -20,10 +20,8 @@ part 'lms_content_config_controller_validate_external_resource200_response.g.dar
 @BuiltValue()
 abstract class LmsContentConfigControllerValidateExternalResource200Response
     implements
-        Built<
-          LmsContentConfigControllerValidateExternalResource200Response,
-          LmsContentConfigControllerValidateExternalResource200ResponseBuilder
-        > {
+        Built<LmsContentConfigControllerValidateExternalResource200Response,
+            LmsContentConfigControllerValidateExternalResource200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class LmsContentConfigControllerValidateExternalResource200Response
 
   LmsContentConfigControllerValidateExternalResource200Response._();
 
-  factory LmsContentConfigControllerValidateExternalResource200Response([
-    void updates(
-      LmsContentConfigControllerValidateExternalResource200ResponseBuilder b,
-    ),
-  ]) = _$LmsContentConfigControllerValidateExternalResource200Response;
+  factory LmsContentConfigControllerValidateExternalResource200Response(
+          [void updates(
+              LmsContentConfigControllerValidateExternalResource200ResponseBuilder
+                  b)]) =
+      _$LmsContentConfigControllerValidateExternalResource200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsContentConfigControllerValidateExternalResource200ResponseBuilder b,
-  ) => b;
+          LmsContentConfigControllerValidateExternalResource200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    LmsContentConfigControllerValidateExternalResource200Response
-  >
-  get serializer =>
-      _$LmsContentConfigControllerValidateExternalResource200ResponseSerializer();
+          LmsContentConfigControllerValidateExternalResource200Response>
+      get serializer =>
+          _$LmsContentConfigControllerValidateExternalResource200ResponseSerializer();
 }
 
 class _$LmsContentConfigControllerValidateExternalResource200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsContentConfigControllerValidateExternalResource200Response
-        > {
+            LmsContentConfigControllerValidateExternalResource200Response> {
   @override
   final Iterable<Type> types = const [
     LmsContentConfigControllerValidateExternalResource200Response,
-    _$LmsContentConfigControllerValidateExternalResource200Response,
+    _$LmsContentConfigControllerValidateExternalResource200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$LmsContentConfigControllerValidateExternalResource200ResponseSerializer
     LmsContentConfigControllerValidateExternalResource200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$LmsContentConfigControllerValidateExternalResource200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LmsContentConfigControllerValidateExternalResource200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

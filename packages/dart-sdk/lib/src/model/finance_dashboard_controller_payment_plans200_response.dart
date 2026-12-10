@@ -21,10 +21,8 @@ part 'finance_dashboard_controller_payment_plans200_response.g.dart';
 @BuiltValue()
 abstract class FinanceDashboardControllerPaymentPlans200Response
     implements
-        Built<
-          FinanceDashboardControllerPaymentPlans200Response,
-          FinanceDashboardControllerPaymentPlans200ResponseBuilder
-        > {
+        Built<FinanceDashboardControllerPaymentPlans200Response,
+            FinanceDashboardControllerPaymentPlans200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class FinanceDashboardControllerPaymentPlans200Response
 
   FinanceDashboardControllerPaymentPlans200Response._();
 
-  factory FinanceDashboardControllerPaymentPlans200Response([
-    void updates(FinanceDashboardControllerPaymentPlans200ResponseBuilder b),
-  ]) = _$FinanceDashboardControllerPaymentPlans200Response;
+  factory FinanceDashboardControllerPaymentPlans200Response(
+          [void updates(
+              FinanceDashboardControllerPaymentPlans200ResponseBuilder b)]) =
+      _$FinanceDashboardControllerPaymentPlans200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceDashboardControllerPaymentPlans200ResponseBuilder b,
-  ) => b;
+          FinanceDashboardControllerPaymentPlans200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceDashboardControllerPaymentPlans200Response>
-  get serializer =>
-      _$FinanceDashboardControllerPaymentPlans200ResponseSerializer();
+      get serializer =>
+          _$FinanceDashboardControllerPaymentPlans200ResponseSerializer();
 }
 
 class _$FinanceDashboardControllerPaymentPlans200ResponseSerializer
@@ -60,7 +59,7 @@ class _$FinanceDashboardControllerPaymentPlans200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDashboardControllerPaymentPlans200Response,
-    _$FinanceDashboardControllerPaymentPlans200Response,
+    _$FinanceDashboardControllerPaymentPlans200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$FinanceDashboardControllerPaymentPlans200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentPlanSummaryResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PaymentPlanSummaryResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$FinanceDashboardControllerPaymentPlans200ResponseSerializer
     FinanceDashboardControllerPaymentPlans200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$FinanceDashboardControllerPaymentPlans200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentPlanSummaryResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PaymentPlanSummaryResponseDto)]),
           ) as BuiltList<PaymentPlanSummaryResponseDto>;
           result.data.replace(valueDes);
           break;

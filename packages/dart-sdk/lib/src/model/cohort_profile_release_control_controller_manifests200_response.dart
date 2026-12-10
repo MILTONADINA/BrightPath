@@ -20,10 +20,8 @@ part 'cohort_profile_release_control_controller_manifests200_response.g.dart';
 @BuiltValue()
 abstract class CohortProfileReleaseControlControllerManifests200Response
     implements
-        Built<
-          CohortProfileReleaseControlControllerManifests200Response,
-          CohortProfileReleaseControlControllerManifests200ResponseBuilder
-        > {
+        Built<CohortProfileReleaseControlControllerManifests200Response,
+            CohortProfileReleaseControlControllerManifests200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class CohortProfileReleaseControlControllerManifests200Response
 
   CohortProfileReleaseControlControllerManifests200Response._();
 
-  factory CohortProfileReleaseControlControllerManifests200Response([
-    void updates(
-      CohortProfileReleaseControlControllerManifests200ResponseBuilder b,
-    ),
-  ]) = _$CohortProfileReleaseControlControllerManifests200Response;
+  factory CohortProfileReleaseControlControllerManifests200Response(
+          [void updates(
+              CohortProfileReleaseControlControllerManifests200ResponseBuilder
+                  b)]) =
+      _$CohortProfileReleaseControlControllerManifests200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CohortProfileReleaseControlControllerManifests200ResponseBuilder b,
-  ) => b;
+          CohortProfileReleaseControlControllerManifests200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CohortProfileReleaseControlControllerManifests200Response>
-  get serializer =>
-      _$CohortProfileReleaseControlControllerManifests200ResponseSerializer();
+      get serializer =>
+          _$CohortProfileReleaseControlControllerManifests200ResponseSerializer();
 }
 
 class _$CohortProfileReleaseControlControllerManifests200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CohortProfileReleaseControlControllerManifests200Response
-        > {
+            CohortProfileReleaseControlControllerManifests200Response> {
   @override
   final Iterable<Type> types = const [
     CohortProfileReleaseControlControllerManifests200Response,
-    _$CohortProfileReleaseControlControllerManifests200Response,
+    _$CohortProfileReleaseControlControllerManifests200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$CohortProfileReleaseControlControllerManifests200ResponseSerializer
     CohortProfileReleaseControlControllerManifests200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$CohortProfileReleaseControlControllerManifests200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CohortProfileReleaseControlControllerManifests200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

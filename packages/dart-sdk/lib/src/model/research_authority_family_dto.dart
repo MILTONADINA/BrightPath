@@ -32,9 +32,9 @@ abstract class ResearchAuthorityFamilyDto
 
   ResearchAuthorityFamilyDto._();
 
-  factory ResearchAuthorityFamilyDto([
-    void updates(ResearchAuthorityFamilyDtoBuilder b),
-  ]) = _$ResearchAuthorityFamilyDto;
+  factory ResearchAuthorityFamilyDto(
+          [void updates(ResearchAuthorityFamilyDtoBuilder b)]) =
+      _$ResearchAuthorityFamilyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchAuthorityFamilyDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$ResearchAuthorityFamilyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchAuthorityFamilyDto,
-    _$ResearchAuthorityFamilyDto,
+    _$ResearchAuthorityFamilyDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$ResearchAuthorityFamilyDtoSerializer
     ResearchAuthorityFamilyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

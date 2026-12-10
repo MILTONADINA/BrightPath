@@ -208,6 +208,11 @@ test('bootstrap creates, reads back, probes actual existing bytes and is idempot
     1
   );
   assert.ok(api.logs.includes('PASS bootstrap: buckets=1 created=0 probes=3'));
+  assert.ok(
+    api.logs.includes(
+      'PASS preflight file-quarantine: control upload/read (file backend requires extended attributes)'
+    )
+  );
   assert.equal(api.objects.size, 0);
   assert.equal(
     api.calls.find((call) => call.path.endsWith('/oversize') && call.method === 'PUT').body.length,
@@ -302,6 +307,76 @@ test('missing control upload cannot yield a vacuous public-read success', async 
   });
   await assert.rejects(api.run(), /Control upload failed/);
   assert.ok(!api.logs.some((line) => line.includes('public read refused')));
+});
+
+test('unsupported file data mount fails preflight with a one-line cause and named-volume remedy', async () => {
+  const api = provider({
+    fault: ({ path, method, reply }) =>
+      path.startsWith('object/file-quarantine/') && method === 'POST'
+        ? reply({ message: 'ENOTSUP: private provider diagnostic' }, 500)
+        : undefined,
+  });
+  await assert.rejects(api.run(), (error) => {
+    assert.match(error.message, /Control upload failed: file-quarantine HTTP 500/);
+    assert.match(error.message, /requires extended attributes/);
+    assert.match(error.message, /set STORAGE_DATA_VOLUME=storage-data/);
+    assert.ok(!error.message.includes('\n'));
+    assert.ok(!error.message.includes('private provider diagnostic'));
+    return true;
+  });
+  assert.equal(api.objects.size, 0);
+  assert.ok(!api.calls.some((call) => call.method === 'PUT'));
+  assert.ok(!api.logs.some((line) => line.startsWith('PASS preflight')));
+  const unreadable = provider({
+    fault: ({ path, objects }) =>
+      path.startsWith('object/authenticated/file-quarantine/') && objects.size
+        ? new Response('wrong bytes')
+        : undefined,
+  });
+  await assert.rejects(
+    unreadable.run(),
+    /Control read failed:.*set STORAGE_DATA_VOLUME=storage-data/
+  );
+});
+
+test('canonical Compose renders a Linux default bind and selectable named data volume without secrets', () => {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|DOCKER_[A-Z_]+)$/.test(key))
+  );
+  for (const named of [false, true]) {
+    const result = spawnSync(
+      'docker',
+      [
+        'compose',
+        '--env-file',
+        '/dev/null',
+        '--project-name',
+        'bp-job-storage-config',
+        '--file',
+        'deploy/selfhost/docker-compose.yml',
+        'config',
+        '--format',
+        'json',
+      ],
+      {
+        cwd: new URL('../../../', import.meta.url),
+        env: { ...env, ...(named ? { STORAGE_DATA_VOLUME: 'storage-data' } : {}) },
+        encoding: 'utf8',
+        timeout: 30000,
+      }
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const config = JSON.parse(result.stdout);
+    const mount = config.services.storage.volumes.find(
+      (value) => value.target === '/var/lib/storage'
+    );
+    assert.equal(mount.type, named ? 'volume' : 'bind');
+    assert.equal(mount.bind.selinux, 'z');
+    if (named) {
+      assert.equal(mount.source, 'storage-data');
+      assert.equal(config.volumes[mount.source].name, 'bp-job-storage-config_storage-data');
+    } else assert.ok(mount.source.endsWith('/deploy/selfhost/volumes/storage'));
+  }
 });
 
 test('signed capability may not send bytes or credentials to another origin or path', async () => {

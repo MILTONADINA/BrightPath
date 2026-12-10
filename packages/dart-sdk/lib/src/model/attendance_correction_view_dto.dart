@@ -58,9 +58,9 @@ abstract class AttendanceCorrectionViewDto
 
   AttendanceCorrectionViewDto._();
 
-  factory AttendanceCorrectionViewDto([
-    void updates(AttendanceCorrectionViewDtoBuilder b),
-  ]) = _$AttendanceCorrectionViewDto;
+  factory AttendanceCorrectionViewDto(
+          [void updates(AttendanceCorrectionViewDtoBuilder b)]) =
+      _$AttendanceCorrectionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceCorrectionViewDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AttendanceCorrectionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceCorrectionViewDto,
-    _$AttendanceCorrectionViewDto,
+    _$AttendanceCorrectionViewDto
   ];
 
   @override
@@ -144,11 +144,9 @@ class _$AttendanceCorrectionViewDtoSerializer
     AttendanceCorrectionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

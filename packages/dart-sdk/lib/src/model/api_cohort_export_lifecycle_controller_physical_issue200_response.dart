@@ -20,10 +20,8 @@ part 'api_cohort_export_lifecycle_controller_physical_issue200_response.g.dart';
 @BuiltValue()
 abstract class ApiCohortExportLifecycleControllerPhysicalIssue200Response
     implements
-        Built<
-          ApiCohortExportLifecycleControllerPhysicalIssue200Response,
-          ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder
-        > {
+        Built<ApiCohortExportLifecycleControllerPhysicalIssue200Response,
+            ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class ApiCohortExportLifecycleControllerPhysicalIssue200Response
 
   ApiCohortExportLifecycleControllerPhysicalIssue200Response._();
 
-  factory ApiCohortExportLifecycleControllerPhysicalIssue200Response([
-    void updates(
-      ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder b,
-    ),
-  ]) = _$ApiCohortExportLifecycleControllerPhysicalIssue200Response;
+  factory ApiCohortExportLifecycleControllerPhysicalIssue200Response(
+          [void updates(
+              ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder
+                  b)]) =
+      _$ApiCohortExportLifecycleControllerPhysicalIssue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder b,
-  ) => b;
+          ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiCohortExportLifecycleControllerPhysicalIssue200Response>
-  get serializer =>
-      _$ApiCohortExportLifecycleControllerPhysicalIssue200ResponseSerializer();
+      get serializer =>
+          _$ApiCohortExportLifecycleControllerPhysicalIssue200ResponseSerializer();
 }
 
 class _$ApiCohortExportLifecycleControllerPhysicalIssue200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ApiCohortExportLifecycleControllerPhysicalIssue200Response
-        > {
+            ApiCohortExportLifecycleControllerPhysicalIssue200Response> {
   @override
   final Iterable<Type> types = const [
     ApiCohortExportLifecycleControllerPhysicalIssue200Response,
-    _$ApiCohortExportLifecycleControllerPhysicalIssue200Response,
+    _$ApiCohortExportLifecycleControllerPhysicalIssue200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$ApiCohortExportLifecycleControllerPhysicalIssue200ResponseSerializer
     ApiCohortExportLifecycleControllerPhysicalIssue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$ApiCohortExportLifecycleControllerPhysicalIssue200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ApiCohortExportLifecycleControllerPhysicalIssue200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

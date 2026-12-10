@@ -72,7 +72,7 @@ class _$CreateMaintenanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateMaintenanceDto,
-    _$CreateMaintenanceDto,
+    _$CreateMaintenanceDto
   ];
 
   @override
@@ -141,11 +141,9 @@ class _$CreateMaintenanceDtoSerializer
     CreateMaintenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

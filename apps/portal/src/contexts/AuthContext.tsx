@@ -11,41 +11,31 @@
  *    and retries once; every unsafe request carries X-BP-CSRF, never Bearer
  * 6. Profile + roles are set in React state, isLoading becomes false
  */
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  Fragment,
-  ReactNode,
-} from "react";
-import type { User, Session } from "@supabase/supabase-js";
-import { useQueryClient } from "@tanstack/react-query";
-import { prodConsole } from "@/lib/production-logger";
-import {
-  currentWebSessionPrincipal,
-  webSessionRefresh,
-} from "@/lib/api/auth/web-session";
-import { useNavigate } from "react-router-dom";
-import { AuthContext } from "@/lib/auth/auth-context-object";
-import { currentSchoolOf } from "@/lib/auth/current-school";
-import { BffAuthProvider } from "@/lib/web-session/BffAuthProvider";
-import { StepUpProvider } from "@/components/web-session/useStepUp";
-import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import { useCallback, useContext, useEffect, useRef, useState, Fragment, ReactNode } from 'react';
+import type { User, Session } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
+import { currentWebSessionPrincipal } from '@/lib/api/auth/web-session';
+import { useNavigate } from 'react-router-dom';
+import { useSessionEnd } from './use-session-end';
+import { useForcedLeave } from '@/hooks/useUnsavedInputGuard';
+import { AuthContext } from '@/lib/auth/auth-context-object';
+import { currentSchoolOf } from '@/lib/auth/current-school';
+import { BffAuthProvider } from '@/lib/web-session/BffAuthProvider';
+import { StepUpProvider } from '@/components/web-session/useStepUp';
+import { getPortalSessionMode } from '@/lib/web-session/session-mode';
 
-import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
-import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
-import { useProfileManager } from "./useProfileManager";
-import { clearRolesCache } from "./useProfileManager.roles";
-import { useSessionManager } from "./useSessionManager";
-import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
-import { trackEvent } from "@/lib/posthog";
+import type { Profile, UserRole, TenantSetupData, AuthContextType } from './auth-types';
+import { checkHasRole, checkHasAnyRole, checkHasPermission } from './auth-utils';
+import { useProfileManager } from './useProfileManager';
+import { clearRolesCache } from './useProfileManager.roles';
+import { useSessionManager } from './useSessionManager';
+import { signUpUser, signInUser, signOutUser } from './auth-helpers';
+import { trackEvent } from '@/lib/posthog';
 import {
   clearFinanceAuthorityQueries,
   FINANCE_AUTHORITY_CHANGED_EVENT,
-} from "@/lib/finance-authority-cache";
-import { purgeTertiaryExamViewCache } from "@/lib/tertiary-exams-cache/view-cache";
+} from '@/lib/finance-authority-cache';
+import { purgeTertiaryExamViewCache } from '@/lib/tertiary-exams-cache/view-cache';
 
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
@@ -53,8 +43,12 @@ export type { Profile, UserRole, TenantSetupData, AuthContextType };
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The mode is fixed for a build, so this branch never changes between renders.
   const mode = getPortalSessionMode();
-  if (mode === "unavailable") return <BffAuthProvider disabled>{children}</BffAuthProvider>;
-  return <CookieAuthProvider><StepUpProvider>{children}</StepUpProvider></CookieAuthProvider>;
+  if (mode === 'unavailable') return <BffAuthProvider disabled>{children}</BffAuthProvider>;
+  return (
+    <CookieAuthProvider>
+      <StepUpProvider>{children}</StepUpProvider>
+    </CookieAuthProvider>
+  );
 }
 
 // Preserve the existing FR-011 profile, authority and cache lifecycle with BFF cookies.
@@ -75,24 +69,24 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
   // AuthProvider is rendered inside QueryClientProvider (App.tsx), so the
   // app-wide query cache is reachable here for the logout flush below.
   const queryClient = useQueryClient();
+  const forceLeave = useForcedLeave();
   const transitionAuthority = useCallback(() => {
-    clearFinanceAuthorityQueries(queryClient);
-    setAuthorityEpoch((epoch) => epoch + 1);
-  }, [queryClient]);
+    void forceLeave(async () => {
+      clearFinanceAuthorityQueries(queryClient);
+      setAuthorityEpoch((epoch) => epoch + 1);
+    });
+  }, [queryClient, forceLeave]);
 
   // Stable void-returning adapter: navigate() may return a promise that never rejects.
   const navigateVoid = useCallback(
     (path: string, options?: { replace?: boolean }) => {
       void navigate(path, options);
     },
-    [navigate],
+    [navigate]
   );
 
   // Profile + roles fetching (extracted)
-  const {
-    fetchUserData: loadUserData,
-    invalidateUserDataRequests,
-  } = useProfileManager({
+  const { fetchUserData: loadUserData, invalidateUserDataRequests } = useProfileManager({
     user,
     setProfile,
     setRoles,
@@ -112,7 +106,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
       if (result) authorityVersionRef.current = result.authorityVersion;
       return result;
     },
-    [loadUserData, transitionAuthority],
+    [loadUserData, transitionAuthority]
   );
   const loadSessionUserData = useCallback(
     async (...args: Parameters<typeof loadUserData>) => {
@@ -124,9 +118,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
           authorityVersionRef.current = nextVersion;
           if (
             options?.compareAuthority &&
-            (!previousVersion ||
-              !nextVersion ||
-              previousVersion !== nextVersion)
+            (!previousVersion || !nextVersion || previousVersion !== nextVersion)
           ) {
             transitionAuthority();
           }
@@ -135,7 +127,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
       if (!result) return undefined;
       return result;
     },
-    [loadUserData, transitionAuthority],
+    [loadUserData, transitionAuthority]
   );
   const resetAuthorityVersion = useCallback(() => {
     authorityVersionRef.current = null;
@@ -143,11 +135,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     window.addEventListener(FINANCE_AUTHORITY_CHANGED_EVENT, transitionAuthority);
-    return () =>
-      window.removeEventListener(
-        FINANCE_AUTHORITY_CHANGED_EVENT,
-        transitionAuthority,
-      );
+    return () => window.removeEventListener(FINANCE_AUTHORITY_CHANGED_EVENT, transitionAuthority);
   }, [transitionAuthority]);
 
   // Session lifecycle management (extracted)
@@ -178,18 +166,18 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
   ) => {
     const result = await signUpUser(email, password, fullName, tenantData);
     // SG-8 product funnel: a new account + tenant were created.
-    if (!result.error) trackEvent("user_signup", { method: "password" });
+    if (!result.error) trackEvent('user_signup', { method: 'password' });
     return result;
   };
 
   const signIn = async (identifier: string, password: string) => {
     const result = await signInUser(identifier, password);
     // SG-8 product funnel: a user authenticated successfully.
-    if (!result.error) trackEvent("user_login", { method: "password" });
+    if (!result.error) trackEvent('user_login', { method: 'password' });
     return result;
   };
 
-  const signOut = async () => {
+  const { signOut, refreshToken } = useSessionEnd(async (allowNavigation) => {
     await signOutUser(user?.id);
     // Tenant-isolation (CLAUDE.md Rule 8): logout is SPA navigation, so the
     // QueryClient survives into the next login. Clear it so a different
@@ -197,26 +185,17 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
     // cached data (staleTime 5min + refetchOnMount:false made this leak
     // deterministic before this flush).
     queryClient.clear();
-    purgeTertiaryExamViewCache("logout");
+    purgeTertiaryExamViewCache('logout');
     setUser(null);
     setSession(null);
     setProfile(null);
     setRoles([]);
     setGrantSchools([]);
     resetAuthorityVersion();
-    void navigate("/", { replace: true }); // navigate never rejects
-  };
-
-  const refreshToken = async () => {
-    try {
-      // Rotates the BFF handle; a dead session resolves null and signs out.
-      const principal = await webSessionRefresh();
-      if (!principal) throw new Error("Web session ended");
-    } catch (error) {
-      prodConsole.error("Error refreshing token:", error);
-      await signOut();
-    }
-  };
+    allowNavigation(() => {
+      void navigate('/', { replace: true });
+    }); // navigate never rejects
+  });
 
   // Public method to refresh user profile and roles data
   const refreshUserData = async () => {
@@ -285,7 +264,7 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }

@@ -91,9 +91,9 @@ abstract class AssetPolicyVersionRecordDto
 
   AssetPolicyVersionRecordDto._();
 
-  factory AssetPolicyVersionRecordDto([
-    void updates(AssetPolicyVersionRecordDtoBuilder b),
-  ]) = _$AssetPolicyVersionRecordDto;
+  factory AssetPolicyVersionRecordDto(
+          [void updates(AssetPolicyVersionRecordDtoBuilder b)]) =
+      _$AssetPolicyVersionRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetPolicyVersionRecordDtoBuilder b) => b;
@@ -108,7 +108,7 @@ class _$AssetPolicyVersionRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetPolicyVersionRecordDto,
-    _$AssetPolicyVersionRecordDto,
+    _$AssetPolicyVersionRecordDto
   ];
 
   @override
@@ -221,11 +221,9 @@ class _$AssetPolicyVersionRecordDtoSerializer
     AssetPolicyVersionRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

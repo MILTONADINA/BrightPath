@@ -43,7 +43,7 @@ class _$TermsPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TermsPageResponseDto,
-    _$TermsPageResponseDto,
+    _$TermsPageResponseDto
   ];
 
   @override
@@ -58,7 +58,7 @@ class _$TermsPageResponseDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'meta';
@@ -74,11 +74,9 @@ class _$TermsPageResponseDtoSerializer
     TermsPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,10 +95,8 @@ class _$TermsPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

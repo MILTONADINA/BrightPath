@@ -43,9 +43,9 @@ abstract class PrincipalGrantDeliveryView
 
   PrincipalGrantDeliveryView._();
 
-  factory PrincipalGrantDeliveryView([
-    void updates(PrincipalGrantDeliveryViewBuilder b),
-  ]) = _$PrincipalGrantDeliveryView;
+  factory PrincipalGrantDeliveryView(
+          [void updates(PrincipalGrantDeliveryViewBuilder b)]) =
+      _$PrincipalGrantDeliveryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalGrantDeliveryViewBuilder b) => b;
@@ -60,7 +60,7 @@ class _$PrincipalGrantDeliveryViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalGrantDeliveryView,
-    _$PrincipalGrantDeliveryView,
+    _$PrincipalGrantDeliveryView
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$PrincipalGrantDeliveryViewSerializer
     PrincipalGrantDeliveryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -177,7 +177,7 @@ describe('FR-006 explicit outcome states (feature 64 contract on the feature 65 
       ),
     );
     // A used-up allowance is a definitive rejection, not a version conflict (feature 65
-    // L103/L107; BLUEPRINT L2440-2452; Canvas Submission#ensure_attempts_are_in_range).
+    // L103/L107; BLUEPRINT L2440-2452).
     // CONFLICTED stays unused until a spec defines its trigger.
     expect(error).toMatchObject({ code: 'SUBMISSION_ATTEMPTS_EXHAUSTED' });
   });

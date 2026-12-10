@@ -29,10 +29,8 @@ part 'record_boundary_writeoff_response_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryWriteoffResponseDto
     implements
-        Built<
-          RecordBoundaryWriteoffResponseDto,
-          RecordBoundaryWriteoffResponseDtoBuilder
-        > {
+        Built<RecordBoundaryWriteoffResponseDto,
+            RecordBoundaryWriteoffResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,9 +76,9 @@ abstract class RecordBoundaryWriteoffResponseDto
 
   RecordBoundaryWriteoffResponseDto._();
 
-  factory RecordBoundaryWriteoffResponseDto([
-    void updates(RecordBoundaryWriteoffResponseDtoBuilder b),
-  ]) = _$RecordBoundaryWriteoffResponseDto;
+  factory RecordBoundaryWriteoffResponseDto(
+          [void updates(RecordBoundaryWriteoffResponseDtoBuilder b)]) =
+      _$RecordBoundaryWriteoffResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryWriteoffResponseDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$RecordBoundaryWriteoffResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryWriteoffResponseDto,
-    _$RecordBoundaryWriteoffResponseDto,
+    _$RecordBoundaryWriteoffResponseDto
   ];
 
   @override
@@ -188,11 +186,9 @@ class _$RecordBoundaryWriteoffResponseDtoSerializer
     RecordBoundaryWriteoffResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -252,9 +248,8 @@ class _$RecordBoundaryWriteoffResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryWriteoffResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryWriteoffResponseDtoStateEnum),
           ) as RecordBoundaryWriteoffResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -347,7 +342,7 @@ class RecordBoundaryWriteoffResponseDtoStateEnum extends EnumClass {
       _$recordBoundaryWriteoffResponseDtoStateEnum_APPROVED;
 
   static Serializer<RecordBoundaryWriteoffResponseDtoStateEnum>
-  get serializer => _$recordBoundaryWriteoffResponseDtoStateEnumSerializer;
+      get serializer => _$recordBoundaryWriteoffResponseDtoStateEnumSerializer;
 
   const RecordBoundaryWriteoffResponseDtoStateEnum._(String name) : super(name);
 

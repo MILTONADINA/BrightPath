@@ -25,9 +25,9 @@ abstract class OpsSignalOutcomeCountView
 
   OpsSignalOutcomeCountView._();
 
-  factory OpsSignalOutcomeCountView([
-    void updates(OpsSignalOutcomeCountViewBuilder b),
-  ]) = _$OpsSignalOutcomeCountView;
+  factory OpsSignalOutcomeCountView(
+          [void updates(OpsSignalOutcomeCountViewBuilder b)]) =
+      _$OpsSignalOutcomeCountView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsSignalOutcomeCountViewBuilder b) => b;
@@ -42,7 +42,7 @@ class _$OpsSignalOutcomeCountViewSerializer
   @override
   final Iterable<Type> types = const [
     OpsSignalOutcomeCountView,
-    _$OpsSignalOutcomeCountView,
+    _$OpsSignalOutcomeCountView
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$OpsSignalOutcomeCountViewSerializer
     OpsSignalOutcomeCountView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -59,7 +59,7 @@ class _$CreatePublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePublicationDto,
-    _$CreatePublicationDto,
+    _$CreatePublicationDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$CreatePublicationDtoSerializer
     CreatePublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +130,8 @@ class _$CreatePublicationDtoSerializer
         case r'identifier_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreatePublicationDtoIdentifierKindEnum,
-            ),
+            specifiedType:
+                const FullType(CreatePublicationDtoIdentifierKindEnum),
           ) as CreatePublicationDtoIdentifierKindEnum;
           result.identifierKind = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'finance_adjustments_collection_policy_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsCollectionPolicyResponseDto
     implements
-        Built<
-          FinanceAdjustmentsCollectionPolicyResponseDto,
-          FinanceAdjustmentsCollectionPolicyResponseDtoBuilder
-        > {
+        Built<FinanceAdjustmentsCollectionPolicyResponseDto,
+            FinanceAdjustmentsCollectionPolicyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -43,18 +41,20 @@ abstract class FinanceAdjustmentsCollectionPolicyResponseDto
 
   FinanceAdjustmentsCollectionPolicyResponseDto._();
 
-  factory FinanceAdjustmentsCollectionPolicyResponseDto([
-    void updates(FinanceAdjustmentsCollectionPolicyResponseDtoBuilder b),
-  ]) = _$FinanceAdjustmentsCollectionPolicyResponseDto;
+  factory FinanceAdjustmentsCollectionPolicyResponseDto(
+          [void updates(
+              FinanceAdjustmentsCollectionPolicyResponseDtoBuilder b)]) =
+      _$FinanceAdjustmentsCollectionPolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceAdjustmentsCollectionPolicyResponseDtoBuilder b,
-  ) => b;
+          FinanceAdjustmentsCollectionPolicyResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAdjustmentsCollectionPolicyResponseDto>
-  get serializer => _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer();
+      get serializer =>
+          _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer();
 }
 
 class _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer
@@ -63,7 +63,7 @@ class _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsCollectionPolicyResponseDto,
-    _$FinanceAdjustmentsCollectionPolicyResponseDto,
+    _$FinanceAdjustmentsCollectionPolicyResponseDto
   ];
 
   @override
@@ -93,8 +93,7 @@ class _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum,
-      ),
+          FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -109,11 +108,9 @@ class _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer
     FinanceAdjustmentsCollectionPolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,8 +150,7 @@ class _$FinanceAdjustmentsCollectionPolicyResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum,
-            ),
+                FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum),
           ) as FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -201,15 +197,16 @@ class FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum extends EnumClass {
       _$financeAdjustmentsCollectionPolicyResponseDtoStateEnum_draft;
 
   static Serializer<FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum>
-  get serializer =>
-      _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumSerializer;
 
   const FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum>
-  get values => _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumValues;
+      get values =>
+          _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumValues;
   static FinanceAdjustmentsCollectionPolicyResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsCollectionPolicyResponseDtoStateEnumValueOf(name);
 }

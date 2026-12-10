@@ -27,9 +27,9 @@ abstract class TertiaryPolicyPageView
 
   TertiaryPolicyPageView._();
 
-  factory TertiaryPolicyPageView([
-    void updates(TertiaryPolicyPageViewBuilder b),
-  ]) = _$TertiaryPolicyPageView;
+  factory TertiaryPolicyPageView(
+          [void updates(TertiaryPolicyPageViewBuilder b)]) =
+      _$TertiaryPolicyPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryPolicyPageViewBuilder b) => b;
@@ -44,7 +44,7 @@ class _$TertiaryPolicyPageViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPolicyPageView,
-    _$TertiaryPolicyPageView,
+    _$TertiaryPolicyPageView
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$TertiaryPolicyPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryPolicyVersionItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryPolicyVersionItemView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -77,11 +76,9 @@ class _$TertiaryPolicyPageViewSerializer
     TertiaryPolicyPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +96,8 @@ class _$TertiaryPolicyPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryPolicyVersionItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryPolicyVersionItemView)]),
           ) as BuiltList<TertiaryPolicyVersionItemView>;
           result.data.replace(valueDes);
           break;

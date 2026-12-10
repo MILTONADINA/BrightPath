@@ -20,10 +20,8 @@ part 'alumni_outcome_reports_controller_freeze_cohort201_response.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomeReportsControllerFreezeCohort201Response
     implements
-        Built<
-          AlumniOutcomeReportsControllerFreezeCohort201Response,
-          AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder
-        > {
+        Built<AlumniOutcomeReportsControllerFreezeCohort201Response,
+            AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniOutcomeReportsControllerFreezeCohort201Response
 
   AlumniOutcomeReportsControllerFreezeCohort201Response._();
 
-  factory AlumniOutcomeReportsControllerFreezeCohort201Response([
-    void updates(
-      AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder b,
-    ),
-  ]) = _$AlumniOutcomeReportsControllerFreezeCohort201Response;
+  factory AlumniOutcomeReportsControllerFreezeCohort201Response(
+      [void updates(
+          AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder
+              b)]) = _$AlumniOutcomeReportsControllerFreezeCohort201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder b,
-  ) => b;
+          AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniOutcomeReportsControllerFreezeCohort201Response>
-  get serializer =>
-      _$AlumniOutcomeReportsControllerFreezeCohort201ResponseSerializer();
+      get serializer =>
+          _$AlumniOutcomeReportsControllerFreezeCohort201ResponseSerializer();
 }
 
 class _$AlumniOutcomeReportsControllerFreezeCohort201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniOutcomeReportsControllerFreezeCohort201Response
-        > {
+            AlumniOutcomeReportsControllerFreezeCohort201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniOutcomeReportsControllerFreezeCohort201Response,
-    _$AlumniOutcomeReportsControllerFreezeCohort201Response,
+    _$AlumniOutcomeReportsControllerFreezeCohort201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniOutcomeReportsControllerFreezeCohort201ResponseSerializer
     AlumniOutcomeReportsControllerFreezeCohort201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniOutcomeReportsControllerFreezeCohort201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniOutcomeReportsControllerFreezeCohort201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

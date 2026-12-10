@@ -29,9 +29,8 @@ abstract class LmsVideoWebhookAckDto
 
   LmsVideoWebhookAckDto._();
 
-  factory LmsVideoWebhookAckDto([
-    void updates(LmsVideoWebhookAckDtoBuilder b),
-  ]) = _$LmsVideoWebhookAckDto;
+  factory LmsVideoWebhookAckDto(
+      [void updates(LmsVideoWebhookAckDtoBuilder b)]) = _$LmsVideoWebhookAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoWebhookAckDtoBuilder b) => b;
@@ -46,7 +45,7 @@ class _$LmsVideoWebhookAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoWebhookAckDto,
-    _$LmsVideoWebhookAckDto,
+    _$LmsVideoWebhookAckDto
   ];
 
   @override
@@ -75,11 +74,9 @@ class _$LmsVideoWebhookAckDtoSerializer
     LmsVideoWebhookAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +101,8 @@ class _$LmsVideoWebhookAckDtoSerializer
         case r'attendance_effect':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoWebhookAckDtoAttendanceEffectEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoWebhookAckDtoAttendanceEffectEnum),
           ) as LmsVideoWebhookAckDtoAttendanceEffectEnum;
           result.attendanceEffect = valueDes;
           break;

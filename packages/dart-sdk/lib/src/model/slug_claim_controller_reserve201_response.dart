@@ -20,10 +20,8 @@ part 'slug_claim_controller_reserve201_response.g.dart';
 @BuiltValue()
 abstract class SlugClaimControllerReserve201Response
     implements
-        Built<
-          SlugClaimControllerReserve201Response,
-          SlugClaimControllerReserve201ResponseBuilder
-        > {
+        Built<SlugClaimControllerReserve201Response,
+            SlugClaimControllerReserve201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SlugClaimControllerReserve201Response
 
   SlugClaimControllerReserve201Response._();
 
-  factory SlugClaimControllerReserve201Response([
-    void updates(SlugClaimControllerReserve201ResponseBuilder b),
-  ]) = _$SlugClaimControllerReserve201Response;
+  factory SlugClaimControllerReserve201Response(
+          [void updates(SlugClaimControllerReserve201ResponseBuilder b)]) =
+      _$SlugClaimControllerReserve201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SlugClaimControllerReserve201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SlugClaimControllerReserve201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SlugClaimControllerReserve201Response,
-    _$SlugClaimControllerReserve201Response,
+    _$SlugClaimControllerReserve201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SlugClaimControllerReserve201ResponseSerializer
     SlugClaimControllerReserve201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -22,10 +22,8 @@ part 'university_tertiary_waitlist_offer_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryWaitlistOfferView
     implements
-        Built<
-          UniversityTertiaryWaitlistOfferView,
-          UniversityTertiaryWaitlistOfferViewBuilder
-        > {
+        Built<UniversityTertiaryWaitlistOfferView,
+            UniversityTertiaryWaitlistOfferViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryWaitlistOfferViewStatusEnum get status;
   // enum statusEnum {  offered,  notification_pending,  replayed,  none,  };
@@ -51,9 +49,9 @@ abstract class UniversityTertiaryWaitlistOfferView
 
   UniversityTertiaryWaitlistOfferView._();
 
-  factory UniversityTertiaryWaitlistOfferView([
-    void updates(UniversityTertiaryWaitlistOfferViewBuilder b),
-  ]) = _$UniversityTertiaryWaitlistOfferView;
+  factory UniversityTertiaryWaitlistOfferView(
+          [void updates(UniversityTertiaryWaitlistOfferViewBuilder b)]) =
+      _$UniversityTertiaryWaitlistOfferView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryWaitlistOfferViewBuilder b) => b;
@@ -68,7 +66,7 @@ class _$UniversityTertiaryWaitlistOfferViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryWaitlistOfferView,
-    _$UniversityTertiaryWaitlistOfferView,
+    _$UniversityTertiaryWaitlistOfferView
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$UniversityTertiaryWaitlistOfferViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryWaitlistOfferViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryWaitlistOfferViewStatusEnum),
     );
     yield r'offering_id';
     yield serializers.serialize(
@@ -128,11 +125,9 @@ class _$UniversityTertiaryWaitlistOfferViewSerializer
     UniversityTertiaryWaitlistOfferView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -150,9 +145,8 @@ class _$UniversityTertiaryWaitlistOfferViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryWaitlistOfferViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryWaitlistOfferViewStatusEnum),
           ) as UniversityTertiaryWaitlistOfferViewStatusEnum;
           result.status = valueDes;
           break;
@@ -233,7 +227,7 @@ class UniversityTertiaryWaitlistOfferViewStatusEnum extends EnumClass {
       _$universityTertiaryWaitlistOfferViewStatusEnum_offered;
   @BuiltValueEnumConst(wireName: r'notification_pending')
   static const UniversityTertiaryWaitlistOfferViewStatusEnum
-  notificationPending =
+      notificationPending =
       _$universityTertiaryWaitlistOfferViewStatusEnum_notificationPending;
   @BuiltValueEnumConst(wireName: r'replayed')
   static const UniversityTertiaryWaitlistOfferViewStatusEnum replayed =
@@ -243,10 +237,11 @@ class UniversityTertiaryWaitlistOfferViewStatusEnum extends EnumClass {
       _$universityTertiaryWaitlistOfferViewStatusEnum_none;
 
   static Serializer<UniversityTertiaryWaitlistOfferViewStatusEnum>
-  get serializer => _$universityTertiaryWaitlistOfferViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryWaitlistOfferViewStatusEnumSerializer;
 
   const UniversityTertiaryWaitlistOfferViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryWaitlistOfferViewStatusEnum> get values =>
       _$universityTertiaryWaitlistOfferViewStatusEnumValues;

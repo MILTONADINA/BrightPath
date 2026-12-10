@@ -81,9 +81,9 @@ abstract class LibraryFineAppealReadDto
 
   LibraryFineAppealReadDto._();
 
-  factory LibraryFineAppealReadDto([
-    void updates(LibraryFineAppealReadDtoBuilder b),
-  ]) = _$LibraryFineAppealReadDto;
+  factory LibraryFineAppealReadDto(
+          [void updates(LibraryFineAppealReadDtoBuilder b)]) =
+      _$LibraryFineAppealReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineAppealReadDtoBuilder b) => b;
@@ -98,7 +98,7 @@ class _$LibraryFineAppealReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealReadDto,
-    _$LibraryFineAppealReadDto,
+    _$LibraryFineAppealReadDto
   ];
 
   @override
@@ -204,11 +204,9 @@ class _$LibraryFineAppealReadDtoSerializer
     LibraryFineAppealReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

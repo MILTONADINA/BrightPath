@@ -30,10 +30,8 @@ part 'tertiary_record_eligibility_decision_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRecordEligibilityDecisionDto
     implements
-        Built<
-          TertiaryRecordEligibilityDecisionDto,
-          TertiaryRecordEligibilityDecisionDtoBuilder
-        > {
+        Built<TertiaryRecordEligibilityDecisionDto,
+            TertiaryRecordEligibilityDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -88,9 +86,9 @@ abstract class TertiaryRecordEligibilityDecisionDto
 
   TertiaryRecordEligibilityDecisionDto._();
 
-  factory TertiaryRecordEligibilityDecisionDto([
-    void updates(TertiaryRecordEligibilityDecisionDtoBuilder b),
-  ]) = _$TertiaryRecordEligibilityDecisionDto;
+  factory TertiaryRecordEligibilityDecisionDto(
+          [void updates(TertiaryRecordEligibilityDecisionDtoBuilder b)]) =
+      _$TertiaryRecordEligibilityDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordEligibilityDecisionDtoBuilder b) => b;
@@ -105,7 +103,7 @@ class _$TertiaryRecordEligibilityDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordEligibilityDecisionDto,
-    _$TertiaryRecordEligibilityDecisionDto,
+    _$TertiaryRecordEligibilityDecisionDto
   ];
 
   @override
@@ -159,16 +157,14 @@ class _$TertiaryRecordEligibilityDecisionDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TertiaryRecordEligibilityDecisionDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRecordEligibilityDecisionDtoStateEnum),
     );
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        TertiaryRecordEligibilityDecisionDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRecordEligibilityDecisionDtoKindEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -211,11 +207,9 @@ class _$TertiaryRecordEligibilityDecisionDtoSerializer
     TertiaryRecordEligibilityDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -289,18 +283,16 @@ class _$TertiaryRecordEligibilityDecisionDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRecordEligibilityDecisionDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRecordEligibilityDecisionDtoStateEnum),
           ) as TertiaryRecordEligibilityDecisionDtoStateEnum;
           result.state = valueDes;
           break;
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRecordEligibilityDecisionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRecordEligibilityDecisionDtoKindEnum),
           ) as TertiaryRecordEligibilityDecisionDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -389,10 +381,11 @@ class TertiaryRecordEligibilityDecisionDtoStateEnum extends EnumClass {
       _$tertiaryRecordEligibilityDecisionDtoStateEnum_OVERRIDDEN;
 
   static Serializer<TertiaryRecordEligibilityDecisionDtoStateEnum>
-  get serializer => _$tertiaryRecordEligibilityDecisionDtoStateEnumSerializer;
+      get serializer =>
+          _$tertiaryRecordEligibilityDecisionDtoStateEnumSerializer;
 
   const TertiaryRecordEligibilityDecisionDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRecordEligibilityDecisionDtoStateEnum> get values =>
       _$tertiaryRecordEligibilityDecisionDtoStateEnumValues;
@@ -412,10 +405,11 @@ class TertiaryRecordEligibilityDecisionDtoKindEnum extends EnumClass {
       _$tertiaryRecordEligibilityDecisionDtoKindEnum_CORRECTION;
 
   static Serializer<TertiaryRecordEligibilityDecisionDtoKindEnum>
-  get serializer => _$tertiaryRecordEligibilityDecisionDtoKindEnumSerializer;
+      get serializer =>
+          _$tertiaryRecordEligibilityDecisionDtoKindEnumSerializer;
 
   const TertiaryRecordEligibilityDecisionDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRecordEligibilityDecisionDtoKindEnum> get values =>
       _$tertiaryRecordEligibilityDecisionDtoKindEnumValues;

@@ -34,10 +34,8 @@ part 'lms_assignment_model_extension_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelExtensionDto
     implements
-        Built<
-          LmsAssignmentModelExtensionDto,
-          LmsAssignmentModelExtensionDtoBuilder
-        > {
+        Built<LmsAssignmentModelExtensionDto,
+            LmsAssignmentModelExtensionDtoBuilder> {
   /// Decimal string, never a JSON number.
   @BuiltValueField(wireName: r'max_score')
   String? get maxScore;
@@ -98,9 +96,9 @@ abstract class LmsAssignmentModelExtensionDto
 
   LmsAssignmentModelExtensionDto._();
 
-  factory LmsAssignmentModelExtensionDto([
-    void updates(LmsAssignmentModelExtensionDtoBuilder b),
-  ]) = _$LmsAssignmentModelExtensionDto;
+  factory LmsAssignmentModelExtensionDto(
+          [void updates(LmsAssignmentModelExtensionDtoBuilder b)]) =
+      _$LmsAssignmentModelExtensionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelExtensionDtoBuilder b) => b;
@@ -115,7 +113,7 @@ class _$LmsAssignmentModelExtensionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelExtensionDto,
-    _$LmsAssignmentModelExtensionDto,
+    _$LmsAssignmentModelExtensionDto
   ];
 
   @override
@@ -252,11 +250,9 @@ class _$LmsAssignmentModelExtensionDtoSerializer
     LmsAssignmentModelExtensionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -386,9 +382,8 @@ class _$LmsAssignmentModelExtensionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentModelExtensionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentModelExtensionDtoKindEnum),
           ) as LmsAssignmentModelExtensionDtoKindEnum;
           result.kind = valueDes;
           break;

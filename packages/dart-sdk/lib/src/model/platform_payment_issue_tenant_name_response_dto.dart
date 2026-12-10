@@ -15,18 +15,16 @@ part 'platform_payment_issue_tenant_name_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformPaymentIssueTenantNameResponseDto
     implements
-        Built<
-          PlatformPaymentIssueTenantNameResponseDto,
-          PlatformPaymentIssueTenantNameResponseDtoBuilder
-        > {
+        Built<PlatformPaymentIssueTenantNameResponseDto,
+            PlatformPaymentIssueTenantNameResponseDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
   PlatformPaymentIssueTenantNameResponseDto._();
 
-  factory PlatformPaymentIssueTenantNameResponseDto([
-    void updates(PlatformPaymentIssueTenantNameResponseDtoBuilder b),
-  ]) = _$PlatformPaymentIssueTenantNameResponseDto;
+  factory PlatformPaymentIssueTenantNameResponseDto(
+          [void updates(PlatformPaymentIssueTenantNameResponseDtoBuilder b)]) =
+      _$PlatformPaymentIssueTenantNameResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformPaymentIssueTenantNameResponseDtoBuilder b) =>
@@ -42,7 +40,7 @@ class _$PlatformPaymentIssueTenantNameResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformPaymentIssueTenantNameResponseDto,
-    _$PlatformPaymentIssueTenantNameResponseDto,
+    _$PlatformPaymentIssueTenantNameResponseDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$PlatformPaymentIssueTenantNameResponseDtoSerializer
     PlatformPaymentIssueTenantNameResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

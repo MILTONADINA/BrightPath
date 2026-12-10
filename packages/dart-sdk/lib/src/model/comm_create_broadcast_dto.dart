@@ -32,9 +32,9 @@ abstract class CommCreateBroadcastDto
 
   CommCreateBroadcastDto._();
 
-  factory CommCreateBroadcastDto([
-    void updates(CommCreateBroadcastDtoBuilder b),
-  ]) = _$CommCreateBroadcastDto;
+  factory CommCreateBroadcastDto(
+          [void updates(CommCreateBroadcastDtoBuilder b)]) =
+      _$CommCreateBroadcastDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommCreateBroadcastDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CommCreateBroadcastDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommCreateBroadcastDto,
-    _$CommCreateBroadcastDto,
+    _$CommCreateBroadcastDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$CommCreateBroadcastDtoSerializer
     CommCreateBroadcastDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

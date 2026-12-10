@@ -19,10 +19,8 @@ part 'saas_lifecycle_currency_consequence_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleCurrencyConsequenceDto
     implements
-        Built<
-          SaasLifecycleCurrencyConsequenceDto,
-          SaasLifecycleCurrencyConsequenceDtoBuilder
-        > {
+        Built<SaasLifecycleCurrencyConsequenceDto,
+            SaasLifecycleCurrencyConsequenceDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -40,9 +38,9 @@ abstract class SaasLifecycleCurrencyConsequenceDto
 
   SaasLifecycleCurrencyConsequenceDto._();
 
-  factory SaasLifecycleCurrencyConsequenceDto([
-    void updates(SaasLifecycleCurrencyConsequenceDtoBuilder b),
-  ]) = _$SaasLifecycleCurrencyConsequenceDto;
+  factory SaasLifecycleCurrencyConsequenceDto(
+          [void updates(SaasLifecycleCurrencyConsequenceDtoBuilder b)]) =
+      _$SaasLifecycleCurrencyConsequenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleCurrencyConsequenceDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$SaasLifecycleCurrencyConsequenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleCurrencyConsequenceDto,
-    _$SaasLifecycleCurrencyConsequenceDto,
+    _$SaasLifecycleCurrencyConsequenceDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$SaasLifecycleCurrencyConsequenceDtoSerializer
     SaasLifecycleCurrencyConsequenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

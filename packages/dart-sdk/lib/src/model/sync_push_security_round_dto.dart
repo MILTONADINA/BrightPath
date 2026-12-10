@@ -46,9 +46,9 @@ abstract class SyncPushSecurityRoundDto
 
   SyncPushSecurityRoundDto._();
 
-  factory SyncPushSecurityRoundDto([
-    void updates(SyncPushSecurityRoundDtoBuilder b),
-  ]) = _$SyncPushSecurityRoundDto;
+  factory SyncPushSecurityRoundDto(
+          [void updates(SyncPushSecurityRoundDtoBuilder b)]) =
+      _$SyncPushSecurityRoundDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncPushSecurityRoundDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$SyncPushSecurityRoundDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncPushSecurityRoundDto,
-    _$SyncPushSecurityRoundDto,
+    _$SyncPushSecurityRoundDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$SyncPushSecurityRoundDtoSerializer
     SyncPushSecurityRoundDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

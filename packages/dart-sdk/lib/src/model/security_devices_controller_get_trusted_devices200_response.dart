@@ -21,10 +21,8 @@ part 'security_devices_controller_get_trusted_devices200_response.g.dart';
 @BuiltValue()
 abstract class SecurityDevicesControllerGetTrustedDevices200Response
     implements
-        Built<
-          SecurityDevicesControllerGetTrustedDevices200Response,
-          SecurityDevicesControllerGetTrustedDevices200ResponseBuilder
-        > {
+        Built<SecurityDevicesControllerGetTrustedDevices200Response,
+            SecurityDevicesControllerGetTrustedDevices200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class SecurityDevicesControllerGetTrustedDevices200Response
 
   SecurityDevicesControllerGetTrustedDevices200Response._();
 
-  factory SecurityDevicesControllerGetTrustedDevices200Response([
-    void updates(
-      SecurityDevicesControllerGetTrustedDevices200ResponseBuilder b,
-    ),
-  ]) = _$SecurityDevicesControllerGetTrustedDevices200Response;
+  factory SecurityDevicesControllerGetTrustedDevices200Response(
+      [void updates(
+          SecurityDevicesControllerGetTrustedDevices200ResponseBuilder
+              b)]) = _$SecurityDevicesControllerGetTrustedDevices200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityDevicesControllerGetTrustedDevices200ResponseBuilder b,
-  ) => b;
+          SecurityDevicesControllerGetTrustedDevices200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityDevicesControllerGetTrustedDevices200Response>
-  get serializer =>
-      _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer();
+      get serializer =>
+          _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer();
 }
 
 class _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityDevicesControllerGetTrustedDevices200Response
-        > {
+            SecurityDevicesControllerGetTrustedDevices200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityDevicesControllerGetTrustedDevices200Response,
-    _$SecurityDevicesControllerGetTrustedDevices200Response,
+    _$SecurityDevicesControllerGetTrustedDevices200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityKeysTrustedDeviceDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityKeysTrustedDeviceDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer
     SecurityDevicesControllerGetTrustedDevices200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityDevicesControllerGetTrustedDevices200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$SecurityDevicesControllerGetTrustedDevices200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityKeysTrustedDeviceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityKeysTrustedDeviceDto)]),
           ) as BuiltList<SecurityKeysTrustedDeviceDto>;
           result.data.replace(valueDes);
           break;

@@ -27,10 +27,8 @@ part 'record_boundary_resource_supersede_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourceSupersedeDto
     implements
-        Built<
-          RecordBoundaryResourceSupersedeDto,
-          RecordBoundaryResourceSupersedeDtoBuilder
-        > {
+        Built<RecordBoundaryResourceSupersedeDto,
+            RecordBoundaryResourceSupersedeDtoBuilder> {
   /// Client intent; a retry returns the same version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -67,9 +65,9 @@ abstract class RecordBoundaryResourceSupersedeDto
 
   RecordBoundaryResourceSupersedeDto._();
 
-  factory RecordBoundaryResourceSupersedeDto([
-    void updates(RecordBoundaryResourceSupersedeDtoBuilder b),
-  ]) = _$RecordBoundaryResourceSupersedeDto;
+  factory RecordBoundaryResourceSupersedeDto(
+          [void updates(RecordBoundaryResourceSupersedeDtoBuilder b)]) =
+      _$RecordBoundaryResourceSupersedeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourceSupersedeDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourceSupersedeDto,
-    _$RecordBoundaryResourceSupersedeDto,
+    _$RecordBoundaryResourceSupersedeDto
   ];
 
   @override
@@ -123,9 +121,8 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
     yield r'availability';
     yield serializers.serialize(
       object.availability,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryResourceWindowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryResourceWindowDto)]),
     );
     yield r'accessibility';
     yield serializers.serialize(
@@ -135,9 +132,8 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
     yield r'safety_assertions';
     yield serializers.serialize(
       object.safetyAssertions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryResourceSafetyDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryResourceSafetyDto)]),
     );
     yield r'evidence_provenance';
     yield serializers.serialize(
@@ -157,11 +153,9 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
     RecordBoundaryResourceSupersedeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,9 +208,8 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
         case r'availability':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryResourceWindowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryResourceWindowDto)]),
           ) as BuiltList<RecordBoundaryResourceWindowDto>;
           result.availability.replace(valueDes);
           break;
@@ -230,9 +223,8 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
         case r'safety_assertions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryResourceSafetyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryResourceSafetyDto)]),
           ) as BuiltList<RecordBoundaryResourceSafetyDto>;
           result.safetyAssertions.replace(valueDes);
           break;

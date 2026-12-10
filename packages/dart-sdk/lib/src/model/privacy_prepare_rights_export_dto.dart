@@ -19,10 +19,8 @@ part 'privacy_prepare_rights_export_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyPrepareRightsExportDto
     implements
-        Built<
-          PrivacyPrepareRightsExportDto,
-          PrivacyPrepareRightsExportDtoBuilder
-        > {
+        Built<PrivacyPrepareRightsExportDto,
+            PrivacyPrepareRightsExportDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -35,9 +33,9 @@ abstract class PrivacyPrepareRightsExportDto
 
   PrivacyPrepareRightsExportDto._();
 
-  factory PrivacyPrepareRightsExportDto([
-    void updates(PrivacyPrepareRightsExportDtoBuilder b),
-  ]) = _$PrivacyPrepareRightsExportDto;
+  factory PrivacyPrepareRightsExportDto(
+          [void updates(PrivacyPrepareRightsExportDtoBuilder b)]) =
+      _$PrivacyPrepareRightsExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyPrepareRightsExportDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$PrivacyPrepareRightsExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyPrepareRightsExportDto,
-    _$PrivacyPrepareRightsExportDto,
+    _$PrivacyPrepareRightsExportDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$PrivacyPrepareRightsExportDtoSerializer
       yield r'withholdings';
       yield serializers.serialize(
         object.withholdings,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PrivacyRightsExportWithholdingDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(PrivacyRightsExportWithholdingDto)]),
       );
     }
   }
@@ -90,11 +87,9 @@ class _$PrivacyPrepareRightsExportDtoSerializer
     PrivacyPrepareRightsExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +121,8 @@ class _$PrivacyPrepareRightsExportDtoSerializer
         case r'withholdings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRightsExportWithholdingDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyRightsExportWithholdingDto)]),
           ) as BuiltList<PrivacyRightsExportWithholdingDto>;
           result.withholdings.replace(valueDes);
           break;

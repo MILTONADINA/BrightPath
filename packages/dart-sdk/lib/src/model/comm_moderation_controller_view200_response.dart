@@ -20,10 +20,8 @@ part 'comm_moderation_controller_view200_response.g.dart';
 @BuiltValue()
 abstract class CommModerationControllerView200Response
     implements
-        Built<
-          CommModerationControllerView200Response,
-          CommModerationControllerView200ResponseBuilder
-        > {
+        Built<CommModerationControllerView200Response,
+            CommModerationControllerView200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CommModerationControllerView200Response
 
   CommModerationControllerView200Response._();
 
-  factory CommModerationControllerView200Response([
-    void updates(CommModerationControllerView200ResponseBuilder b),
-  ]) = _$CommModerationControllerView200Response;
+  factory CommModerationControllerView200Response(
+          [void updates(CommModerationControllerView200ResponseBuilder b)]) =
+      _$CommModerationControllerView200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationControllerView200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CommModerationControllerView200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationControllerView200Response,
-    _$CommModerationControllerView200Response,
+    _$CommModerationControllerView200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$CommModerationControllerView200ResponseSerializer
     CommModerationControllerView200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

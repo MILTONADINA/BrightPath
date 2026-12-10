@@ -20,10 +20,8 @@ part 'transcript_minimized_document_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptMinimizedDocumentResponseDto
     implements
-        Built<
-          TranscriptMinimizedDocumentResponseDto,
-          TranscriptMinimizedDocumentResponseDtoBuilder
-        > {
+        Built<TranscriptMinimizedDocumentResponseDto,
+            TranscriptMinimizedDocumentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'issuer_id')
   String get issuerId;
 
@@ -39,9 +37,9 @@ abstract class TranscriptMinimizedDocumentResponseDto
 
   TranscriptMinimizedDocumentResponseDto._();
 
-  factory TranscriptMinimizedDocumentResponseDto([
-    void updates(TranscriptMinimizedDocumentResponseDtoBuilder b),
-  ]) = _$TranscriptMinimizedDocumentResponseDto;
+  factory TranscriptMinimizedDocumentResponseDto(
+          [void updates(TranscriptMinimizedDocumentResponseDtoBuilder b)]) =
+      _$TranscriptMinimizedDocumentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptMinimizedDocumentResponseDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TranscriptMinimizedDocumentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptMinimizedDocumentResponseDto,
-    _$TranscriptMinimizedDocumentResponseDto,
+    _$TranscriptMinimizedDocumentResponseDto
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$TranscriptMinimizedDocumentResponseDtoSerializer
     yield r'document';
     yield serializers.serialize(
       object.document,
-      specifiedType: const FullType(
-        TranscriptMinimizedDocumentFieldsResponseDto,
-      ),
+      specifiedType:
+          const FullType(TranscriptMinimizedDocumentFieldsResponseDto),
     );
     yield r'omitted_fields';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$TranscriptMinimizedDocumentResponseDtoSerializer
     TranscriptMinimizedDocumentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +128,8 @@ class _$TranscriptMinimizedDocumentResponseDtoSerializer
         case r'document':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptMinimizedDocumentFieldsResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptMinimizedDocumentFieldsResponseDto),
           ) as TranscriptMinimizedDocumentFieldsResponseDto;
           result.document.replace(valueDes);
           break;

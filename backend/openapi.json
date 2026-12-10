@@ -15735,19 +15735,23 @@
         "operationId": "ExportController_getStudentsJson",
         "parameters": [
           {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
             "name": "purpose",
             "required": true,
             "in": "query",
             "schema": {
-              "example": "statutory_return"
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -15815,19 +15819,23 @@
         "operationId": "ExportController_getStaffJson",
         "parameters": [
           {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
             "name": "purpose",
             "required": true,
             "in": "query",
             "schema": {
-              "example": "statutory_return"
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -15903,18 +15911,24 @@
             }
           },
           {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
             "name": "recipient_id",
             "required": true,
             "in": "query",
             "schema": {
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
-          },
-          {
-            "name": "purpose",
-            "required": true,
-            "in": "query",
-            "schema": {}
           }
         ],
         "responses": {
@@ -15956,6 +15970,26 @@
             }
           },
           {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "studentId",
             "required": false,
             "in": "query",
@@ -15972,20 +16006,6 @@
               "format": "uuid",
               "type": "string"
             }
-          },
-          {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "purpose",
-            "required": true,
-            "in": "query",
-            "schema": {}
           }
         ],
         "responses": {
@@ -50603,6 +50623,116 @@
         ]
       }
     },
+    "/api/v1/communication/dispatches": {
+      "post": {
+        "operationId": "CommDispatchAcceptController_accept",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommDispatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDispatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDispatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Accept a conversation dispatch: commit the message, its audience and outbox rows before any send",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/principal/recipient-counts": {
       "get": {
         "operationId": "PrincipalController_recipientCounts",
@@ -56090,6 +56220,7 @@
     },
     "/api/v1/integrations/{provider}/attendance": {
       "post": {
+        "description": "Provider protocol: capped exact raw bytes are authenticated before parsing and DTO validation. No application-client JSON request DTO is published.",
         "operationId": "TertiaryFeaturePhoneController_receive",
         "parameters": [
           {
@@ -56102,16 +56233,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TertiaryFeaturePhoneCheckInDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -225987,7 +226108,8 @@
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
               "PLATFORM_ROLE_GRANT",
-              "PLATFORM_TENANT_LIFECYCLE"
+              "PLATFORM_TENANT_LIFECYCLE",
+              "PLATFORM_RELEASE_CONTROL"
             ]
           },
           "password": {
@@ -226003,6 +226125,16 @@
           "code": {
             "type": "string",
             "pattern": "^[0-9]{6}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes."
           }
         },
         "required": [
@@ -226022,7 +226154,8 @@
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
               "PLATFORM_ROLE_GRANT",
-              "PLATFORM_TENANT_LIFECYCLE"
+              "PLATFORM_TENANT_LIFECYCLE",
+              "PLATFORM_RELEASE_CONTROL"
             ]
           },
           "expires_at": {
@@ -243014,6 +243147,19 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "cost_minor": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+$",
+            "description": "Verified operation cost in exact integer minor units; null when unknown",
+            "example": "80"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency of cost_minor; null when the cost is unverified"
           }
         },
         "required": [
@@ -243027,7 +243173,9 @@
           "read_acknowledged",
           "reason",
           "not_before",
-          "updated_at"
+          "updated_at",
+          "cost_minor",
+          "currency"
         ]
       },
       "CommDispatchStateResponseDto": {
@@ -243058,6 +243206,77 @@
           "limit",
           "offset",
           "has_more"
+        ]
+      },
+      "CommDispatchDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key. A replay by the same sender returns the same message and operation refs."
+          },
+          "message_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stored conversation message owned by the sender"
+          },
+          "audience_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend-held audience; school, purpose, locale and relationships are server-resolved"
+          },
+          "channels": {
+            "type": "array",
+            "description": "Channels to dispatch on; each is admitted separately",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "message_ref",
+          "audience_ref",
+          "channels"
+        ]
+      },
+      "CommDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this intent was accepted earlier and is replayed"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/CommOutboxAudienceDto"
+          },
+          "operation_refs": {
+            "description": "One recipient operation id per recipient and channel",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "message_id",
+          "intent_id",
+          "replayed",
+          "audience",
+          "operation_refs"
         ]
       },
       "PrincipalAssignHodDto": {
@@ -246168,42 +246387,6 @@
           "denominator_effect",
           "decision_version",
           "evidence"
-        ]
-      },
-      "TertiaryFeaturePhoneCheckInDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "type": "string",
-            "enum": [
-              "SMS",
-              "USSD"
-            ]
-          },
-          "replay_key": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Provider message id; unique per provider (replay key)"
-          },
-          "msisdn_token": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Provider-tokenised sender; never a raw phone number"
-          },
-          "code": {
-            "type": "string",
-            "maxLength": 32
-          },
-          "session_ref": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "channel",
-          "replay_key",
-          "msisdn_token",
-          "code"
         ]
       },
       "TertiaryFeaturePhoneAckDto": {

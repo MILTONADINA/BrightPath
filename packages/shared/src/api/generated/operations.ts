@@ -3520,6 +3520,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
   },
+  CommDispatchAcceptController_accept: {
+    method: 'POST',
+    path: '/api/v1/communication/dispatches',
+    tags: ['Communication'],
+  },
   CommDispatchStateController_read: {
     method: 'GET',
     path: '/api/v1/communication/dispatches/{id}',

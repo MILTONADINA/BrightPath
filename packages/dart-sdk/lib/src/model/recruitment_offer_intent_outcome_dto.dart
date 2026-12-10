@@ -19,10 +19,8 @@ part 'recruitment_offer_intent_outcome_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentOfferIntentOutcomeDto
     implements
-        Built<
-          RecruitmentOfferIntentOutcomeDto,
-          RecruitmentOfferIntentOutcomeDtoBuilder
-        > {
+        Built<RecruitmentOfferIntentOutcomeDto,
+            RecruitmentOfferIntentOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -35,9 +33,9 @@ abstract class RecruitmentOfferIntentOutcomeDto
 
   RecruitmentOfferIntentOutcomeDto._();
 
-  factory RecruitmentOfferIntentOutcomeDto([
-    void updates(RecruitmentOfferIntentOutcomeDtoBuilder b),
-  ]) = _$RecruitmentOfferIntentOutcomeDto;
+  factory RecruitmentOfferIntentOutcomeDto(
+          [void updates(RecruitmentOfferIntentOutcomeDtoBuilder b)]) =
+      _$RecruitmentOfferIntentOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentOfferIntentOutcomeDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RecruitmentOfferIntentOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferIntentOutcomeDto,
-    _$RecruitmentOfferIntentOutcomeDto,
+    _$RecruitmentOfferIntentOutcomeDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$RecruitmentOfferIntentOutcomeDtoSerializer
     yield r'operation';
     yield serializers.serialize(
       object.operation,
-      specifiedType: const FullType(
-        RecruitmentOfferIntentOutcomeDtoOperationEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentOfferIntentOutcomeDtoOperationEnum),
     );
     yield r'offer';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$RecruitmentOfferIntentOutcomeDtoSerializer
     RecruitmentOfferIntentOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$RecruitmentOfferIntentOutcomeDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentOfferIntentOutcomeDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentOfferIntentOutcomeDtoOperationEnum),
           ) as RecruitmentOfferIntentOutcomeDtoOperationEnum;
           result.operation = valueDes;
           break;
@@ -171,22 +165,23 @@ class RecruitmentOfferIntentOutcomeDtoOperationEnum extends EnumClass {
       _$recruitmentOfferIntentOutcomeDtoOperationEnum_offerPeriodReject;
   @BuiltValueEnumConst(wireName: r'offer.withdraw')
   static const RecruitmentOfferIntentOutcomeDtoOperationEnum
-  offerPeriodWithdraw =
+      offerPeriodWithdraw =
       _$recruitmentOfferIntentOutcomeDtoOperationEnum_offerPeriodWithdraw;
   @BuiltValueEnumConst(wireName: r'conversion.complete')
   static const RecruitmentOfferIntentOutcomeDtoOperationEnum
-  conversionPeriodComplete =
+      conversionPeriodComplete =
       _$recruitmentOfferIntentOutcomeDtoOperationEnum_conversionPeriodComplete;
   @BuiltValueEnumConst(wireName: r'conversion.abandon')
   static const RecruitmentOfferIntentOutcomeDtoOperationEnum
-  conversionPeriodAbandon =
+      conversionPeriodAbandon =
       _$recruitmentOfferIntentOutcomeDtoOperationEnum_conversionPeriodAbandon;
 
   static Serializer<RecruitmentOfferIntentOutcomeDtoOperationEnum>
-  get serializer => _$recruitmentOfferIntentOutcomeDtoOperationEnumSerializer;
+      get serializer =>
+          _$recruitmentOfferIntentOutcomeDtoOperationEnumSerializer;
 
   const RecruitmentOfferIntentOutcomeDtoOperationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentOfferIntentOutcomeDtoOperationEnum> get values =>
       _$recruitmentOfferIntentOutcomeDtoOperationEnumValues;

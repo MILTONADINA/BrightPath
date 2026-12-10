@@ -32,9 +32,9 @@ abstract class IctDeviceMutationResultDto
 
   IctDeviceMutationResultDto._();
 
-  factory IctDeviceMutationResultDto([
-    void updates(IctDeviceMutationResultDtoBuilder b),
-  ]) = _$IctDeviceMutationResultDto;
+  factory IctDeviceMutationResultDto(
+          [void updates(IctDeviceMutationResultDtoBuilder b)]) =
+      _$IctDeviceMutationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctDeviceMutationResultDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$IctDeviceMutationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceMutationResultDto,
-    _$IctDeviceMutationResultDto,
+    _$IctDeviceMutationResultDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$IctDeviceMutationResultDtoSerializer
     IctDeviceMutationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

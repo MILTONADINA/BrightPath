@@ -38,6 +38,7 @@ describe('fetchStripePendingIntent', () => {
       {
         headers: { Authorization: 'Bearer stripe-key' },
         timeout: 15000,
+        signal: expect.any(AbortSignal),
       },
     );
     expect(logger.warn).not.toHaveBeenCalled();

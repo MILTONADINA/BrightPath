@@ -20,10 +20,8 @@ part 'asset_stock_model_controller_valuation200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelControllerValuation200Response
     implements
-        Built<
-          AssetStockModelControllerValuation200Response,
-          AssetStockModelControllerValuation200ResponseBuilder
-        > {
+        Built<AssetStockModelControllerValuation200Response,
+            AssetStockModelControllerValuation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AssetStockModelControllerValuation200Response
 
   AssetStockModelControllerValuation200Response._();
 
-  factory AssetStockModelControllerValuation200Response([
-    void updates(AssetStockModelControllerValuation200ResponseBuilder b),
-  ]) = _$AssetStockModelControllerValuation200Response;
+  factory AssetStockModelControllerValuation200Response(
+          [void updates(
+              AssetStockModelControllerValuation200ResponseBuilder b)]) =
+      _$AssetStockModelControllerValuation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelControllerValuation200ResponseBuilder b,
-  ) => b;
+          AssetStockModelControllerValuation200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelControllerValuation200Response>
-  get serializer => _$AssetStockModelControllerValuation200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelControllerValuation200ResponseSerializer();
 }
 
 class _$AssetStockModelControllerValuation200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AssetStockModelControllerValuation200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelControllerValuation200Response,
-    _$AssetStockModelControllerValuation200Response,
+    _$AssetStockModelControllerValuation200Response
   ];
 
   @override
@@ -77,9 +77,8 @@ class _$AssetStockModelControllerValuation200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        AssetStockModelControllerValuation200ResponseData,
-      ),
+      specifiedType:
+          const FullType(AssetStockModelControllerValuation200ResponseData),
     );
     if (object.message != null) {
       yield r'message';
@@ -103,11 +102,9 @@ class _$AssetStockModelControllerValuation200ResponseSerializer
     AssetStockModelControllerValuation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,8 +130,7 @@ class _$AssetStockModelControllerValuation200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AssetStockModelControllerValuation200ResponseData,
-            ),
+                AssetStockModelControllerValuation200ResponseData),
           ) as AssetStockModelControllerValuation200ResponseData;
           result.data.replace(valueDes);
           break;

@@ -93,9 +93,9 @@ abstract class LibraryBorrowingResponseDto
 
   LibraryBorrowingResponseDto._();
 
-  factory LibraryBorrowingResponseDto([
-    void updates(LibraryBorrowingResponseDtoBuilder b),
-  ]) = _$LibraryBorrowingResponseDto;
+  factory LibraryBorrowingResponseDto(
+          [void updates(LibraryBorrowingResponseDtoBuilder b)]) =
+      _$LibraryBorrowingResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryBorrowingResponseDtoBuilder b) => b;
@@ -110,7 +110,7 @@ class _$LibraryBorrowingResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryBorrowingResponseDto,
-    _$LibraryBorrowingResponseDto,
+    _$LibraryBorrowingResponseDto
   ];
 
   @override
@@ -139,9 +139,8 @@ class _$LibraryBorrowingResponseDtoSerializer
     yield r'borrower_type';
     yield serializers.serialize(
       object.borrowerType,
-      specifiedType: const FullType(
-        LibraryBorrowingResponseDtoBorrowerTypeEnum,
-      ),
+      specifiedType:
+          const FullType(LibraryBorrowingResponseDtoBorrowerTypeEnum),
     );
     yield r'borrower_id';
     yield serializers.serialize(
@@ -233,11 +232,9 @@ class _$LibraryBorrowingResponseDtoSerializer
     LibraryBorrowingResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -276,9 +273,8 @@ class _$LibraryBorrowingResponseDtoSerializer
         case r'borrower_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LibraryBorrowingResponseDtoBorrowerTypeEnum,
-            ),
+            specifiedType:
+                const FullType(LibraryBorrowingResponseDtoBorrowerTypeEnum),
           ) as LibraryBorrowingResponseDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
@@ -423,10 +419,10 @@ class LibraryBorrowingResponseDtoBorrowerTypeEnum extends EnumClass {
       _$libraryBorrowingResponseDtoBorrowerTypeEnum_staff;
 
   static Serializer<LibraryBorrowingResponseDtoBorrowerTypeEnum>
-  get serializer => _$libraryBorrowingResponseDtoBorrowerTypeEnumSerializer;
+      get serializer => _$libraryBorrowingResponseDtoBorrowerTypeEnumSerializer;
 
   const LibraryBorrowingResponseDtoBorrowerTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LibraryBorrowingResponseDtoBorrowerTypeEnum> get values =>
       _$libraryBorrowingResponseDtoBorrowerTypeEnumValues;

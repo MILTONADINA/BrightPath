@@ -65,9 +65,9 @@ abstract class AssetJourneyReceiptRowDto
 
   AssetJourneyReceiptRowDto._();
 
-  factory AssetJourneyReceiptRowDto([
-    void updates(AssetJourneyReceiptRowDtoBuilder b),
-  ]) = _$AssetJourneyReceiptRowDto;
+  factory AssetJourneyReceiptRowDto(
+          [void updates(AssetJourneyReceiptRowDtoBuilder b)]) =
+      _$AssetJourneyReceiptRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyReceiptRowDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$AssetJourneyReceiptRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReceiptRowDto,
-    _$AssetJourneyReceiptRowDto,
+    _$AssetJourneyReceiptRowDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$AssetJourneyReceiptRowDtoSerializer
     AssetJourneyReceiptRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

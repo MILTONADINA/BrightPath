@@ -41,9 +41,9 @@ abstract class AnalyticsInsightResponseDto
 
   AnalyticsInsightResponseDto._();
 
-  factory AnalyticsInsightResponseDto([
-    void updates(AnalyticsInsightResponseDtoBuilder b),
-  ]) = _$AnalyticsInsightResponseDto;
+  factory AnalyticsInsightResponseDto(
+          [void updates(AnalyticsInsightResponseDtoBuilder b)]) =
+      _$AnalyticsInsightResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsInsightResponseDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$AnalyticsInsightResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsInsightResponseDto,
-    _$AnalyticsInsightResponseDto,
+    _$AnalyticsInsightResponseDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$AnalyticsInsightResponseDtoSerializer
     AnalyticsInsightResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,18 +122,16 @@ class _$AnalyticsInsightResponseDtoSerializer
         case r'category':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AnalyticsInsightResponseDtoCategoryEnum,
-            ),
+            specifiedType:
+                const FullType(AnalyticsInsightResponseDtoCategoryEnum),
           ) as AnalyticsInsightResponseDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'severity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AnalyticsInsightResponseDtoSeverityEnum,
-            ),
+            specifiedType:
+                const FullType(AnalyticsInsightResponseDtoSeverityEnum),
           ) as AnalyticsInsightResponseDtoSeverityEnum;
           result.severity = valueDes;
           break;

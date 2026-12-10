@@ -17,18 +17,16 @@ part 'asset_journey_scan_batch_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyScanBatchResultDto
     implements
-        Built<
-          AssetJourneyScanBatchResultDto,
-          AssetJourneyScanBatchResultDtoBuilder
-        > {
+        Built<AssetJourneyScanBatchResultDto,
+            AssetJourneyScanBatchResultDtoBuilder> {
   @BuiltValueField(wireName: r'results')
   BuiltList<AssetJourneyScanResultDto> get results;
 
   AssetJourneyScanBatchResultDto._();
 
-  factory AssetJourneyScanBatchResultDto([
-    void updates(AssetJourneyScanBatchResultDtoBuilder b),
-  ]) = _$AssetJourneyScanBatchResultDto;
+  factory AssetJourneyScanBatchResultDto(
+          [void updates(AssetJourneyScanBatchResultDtoBuilder b)]) =
+      _$AssetJourneyScanBatchResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyScanBatchResultDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$AssetJourneyScanBatchResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyScanBatchResultDto,
-    _$AssetJourneyScanBatchResultDto,
+    _$AssetJourneyScanBatchResultDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$AssetJourneyScanBatchResultDtoSerializer
     yield r'results';
     yield serializers.serialize(
       object.results,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyScanResultDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyScanResultDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$AssetJourneyScanBatchResultDtoSerializer
     AssetJourneyScanBatchResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$AssetJourneyScanBatchResultDtoSerializer
         case r'results':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyScanResultDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyScanResultDto)]),
           ) as BuiltList<AssetJourneyScanResultDto>;
           result.results.replace(valueDes);
           break;

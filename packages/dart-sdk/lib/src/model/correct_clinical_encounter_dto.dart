@@ -89,9 +89,9 @@ abstract class CorrectClinicalEncounterDto
 
   CorrectClinicalEncounterDto._();
 
-  factory CorrectClinicalEncounterDto([
-    void updates(CorrectClinicalEncounterDtoBuilder b),
-  ]) = _$CorrectClinicalEncounterDto;
+  factory CorrectClinicalEncounterDto(
+          [void updates(CorrectClinicalEncounterDtoBuilder b)]) =
+      _$CorrectClinicalEncounterDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectClinicalEncounterDtoBuilder b) =>
@@ -107,7 +107,7 @@ class _$CorrectClinicalEncounterDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectClinicalEncounterDto,
-    _$CorrectClinicalEncounterDto,
+    _$CorrectClinicalEncounterDto
   ];
 
   @override
@@ -218,11 +218,9 @@ class _$CorrectClinicalEncounterDtoSerializer
     CorrectClinicalEncounterDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -247,9 +245,8 @@ class _$CorrectClinicalEncounterDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CorrectClinicalEncounterDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CorrectClinicalEncounterDtoStatusEnum),
           ) as CorrectClinicalEncounterDtoStatusEnum;
           result.status = valueDes;
           break;

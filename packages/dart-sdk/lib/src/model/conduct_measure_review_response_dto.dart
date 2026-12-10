@@ -24,10 +24,8 @@ part 'conduct_measure_review_response_dto.g.dart';
 @BuiltValue()
 abstract class ConductMeasureReviewResponseDto
     implements
-        Built<
-          ConductMeasureReviewResponseDto,
-          ConductMeasureReviewResponseDtoBuilder
-        > {
+        Built<ConductMeasureReviewResponseDto,
+            ConductMeasureReviewResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class ConductMeasureReviewResponseDto
 
   ConductMeasureReviewResponseDto._();
 
-  factory ConductMeasureReviewResponseDto([
-    void updates(ConductMeasureReviewResponseDtoBuilder b),
-  ]) = _$ConductMeasureReviewResponseDto;
+  factory ConductMeasureReviewResponseDto(
+          [void updates(ConductMeasureReviewResponseDtoBuilder b)]) =
+      _$ConductMeasureReviewResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductMeasureReviewResponseDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$ConductMeasureReviewResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductMeasureReviewResponseDto,
-    _$ConductMeasureReviewResponseDto,
+    _$ConductMeasureReviewResponseDto
   ];
 
   @override
@@ -100,9 +98,8 @@ class _$ConductMeasureReviewResponseDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        ConductMeasureReviewResponseDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(ConductMeasureReviewResponseDtoDecisionEnum),
     );
     yield r'reason_code';
     yield serializers.serialize(
@@ -146,11 +143,9 @@ class _$ConductMeasureReviewResponseDtoSerializer
     ConductMeasureReviewResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,9 +177,8 @@ class _$ConductMeasureReviewResponseDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductMeasureReviewResponseDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(ConductMeasureReviewResponseDtoDecisionEnum),
           ) as ConductMeasureReviewResponseDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -273,10 +267,10 @@ class ConductMeasureReviewResponseDtoDecisionEnum extends EnumClass {
       _$conductMeasureReviewResponseDtoDecisionEnum_end;
 
   static Serializer<ConductMeasureReviewResponseDtoDecisionEnum>
-  get serializer => _$conductMeasureReviewResponseDtoDecisionEnumSerializer;
+      get serializer => _$conductMeasureReviewResponseDtoDecisionEnumSerializer;
 
   const ConductMeasureReviewResponseDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductMeasureReviewResponseDtoDecisionEnum> get values =>
       _$conductMeasureReviewResponseDtoDecisionEnumValues;

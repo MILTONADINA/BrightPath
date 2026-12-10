@@ -46,9 +46,9 @@ abstract class LmsVideoLessonsScheduleDto
 
   LmsVideoLessonsScheduleDto._();
 
-  factory LmsVideoLessonsScheduleDto([
-    void updates(LmsVideoLessonsScheduleDtoBuilder b),
-  ]) = _$LmsVideoLessonsScheduleDto;
+  factory LmsVideoLessonsScheduleDto(
+          [void updates(LmsVideoLessonsScheduleDtoBuilder b)]) =
+      _$LmsVideoLessonsScheduleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsScheduleDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$LmsVideoLessonsScheduleDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsScheduleDto,
-    _$LmsVideoLessonsScheduleDto,
+    _$LmsVideoLessonsScheduleDto
   ];
 
   @override
@@ -112,11 +112,9 @@ class _$LmsVideoLessonsScheduleDtoSerializer
     LmsVideoLessonsScheduleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

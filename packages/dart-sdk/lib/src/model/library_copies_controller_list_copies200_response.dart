@@ -20,10 +20,8 @@ part 'library_copies_controller_list_copies200_response.g.dart';
 @BuiltValue()
 abstract class LibraryCopiesControllerListCopies200Response
     implements
-        Built<
-          LibraryCopiesControllerListCopies200Response,
-          LibraryCopiesControllerListCopies200ResponseBuilder
-        > {
+        Built<LibraryCopiesControllerListCopies200Response,
+            LibraryCopiesControllerListCopies200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryCopiesControllerListCopies200Response
 
   LibraryCopiesControllerListCopies200Response._();
 
-  factory LibraryCopiesControllerListCopies200Response([
-    void updates(LibraryCopiesControllerListCopies200ResponseBuilder b),
-  ]) = _$LibraryCopiesControllerListCopies200Response;
+  factory LibraryCopiesControllerListCopies200Response(
+          [void updates(
+              LibraryCopiesControllerListCopies200ResponseBuilder b)]) =
+      _$LibraryCopiesControllerListCopies200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCopiesControllerListCopies200ResponseBuilder b,
-  ) => b;
+          LibraryCopiesControllerListCopies200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCopiesControllerListCopies200Response>
-  get serializer => _$LibraryCopiesControllerListCopies200ResponseSerializer();
+      get serializer =>
+          _$LibraryCopiesControllerListCopies200ResponseSerializer();
 }
 
 class _$LibraryCopiesControllerListCopies200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryCopiesControllerListCopies200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCopiesControllerListCopies200Response,
-    _$LibraryCopiesControllerListCopies200Response,
+    _$LibraryCopiesControllerListCopies200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryCopiesControllerListCopies200ResponseSerializer
     LibraryCopiesControllerListCopies200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

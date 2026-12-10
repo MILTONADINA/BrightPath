@@ -20,10 +20,8 @@ part 'profile_claims_controller_check200_response.g.dart';
 @BuiltValue()
 abstract class ProfileClaimsControllerCheck200Response
     implements
-        Built<
-          ProfileClaimsControllerCheck200Response,
-          ProfileClaimsControllerCheck200ResponseBuilder
-        > {
+        Built<ProfileClaimsControllerCheck200Response,
+            ProfileClaimsControllerCheck200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ProfileClaimsControllerCheck200Response
 
   ProfileClaimsControllerCheck200Response._();
 
-  factory ProfileClaimsControllerCheck200Response([
-    void updates(ProfileClaimsControllerCheck200ResponseBuilder b),
-  ]) = _$ProfileClaimsControllerCheck200Response;
+  factory ProfileClaimsControllerCheck200Response(
+          [void updates(ProfileClaimsControllerCheck200ResponseBuilder b)]) =
+      _$ProfileClaimsControllerCheck200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProfileClaimsControllerCheck200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ProfileClaimsControllerCheck200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProfileClaimsControllerCheck200Response,
-    _$ProfileClaimsControllerCheck200Response,
+    _$ProfileClaimsControllerCheck200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ProfileClaimsControllerCheck200ResponseSerializer
     ProfileClaimsControllerCheck200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

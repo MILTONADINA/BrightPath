@@ -20,10 +20,8 @@ part 'alumni_outcome_reports_controller_geography_projection200_response.g.dart'
 @BuiltValue()
 abstract class AlumniOutcomeReportsControllerGeographyProjection200Response
     implements
-        Built<
-          AlumniOutcomeReportsControllerGeographyProjection200Response,
-          AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder
-        > {
+        Built<AlumniOutcomeReportsControllerGeographyProjection200Response,
+            AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class AlumniOutcomeReportsControllerGeographyProjection200Response
 
   AlumniOutcomeReportsControllerGeographyProjection200Response._();
 
-  factory AlumniOutcomeReportsControllerGeographyProjection200Response([
-    void updates(
-      AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder b,
-    ),
-  ]) = _$AlumniOutcomeReportsControllerGeographyProjection200Response;
+  factory AlumniOutcomeReportsControllerGeographyProjection200Response(
+          [void updates(
+              AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder
+                  b)]) =
+      _$AlumniOutcomeReportsControllerGeographyProjection200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder b,
-  ) => b;
+          AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AlumniOutcomeReportsControllerGeographyProjection200Response
-  >
-  get serializer =>
-      _$AlumniOutcomeReportsControllerGeographyProjection200ResponseSerializer();
+          AlumniOutcomeReportsControllerGeographyProjection200Response>
+      get serializer =>
+          _$AlumniOutcomeReportsControllerGeographyProjection200ResponseSerializer();
 }
 
 class _$AlumniOutcomeReportsControllerGeographyProjection200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniOutcomeReportsControllerGeographyProjection200Response
-        > {
+            AlumniOutcomeReportsControllerGeographyProjection200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniOutcomeReportsControllerGeographyProjection200Response,
-    _$AlumniOutcomeReportsControllerGeographyProjection200Response,
+    _$AlumniOutcomeReportsControllerGeographyProjection200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$AlumniOutcomeReportsControllerGeographyProjection200ResponseSerializer
     AlumniOutcomeReportsControllerGeographyProjection200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$AlumniOutcomeReportsControllerGeographyProjection200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniOutcomeReportsControllerGeographyProjection200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

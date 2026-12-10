@@ -23,10 +23,8 @@ part 'feature90_activation_evidence_case_dto.g.dart';
 @BuiltValue()
 abstract class Feature90ActivationEvidenceCaseDto
     implements
-        Built<
-          Feature90ActivationEvidenceCaseDto,
-          Feature90ActivationEvidenceCaseDtoBuilder
-        > {
+        Built<Feature90ActivationEvidenceCaseDto,
+            Feature90ActivationEvidenceCaseDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -53,9 +51,9 @@ abstract class Feature90ActivationEvidenceCaseDto
 
   Feature90ActivationEvidenceCaseDto._();
 
-  factory Feature90ActivationEvidenceCaseDto([
-    void updates(Feature90ActivationEvidenceCaseDtoBuilder b),
-  ]) = _$Feature90ActivationEvidenceCaseDto;
+  factory Feature90ActivationEvidenceCaseDto(
+          [void updates(Feature90ActivationEvidenceCaseDtoBuilder b)]) =
+      _$Feature90ActivationEvidenceCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature90ActivationEvidenceCaseDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$Feature90ActivationEvidenceCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature90ActivationEvidenceCaseDto,
-    _$Feature90ActivationEvidenceCaseDto,
+    _$Feature90ActivationEvidenceCaseDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$Feature90ActivationEvidenceCaseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        Feature90ActivationEvidenceCaseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(Feature90ActivationEvidenceCaseDtoStatusEnum),
     );
     yield r'detail';
     yield serializers.serialize(
@@ -126,11 +123,9 @@ class _$Feature90ActivationEvidenceCaseDtoSerializer
     Feature90ActivationEvidenceCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +150,8 @@ class _$Feature90ActivationEvidenceCaseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature90ActivationEvidenceCaseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(Feature90ActivationEvidenceCaseDtoStatusEnum),
           ) as Feature90ActivationEvidenceCaseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -237,10 +231,11 @@ class Feature90ActivationEvidenceCaseDtoStatusEnum extends EnumClass {
       _$feature90ActivationEvidenceCaseDtoStatusEnum_notEvidenced;
 
   static Serializer<Feature90ActivationEvidenceCaseDtoStatusEnum>
-  get serializer => _$feature90ActivationEvidenceCaseDtoStatusEnumSerializer;
+      get serializer =>
+          _$feature90ActivationEvidenceCaseDtoStatusEnumSerializer;
 
   const Feature90ActivationEvidenceCaseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature90ActivationEvidenceCaseDtoStatusEnum> get values =>
       _$feature90ActivationEvidenceCaseDtoStatusEnumValues;

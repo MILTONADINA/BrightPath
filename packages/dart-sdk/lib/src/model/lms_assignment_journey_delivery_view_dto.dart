@@ -21,10 +21,8 @@ part 'lms_assignment_journey_delivery_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyDeliveryViewDto
     implements
-        Built<
-          LmsAssignmentJourneyDeliveryViewDto,
-          LmsAssignmentJourneyDeliveryViewDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyDeliveryViewDto,
+            LmsAssignmentJourneyDeliveryViewDtoBuilder> {
   @BuiltValueField(wireName: r'deliveryId')
   String get deliveryId;
 
@@ -46,9 +44,9 @@ abstract class LmsAssignmentJourneyDeliveryViewDto
 
   LmsAssignmentJourneyDeliveryViewDto._();
 
-  factory LmsAssignmentJourneyDeliveryViewDto([
-    void updates(LmsAssignmentJourneyDeliveryViewDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyDeliveryViewDto;
+  factory LmsAssignmentJourneyDeliveryViewDto(
+          [void updates(LmsAssignmentJourneyDeliveryViewDtoBuilder b)]) =
+      _$LmsAssignmentJourneyDeliveryViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyDeliveryViewDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$LmsAssignmentJourneyDeliveryViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyDeliveryViewDto,
-    _$LmsAssignmentJourneyDeliveryViewDto,
+    _$LmsAssignmentJourneyDeliveryViewDto
   ];
 
   @override
@@ -92,9 +90,8 @@ class _$LmsAssignmentJourneyDeliveryViewDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentJourneyDeliveryViewDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentJourneyDeliveryViewDtoStateEnum),
     );
     yield r'updatedAt';
     yield serializers.serialize(
@@ -114,11 +111,9 @@ class _$LmsAssignmentJourneyDeliveryViewDtoSerializer
     LmsAssignmentJourneyDeliveryViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +152,8 @@ class _$LmsAssignmentJourneyDeliveryViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyDeliveryViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentJourneyDeliveryViewDtoStateEnum),
           ) as LmsAssignmentJourneyDeliveryViewDtoStateEnum;
           result.state = valueDes;
           break;
@@ -224,10 +218,11 @@ class LmsAssignmentJourneyDeliveryViewDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyDeliveryViewDtoStateEnum_INDETERMINATE;
 
   static Serializer<LmsAssignmentJourneyDeliveryViewDtoStateEnum>
-  get serializer => _$lmsAssignmentJourneyDeliveryViewDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyDeliveryViewDtoStateEnumSerializer;
 
   const LmsAssignmentJourneyDeliveryViewDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyDeliveryViewDtoStateEnum> get values =>
       _$lmsAssignmentJourneyDeliveryViewDtoStateEnumValues;

@@ -19,6 +19,9 @@ export const COMMUNICATION_CAPABILITIES = [
   'communication.broadcast.send',
   'communication.outbox.enqueue',
   'communication.outbox.read',
+  // FR-023 (BP-COMMS-PROVIDER-CHANNEL-001): accepting one conversation dispatch for a
+  // school. Holding communication.message.send does not confer it.
+  'communication.dispatch',
   // FR-004: reading held safeguarding/dispute evidence is its own grant; a
   // moderator, referrer or hold placer without it cannot read the snapshot.
   'communication.evidence.read',

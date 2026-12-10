@@ -20,10 +20,8 @@ part 'tertiary_capture_method_activation_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryCaptureMethodActivationViewDto
     implements
-        Built<
-          TertiaryCaptureMethodActivationViewDto,
-          TertiaryCaptureMethodActivationViewDtoBuilder
-        > {
+        Built<TertiaryCaptureMethodActivationViewDto,
+            TertiaryCaptureMethodActivationViewDtoBuilder> {
   @BuiltValueField(wireName: r'method')
   String get method;
 
@@ -44,9 +42,9 @@ abstract class TertiaryCaptureMethodActivationViewDto
 
   TertiaryCaptureMethodActivationViewDto._();
 
-  factory TertiaryCaptureMethodActivationViewDto([
-    void updates(TertiaryCaptureMethodActivationViewDtoBuilder b),
-  ]) = _$TertiaryCaptureMethodActivationViewDto;
+  factory TertiaryCaptureMethodActivationViewDto(
+          [void updates(TertiaryCaptureMethodActivationViewDtoBuilder b)]) =
+      _$TertiaryCaptureMethodActivationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCaptureMethodActivationViewDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCaptureMethodActivationViewDto,
-    _$TertiaryCaptureMethodActivationViewDto,
+    _$TertiaryCaptureMethodActivationViewDto
   ];
 
   @override
@@ -85,16 +83,14 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
     yield r'missing';
     yield serializers.serialize(
       object.missing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryCaptureMethodActivationViewDtoMissingEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TertiaryCaptureMethodActivationViewDtoMissingEnum)]),
     );
     yield r'stale';
     yield serializers.serialize(
       object.stale,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum)]),
     );
     yield r'accessible_path_preserved';
     yield serializers.serialize(
@@ -109,11 +105,9 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
     TertiaryCaptureMethodActivationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,18 +139,16 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryCaptureMethodActivationViewDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TertiaryCaptureMethodActivationViewDtoMissingEnum)]),
           ) as BuiltList<TertiaryCaptureMethodActivationViewDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         case r'stale':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum)]),
           ) as BuiltList<TertiaryCaptureMethodActivationViewDtoStaleEnum>;
           result.stale.replace(valueDes);
           break;
@@ -199,30 +191,30 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
 class TertiaryCaptureMethodActivationViewDtoMissingEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'cohort_prevalence')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  cohortPrevalence =
+      cohortPrevalence =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_cohortPrevalence;
   @BuiltValueEnumConst(wireName: r'coercion')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum coercion =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_coercion;
   @BuiltValueEnumConst(wireName: r'false_accept_rate')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  falseAcceptRate =
+      falseAcceptRate =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_falseAcceptRate;
   @BuiltValueEnumConst(wireName: r'false_reject_rate')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  falseRejectRate =
+      falseRejectRate =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_falseRejectRate;
   @BuiltValueEnumConst(wireName: r'demographic_bias')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  demographicBias =
+      demographicBias =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_demographicBias;
   @BuiltValueEnumConst(wireName: r'accessible_fallback')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  accessibleFallback =
+      accessibleFallback =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_accessibleFallback;
   @BuiltValueEnumConst(wireName: r'hardware_lifecycle')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  hardwareLifecycle =
+      hardwareLifecycle =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_hardwareLifecycle;
   @BuiltValueEnumConst(wireName: r'support')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum support =
@@ -232,30 +224,30 @@ class TertiaryCaptureMethodActivationViewDtoMissingEnum extends EnumClass {
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_offlineTrust;
   @BuiltValueEnumConst(wireName: r'breach_recovery')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum
-  breachRecovery =
+      breachRecovery =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_breachRecovery;
   @BuiltValueEnumConst(wireName: r'total_cost')
   static const TertiaryCaptureMethodActivationViewDtoMissingEnum totalCost =
       _$tertiaryCaptureMethodActivationViewDtoMissingEnum_totalCost;
 
   static Serializer<TertiaryCaptureMethodActivationViewDtoMissingEnum>
-  get serializer =>
-      _$tertiaryCaptureMethodActivationViewDtoMissingEnumSerializer;
+      get serializer =>
+          _$tertiaryCaptureMethodActivationViewDtoMissingEnumSerializer;
 
   const TertiaryCaptureMethodActivationViewDtoMissingEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryCaptureMethodActivationViewDtoMissingEnum>
-  get values => _$tertiaryCaptureMethodActivationViewDtoMissingEnumValues;
+      get values => _$tertiaryCaptureMethodActivationViewDtoMissingEnumValues;
   static TertiaryCaptureMethodActivationViewDtoMissingEnum valueOf(
-    String name,
-  ) => _$tertiaryCaptureMethodActivationViewDtoMissingEnumValueOf(name);
+          String name) =>
+      _$tertiaryCaptureMethodActivationViewDtoMissingEnumValueOf(name);
 }
 
 class TertiaryCaptureMethodActivationViewDtoStaleEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'cohort_prevalence')
   static const TertiaryCaptureMethodActivationViewDtoStaleEnum
-  cohortPrevalence =
+      cohortPrevalence =
       _$tertiaryCaptureMethodActivationViewDtoStaleEnum_cohortPrevalence;
   @BuiltValueEnumConst(wireName: r'coercion')
   static const TertiaryCaptureMethodActivationViewDtoStaleEnum coercion =
@@ -271,11 +263,11 @@ class TertiaryCaptureMethodActivationViewDtoStaleEnum extends EnumClass {
       _$tertiaryCaptureMethodActivationViewDtoStaleEnum_demographicBias;
   @BuiltValueEnumConst(wireName: r'accessible_fallback')
   static const TertiaryCaptureMethodActivationViewDtoStaleEnum
-  accessibleFallback =
+      accessibleFallback =
       _$tertiaryCaptureMethodActivationViewDtoStaleEnum_accessibleFallback;
   @BuiltValueEnumConst(wireName: r'hardware_lifecycle')
   static const TertiaryCaptureMethodActivationViewDtoStaleEnum
-  hardwareLifecycle =
+      hardwareLifecycle =
       _$tertiaryCaptureMethodActivationViewDtoStaleEnum_hardwareLifecycle;
   @BuiltValueEnumConst(wireName: r'support')
   static const TertiaryCaptureMethodActivationViewDtoStaleEnum support =
@@ -291,10 +283,11 @@ class TertiaryCaptureMethodActivationViewDtoStaleEnum extends EnumClass {
       _$tertiaryCaptureMethodActivationViewDtoStaleEnum_totalCost;
 
   static Serializer<TertiaryCaptureMethodActivationViewDtoStaleEnum>
-  get serializer => _$tertiaryCaptureMethodActivationViewDtoStaleEnumSerializer;
+      get serializer =>
+          _$tertiaryCaptureMethodActivationViewDtoStaleEnumSerializer;
 
   const TertiaryCaptureMethodActivationViewDtoStaleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryCaptureMethodActivationViewDtoStaleEnum> get values =>
       _$tertiaryCaptureMethodActivationViewDtoStaleEnumValues;

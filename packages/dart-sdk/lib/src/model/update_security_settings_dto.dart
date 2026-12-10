@@ -47,9 +47,9 @@ abstract class UpdateSecuritySettingsDto
 
   UpdateSecuritySettingsDto._();
 
-  factory UpdateSecuritySettingsDto([
-    void updates(UpdateSecuritySettingsDtoBuilder b),
-  ]) = _$UpdateSecuritySettingsDto;
+  factory UpdateSecuritySettingsDto(
+          [void updates(UpdateSecuritySettingsDtoBuilder b)]) =
+      _$UpdateSecuritySettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSecuritySettingsDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$UpdateSecuritySettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateSecuritySettingsDto,
-    _$UpdateSecuritySettingsDto,
+    _$UpdateSecuritySettingsDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$UpdateSecuritySettingsDtoSerializer
     UpdateSecuritySettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -48,7 +48,7 @@ class _$CommMessagePersonDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommMessagePersonDto,
-    _$CommMessagePersonDto,
+    _$CommMessagePersonDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$CommMessagePersonDtoSerializer
     CommMessagePersonDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'tertiary_deferral_consequences_view.g.dart';
 @BuiltValue()
 abstract class TertiaryDeferralConsequencesView
     implements
-        Built<
-          TertiaryDeferralConsequencesView,
-          TertiaryDeferralConsequencesViewBuilder
-        > {
+        Built<TertiaryDeferralConsequencesView,
+            TertiaryDeferralConsequencesViewBuilder> {
   @BuiltValueField(wireName: r'deferral_id')
   String get deferralId;
 
@@ -36,9 +34,9 @@ abstract class TertiaryDeferralConsequencesView
 
   TertiaryDeferralConsequencesView._();
 
-  factory TertiaryDeferralConsequencesView([
-    void updates(TertiaryDeferralConsequencesViewBuilder b),
-  ]) = _$TertiaryDeferralConsequencesView;
+  factory TertiaryDeferralConsequencesView(
+          [void updates(TertiaryDeferralConsequencesViewBuilder b)]) =
+      _$TertiaryDeferralConsequencesView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralConsequencesViewBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TertiaryDeferralConsequencesViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralConsequencesView,
-    _$TertiaryDeferralConsequencesView,
+    _$TertiaryDeferralConsequencesView
   ];
 
   @override
@@ -72,20 +70,16 @@ class _$TertiaryDeferralConsequencesViewSerializer
     yield r'consequences';
     yield serializers.serialize(
       object.consequences,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'revalidation';
     yield object.revalidation == null
         ? null
         : serializers.serialize(
             object.revalidation,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
   }
 
@@ -95,11 +89,9 @@ class _$TertiaryDeferralConsequencesViewSerializer
     TertiaryDeferralConsequencesView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,20 +116,16 @@ class _$TertiaryDeferralConsequencesViewSerializer
         case r'consequences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.consequences.replace(valueDes);
           break;
         case r'revalidation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.revalidation.replace(valueDes);

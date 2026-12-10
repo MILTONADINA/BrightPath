@@ -154,7 +154,7 @@ export class BffSessionLifecycle {
     if (!userId) {
       // Unknown or ambiguous: the same dependency calls as a known address,
       // so an outage answers the registered 503 for all three alike.
-      await probeDependencies(this.store, this.provider);
+      await probeDependencies(this.store, this.provider, email);
       throw denied();
     }
     const attempt = await this.store.beginLogin(
@@ -215,6 +215,7 @@ export class BffSessionLifecycle {
     try {
       const credentials = await this.provider.refresh(
         claim.credentials.refreshToken,
+        claim.binding.userId,
       );
       const principal = await this.strategy.validateProviderAccessToken(
         credentials.accessToken,

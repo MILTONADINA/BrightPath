@@ -25,9 +25,9 @@ abstract class BoardingRollCallMarkView
 
   BoardingRollCallMarkView._();
 
-  factory BoardingRollCallMarkView([
-    void updates(BoardingRollCallMarkViewBuilder b),
-  ]) = _$BoardingRollCallMarkView;
+  factory BoardingRollCallMarkView(
+          [void updates(BoardingRollCallMarkViewBuilder b)]) =
+      _$BoardingRollCallMarkView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingRollCallMarkViewBuilder b) => b;
@@ -42,7 +42,7 @@ class _$BoardingRollCallMarkViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRollCallMarkView,
-    _$BoardingRollCallMarkView,
+    _$BoardingRollCallMarkView
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$BoardingRollCallMarkViewSerializer
     BoardingRollCallMarkView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

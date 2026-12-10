@@ -253,9 +253,8 @@ class _$CreateGuardianDtoSerializer
       yield r'preferred_contact_method';
       yield serializers.serialize(
         object.preferredContactMethod,
-        specifiedType: const FullType(
-          CreateGuardianDtoPreferredContactMethodEnum,
-        ),
+        specifiedType:
+            const FullType(CreateGuardianDtoPreferredContactMethodEnum),
       );
     }
     if (object.smsOptIn != null) {
@@ -280,11 +279,9 @@ class _$CreateGuardianDtoSerializer
     CreateGuardianDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -414,9 +411,8 @@ class _$CreateGuardianDtoSerializer
         case r'preferred_contact_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateGuardianDtoPreferredContactMethodEnum,
-            ),
+            specifiedType:
+                const FullType(CreateGuardianDtoPreferredContactMethodEnum),
           ) as CreateGuardianDtoPreferredContactMethodEnum;
           result.preferredContactMethod = valueDes;
           break;
@@ -529,10 +525,10 @@ class CreateGuardianDtoPreferredContactMethodEnum extends EnumClass {
       _$createGuardianDtoPreferredContactMethodEnum_inApp;
 
   static Serializer<CreateGuardianDtoPreferredContactMethodEnum>
-  get serializer => _$createGuardianDtoPreferredContactMethodEnumSerializer;
+      get serializer => _$createGuardianDtoPreferredContactMethodEnumSerializer;
 
   const CreateGuardianDtoPreferredContactMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateGuardianDtoPreferredContactMethodEnum> get values =>
       _$createGuardianDtoPreferredContactMethodEnumValues;

@@ -20,10 +20,8 @@ part 'rights_case_fulfilment_controller_append_correction201_response.g.dart';
 @BuiltValue()
 abstract class RightsCaseFulfilmentControllerAppendCorrection201Response
     implements
-        Built<
-          RightsCaseFulfilmentControllerAppendCorrection201Response,
-          RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder
-        > {
+        Built<RightsCaseFulfilmentControllerAppendCorrection201Response,
+            RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class RightsCaseFulfilmentControllerAppendCorrection201Response
 
   RightsCaseFulfilmentControllerAppendCorrection201Response._();
 
-  factory RightsCaseFulfilmentControllerAppendCorrection201Response([
-    void updates(
-      RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder b,
-    ),
-  ]) = _$RightsCaseFulfilmentControllerAppendCorrection201Response;
+  factory RightsCaseFulfilmentControllerAppendCorrection201Response(
+          [void updates(
+              RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder
+                  b)]) =
+      _$RightsCaseFulfilmentControllerAppendCorrection201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder b,
-  ) => b;
+          RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RightsCaseFulfilmentControllerAppendCorrection201Response>
-  get serializer =>
-      _$RightsCaseFulfilmentControllerAppendCorrection201ResponseSerializer();
+      get serializer =>
+          _$RightsCaseFulfilmentControllerAppendCorrection201ResponseSerializer();
 }
 
 class _$RightsCaseFulfilmentControllerAppendCorrection201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RightsCaseFulfilmentControllerAppendCorrection201Response
-        > {
+            RightsCaseFulfilmentControllerAppendCorrection201Response> {
   @override
   final Iterable<Type> types = const [
     RightsCaseFulfilmentControllerAppendCorrection201Response,
-    _$RightsCaseFulfilmentControllerAppendCorrection201Response,
+    _$RightsCaseFulfilmentControllerAppendCorrection201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$RightsCaseFulfilmentControllerAppendCorrection201ResponseSerializer
     RightsCaseFulfilmentControllerAppendCorrection201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$RightsCaseFulfilmentControllerAppendCorrection201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RightsCaseFulfilmentControllerAppendCorrection201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -1,0 +1,10 @@
+$ pnpm exec eslint src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --max-warnings=0
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts
+  135:81  error  Insert `⏎········`              prettier/prettier
+  136:1   error  Insert `··`                     prettier/prettier
+  137:7   error  Replace `}` with `··},⏎······`  prettier/prettier
+
+✖ 3 problems (3 errors, 0 warnings)
+  3 errors and 0 warnings potentially fixable with the `--fix` option.
+exit_code: 1

@@ -33,9 +33,9 @@ abstract class CommModerationRemedyDto
 
   CommModerationRemedyDto._();
 
-  factory CommModerationRemedyDto([
-    void updates(CommModerationRemedyDtoBuilder b),
-  ]) = _$CommModerationRemedyDto;
+  factory CommModerationRemedyDto(
+          [void updates(CommModerationRemedyDtoBuilder b)]) =
+      _$CommModerationRemedyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRemedyDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$CommModerationRemedyDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRemedyDto,
-    _$CommModerationRemedyDto,
+    _$CommModerationRemedyDto
   ];
 
   @override
@@ -75,9 +75,8 @@ class _$CommModerationRemedyDtoSerializer
       yield r'purpose';
       yield serializers.serialize(
         object.purpose,
-        specifiedType: const FullType.nullable(
-          CommModerationRemedyDtoPurposeEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(CommModerationRemedyDtoPurposeEnum),
       );
     }
   }
@@ -88,11 +87,9 @@ class _$CommModerationRemedyDtoSerializer
     CommModerationRemedyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,9 +121,8 @@ class _$CommModerationRemedyDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CommModerationRemedyDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(CommModerationRemedyDtoPurposeEnum),
           ) as CommModerationRemedyDtoPurposeEnum?;
           if (valueDes == null) continue;
           result.purpose = valueDes;

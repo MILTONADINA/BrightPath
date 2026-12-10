@@ -22,10 +22,8 @@ part 'admissions_evidence_request_view.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceRequestView
     implements
-        Built<
-          AdmissionsEvidenceRequestView,
-          AdmissionsEvidenceRequestViewBuilder
-        > {
+        Built<AdmissionsEvidenceRequestView,
+            AdmissionsEvidenceRequestViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class AdmissionsEvidenceRequestView
 
   AdmissionsEvidenceRequestView._();
 
-  factory AdmissionsEvidenceRequestView([
-    void updates(AdmissionsEvidenceRequestViewBuilder b),
-  ]) = _$AdmissionsEvidenceRequestView;
+  factory AdmissionsEvidenceRequestView(
+          [void updates(AdmissionsEvidenceRequestViewBuilder b)]) =
+      _$AdmissionsEvidenceRequestView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsEvidenceRequestViewBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AdmissionsEvidenceRequestViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceRequestView,
-    _$AdmissionsEvidenceRequestView,
+    _$AdmissionsEvidenceRequestView
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$AdmissionsEvidenceRequestViewSerializer
     AdmissionsEvidenceRequestView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

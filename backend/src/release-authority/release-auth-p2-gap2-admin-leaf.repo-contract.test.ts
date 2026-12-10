@@ -148,7 +148,7 @@ class SignedInSubject implements CanActivate {
     const req = context.switchToHttp().getRequest<{ user?: unknown }>();
     const subject = session.subject;
     if (!subject) throw new UnauthorizedException();
-    const sessionId = `session-${subject}`;
+    const sessionId = world.providerSessionId(subject);
     const snapshot = await requestAuthorizationSnapshot(db as never, req, {
       subjectId: subject,
       sessionId,

@@ -28,9 +28,9 @@ abstract class BulkImportErrorsResponseDto
 
   BulkImportErrorsResponseDto._();
 
-  factory BulkImportErrorsResponseDto([
-    void updates(BulkImportErrorsResponseDtoBuilder b),
-  ]) = _$BulkImportErrorsResponseDto;
+  factory BulkImportErrorsResponseDto(
+          [void updates(BulkImportErrorsResponseDtoBuilder b)]) =
+      _$BulkImportErrorsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportErrorsResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$BulkImportErrorsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportErrorsResponseDto,
-    _$BulkImportErrorsResponseDto,
+    _$BulkImportErrorsResponseDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$BulkImportErrorsResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportJobErrorResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportJobErrorResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$BulkImportErrorsResponseDtoSerializer
     BulkImportErrorsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$BulkImportErrorsResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportJobErrorResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportJobErrorResponseDto)]),
           ) as BuiltList<BulkImportJobErrorResponseDto>;
           result.data.replace(valueDes);
           break;

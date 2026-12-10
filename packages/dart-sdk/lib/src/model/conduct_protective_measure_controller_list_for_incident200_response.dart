@@ -21,10 +21,8 @@ part 'conduct_protective_measure_controller_list_for_incident200_response.g.dart
 @BuiltValue()
 abstract class ConductProtectiveMeasureControllerListForIncident200Response
     implements
-        Built<
-          ConductProtectiveMeasureControllerListForIncident200Response,
-          ConductProtectiveMeasureControllerListForIncident200ResponseBuilder
-        > {
+        Built<ConductProtectiveMeasureControllerListForIncident200Response,
+            ConductProtectiveMeasureControllerListForIncident200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,34 +37,33 @@ abstract class ConductProtectiveMeasureControllerListForIncident200Response
 
   ConductProtectiveMeasureControllerListForIncident200Response._();
 
-  factory ConductProtectiveMeasureControllerListForIncident200Response([
-    void updates(
-      ConductProtectiveMeasureControllerListForIncident200ResponseBuilder b,
-    ),
-  ]) = _$ConductProtectiveMeasureControllerListForIncident200Response;
+  factory ConductProtectiveMeasureControllerListForIncident200Response(
+          [void updates(
+              ConductProtectiveMeasureControllerListForIncident200ResponseBuilder
+                  b)]) =
+      _$ConductProtectiveMeasureControllerListForIncident200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductProtectiveMeasureControllerListForIncident200ResponseBuilder b,
-  ) => b;
+          ConductProtectiveMeasureControllerListForIncident200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ConductProtectiveMeasureControllerListForIncident200Response
-  >
-  get serializer =>
-      _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer();
+          ConductProtectiveMeasureControllerListForIncident200Response>
+      get serializer =>
+          _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer();
 }
 
 class _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductProtectiveMeasureControllerListForIncident200Response
-        > {
+            ConductProtectiveMeasureControllerListForIncident200Response> {
   @override
   final Iterable<Type> types = const [
     ConductProtectiveMeasureControllerListForIncident200Response,
-    _$ConductProtectiveMeasureControllerListForIncident200Response,
+    _$ConductProtectiveMeasureControllerListForIncident200Response
   ];
 
   @override
@@ -86,9 +83,8 @@ class _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductProtectiveMeasureReviewedView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductProtectiveMeasureReviewedView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -112,11 +108,9 @@ class _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer
     ConductProtectiveMeasureControllerListForIncident200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,7 +119,7 @@ class _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductProtectiveMeasureControllerListForIncident200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -142,9 +136,8 @@ class _$ConductProtectiveMeasureControllerListForIncident200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductProtectiveMeasureReviewedView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductProtectiveMeasureReviewedView)]),
           ) as BuiltList<ConductProtectiveMeasureReviewedView>;
           result.data.replace(valueDes);
           break;

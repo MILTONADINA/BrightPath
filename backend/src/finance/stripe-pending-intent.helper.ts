@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
-import axios from 'axios';
+import { providerAxios } from '../common/provider-http-deadline.helper';
+
+const STRIPE_REQUEST_TIMEOUT_MS = 15000;
 
 export type ExpectedStripePendingIntent = {
   invoiceId: string;
@@ -45,9 +47,12 @@ export async function fetchStripePendingIntent(
   onProviderCancelled?: () => Promise<void>,
 ): Promise<{ clientSecret: string; paymentIntentId: string } | null> {
   try {
-    const res = await axios.get(
+    const res = await providerAxios.get(
       `https://api.stripe.com/v1/payment_intents/${paymentIntentId}`,
-      { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },
+      {
+        headers: { Authorization: `Bearer ${secretKey}` },
+        timeout: STRIPE_REQUEST_TIMEOUT_MS,
+      },
     );
     const data = res.data as Record<string, unknown>;
     if (!matchesExpectedIntent(data, paymentIntentId, expected)) {

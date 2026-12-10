@@ -17,18 +17,16 @@ part 'auth_ceremonies_mfa_factor_list_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesMfaFactorListDto
     implements
-        Built<
-          AuthCeremoniesMfaFactorListDto,
-          AuthCeremoniesMfaFactorListDtoBuilder
-        > {
+        Built<AuthCeremoniesMfaFactorListDto,
+            AuthCeremoniesMfaFactorListDtoBuilder> {
   @BuiltValueField(wireName: r'factors')
   BuiltList<AuthCeremoniesMfaFactorDto> get factors;
 
   AuthCeremoniesMfaFactorListDto._();
 
-  factory AuthCeremoniesMfaFactorListDto([
-    void updates(AuthCeremoniesMfaFactorListDtoBuilder b),
-  ]) = _$AuthCeremoniesMfaFactorListDto;
+  factory AuthCeremoniesMfaFactorListDto(
+          [void updates(AuthCeremoniesMfaFactorListDtoBuilder b)]) =
+      _$AuthCeremoniesMfaFactorListDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesMfaFactorListDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$AuthCeremoniesMfaFactorListDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesMfaFactorListDto,
-    _$AuthCeremoniesMfaFactorListDto,
+    _$AuthCeremoniesMfaFactorListDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$AuthCeremoniesMfaFactorListDtoSerializer
     yield r'factors';
     yield serializers.serialize(
       object.factors,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AuthCeremoniesMfaFactorDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AuthCeremoniesMfaFactorDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$AuthCeremoniesMfaFactorListDtoSerializer
     AuthCeremoniesMfaFactorListDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$AuthCeremoniesMfaFactorListDtoSerializer
         case r'factors':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AuthCeremoniesMfaFactorDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AuthCeremoniesMfaFactorDto)]),
           ) as BuiltList<AuthCeremoniesMfaFactorDto>;
           result.factors.replace(valueDes);
           break;

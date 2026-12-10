@@ -40,9 +40,9 @@ abstract class ControlIntentResponseDto
 
   ControlIntentResponseDto._();
 
-  factory ControlIntentResponseDto([
-    void updates(ControlIntentResponseDtoBuilder b),
-  ]) = _$ControlIntentResponseDto;
+  factory ControlIntentResponseDto(
+          [void updates(ControlIntentResponseDtoBuilder b)]) =
+      _$ControlIntentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ControlIntentResponseDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$ControlIntentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlIntentResponseDto,
-    _$ControlIntentResponseDto,
+    _$ControlIntentResponseDto
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$ControlIntentResponseDtoSerializer
     ControlIntentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'tertiary_award_controller_award201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAwardControllerAward201Response
     implements
-        Built<
-          TertiaryAwardControllerAward201Response,
-          TertiaryAwardControllerAward201ResponseBuilder
-        > {
+        Built<TertiaryAwardControllerAward201Response,
+            TertiaryAwardControllerAward201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TertiaryAwardControllerAward201Response
 
   TertiaryAwardControllerAward201Response._();
 
-  factory TertiaryAwardControllerAward201Response([
-    void updates(TertiaryAwardControllerAward201ResponseBuilder b),
-  ]) = _$TertiaryAwardControllerAward201Response;
+  factory TertiaryAwardControllerAward201Response(
+          [void updates(TertiaryAwardControllerAward201ResponseBuilder b)]) =
+      _$TertiaryAwardControllerAward201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAwardControllerAward201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TertiaryAwardControllerAward201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAwardControllerAward201Response,
-    _$TertiaryAwardControllerAward201Response,
+    _$TertiaryAwardControllerAward201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TertiaryAwardControllerAward201ResponseSerializer
     TertiaryAwardControllerAward201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

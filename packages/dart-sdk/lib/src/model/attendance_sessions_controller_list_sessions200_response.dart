@@ -20,10 +20,8 @@ part 'attendance_sessions_controller_list_sessions200_response.g.dart';
 @BuiltValue()
 abstract class AttendanceSessionsControllerListSessions200Response
     implements
-        Built<
-          AttendanceSessionsControllerListSessions200Response,
-          AttendanceSessionsControllerListSessions200ResponseBuilder
-        > {
+        Built<AttendanceSessionsControllerListSessions200Response,
+            AttendanceSessionsControllerListSessions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AttendanceSessionsControllerListSessions200Response
 
   AttendanceSessionsControllerListSessions200Response._();
 
-  factory AttendanceSessionsControllerListSessions200Response([
-    void updates(AttendanceSessionsControllerListSessions200ResponseBuilder b),
-  ]) = _$AttendanceSessionsControllerListSessions200Response;
+  factory AttendanceSessionsControllerListSessions200Response(
+          [void updates(
+              AttendanceSessionsControllerListSessions200ResponseBuilder b)]) =
+      _$AttendanceSessionsControllerListSessions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendanceSessionsControllerListSessions200ResponseBuilder b,
-  ) => b;
+          AttendanceSessionsControllerListSessions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendanceSessionsControllerListSessions200Response>
-  get serializer =>
-      _$AttendanceSessionsControllerListSessions200ResponseSerializer();
+      get serializer =>
+          _$AttendanceSessionsControllerListSessions200ResponseSerializer();
 }
 
 class _$AttendanceSessionsControllerListSessions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AttendanceSessionsControllerListSessions200Response
-        > {
+            AttendanceSessionsControllerListSessions200Response> {
   @override
   final Iterable<Type> types = const [
     AttendanceSessionsControllerListSessions200Response,
-    _$AttendanceSessionsControllerListSessions200Response,
+    _$AttendanceSessionsControllerListSessions200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AttendanceSessionsControllerListSessions200ResponseSerializer
     AttendanceSessionsControllerListSessions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

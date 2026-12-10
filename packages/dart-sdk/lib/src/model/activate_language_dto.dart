@@ -41,7 +41,7 @@ class _$ActivateLanguageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivateLanguageDto,
-    _$ActivateLanguageDto,
+    _$ActivateLanguageDto
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$ActivateLanguageDtoSerializer
     ActivateLanguageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

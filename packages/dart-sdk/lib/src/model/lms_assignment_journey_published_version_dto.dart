@@ -26,10 +26,8 @@ part 'lms_assignment_journey_published_version_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyPublishedVersionDto
     implements
-        Built<
-          LmsAssignmentJourneyPublishedVersionDto,
-          LmsAssignmentJourneyPublishedVersionDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyPublishedVersionDto,
+            LmsAssignmentJourneyPublishedVersionDtoBuilder> {
   @BuiltValueField(wireName: r'assignmentId')
   String get assignmentId;
 
@@ -64,9 +62,9 @@ abstract class LmsAssignmentJourneyPublishedVersionDto
 
   LmsAssignmentJourneyPublishedVersionDto._();
 
-  factory LmsAssignmentJourneyPublishedVersionDto([
-    void updates(LmsAssignmentJourneyPublishedVersionDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyPublishedVersionDto;
+  factory LmsAssignmentJourneyPublishedVersionDto(
+          [void updates(LmsAssignmentJourneyPublishedVersionDtoBuilder b)]) =
+      _$LmsAssignmentJourneyPublishedVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyPublishedVersionDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$LmsAssignmentJourneyPublishedVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyPublishedVersionDto,
-    _$LmsAssignmentJourneyPublishedVersionDto,
+    _$LmsAssignmentJourneyPublishedVersionDto
   ];
 
   @override
@@ -140,7 +138,7 @@ class _$LmsAssignmentJourneyPublishedVersionDtoSerializer
     yield serializers.serialize(
       object.resourceRefs,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'publishedAt';
@@ -156,11 +154,9 @@ class _$LmsAssignmentJourneyPublishedVersionDtoSerializer
     LmsAssignmentJourneyPublishedVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -237,10 +233,8 @@ class _$LmsAssignmentJourneyPublishedVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.resourceRefs.replace(valueDes);

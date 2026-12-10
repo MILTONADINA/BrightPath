@@ -20,10 +20,8 @@ part 'recognition_audience_award_view.g.dart';
 @BuiltValue()
 abstract class RecognitionAudienceAwardView
     implements
-        Built<
-          RecognitionAudienceAwardView,
-          RecognitionAudienceAwardViewBuilder
-        > {
+        Built<RecognitionAudienceAwardView,
+            RecognitionAudienceAwardViewBuilder> {
   @BuiltValueField(wireName: r'awardId')
   String get awardId;
 
@@ -44,9 +42,9 @@ abstract class RecognitionAudienceAwardView
 
   RecognitionAudienceAwardView._();
 
-  factory RecognitionAudienceAwardView([
-    void updates(RecognitionAudienceAwardViewBuilder b),
-  ]) = _$RecognitionAudienceAwardView;
+  factory RecognitionAudienceAwardView(
+          [void updates(RecognitionAudienceAwardViewBuilder b)]) =
+      _$RecognitionAudienceAwardView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecognitionAudienceAwardViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$RecognitionAudienceAwardViewSerializer
   @override
   final Iterable<Type> types = const [
     RecognitionAudienceAwardView,
-    _$RecognitionAudienceAwardView,
+    _$RecognitionAudienceAwardView
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$RecognitionAudienceAwardViewSerializer
     RecognitionAudienceAwardView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

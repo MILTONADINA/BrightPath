@@ -20,10 +20,8 @@ part 'finance_reports_controller_report_by_term200_response.g.dart';
 @BuiltValue()
 abstract class FinanceReportsControllerReportByTerm200Response
     implements
-        Built<
-          FinanceReportsControllerReportByTerm200Response,
-          FinanceReportsControllerReportByTerm200ResponseBuilder
-        > {
+        Built<FinanceReportsControllerReportByTerm200Response,
+            FinanceReportsControllerReportByTerm200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceReportsControllerReportByTerm200Response
 
   FinanceReportsControllerReportByTerm200Response._();
 
-  factory FinanceReportsControllerReportByTerm200Response([
-    void updates(FinanceReportsControllerReportByTerm200ResponseBuilder b),
-  ]) = _$FinanceReportsControllerReportByTerm200Response;
+  factory FinanceReportsControllerReportByTerm200Response(
+          [void updates(
+              FinanceReportsControllerReportByTerm200ResponseBuilder b)]) =
+      _$FinanceReportsControllerReportByTerm200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceReportsControllerReportByTerm200ResponseBuilder b,
-  ) => b;
+          FinanceReportsControllerReportByTerm200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceReportsControllerReportByTerm200Response>
-  get serializer =>
-      _$FinanceReportsControllerReportByTerm200ResponseSerializer();
+      get serializer =>
+          _$FinanceReportsControllerReportByTerm200ResponseSerializer();
 }
 
 class _$FinanceReportsControllerReportByTerm200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceReportsControllerReportByTerm200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceReportsControllerReportByTerm200Response,
-    _$FinanceReportsControllerReportByTerm200Response,
+    _$FinanceReportsControllerReportByTerm200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceReportsControllerReportByTerm200ResponseSerializer
     FinanceReportsControllerReportByTerm200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

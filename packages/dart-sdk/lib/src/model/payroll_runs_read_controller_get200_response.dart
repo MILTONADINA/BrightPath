@@ -20,10 +20,8 @@ part 'payroll_runs_read_controller_get200_response.g.dart';
 @BuiltValue()
 abstract class PayrollRunsReadControllerGet200Response
     implements
-        Built<
-          PayrollRunsReadControllerGet200Response,
-          PayrollRunsReadControllerGet200ResponseBuilder
-        > {
+        Built<PayrollRunsReadControllerGet200Response,
+            PayrollRunsReadControllerGet200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class PayrollRunsReadControllerGet200Response
 
   PayrollRunsReadControllerGet200Response._();
 
-  factory PayrollRunsReadControllerGet200Response([
-    void updates(PayrollRunsReadControllerGet200ResponseBuilder b),
-  ]) = _$PayrollRunsReadControllerGet200Response;
+  factory PayrollRunsReadControllerGet200Response(
+          [void updates(PayrollRunsReadControllerGet200ResponseBuilder b)]) =
+      _$PayrollRunsReadControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollRunsReadControllerGet200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$PayrollRunsReadControllerGet200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunsReadControllerGet200Response,
-    _$PayrollRunsReadControllerGet200Response,
+    _$PayrollRunsReadControllerGet200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$PayrollRunsReadControllerGet200ResponseSerializer
     PayrollRunsReadControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

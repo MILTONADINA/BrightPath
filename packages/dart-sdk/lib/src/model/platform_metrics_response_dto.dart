@@ -70,9 +70,9 @@ abstract class PlatformMetricsResponseDto
 
   PlatformMetricsResponseDto._();
 
-  factory PlatformMetricsResponseDto([
-    void updates(PlatformMetricsResponseDtoBuilder b),
-  ]) = _$PlatformMetricsResponseDto;
+  factory PlatformMetricsResponseDto(
+          [void updates(PlatformMetricsResponseDtoBuilder b)]) =
+      _$PlatformMetricsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformMetricsResponseDtoBuilder b) => b;
@@ -87,7 +87,7 @@ class _$PlatformMetricsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformMetricsResponseDto,
-    _$PlatformMetricsResponseDto,
+    _$PlatformMetricsResponseDto
   ];
 
   @override
@@ -131,9 +131,8 @@ class _$PlatformMetricsResponseDtoSerializer
     yield r'total_revenue_by_currency';
     yield serializers.serialize(
       object.totalRevenueByCurrency,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformCurrencyBucketResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformCurrencyBucketResponseDto)]),
     );
     yield r'total_revenue_unconverted_currencies';
     yield serializers.serialize(
@@ -172,11 +171,9 @@ class _$PlatformMetricsResponseDtoSerializer
     PlatformMetricsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -236,9 +233,8 @@ class _$PlatformMetricsResponseDtoSerializer
         case r'total_revenue_by_currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformCurrencyBucketResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformCurrencyBucketResponseDto)]),
           ) as BuiltList<PlatformCurrencyBucketResponseDto>;
           result.totalRevenueByCurrency.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'admissions_appeal_controller_file_appeal201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsAppealControllerFileAppeal201Response
     implements
-        Built<
-          AdmissionsAppealControllerFileAppeal201Response,
-          AdmissionsAppealControllerFileAppeal201ResponseBuilder
-        > {
+        Built<AdmissionsAppealControllerFileAppeal201Response,
+            AdmissionsAppealControllerFileAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsAppealControllerFileAppeal201Response
 
   AdmissionsAppealControllerFileAppeal201Response._();
 
-  factory AdmissionsAppealControllerFileAppeal201Response([
-    void updates(AdmissionsAppealControllerFileAppeal201ResponseBuilder b),
-  ]) = _$AdmissionsAppealControllerFileAppeal201Response;
+  factory AdmissionsAppealControllerFileAppeal201Response(
+          [void updates(
+              AdmissionsAppealControllerFileAppeal201ResponseBuilder b)]) =
+      _$AdmissionsAppealControllerFileAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsAppealControllerFileAppeal201ResponseBuilder b,
-  ) => b;
+          AdmissionsAppealControllerFileAppeal201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsAppealControllerFileAppeal201Response>
-  get serializer =>
-      _$AdmissionsAppealControllerFileAppeal201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsAppealControllerFileAppeal201ResponseSerializer();
 }
 
 class _$AdmissionsAppealControllerFileAppeal201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsAppealControllerFileAppeal201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsAppealControllerFileAppeal201Response,
-    _$AdmissionsAppealControllerFileAppeal201Response,
+    _$AdmissionsAppealControllerFileAppeal201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsAppealControllerFileAppeal201ResponseSerializer
     AdmissionsAppealControllerFileAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

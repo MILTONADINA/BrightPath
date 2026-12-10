@@ -24,10 +24,8 @@ part 'tvet_competency_attempt_policy_snapshot_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAttemptPolicySnapshotView
     implements
-        Built<
-          TvetCompetencyAttemptPolicySnapshotView,
-          TvetCompetencyAttemptPolicySnapshotViewBuilder
-        > {
+        Built<TvetCompetencyAttemptPolicySnapshotView,
+            TvetCompetencyAttemptPolicySnapshotViewBuilder> {
   @BuiltValueField(wireName: r'maxAttempts')
   int? get maxAttempts;
 
@@ -57,9 +55,9 @@ abstract class TvetCompetencyAttemptPolicySnapshotView
 
   TvetCompetencyAttemptPolicySnapshotView._();
 
-  factory TvetCompetencyAttemptPolicySnapshotView([
-    void updates(TvetCompetencyAttemptPolicySnapshotViewBuilder b),
-  ]) = _$TvetCompetencyAttemptPolicySnapshotView;
+  factory TvetCompetencyAttemptPolicySnapshotView(
+          [void updates(TvetCompetencyAttemptPolicySnapshotViewBuilder b)]) =
+      _$TvetCompetencyAttemptPolicySnapshotView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyAttemptPolicySnapshotViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$TvetCompetencyAttemptPolicySnapshotViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAttemptPolicySnapshotView,
-    _$TvetCompetencyAttemptPolicySnapshotView,
+    _$TvetCompetencyAttemptPolicySnapshotView
   ];
 
   @override
@@ -150,11 +148,9 @@ class _$TvetCompetencyAttemptPolicySnapshotViewSerializer
     TvetCompetencyAttemptPolicySnapshotView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

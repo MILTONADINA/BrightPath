@@ -34,9 +34,9 @@ abstract class CourseMaterialsPageMetaDto
 
   CourseMaterialsPageMetaDto._();
 
-  factory CourseMaterialsPageMetaDto([
-    void updates(CourseMaterialsPageMetaDtoBuilder b),
-  ]) = _$CourseMaterialsPageMetaDto;
+  factory CourseMaterialsPageMetaDto(
+          [void updates(CourseMaterialsPageMetaDtoBuilder b)]) =
+      _$CourseMaterialsPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CourseMaterialsPageMetaDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$CourseMaterialsPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     CourseMaterialsPageMetaDto,
-    _$CourseMaterialsPageMetaDto,
+    _$CourseMaterialsPageMetaDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$CourseMaterialsPageMetaDtoSerializer
     CourseMaterialsPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

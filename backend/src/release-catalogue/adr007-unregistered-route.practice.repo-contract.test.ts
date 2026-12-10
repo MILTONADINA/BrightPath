@@ -58,7 +58,11 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
-import { HealthController } from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from '../common/health.controller';
 import { FinanceExportsService } from '../finance-adjustments/finance-exports.service';
 import { FinanceLedgerReportsController } from '../finance-adjustments/finance-ledger-reports.controller';
 import { FinanceReportsService } from '../finance-adjustments/finance-reports.service';
@@ -373,6 +377,11 @@ async function boot(
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       ReleaseDisableStateService,
       { provide: CacheService, useValue: { isAvailable: () => true } },
+      // The shipped check, as CommonModule provides it to the health controller.
+      {
+        provide: CRON_AUTHENTICATION_HEALTH,
+        useValue: cronAuthenticationHealth,
+      },
       { provide: GradePublishedReadService, useValue: published },
       { provide: GradeReviewQueueService, useValue: reviewQueue },
       { provide: FinanceReportsService, useValue: reports },

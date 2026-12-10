@@ -20,10 +20,8 @@ part 'tertiary_academic_period_controller_create_version200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAcademicPeriodControllerCreateVersion200Response
     implements
-        Built<
-          TertiaryAcademicPeriodControllerCreateVersion200Response,
-          TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder
-        > {
+        Built<TertiaryAcademicPeriodControllerCreateVersion200Response,
+            TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryAcademicPeriodControllerCreateVersion200Response
 
   TertiaryAcademicPeriodControllerCreateVersion200Response._();
 
-  factory TertiaryAcademicPeriodControllerCreateVersion200Response([
-    void updates(
-      TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAcademicPeriodControllerCreateVersion200Response;
+  factory TertiaryAcademicPeriodControllerCreateVersion200Response(
+      [void updates(
+          TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder
+              b)]) = _$TertiaryAcademicPeriodControllerCreateVersion200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder b,
-  ) => b;
+          TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAcademicPeriodControllerCreateVersion200Response>
-  get serializer =>
-      _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer();
 }
 
 class _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAcademicPeriodControllerCreateVersion200Response
-        > {
+            TertiaryAcademicPeriodControllerCreateVersion200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAcademicPeriodControllerCreateVersion200Response,
-    _$TertiaryAcademicPeriodControllerCreateVersion200Response,
+    _$TertiaryAcademicPeriodControllerCreateVersion200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer
     TertiaryAcademicPeriodControllerCreateVersion200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAcademicPeriodControllerCreateVersion200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$TertiaryAcademicPeriodControllerCreateVersion200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryAcademicPeriodWriteView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryAcademicPeriodWriteView),
           ) as UniversityTertiaryAcademicPeriodWriteView;
           result.data.replace(valueDes);
           break;

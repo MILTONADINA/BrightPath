@@ -32,9 +32,9 @@ abstract class CreditNotePageResponseDto
 
   CreditNotePageResponseDto._();
 
-  factory CreditNotePageResponseDto([
-    void updates(CreditNotePageResponseDtoBuilder b),
-  ]) = _$CreditNotePageResponseDto;
+  factory CreditNotePageResponseDto(
+          [void updates(CreditNotePageResponseDtoBuilder b)]) =
+      _$CreditNotePageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreditNotePageResponseDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CreditNotePageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreditNotePageResponseDto,
-    _$CreditNotePageResponseDto,
+    _$CreditNotePageResponseDto
   ];
 
   @override
@@ -68,9 +68,8 @@ class _$CreditNotePageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreditNoteResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CreditNoteResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -85,11 +84,9 @@ class _$CreditNotePageResponseDtoSerializer
     CreditNotePageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +111,8 @@ class _$CreditNotePageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreditNoteResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CreditNoteResponseDto)]),
           ) as BuiltList<CreditNoteResponseDto>;
           result.data.replace(valueDes);
           break;

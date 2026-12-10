@@ -18,10 +18,8 @@ part 'cohort_profiles_locale_journey_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesLocaleJourneyDto
     implements
-        Built<
-          CohortProfilesLocaleJourneyDto,
-          CohortProfilesLocaleJourneyDtoBuilder
-        > {
+        Built<CohortProfilesLocaleJourneyDto,
+            CohortProfilesLocaleJourneyDtoBuilder> {
   /// Critical journey id, e.g. login, recovery
   @BuiltValueField(wireName: r'journey')
   String get journey;
@@ -34,9 +32,9 @@ abstract class CohortProfilesLocaleJourneyDto
 
   CohortProfilesLocaleJourneyDto._();
 
-  factory CohortProfilesLocaleJourneyDto([
-    void updates(CohortProfilesLocaleJourneyDtoBuilder b),
-  ]) = _$CohortProfilesLocaleJourneyDto;
+  factory CohortProfilesLocaleJourneyDto(
+          [void updates(CohortProfilesLocaleJourneyDtoBuilder b)]) =
+      _$CohortProfilesLocaleJourneyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesLocaleJourneyDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$CohortProfilesLocaleJourneyDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesLocaleJourneyDto,
-    _$CohortProfilesLocaleJourneyDto,
+    _$CohortProfilesLocaleJourneyDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$CohortProfilesLocaleJourneyDtoSerializer
     CohortProfilesLocaleJourneyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

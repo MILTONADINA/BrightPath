@@ -18,10 +18,8 @@ part 'provider_sandbox_record_page_view.g.dart';
 @BuiltValue()
 abstract class ProviderSandboxRecordPageView
     implements
-        Built<
-          ProviderSandboxRecordPageView,
-          ProviderSandboxRecordPageViewBuilder
-        > {
+        Built<ProviderSandboxRecordPageView,
+            ProviderSandboxRecordPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<ProviderSandboxRecordView> get data;
 
@@ -30,9 +28,9 @@ abstract class ProviderSandboxRecordPageView
 
   ProviderSandboxRecordPageView._();
 
-  factory ProviderSandboxRecordPageView([
-    void updates(ProviderSandboxRecordPageViewBuilder b),
-  ]) = _$ProviderSandboxRecordPageView;
+  factory ProviderSandboxRecordPageView(
+          [void updates(ProviderSandboxRecordPageViewBuilder b)]) =
+      _$ProviderSandboxRecordPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderSandboxRecordPageViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ProviderSandboxRecordPageViewSerializer
   @override
   final Iterable<Type> types = const [
     ProviderSandboxRecordPageView,
-    _$ProviderSandboxRecordPageView,
+    _$ProviderSandboxRecordPageView
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ProviderSandboxRecordPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderSandboxRecordView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ProviderSandboxRecordView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$ProviderSandboxRecordPageViewSerializer
     ProviderSandboxRecordPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ProviderSandboxRecordPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderSandboxRecordView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderSandboxRecordView)]),
           ) as BuiltList<ProviderSandboxRecordView>;
           result.data.replace(valueDes);
           break;

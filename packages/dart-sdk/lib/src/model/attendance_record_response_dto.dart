@@ -74,9 +74,9 @@ abstract class AttendanceRecordResponseDto
 
   AttendanceRecordResponseDto._();
 
-  factory AttendanceRecordResponseDto([
-    void updates(AttendanceRecordResponseDtoBuilder b),
-  ]) = _$AttendanceRecordResponseDto;
+  factory AttendanceRecordResponseDto(
+          [void updates(AttendanceRecordResponseDtoBuilder b)]) =
+      _$AttendanceRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceRecordResponseDtoBuilder b) => b;
@@ -91,7 +91,7 @@ class _$AttendanceRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceRecordResponseDto,
-    _$AttendanceRecordResponseDto,
+    _$AttendanceRecordResponseDto
   ];
 
   @override
@@ -164,16 +164,14 @@ class _$AttendanceRecordResponseDtoSerializer
     yield r'classes';
     yield serializers.serialize(
       object.classes,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'attendance_entries';
     yield serializers.serialize(
       object.attendanceEntries,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
   }
@@ -184,11 +182,9 @@ class _$AttendanceRecordResponseDtoSerializer
     AttendanceRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -285,10 +281,8 @@ class _$AttendanceRecordResponseDtoSerializer
         case r'classes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.classes.replace(valueDes);
           break;
@@ -296,10 +290,8 @@ class _$AttendanceRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.attendanceEntries.replace(valueDes);

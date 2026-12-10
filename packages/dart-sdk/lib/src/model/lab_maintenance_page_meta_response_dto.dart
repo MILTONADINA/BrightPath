@@ -18,10 +18,8 @@ part 'lab_maintenance_page_meta_response_dto.g.dart';
 @BuiltValue()
 abstract class LabMaintenancePageMetaResponseDto
     implements
-        Built<
-          LabMaintenancePageMetaResponseDto,
-          LabMaintenancePageMetaResponseDtoBuilder
-        > {
+        Built<LabMaintenancePageMetaResponseDto,
+            LabMaintenancePageMetaResponseDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class LabMaintenancePageMetaResponseDto
 
   LabMaintenancePageMetaResponseDto._();
 
-  factory LabMaintenancePageMetaResponseDto([
-    void updates(LabMaintenancePageMetaResponseDtoBuilder b),
-  ]) = _$LabMaintenancePageMetaResponseDto;
+  factory LabMaintenancePageMetaResponseDto(
+          [void updates(LabMaintenancePageMetaResponseDtoBuilder b)]) =
+      _$LabMaintenancePageMetaResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenancePageMetaResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$LabMaintenancePageMetaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenancePageMetaResponseDto,
-    _$LabMaintenancePageMetaResponseDto,
+    _$LabMaintenancePageMetaResponseDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$LabMaintenancePageMetaResponseDtoSerializer
     LabMaintenancePageMetaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

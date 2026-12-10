@@ -17,10 +17,8 @@ part 'ict_service_approved_reference_dto.g.dart';
 @BuiltValue()
 abstract class IctServiceApprovedReferenceDto
     implements
-        Built<
-          IctServiceApprovedReferenceDto,
-          IctServiceApprovedReferenceDtoBuilder
-        > {
+        Built<IctServiceApprovedReferenceDto,
+            IctServiceApprovedReferenceDtoBuilder> {
   /// Kind from the versioned reference vocabulary
   @BuiltValueField(wireName: r'kind')
   num get kind;
@@ -33,9 +31,9 @@ abstract class IctServiceApprovedReferenceDto
 
   IctServiceApprovedReferenceDto._();
 
-  factory IctServiceApprovedReferenceDto([
-    void updates(IctServiceApprovedReferenceDtoBuilder b),
-  ]) = _$IctServiceApprovedReferenceDto;
+  factory IctServiceApprovedReferenceDto(
+          [void updates(IctServiceApprovedReferenceDtoBuilder b)]) =
+      _$IctServiceApprovedReferenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctServiceApprovedReferenceDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$IctServiceApprovedReferenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctServiceApprovedReferenceDto,
-    _$IctServiceApprovedReferenceDto,
+    _$IctServiceApprovedReferenceDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$IctServiceApprovedReferenceDtoSerializer
     IctServiceApprovedReferenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'offline_recovery_controller_boundary200_response.g.dart';
 @BuiltValue()
 abstract class OfflineRecoveryControllerBoundary200Response
     implements
-        Built<
-          OfflineRecoveryControllerBoundary200Response,
-          OfflineRecoveryControllerBoundary200ResponseBuilder
-        > {
+        Built<OfflineRecoveryControllerBoundary200Response,
+            OfflineRecoveryControllerBoundary200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class OfflineRecoveryControllerBoundary200Response
 
   OfflineRecoveryControllerBoundary200Response._();
 
-  factory OfflineRecoveryControllerBoundary200Response([
-    void updates(OfflineRecoveryControllerBoundary200ResponseBuilder b),
-  ]) = _$OfflineRecoveryControllerBoundary200Response;
+  factory OfflineRecoveryControllerBoundary200Response(
+          [void updates(
+              OfflineRecoveryControllerBoundary200ResponseBuilder b)]) =
+      _$OfflineRecoveryControllerBoundary200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OfflineRecoveryControllerBoundary200ResponseBuilder b,
-  ) => b;
+          OfflineRecoveryControllerBoundary200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OfflineRecoveryControllerBoundary200Response>
-  get serializer => _$OfflineRecoveryControllerBoundary200ResponseSerializer();
+      get serializer =>
+          _$OfflineRecoveryControllerBoundary200ResponseSerializer();
 }
 
 class _$OfflineRecoveryControllerBoundary200ResponseSerializer
@@ -58,7 +58,7 @@ class _$OfflineRecoveryControllerBoundary200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryControllerBoundary200Response,
-    _$OfflineRecoveryControllerBoundary200Response,
+    _$OfflineRecoveryControllerBoundary200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$OfflineRecoveryControllerBoundary200ResponseSerializer
     OfflineRecoveryControllerBoundary200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

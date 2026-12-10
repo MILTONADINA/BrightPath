@@ -20,10 +20,8 @@ part 'boarding_welfare_event_page_view.g.dart';
 @BuiltValue()
 abstract class BoardingWelfareEventPageView
     implements
-        Built<
-          BoardingWelfareEventPageView,
-          BoardingWelfareEventPageViewBuilder
-        > {
+        Built<BoardingWelfareEventPageView,
+            BoardingWelfareEventPageViewBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -35,9 +33,9 @@ abstract class BoardingWelfareEventPageView
 
   BoardingWelfareEventPageView._();
 
-  factory BoardingWelfareEventPageView([
-    void updates(BoardingWelfareEventPageViewBuilder b),
-  ]) = _$BoardingWelfareEventPageView;
+  factory BoardingWelfareEventPageView(
+          [void updates(BoardingWelfareEventPageViewBuilder b)]) =
+      _$BoardingWelfareEventPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingWelfareEventPageViewBuilder b) => b;
@@ -52,7 +50,7 @@ class _$BoardingWelfareEventPageViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingWelfareEventPageView,
-    _$BoardingWelfareEventPageView,
+    _$BoardingWelfareEventPageView
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$BoardingWelfareEventPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingWelfareEventView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BoardingWelfareEventView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$BoardingWelfareEventPageViewSerializer
     BoardingWelfareEventPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$BoardingWelfareEventPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingWelfareEventView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(BoardingWelfareEventView)]),
           ) as BuiltList<BoardingWelfareEventView>;
           result.data.replace(valueDes);
           break;

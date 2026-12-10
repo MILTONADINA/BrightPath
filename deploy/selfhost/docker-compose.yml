@@ -88,20 +88,32 @@ services:
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-}@db:5432/postgres
       GOTRUE_SITE_URL: ${SITE_URL:-}
       GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
-      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-true}
+      GOTRUE_DISABLE_SIGNUP: "true"
       # SEC-F12: without this GoTrue applies no per-client rate limit at all ("request does not have a value for
       # the rate limiting header, rate limiting is not applied"). Caddy sets X-BP-Client-IP from CF-Connecting-IP
-      # and rejects /auth/v1 requests without it. The limits themselves are GoTrue's defaults (GOTRUE_RATE_LIMIT_*).
+      # and rejects /auth/v1 requests without it. v2.197.0 limits below replenish per five minutes,
+      # with a hard-coded burst of 30 (not a per-account five-attempt budget). See PROVIDER_AUTH_SETTINGS.md.
       GOTRUE_RATE_LIMIT_HEADER: X-BP-Client-IP
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: 10
+      GOTRUE_RATE_LIMIT_VERIFY: 10
+      GOTRUE_RATE_LIMIT_OTP: 5
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 10
+      GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY: 5
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 0
+      GOTRUE_SECURITY_REFRESH_TOKEN_ALLOW_REUSE: "false"
+      GOTRUE_PASSWORD_MIN_LENGTH: 12
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: "true"
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
-      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      # ADR-012 O2, owner-recorded 2026-11-20: one hour. Revocation is NOT tied to JWT expiry.
+      GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_SECRET: ${JWT_SECRET:-}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL:-}/auth/v1
       GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP:-true}
-      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: ${ENABLE_ANONYMOUS_USERS:-false}
-      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM:-false}
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-}
       GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
       GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
@@ -109,7 +121,7 @@ services:
       GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
       GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-BrightPath}
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP:-false}
-      GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM:-false}
+      GOTRUE_SMS_AUTOCONFIRM: "false"
 
   rest:
     # supabase/docker: postgrest/postgrest:v14.18
@@ -183,7 +195,8 @@ services:
       S3_PROTOCOL_ACCESS_KEY_ID: ${S3_PROTOCOL_ACCESS_KEY_ID:-}
       S3_PROTOCOL_ACCESS_KEY_SECRET: ${S3_PROTOCOL_ACCESS_KEY_SECRET:-}
     volumes:
-      - ./volumes/storage:/var/lib/storage:z
+      # Compose accepts :z for both bind and named mounts (bind SELinux relabel only).
+      - ${STORAGE_DATA_VOLUME:-./volumes/storage}:/var/lib/storage:z
 
   api-gw:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
@@ -255,7 +268,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-}@db:5432/postgres?schema=public
       # Must equal the public origin: the backend verifies iss = SUPABASE_URL + /auth/v1, and GoTrue issues
-      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Server-side calls therefore hairpin through Cloudflare (see README).
+      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Backend Auth uses the private transport below (SEC-087).
       SUPABASE_URL: ${API_EXTERNAL_URL:-}
       # Server-side REST origin for the backend's own data calls. Origin only: supabase-js appends /rest/v1.
       # PostgREST is not on the public origin, so calls go to the Envoy gateway on the compose network.
@@ -410,6 +423,8 @@ services:
     logging: *default-logging
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
+    environment:
+      BP_PORTAL_ORIGIN: ${SITE_URL:-}
     depends_on:
       backend:
         condition: service_healthy
@@ -436,6 +451,8 @@ services:
 
 volumes:
   db-config:
+  # Select with STORAGE_DATA_VOLUME=storage-data on hosts without bind-mount xattrs.
+  storage-data:
   # Remote-import cache of the optional edge runtime (profiles functions / functions-warm).
   functions-deno-cache:
 

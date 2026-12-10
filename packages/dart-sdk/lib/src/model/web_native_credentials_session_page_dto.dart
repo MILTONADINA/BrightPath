@@ -18,10 +18,8 @@ part 'web_native_credentials_session_page_dto.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsSessionPageDto
     implements
-        Built<
-          WebNativeCredentialsSessionPageDto,
-          WebNativeCredentialsSessionPageDtoBuilder
-        > {
+        Built<WebNativeCredentialsSessionPageDto,
+            WebNativeCredentialsSessionPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<WebNativeCredentialsSessionFactDto> get items;
 
@@ -30,9 +28,9 @@ abstract class WebNativeCredentialsSessionPageDto
 
   WebNativeCredentialsSessionPageDto._();
 
-  factory WebNativeCredentialsSessionPageDto([
-    void updates(WebNativeCredentialsSessionPageDtoBuilder b),
-  ]) = _$WebNativeCredentialsSessionPageDto;
+  factory WebNativeCredentialsSessionPageDto(
+          [void updates(WebNativeCredentialsSessionPageDtoBuilder b)]) =
+      _$WebNativeCredentialsSessionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebNativeCredentialsSessionPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$WebNativeCredentialsSessionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsSessionPageDto,
-    _$WebNativeCredentialsSessionPageDto,
+    _$WebNativeCredentialsSessionPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$WebNativeCredentialsSessionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WebNativeCredentialsSessionFactDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(WebNativeCredentialsSessionFactDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$WebNativeCredentialsSessionPageDtoSerializer
     WebNativeCredentialsSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$WebNativeCredentialsSessionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WebNativeCredentialsSessionFactDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WebNativeCredentialsSessionFactDto)]),
           ) as BuiltList<WebNativeCredentialsSessionFactDto>;
           result.items.replace(valueDes);
           break;

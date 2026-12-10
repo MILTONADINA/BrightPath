@@ -40,9 +40,9 @@ abstract class EvaluatePrerequisitesDto
 
   EvaluatePrerequisitesDto._();
 
-  factory EvaluatePrerequisitesDto([
-    void updates(EvaluatePrerequisitesDtoBuilder b),
-  ]) = _$EvaluatePrerequisitesDto;
+  factory EvaluatePrerequisitesDto(
+          [void updates(EvaluatePrerequisitesDtoBuilder b)]) =
+      _$EvaluatePrerequisitesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EvaluatePrerequisitesDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$EvaluatePrerequisitesDtoSerializer
   @override
   final Iterable<Type> types = const [
     EvaluatePrerequisitesDto,
-    _$EvaluatePrerequisitesDto,
+    _$EvaluatePrerequisitesDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EvaluatePrerequisitesDtoSerializer
     EvaluatePrerequisitesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -41,9 +41,9 @@ abstract class SupersedeExamPeriodDto
 
   SupersedeExamPeriodDto._();
 
-  factory SupersedeExamPeriodDto([
-    void updates(SupersedeExamPeriodDtoBuilder b),
-  ]) = _$SupersedeExamPeriodDto;
+  factory SupersedeExamPeriodDto(
+          [void updates(SupersedeExamPeriodDtoBuilder b)]) =
+      _$SupersedeExamPeriodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupersedeExamPeriodDtoBuilder b) => b
@@ -60,7 +60,7 @@ class _$SupersedeExamPeriodDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupersedeExamPeriodDto,
-    _$SupersedeExamPeriodDto,
+    _$SupersedeExamPeriodDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$SupersedeExamPeriodDtoSerializer
     SupersedeExamPeriodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

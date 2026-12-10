@@ -51,7 +51,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryPrerequisiteEvaluationControllerEvaluate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryPrerequisiteEvaluationControllerEvaluate200Response>>
-  tertiaryPrerequisiteEvaluationControllerEvaluate({
+      tertiaryPrerequisiteEvaluationControllerEvaluate({
     required EvaluatePrerequisitesDto evaluatePrerequisitesDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -63,10 +63,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/prerequisite-evaluations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -78,13 +84,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(EvaluatePrerequisitesDto);
-      _bodyData = _serializers.serialize(
-        evaluatePrerequisitesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(evaluatePrerequisitesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -109,8 +116,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
-              ),
+                  TertiaryPrerequisiteEvaluationControllerEvaluate200Response),
             ) as TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -123,8 +129,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryPrerequisiteEvaluationControllerEvaluate200Response
-    >(
+        TertiaryPrerequisiteEvaluationControllerEvaluate200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -160,10 +165,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/accommodations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -205,10 +216,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/accommodations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -241,7 +258,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationControllerCommitRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryRegistrationControllerCommitRegistration200Response>>
-  tertiaryRegistrationControllerCommitRegistration({
+      tertiaryRegistrationControllerCommitRegistration({
     required CommitTertiaryRegistrationDto commitTertiaryRegistrationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -253,10 +270,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -268,13 +291,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(CommitTertiaryRegistrationDto);
-      _bodyData = _serializers.serialize(
-        commitTertiaryRegistrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(commitTertiaryRegistrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -299,8 +323,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationControllerCommitRegistration200Response,
-              ),
+                  TertiaryRegistrationControllerCommitRegistration200Response),
             ) as TertiaryRegistrationControllerCommitRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -313,8 +336,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationControllerCommitRegistration200Response
-    >(
+        TertiaryRegistrationControllerCommitRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -341,7 +363,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
-  tertiaryRegistrationDraftControllerDiscard({
+      tertiaryRegistrationDraftControllerDiscard({
     required DiscardRegistrationDraftDto discardRegistrationDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -353,10 +375,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registration-drafts/discard';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -368,13 +396,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(DiscardRegistrationDraftDto);
-      _bodyData = _serializers.serialize(
-        discardRegistrationDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(discardRegistrationDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -399,8 +428,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationDraftControllerRead200Response,
-              ),
+                  TertiaryRegistrationDraftControllerRead200Response),
             ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -442,7 +470,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
-  tertiaryRegistrationDraftControllerRead({
+      tertiaryRegistrationDraftControllerRead({
     required String organizationId,
     required String studentId,
     required String programmeKey,
@@ -457,10 +485,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registration-drafts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -469,25 +503,13 @@ class TertiaryRegistrationApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-      r'student_id': encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
+      r'student_id':
+          encodeQueryParameter(_serializers, studentId, const FullType(String)),
       r'programme_key': encodeQueryParameter(
-        _serializers,
-        programmeKey,
-        const FullType(String),
-      ),
-      r'period_key': encodeQueryParameter(
-        _serializers,
-        periodKey,
-        const FullType(String),
-      ),
+          _serializers, programmeKey, const FullType(String)),
+      r'period_key':
+          encodeQueryParameter(_serializers, periodKey, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -508,8 +530,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationDraftControllerRead200Response,
-              ),
+                  TertiaryRegistrationDraftControllerRead200Response),
             ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -548,7 +569,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
-  tertiaryRegistrationDraftControllerSave({
+      tertiaryRegistrationDraftControllerSave({
     required SaveRegistrationDraftDto saveRegistrationDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -560,10 +581,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registration-drafts';
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -575,13 +602,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(SaveRegistrationDraftDto);
-      _bodyData = _serializers.serialize(
-        saveRegistrationDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(saveRegistrationDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -606,8 +634,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationDraftControllerRead200Response,
-              ),
+                  TertiaryRegistrationDraftControllerRead200Response),
             ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -646,11 +673,9 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-    >
-  >
-  tertiaryRegistrationEvaluateControllerEvaluateRegistration({
+          Response<
+              TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response>>
+      tertiaryRegistrationEvaluateControllerEvaluateRegistration({
     required EvaluateTertiaryRegistrationDto evaluateTertiaryRegistrationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -662,10 +687,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/evaluate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -677,13 +708,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(EvaluateTertiaryRegistrationDto);
-      _bodyData = _serializers.serialize(
-        evaluateTertiaryRegistrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(evaluateTertiaryRegistrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -700,7 +732,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -709,8 +741,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
-              ),
+                  TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response),
             ) as TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -723,8 +754,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-    >(
+        TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -751,11 +781,9 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >
-  >
-  tertiaryRegistrationSeatControllerAddRegistration({
+          Response<
+              TertiaryRegistrationTransitionControllerDropRegistration200Response>>
+      tertiaryRegistrationSeatControllerAddRegistration({
     required RegistrationTransitionDto registrationTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -767,10 +795,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/add';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -782,13 +816,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(RegistrationTransitionDto);
-      _bodyData = _serializers.serialize(
-        registrationTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(registrationTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -805,7 +840,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationTransitionControllerDropRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -814,8 +849,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationTransitionControllerDropRegistration200Response,
-              ),
+                  TertiaryRegistrationTransitionControllerDropRegistration200Response),
             ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -828,8 +862,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >(
+        TertiaryRegistrationTransitionControllerDropRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -856,13 +889,11 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >
-  >
-  tertiaryRegistrationSeatControllerSwapRegistration({
+          Response<
+              TertiaryRegistrationTransitionControllerDropRegistration200Response>>
+      tertiaryRegistrationSeatControllerSwapRegistration({
     required TertiaryRegistrationLateTransitionDto
-    tertiaryRegistrationLateTransitionDto,
+        tertiaryRegistrationLateTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -873,10 +904,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/swap';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -888,13 +925,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(TertiaryRegistrationLateTransitionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRegistrationLateTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRegistrationLateTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -911,7 +949,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationTransitionControllerDropRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -920,8 +958,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationTransitionControllerDropRegistration200Response,
-              ),
+                  TertiaryRegistrationTransitionControllerDropRegistration200Response),
             ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -934,8 +971,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >(
+        TertiaryRegistrationTransitionControllerDropRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -962,7 +998,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationControllerCommitRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryRegistrationControllerCommitRegistration200Response>>
-  tertiaryRegistrationSubmitControllerSubmit({
+      tertiaryRegistrationSubmitControllerSubmit({
     required SubmitTertiaryRegistrationDto submitTertiaryRegistrationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -974,10 +1010,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/submit';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -989,13 +1031,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(SubmitTertiaryRegistrationDto);
-      _bodyData = _serializers.serialize(
-        submitTertiaryRegistrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(submitTertiaryRegistrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1020,8 +1063,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationControllerCommitRegistration200Response,
-              ),
+                  TertiaryRegistrationControllerCommitRegistration200Response),
             ) as TertiaryRegistrationControllerCommitRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1034,8 +1076,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationControllerCommitRegistration200Response
-    >(
+        TertiaryRegistrationControllerCommitRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1062,11 +1103,9 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >
-  >
-  tertiaryRegistrationTransitionControllerCorrectRegistration({
+          Response<
+              TertiaryRegistrationTransitionControllerDropRegistration200Response>>
+      tertiaryRegistrationTransitionControllerCorrectRegistration({
     required RegistrationTransitionDto registrationTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1078,10 +1117,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/correct';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1093,13 +1138,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(RegistrationTransitionDto);
-      _bodyData = _serializers.serialize(
-        registrationTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(registrationTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1116,7 +1162,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationTransitionControllerDropRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1125,8 +1171,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationTransitionControllerDropRegistration200Response,
-              ),
+                  TertiaryRegistrationTransitionControllerDropRegistration200Response),
             ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1139,8 +1184,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >(
+        TertiaryRegistrationTransitionControllerDropRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1167,13 +1211,11 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >
-  >
-  tertiaryRegistrationTransitionControllerDropRegistration({
+          Response<
+              TertiaryRegistrationTransitionControllerDropRegistration200Response>>
+      tertiaryRegistrationTransitionControllerDropRegistration({
     required TertiaryRegistrationLateTransitionDto
-    tertiaryRegistrationLateTransitionDto,
+        tertiaryRegistrationLateTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1184,10 +1226,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/drop';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1199,13 +1247,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(TertiaryRegistrationLateTransitionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRegistrationLateTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRegistrationLateTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1222,7 +1271,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationTransitionControllerDropRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1231,8 +1280,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationTransitionControllerDropRegistration200Response,
-              ),
+                  TertiaryRegistrationTransitionControllerDropRegistration200Response),
             ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1245,8 +1293,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >(
+        TertiaryRegistrationTransitionControllerDropRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1273,11 +1320,9 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >
-  >
-  tertiaryRegistrationTransitionControllerWithdrawRegistration({
+          Response<
+              TertiaryRegistrationTransitionControllerDropRegistration200Response>>
+      tertiaryRegistrationTransitionControllerWithdrawRegistration({
     required RegistrationTransitionDto registrationTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1289,10 +1334,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/registrations/withdraw';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1304,13 +1355,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(RegistrationTransitionDto);
-      _bodyData = _serializers.serialize(
-        registrationTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(registrationTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1327,7 +1379,7 @@ class TertiaryRegistrationApi {
     );
 
     TertiaryRegistrationTransitionControllerDropRegistration200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1336,8 +1388,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryRegistrationTransitionControllerDropRegistration200Response,
-              ),
+                  TertiaryRegistrationTransitionControllerDropRegistration200Response),
             ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1350,8 +1401,7 @@ class TertiaryRegistrationApi {
     }
 
     return Response<
-      TertiaryRegistrationTransitionControllerDropRegistration200Response
-    >(
+        TertiaryRegistrationTransitionControllerDropRegistration200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1379,7 +1429,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryWaitlistResponseControllerRespond200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryWaitlistResponseControllerRespond200Response>>
-  tertiaryWaitlistResponseControllerRespond({
+      tertiaryWaitlistResponseControllerRespond({
     required String offerId,
     required RespondWaitlistOfferDto respondWaitlistOfferDto,
     CancelToken? cancelToken,
@@ -1391,21 +1441,21 @@ class TertiaryRegistrationApi {
   }) async {
     final _path = r'/api/v1/tertiary/waitlist/offers/{offerId}/response'
         .replaceAll(
-          '{'
-          r'offerId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            offerId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'offerId' '}',
+            encodeQueryParameter(_serializers, offerId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1417,13 +1467,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(RespondWaitlistOfferDto);
-      _bodyData = _serializers.serialize(
-        respondWaitlistOfferDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(respondWaitlistOfferDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1448,8 +1499,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryWaitlistResponseControllerRespond200Response,
-              ),
+                  TertiaryWaitlistResponseControllerRespond200Response),
             ) as TertiaryWaitlistResponseControllerRespond200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1488,7 +1538,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [UniversityTertiaryWaitlistControllerJoin200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<UniversityTertiaryWaitlistControllerJoin200Response>>
-  universityTertiaryWaitlistControllerJoin({
+      universityTertiaryWaitlistControllerJoin({
     required JoinWaitlistDto joinWaitlistDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1500,10 +1550,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/waitlist/positions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1518,7 +1574,10 @@ class TertiaryRegistrationApi {
       _bodyData = _serializers.serialize(joinWaitlistDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1543,8 +1602,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UniversityTertiaryWaitlistControllerJoin200Response,
-              ),
+                  UniversityTertiaryWaitlistControllerJoin200Response),
             ) as UniversityTertiaryWaitlistControllerJoin200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1583,7 +1641,7 @@ class TertiaryRegistrationApi {
   /// Returns a [Future] containing a [Response] with a [UniversityTertiaryWaitlistControllerOffer200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<UniversityTertiaryWaitlistControllerOffer200Response>>
-  universityTertiaryWaitlistControllerOffer({
+      universityTertiaryWaitlistControllerOffer({
     required OfferReleasedSeatDto offerReleasedSeatDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1595,10 +1653,16 @@ class TertiaryRegistrationApi {
     final _path = r'/api/v1/tertiary/waitlist/offers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1610,13 +1674,14 @@ class TertiaryRegistrationApi {
 
     try {
       const _type = FullType(OfferReleasedSeatDto);
-      _bodyData = _serializers.serialize(
-        offerReleasedSeatDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(offerReleasedSeatDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1641,8 +1706,7 @@ class TertiaryRegistrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UniversityTertiaryWaitlistControllerOffer200Response,
-              ),
+                  UniversityTertiaryWaitlistControllerOffer200Response),
             ) as UniversityTertiaryWaitlistControllerOffer200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -18,10 +18,8 @@ part 'tertiary_attendance_biometric_denied_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceBiometricDeniedDto
     implements
-        Built<
-          TertiaryAttendanceBiometricDeniedDto,
-          TertiaryAttendanceBiometricDeniedDtoBuilder
-        > {
+        Built<TertiaryAttendanceBiometricDeniedDto,
+            TertiaryAttendanceBiometricDeniedDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -33,9 +31,9 @@ abstract class TertiaryAttendanceBiometricDeniedDto
 
   TertiaryAttendanceBiometricDeniedDto._();
 
-  factory TertiaryAttendanceBiometricDeniedDto([
-    void updates(TertiaryAttendanceBiometricDeniedDtoBuilder b),
-  ]) = _$TertiaryAttendanceBiometricDeniedDto;
+  factory TertiaryAttendanceBiometricDeniedDto(
+          [void updates(TertiaryAttendanceBiometricDeniedDtoBuilder b)]) =
+      _$TertiaryAttendanceBiometricDeniedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceBiometricDeniedDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TertiaryAttendanceBiometricDeniedDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceBiometricDeniedDto,
-    _$TertiaryAttendanceBiometricDeniedDto,
+    _$TertiaryAttendanceBiometricDeniedDto
   ];
 
   @override
@@ -74,9 +72,8 @@ class _$TertiaryAttendanceBiometricDeniedDtoSerializer
     yield r'details';
     yield serializers.serialize(
       object.details,
-      specifiedType: const FullType(
-        TertiaryAttendanceBiometricDeniedDetailsDto,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceBiometricDeniedDetailsDto),
     );
   }
 
@@ -86,11 +83,9 @@ class _$TertiaryAttendanceBiometricDeniedDtoSerializer
     TertiaryAttendanceBiometricDeniedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +117,8 @@ class _$TertiaryAttendanceBiometricDeniedDtoSerializer
         case r'details':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceBiometricDeniedDetailsDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceBiometricDeniedDetailsDto),
           ) as TertiaryAttendanceBiometricDeniedDetailsDto;
           result.details.replace(valueDes);
           break;

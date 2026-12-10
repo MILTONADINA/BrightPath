@@ -16,8 +16,10 @@ import {
   TransitionRefused,
   baselineOrderRefusal,
   decideTransition,
+  isPreCommitFailure,
   requiresEnabledBaseline,
   transitionIdempotencyKey,
+  transitionRequestDigest,
   type TransitionOutcome,
   type TransitionRequest,
 } from './release-authority-transition.helper';
@@ -176,6 +178,67 @@ export async function commitTransition(
     generation,
     effect_id: effectId,
   };
+}
+
+type StepUpConsume = (tx: Prisma.TransactionClient) => Promise<boolean>;
+
+/**
+ * `ReleaseAuthorityStore.transition`: a lost response is replayed by intent,
+ * otherwise one serializable transaction commits the transition. ADR-007
+ * Amendment 4 ruling R1: with `consume`, the operator's step-up bound to
+ * exactly this transition is spent as the FIRST statement of that
+ * transaction (a rollback leaves it unspent); a replay spends it in a
+ * transaction of its own before answering. An unspendable step-up refuses.
+ */
+export async function runTransition(
+  prisma: PrismaService,
+  req: TransitionRequest,
+  policy: BootPolicy | null,
+  contract?: ProfileAdmissionContract,
+  consume?: StepUpConsume,
+): Promise<TransitionOutcome> {
+  const requestDigest = transitionRequestDigest(req);
+  const prior = await lookupTransition(prisma, req.intent_id, requestDigest);
+  if (prior) {
+    if (!consume) return prior;
+    const spent = await prisma.$transaction((tx) => consume(tx));
+    return spent
+      ? prior
+      : { outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' };
+  }
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        if (consume && !(await consume(tx)))
+          throw new TransitionRefused('OPERATOR_SESSION_REQUIRED');
+        return commitTransition(tx, req, requestDigest, policy, contract);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    const preCommit = isPreCommitFailure(error);
+    if (preCommit === 'INTENT_CONFLICT') {
+      return (
+        (await lookupTransition(prisma, req.intent_id, requestDigest)) ?? {
+          outcome: 'REFUSED',
+          code: 'INTENT_CONFLICT',
+        }
+      );
+    }
+    if (preCommit === 'UNAVAILABLE') return { outcome: 'UNAVAILABLE' };
+    if (preCommit) return { outcome: 'REFUSED', code: preCommit };
+    try {
+      const reconciled = await lookupTransition(
+        prisma,
+        req.intent_id,
+        requestDigest,
+      );
+      if (reconciled) return reconciled;
+    } catch {
+      // Fall through: the outcome cannot be proven either way.
+    }
+    return { outcome: 'INDETERMINATE', intent_id: req.intent_id };
+  }
 }
 
 /** A lost response is looked up by its intent, never repeated (ADR-007 section 5). */

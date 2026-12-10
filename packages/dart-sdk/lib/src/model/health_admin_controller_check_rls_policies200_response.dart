@@ -20,10 +20,8 @@ part 'health_admin_controller_check_rls_policies200_response.g.dart';
 @BuiltValue()
 abstract class HealthAdminControllerCheckRlsPolicies200Response
     implements
-        Built<
-          HealthAdminControllerCheckRlsPolicies200Response,
-          HealthAdminControllerCheckRlsPolicies200ResponseBuilder
-        > {
+        Built<HealthAdminControllerCheckRlsPolicies200Response,
+            HealthAdminControllerCheckRlsPolicies200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class HealthAdminControllerCheckRlsPolicies200Response
 
   HealthAdminControllerCheckRlsPolicies200Response._();
 
-  factory HealthAdminControllerCheckRlsPolicies200Response([
-    void updates(HealthAdminControllerCheckRlsPolicies200ResponseBuilder b),
-  ]) = _$HealthAdminControllerCheckRlsPolicies200Response;
+  factory HealthAdminControllerCheckRlsPolicies200Response(
+          [void updates(
+              HealthAdminControllerCheckRlsPolicies200ResponseBuilder b)]) =
+      _$HealthAdminControllerCheckRlsPolicies200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthAdminControllerCheckRlsPolicies200ResponseBuilder b,
-  ) => b;
+          HealthAdminControllerCheckRlsPolicies200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthAdminControllerCheckRlsPolicies200Response>
-  get serializer =>
-      _$HealthAdminControllerCheckRlsPolicies200ResponseSerializer();
+      get serializer =>
+          _$HealthAdminControllerCheckRlsPolicies200ResponseSerializer();
 }
 
 class _$HealthAdminControllerCheckRlsPolicies200ResponseSerializer
@@ -59,7 +58,7 @@ class _$HealthAdminControllerCheckRlsPolicies200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     HealthAdminControllerCheckRlsPolicies200Response,
-    _$HealthAdminControllerCheckRlsPolicies200Response,
+    _$HealthAdminControllerCheckRlsPolicies200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$HealthAdminControllerCheckRlsPolicies200ResponseSerializer
     HealthAdminControllerCheckRlsPolicies200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

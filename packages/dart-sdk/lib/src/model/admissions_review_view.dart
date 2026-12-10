@@ -60,7 +60,7 @@ class _$AdmissionsReviewViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsReviewView,
-    _$AdmissionsReviewView,
+    _$AdmissionsReviewView
   ];
 
   @override
@@ -89,10 +89,8 @@ class _$AdmissionsReviewViewSerializer
     yield r'source_versions';
     yield serializers.serialize(
       object.sourceVersions,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -112,11 +110,9 @@ class _$AdmissionsReviewViewSerializer
     AdmissionsReviewView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,10 +151,8 @@ class _$AdmissionsReviewViewSerializer
         case r'source_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.sourceVersions.replace(valueDes);
           break;

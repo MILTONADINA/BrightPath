@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+import { fixtureRestoreProof, guardRemovalProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 grant checker enforcement removal fails the existing falsifier and restores', (t) => {
+  guardRemovalProof(t, {
+    testFile: import.meta.url,
+    checker: 'check-grant-before-rls.mjs',
+    testName: 'a write grant whose only policy is a tenant predicate is the falsifier',
+    needle: 'if (permissive.every(policyGated)) continue;',
+    replacement: 'if (permissive.length > 0) continue;',
+  });
+});
 
 test('G6.2 grant disk fixture rejects tenant-only writes and restores', (t) => {
   const bad = `CREATE TABLE public.t (tenant_id uuid);${enable}${tenant}GRANT UPDATE ON public.t TO authenticated;`;

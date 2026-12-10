@@ -20,10 +20,8 @@ part 'security_round_observations_controller_list_own200_response.g.dart';
 @BuiltValue()
 abstract class SecurityRoundObservationsControllerListOwn200Response
     implements
-        Built<
-          SecurityRoundObservationsControllerListOwn200Response,
-          SecurityRoundObservationsControllerListOwn200ResponseBuilder
-        > {
+        Built<SecurityRoundObservationsControllerListOwn200Response,
+            SecurityRoundObservationsControllerListOwn200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SecurityRoundObservationsControllerListOwn200Response
 
   SecurityRoundObservationsControllerListOwn200Response._();
 
-  factory SecurityRoundObservationsControllerListOwn200Response([
-    void updates(
-      SecurityRoundObservationsControllerListOwn200ResponseBuilder b,
-    ),
-  ]) = _$SecurityRoundObservationsControllerListOwn200Response;
+  factory SecurityRoundObservationsControllerListOwn200Response(
+      [void updates(
+          SecurityRoundObservationsControllerListOwn200ResponseBuilder
+              b)]) = _$SecurityRoundObservationsControllerListOwn200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityRoundObservationsControllerListOwn200ResponseBuilder b,
-  ) => b;
+          SecurityRoundObservationsControllerListOwn200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityRoundObservationsControllerListOwn200Response>
-  get serializer =>
-      _$SecurityRoundObservationsControllerListOwn200ResponseSerializer();
+      get serializer =>
+          _$SecurityRoundObservationsControllerListOwn200ResponseSerializer();
 }
 
 class _$SecurityRoundObservationsControllerListOwn200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityRoundObservationsControllerListOwn200Response
-        > {
+            SecurityRoundObservationsControllerListOwn200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityRoundObservationsControllerListOwn200Response,
-    _$SecurityRoundObservationsControllerListOwn200Response,
+    _$SecurityRoundObservationsControllerListOwn200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SecurityRoundObservationsControllerListOwn200ResponseSerializer
     SecurityRoundObservationsControllerListOwn200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SecurityRoundObservationsControllerListOwn200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityRoundObservationsControllerListOwn200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

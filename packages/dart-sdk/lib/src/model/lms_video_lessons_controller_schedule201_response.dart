@@ -20,10 +20,8 @@ part 'lms_video_lessons_controller_schedule201_response.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsControllerSchedule201Response
     implements
-        Built<
-          LmsVideoLessonsControllerSchedule201Response,
-          LmsVideoLessonsControllerSchedule201ResponseBuilder
-        > {
+        Built<LmsVideoLessonsControllerSchedule201Response,
+            LmsVideoLessonsControllerSchedule201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsVideoLessonsControllerSchedule201Response
 
   LmsVideoLessonsControllerSchedule201Response._();
 
-  factory LmsVideoLessonsControllerSchedule201Response([
-    void updates(LmsVideoLessonsControllerSchedule201ResponseBuilder b),
-  ]) = _$LmsVideoLessonsControllerSchedule201Response;
+  factory LmsVideoLessonsControllerSchedule201Response(
+          [void updates(
+              LmsVideoLessonsControllerSchedule201ResponseBuilder b)]) =
+      _$LmsVideoLessonsControllerSchedule201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsVideoLessonsControllerSchedule201ResponseBuilder b,
-  ) => b;
+          LmsVideoLessonsControllerSchedule201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsVideoLessonsControllerSchedule201Response>
-  get serializer => _$LmsVideoLessonsControllerSchedule201ResponseSerializer();
+      get serializer =>
+          _$LmsVideoLessonsControllerSchedule201ResponseSerializer();
 }
 
 class _$LmsVideoLessonsControllerSchedule201ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsVideoLessonsControllerSchedule201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsControllerSchedule201Response,
-    _$LmsVideoLessonsControllerSchedule201Response,
+    _$LmsVideoLessonsControllerSchedule201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsVideoLessonsControllerSchedule201ResponseSerializer
     LmsVideoLessonsControllerSchedule201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

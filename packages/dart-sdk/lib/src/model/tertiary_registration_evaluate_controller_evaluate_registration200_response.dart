@@ -21,9 +21,8 @@ part 'tertiary_registration_evaluate_controller_evaluate_registration200_respons
 abstract class TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
     implements
         Built<
-          TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
-          TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
-        > {
+            TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
+            TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class TertiaryRegistrationEvaluateControllerEvaluateRegistration200Resp
 
   TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response._();
 
-  factory TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response([
-    void updates(
-      TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
-      b,
-    ),
-  ]) = _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response;
+  factory TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response(
+          [void updates(
+              TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
+                  b)]) =
+      _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
-    b,
-  ) => b;
+          TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-  >
-  get serializer =>
-      _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSerializer();
+          TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response>
+      get serializer =>
+          _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSerializer();
 }
 
 class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-        > {
+            TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
-    _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
+    _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSer
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSer
   Object serialize(
     Serializers serializers,
     TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateResponseDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationEvaluateResponseDto),
           ) as TertiaryRegistrationEvaluateResponseDto;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$TertiaryRegistrationEvaluateControllerEvaluateRegistration200ResponseSer
 
   @override
   TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

@@ -34,10 +34,8 @@ part 'student_certificate_response_dto.g.dart';
 @BuiltValue()
 abstract class StudentCertificateResponseDto
     implements
-        Built<
-          StudentCertificateResponseDto,
-          StudentCertificateResponseDtoBuilder
-        > {
+        Built<StudentCertificateResponseDto,
+            StudentCertificateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -91,9 +89,9 @@ abstract class StudentCertificateResponseDto
 
   StudentCertificateResponseDto._();
 
-  factory StudentCertificateResponseDto([
-    void updates(StudentCertificateResponseDtoBuilder b),
-  ]) = _$StudentCertificateResponseDto;
+  factory StudentCertificateResponseDto(
+          [void updates(StudentCertificateResponseDtoBuilder b)]) =
+      _$StudentCertificateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentCertificateResponseDtoBuilder b) => b;
@@ -108,7 +106,7 @@ class _$StudentCertificateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentCertificateResponseDto,
-    _$StudentCertificateResponseDto,
+    _$StudentCertificateResponseDto
   ];
 
   @override
@@ -203,10 +201,8 @@ class _$StudentCertificateResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.metadata,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -231,11 +227,9 @@ class _$StudentCertificateResponseDtoSerializer
     StudentCertificateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -351,10 +345,8 @@ class _$StudentCertificateResponseDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.metadata.replace(valueDes);

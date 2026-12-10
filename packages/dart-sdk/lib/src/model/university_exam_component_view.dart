@@ -57,9 +57,9 @@ abstract class UniversityExamComponentView
 
   UniversityExamComponentView._();
 
-  factory UniversityExamComponentView([
-    void updates(UniversityExamComponentViewBuilder b),
-  ]) = _$UniversityExamComponentView;
+  factory UniversityExamComponentView(
+          [void updates(UniversityExamComponentViewBuilder b)]) =
+      _$UniversityExamComponentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamComponentViewBuilder b) => b;
@@ -74,7 +74,7 @@ class _$UniversityExamComponentViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamComponentView,
-    _$UniversityExamComponentView,
+    _$UniversityExamComponentView
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$UniversityExamComponentViewSerializer
     UniversityExamComponentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

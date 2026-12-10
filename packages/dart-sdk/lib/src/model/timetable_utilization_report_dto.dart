@@ -25,10 +25,8 @@ part 'timetable_utilization_report_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationReportDto
     implements
-        Built<
-          TimetableUtilizationReportDto,
-          TimetableUtilizationReportDtoBuilder
-        > {
+        Built<TimetableUtilizationReportDto,
+            TimetableUtilizationReportDtoBuilder> {
   @BuiltValueField(wireName: r'scope')
   TimetableUtilizationScopeDto get scope;
 
@@ -46,9 +44,9 @@ abstract class TimetableUtilizationReportDto
 
   TimetableUtilizationReportDto._();
 
-  factory TimetableUtilizationReportDto([
-    void updates(TimetableUtilizationReportDtoBuilder b),
-  ]) = _$TimetableUtilizationReportDto;
+  factory TimetableUtilizationReportDto(
+          [void updates(TimetableUtilizationReportDtoBuilder b)]) =
+      _$TimetableUtilizationReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationReportDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TimetableUtilizationReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationReportDto,
-    _$TimetableUtilizationReportDto,
+    _$TimetableUtilizationReportDto
   ];
 
   @override
@@ -97,9 +95,8 @@ class _$TimetableUtilizationReportDtoSerializer
     yield r'totals';
     yield serializers.serialize(
       object.totals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableUtilizationTotalDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableUtilizationTotalDto)]),
     );
   }
 
@@ -109,11 +106,9 @@ class _$TimetableUtilizationReportDtoSerializer
     TimetableUtilizationReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +154,8 @@ class _$TimetableUtilizationReportDtoSerializer
         case r'totals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableUtilizationTotalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableUtilizationTotalDto)]),
           ) as BuiltList<TimetableUtilizationTotalDto>;
           result.totals.replace(valueDes);
           break;

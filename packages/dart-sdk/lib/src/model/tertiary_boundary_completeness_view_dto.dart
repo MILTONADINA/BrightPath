@@ -18,10 +18,8 @@ part 'tertiary_boundary_completeness_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryBoundaryCompletenessViewDto
     implements
-        Built<
-          TertiaryBoundaryCompletenessViewDto,
-          TertiaryBoundaryCompletenessViewDtoBuilder
-        > {
+        Built<TertiaryBoundaryCompletenessViewDto,
+            TertiaryBoundaryCompletenessViewDtoBuilder> {
   @BuiltValueField(wireName: r'operation')
   String get operation;
 
@@ -34,9 +32,9 @@ abstract class TertiaryBoundaryCompletenessViewDto
 
   TertiaryBoundaryCompletenessViewDto._();
 
-  factory TertiaryBoundaryCompletenessViewDto([
-    void updates(TertiaryBoundaryCompletenessViewDtoBuilder b),
-  ]) = _$TertiaryBoundaryCompletenessViewDto;
+  factory TertiaryBoundaryCompletenessViewDto(
+          [void updates(TertiaryBoundaryCompletenessViewDtoBuilder b)]) =
+      _$TertiaryBoundaryCompletenessViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryBoundaryCompletenessViewDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$TertiaryBoundaryCompletenessViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryBoundaryCompletenessViewDto,
-    _$TertiaryBoundaryCompletenessViewDto,
+    _$TertiaryBoundaryCompletenessViewDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$TertiaryBoundaryCompletenessViewDtoSerializer
     yield r'missing';
     yield serializers.serialize(
       object.missing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$TertiaryBoundaryCompletenessViewDtoSerializer
     TertiaryBoundaryCompletenessViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$TertiaryBoundaryCompletenessViewDtoSerializer
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum)]),
           ) as BuiltList<TertiaryBoundaryCompletenessViewDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
@@ -173,63 +167,63 @@ class TertiaryBoundaryCompletenessViewDtoMissingEnum extends EnumClass {
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_wrongOffering;
   @BuiltValueEnumConst(wireName: r'stale_catalogue_or_policy')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  staleCatalogueOrPolicy =
+      staleCatalogueOrPolicy =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_staleCatalogueOrPolicy;
   @BuiltValueEnumConst(wireName: r'invalid_waiver_or_appeal_authority')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  invalidWaiverOrAppealAuthority =
+      invalidWaiverOrAppealAuthority =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_invalidWaiverOrAppealAuthority;
   @BuiltValueEnumConst(wireName: r'same_key_different_payload')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  sameKeyDifferentPayload =
+      sameKeyDifferentPayload =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_sameKeyDifferentPayload;
   @BuiltValueEnumConst(wireName: r'last_seat_and_waitlist_race')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  lastSeatAndWaitlistRace =
+      lastSeatAndWaitlistRace =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_lastSeatAndWaitlistRace;
   @BuiltValueEnumConst(wireName: r'add_drop_swap_interruption')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  addDropSwapInterruption =
+      addDropSwapInterruption =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_addDropSwapInterruption;
   @BuiltValueEnumConst(wireName: r'room_staff_cohort_reservation_race')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  roomStaffCohortReservationRace =
+      roomStaffCohortReservationRace =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_roomStaffCohortReservationRace;
   @BuiltValueEnumConst(
-    wireName: r'cancelled_or_corrected_session_during_projection',
-  )
+      wireName: r'cancelled_or_corrected_session_during_projection')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  cancelledOrCorrectedSessionDuringProjection =
+      cancelledOrCorrectedSessionDuringProjection =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_cancelledOrCorrectedSessionDuringProjection;
   @BuiltValueEnumConst(wireName: r'zero_or_incomplete_denominator')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  zeroOrIncompleteDenominator =
+      zeroOrIncompleteDenominator =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_zeroOrIncompleteDenominator;
   @BuiltValueEnumConst(wireName: r'offline_queue_exhaustion')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  offlineQueueExhaustion =
+      offlineQueueExhaustion =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_offlineQueueExhaustion;
   @BuiltValueEnumConst(wireName: r'schema_or_key_interruption')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  schemaOrKeyInterruption =
+      schemaOrKeyInterruption =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_schemaOrKeyInterruption;
   @BuiltValueEnumConst(wireName: r'device_loss')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum deviceLoss =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_deviceLoss;
   @BuiltValueEnumConst(wireName: r'duplicate_or_conflicting_roster_replay')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  duplicateOrConflictingRosterReplay =
+      duplicateOrConflictingRosterReplay =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_duplicateOrConflictingRosterReplay;
   @BuiltValueEnumConst(wireName: r'provider_or_evidence_outage')
   static const TertiaryBoundaryCompletenessViewDtoMissingEnum
-  providerOrEvidenceOutage =
+      providerOrEvidenceOutage =
       _$tertiaryBoundaryCompletenessViewDtoMissingEnum_providerOrEvidenceOutage;
 
   static Serializer<TertiaryBoundaryCompletenessViewDtoMissingEnum>
-  get serializer => _$tertiaryBoundaryCompletenessViewDtoMissingEnumSerializer;
+      get serializer =>
+          _$tertiaryBoundaryCompletenessViewDtoMissingEnumSerializer;
 
   const TertiaryBoundaryCompletenessViewDtoMissingEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryBoundaryCompletenessViewDtoMissingEnum> get values =>
       _$tertiaryBoundaryCompletenessViewDtoMissingEnumValues;

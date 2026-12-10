@@ -20,10 +20,8 @@ part 'work_leave_terms_controller_record_relationship201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTermsControllerRecordRelationship201Response
     implements
-        Built<
-          WorkLeaveTermsControllerRecordRelationship201Response,
-          WorkLeaveTermsControllerRecordRelationship201ResponseBuilder
-        > {
+        Built<WorkLeaveTermsControllerRecordRelationship201Response,
+            WorkLeaveTermsControllerRecordRelationship201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class WorkLeaveTermsControllerRecordRelationship201Response
 
   WorkLeaveTermsControllerRecordRelationship201Response._();
 
-  factory WorkLeaveTermsControllerRecordRelationship201Response([
-    void updates(
-      WorkLeaveTermsControllerRecordRelationship201ResponseBuilder b,
-    ),
-  ]) = _$WorkLeaveTermsControllerRecordRelationship201Response;
+  factory WorkLeaveTermsControllerRecordRelationship201Response(
+      [void updates(
+          WorkLeaveTermsControllerRecordRelationship201ResponseBuilder
+              b)]) = _$WorkLeaveTermsControllerRecordRelationship201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTermsControllerRecordRelationship201ResponseBuilder b,
-  ) => b;
+          WorkLeaveTermsControllerRecordRelationship201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTermsControllerRecordRelationship201Response>
-  get serializer =>
-      _$WorkLeaveTermsControllerRecordRelationship201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTermsControllerRecordRelationship201ResponseSerializer();
 }
 
 class _$WorkLeaveTermsControllerRecordRelationship201ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkLeaveTermsControllerRecordRelationship201Response
-        > {
+            WorkLeaveTermsControllerRecordRelationship201Response> {
   @override
   final Iterable<Type> types = const [
     WorkLeaveTermsControllerRecordRelationship201Response,
-    _$WorkLeaveTermsControllerRecordRelationship201Response,
+    _$WorkLeaveTermsControllerRecordRelationship201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$WorkLeaveTermsControllerRecordRelationship201ResponseSerializer
     WorkLeaveTermsControllerRecordRelationship201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$WorkLeaveTermsControllerRecordRelationship201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required WorkLeaveTermsControllerRecordRelationship201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

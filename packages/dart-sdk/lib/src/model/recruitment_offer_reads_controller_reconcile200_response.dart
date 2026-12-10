@@ -20,10 +20,8 @@ part 'recruitment_offer_reads_controller_reconcile200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentOfferReadsControllerReconcile200Response
     implements
-        Built<
-          RecruitmentOfferReadsControllerReconcile200Response,
-          RecruitmentOfferReadsControllerReconcile200ResponseBuilder
-        > {
+        Built<RecruitmentOfferReadsControllerReconcile200Response,
+            RecruitmentOfferReadsControllerReconcile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecruitmentOfferReadsControllerReconcile200Response
 
   RecruitmentOfferReadsControllerReconcile200Response._();
 
-  factory RecruitmentOfferReadsControllerReconcile200Response([
-    void updates(RecruitmentOfferReadsControllerReconcile200ResponseBuilder b),
-  ]) = _$RecruitmentOfferReadsControllerReconcile200Response;
+  factory RecruitmentOfferReadsControllerReconcile200Response(
+          [void updates(
+              RecruitmentOfferReadsControllerReconcile200ResponseBuilder b)]) =
+      _$RecruitmentOfferReadsControllerReconcile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentOfferReadsControllerReconcile200ResponseBuilder b,
-  ) => b;
+          RecruitmentOfferReadsControllerReconcile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentOfferReadsControllerReconcile200Response>
-  get serializer =>
-      _$RecruitmentOfferReadsControllerReconcile200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentOfferReadsControllerReconcile200ResponseSerializer();
 }
 
 class _$RecruitmentOfferReadsControllerReconcile200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentOfferReadsControllerReconcile200Response
-        > {
+            RecruitmentOfferReadsControllerReconcile200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferReadsControllerReconcile200Response,
-    _$RecruitmentOfferReadsControllerReconcile200Response,
+    _$RecruitmentOfferReadsControllerReconcile200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RecruitmentOfferReadsControllerReconcile200ResponseSerializer
     RecruitmentOfferReadsControllerReconcile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

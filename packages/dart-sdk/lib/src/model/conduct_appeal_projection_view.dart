@@ -40,9 +40,9 @@ abstract class ConductAppealProjectionView
 
   ConductAppealProjectionView._();
 
-  factory ConductAppealProjectionView([
-    void updates(ConductAppealProjectionViewBuilder b),
-  ]) = _$ConductAppealProjectionView;
+  factory ConductAppealProjectionView(
+          [void updates(ConductAppealProjectionViewBuilder b)]) =
+      _$ConductAppealProjectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAppealProjectionViewBuilder b) => b;
@@ -57,7 +57,7 @@ class _$ConductAppealProjectionViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAppealProjectionView,
-    _$ConductAppealProjectionView,
+    _$ConductAppealProjectionView
   ];
 
   @override
@@ -81,9 +81,8 @@ class _$ConductAppealProjectionViewSerializer
     yield r'findingStatus';
     yield serializers.serialize(
       object.findingStatus,
-      specifiedType: const FullType(
-        ConductAppealProjectionViewFindingStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ConductAppealProjectionViewFindingStatusEnum),
     );
     yield r'correctedByAppealId';
     yield object.correctedByAppealId == null
@@ -105,11 +104,9 @@ class _$ConductAppealProjectionViewSerializer
     ConductAppealProjectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,9 +138,8 @@ class _$ConductAppealProjectionViewSerializer
         case r'findingStatus':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductAppealProjectionViewFindingStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ConductAppealProjectionViewFindingStatusEnum),
           ) as ConductAppealProjectionViewFindingStatusEnum;
           result.findingStatus = valueDes;
           break;
@@ -200,10 +196,11 @@ class ConductAppealProjectionViewFindingStatusEnum extends EnumClass {
       _$conductAppealProjectionViewFindingStatusEnum_overturned;
 
   static Serializer<ConductAppealProjectionViewFindingStatusEnum>
-  get serializer => _$conductAppealProjectionViewFindingStatusEnumSerializer;
+      get serializer =>
+          _$conductAppealProjectionViewFindingStatusEnumSerializer;
 
   const ConductAppealProjectionViewFindingStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductAppealProjectionViewFindingStatusEnum> get values =>
       _$conductAppealProjectionViewFindingStatusEnumValues;

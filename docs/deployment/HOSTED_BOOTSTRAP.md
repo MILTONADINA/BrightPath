@@ -1,5 +1,12 @@
 # Hosted bootstrap: owner identity, release-root delivery and the first school
 
+> The single ordered procedure is [HOSTED_RUNBOOK.md](HOSTED_RUNBOOK.md). This
+> document retains source contracts, command details and historical findings;
+> its numbered sections are references, not a second bring-up order. In
+> particular, the current operator-session source is registered, while the v2
+> bootstrap and prerequisite integration remain incomplete. Use the runbook's
+> current boundaries.
+
 This is a deployment procedure, not a release approval or a claim that a hosted
 project has been exercised. No command here authorizes an agent to sign, deploy,
 apply migrations, read credentials or change a live project. The hosted runbook

@@ -20,10 +20,8 @@ part 'transcript_issuer_controller_issue_minimized201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerControllerIssueMinimized201Response
     implements
-        Built<
-          TranscriptIssuerControllerIssueMinimized201Response,
-          TranscriptIssuerControllerIssueMinimized201ResponseBuilder
-        > {
+        Built<TranscriptIssuerControllerIssueMinimized201Response,
+            TranscriptIssuerControllerIssueMinimized201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TranscriptIssuerControllerIssueMinimized201Response
 
   TranscriptIssuerControllerIssueMinimized201Response._();
 
-  factory TranscriptIssuerControllerIssueMinimized201Response([
-    void updates(TranscriptIssuerControllerIssueMinimized201ResponseBuilder b),
-  ]) = _$TranscriptIssuerControllerIssueMinimized201Response;
+  factory TranscriptIssuerControllerIssueMinimized201Response(
+          [void updates(
+              TranscriptIssuerControllerIssueMinimized201ResponseBuilder b)]) =
+      _$TranscriptIssuerControllerIssueMinimized201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuerControllerIssueMinimized201ResponseBuilder b,
-  ) => b;
+          TranscriptIssuerControllerIssueMinimized201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuerControllerIssueMinimized201Response>
-  get serializer =>
-      _$TranscriptIssuerControllerIssueMinimized201ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuerControllerIssueMinimized201ResponseSerializer();
 }
 
 class _$TranscriptIssuerControllerIssueMinimized201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptIssuerControllerIssueMinimized201Response
-        > {
+            TranscriptIssuerControllerIssueMinimized201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerControllerIssueMinimized201Response,
-    _$TranscriptIssuerControllerIssueMinimized201Response,
+    _$TranscriptIssuerControllerIssueMinimized201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TranscriptIssuerControllerIssueMinimized201ResponseSerializer
     TranscriptIssuerControllerIssueMinimized201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$TranscriptIssuerControllerIssueMinimized201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptMinimizedDocumentResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptMinimizedDocumentResponseDto),
           ) as TranscriptMinimizedDocumentResponseDto;
           result.data.replace(valueDes);
           break;

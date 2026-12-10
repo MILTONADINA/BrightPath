@@ -22,10 +22,8 @@ part 'timetable_version_published_view_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionPublishedViewDto
     implements
-        Built<
-          TimetableVersionPublishedViewDto,
-          TimetableVersionPublishedViewDtoBuilder
-        > {
+        Built<TimetableVersionPublishedViewDto,
+            TimetableVersionPublishedViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class TimetableVersionPublishedViewDto
 
   TimetableVersionPublishedViewDto._();
 
-  factory TimetableVersionPublishedViewDto([
-    void updates(TimetableVersionPublishedViewDtoBuilder b),
-  ]) = _$TimetableVersionPublishedViewDto;
+  factory TimetableVersionPublishedViewDto(
+          [void updates(TimetableVersionPublishedViewDtoBuilder b)]) =
+      _$TimetableVersionPublishedViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionPublishedViewDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$TimetableVersionPublishedViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionPublishedViewDto,
-    _$TimetableVersionPublishedViewDto,
+    _$TimetableVersionPublishedViewDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$TimetableVersionPublishedViewDtoSerializer
     TimetableVersionPublishedViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,9 +145,8 @@ class _$TimetableVersionPublishedViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionPublishedViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionPublishedViewDtoStateEnum),
           ) as TimetableVersionPublishedViewDtoStateEnum;
           result.state = valueDes;
           break;

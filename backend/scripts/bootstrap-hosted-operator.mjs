@@ -68,11 +68,14 @@ function inputs(argv, env) {
   return { subject, databaseUrl: url.href, reason };
 }
 
-async function bootstrap(db, input, operations) {
+async function bootstrap(db, input, operations, releaseOwnerOperations) {
   if (
     !Array.isArray(operations) ||
     operations.length === 0 ||
-    operations.some((op) => typeof op !== 'string')
+    operations.some((op) => typeof op !== 'string') ||
+    !Array.isArray(releaseOwnerOperations) ||
+    releaseOwnerOperations.length !== 5 ||
+    releaseOwnerOperations.some((op) => typeof op !== 'string')
   )
     refuse();
   await db.query('BEGIN ISOLATION LEVEL READ COMMITTED');
@@ -165,12 +168,62 @@ async function bootstrap(db, input, operations) {
         }),
       ],
     );
-    // Read the exact target inside the transaction; output contains no identity or secret.
+    // ADR-007 Amendment 4: both grants and audit facts share this transaction
+    // and platform lock. PostgreSQL now() gives both grants the same start.
+    const ownerGrantId = randomUUID(),
+      ownerIntentId = randomUUID();
+    await db.query(
+      `INSERT INTO public.access_grants
+      (id, tenant_id, scope_kind, organization_id, principal_id, role, operations, purposes,
+       forbidden_purposes, delegable, mfa_condition, effective_from, effective_to, status,
+       version, parent_grant_id, granted_by, intent_id, request_digest, grant_key)
+      VALUES ($1::uuid, NULL, 'PLATFORM', NULL, $2::uuid, 'platform_release_owner', $3::text[], '{}',
+       '{}', false, 'REQUIRED', now(), NULL, 'ACTIVE', 1, NULL, $4::uuid, $5::uuid, $6, $7)`,
+      [
+        ownerGrantId,
+        input.subject,
+        releaseOwnerOperations,
+        NIL,
+        ownerIntentId,
+        hash(
+          JSON.stringify([
+            'hosted-release-owner-bootstrap',
+            input.subject,
+            input.reason,
+          ]),
+        ),
+        hash(
+          JSON.stringify([
+            'platform_release_owner',
+            input.subject,
+            ownerIntentId,
+          ]),
+        ),
+      ],
+    );
+    await db.query(
+      `INSERT INTO public.control_plane_audit_facts
+      (action, resource_type, resource_id, outcome_code, actor_id, details)
+      VALUES ('access.release_owner_grant.bootstrapped', 'access_grant', $1::uuid, 'BOOTSTRAPPED', NULL, $2::jsonb)`,
+      [
+        ownerGrantId,
+        JSON.stringify({
+          channel: 'hosted_bootstrap_cli',
+          reason_digest: `sha256:${hash(input.reason)}`,
+        }),
+      ],
+    );
+    // Read the exact targets inside the transaction; output contains no identity or secret.
     const check = await db.query(
       "SELECT id FROM public.access_grants WHERE id=$1::uuid AND scope_kind='PLATFORM' AND role='platform_operator'",
       [grantId],
     );
     if (check.rows.length !== 1) refuse();
+    const ownerCheck = await db.query(
+      "SELECT id FROM public.access_grants WHERE id=$1::uuid AND principal_id=$2::uuid AND scope_kind='PLATFORM' AND role='platform_release_owner' AND delegable=false AND mfa_condition='REQUIRED'",
+      [ownerGrantId, input.subject],
+    );
+    if (ownerCheck.rows.length !== 1) refuse();
     await db.query('COMMIT');
     return grantId;
   } catch (error) {
@@ -185,7 +238,12 @@ export async function runHostedBootstrap(argv, deps) {
     const input = inputs(argv, deps.env);
     const operations = deps.platformOperations();
     db = await deps.connect(input.databaseUrl);
-    const grantId = await bootstrap(db, input, operations);
+    const grantId = await bootstrap(
+      db,
+      input,
+      operations,
+      deps.releaseOwnerOperations(),
+    );
     deps.out(`HOSTED_BOOTSTRAP_GRANTED grant_id=${grantId}`);
     return 0;
   } catch {
@@ -205,6 +263,9 @@ if (
     platformOperations: () =>
       require('../dist/auth/role-grants/first-school-role.catalogue')
         .ROLE_CAPABILITIES.platform_operator,
+    releaseOwnerOperations: () =>
+      require('../dist/auth/role-grants/release-owner-grant.helper')
+        .RELEASE_OWNER_OPERATIONS,
     connect: async (connectionString) => {
       const { Client } = require('pg');
       const client = new Client({

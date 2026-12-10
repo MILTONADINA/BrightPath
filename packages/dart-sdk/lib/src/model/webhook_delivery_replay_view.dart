@@ -21,9 +21,9 @@ abstract class WebhookDeliveryReplayView
 
   WebhookDeliveryReplayView._();
 
-  factory WebhookDeliveryReplayView([
-    void updates(WebhookDeliveryReplayViewBuilder b),
-  ]) = _$WebhookDeliveryReplayView;
+  factory WebhookDeliveryReplayView(
+          [void updates(WebhookDeliveryReplayViewBuilder b)]) =
+      _$WebhookDeliveryReplayView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookDeliveryReplayViewBuilder b) => b;
@@ -38,7 +38,7 @@ class _$WebhookDeliveryReplayViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookDeliveryReplayView,
-    _$WebhookDeliveryReplayView,
+    _$WebhookDeliveryReplayView
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$WebhookDeliveryReplayViewSerializer
     WebhookDeliveryReplayView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

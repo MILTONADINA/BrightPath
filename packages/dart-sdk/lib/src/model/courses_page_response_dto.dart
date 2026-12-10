@@ -27,9 +27,9 @@ abstract class CoursesPageResponseDto
 
   CoursesPageResponseDto._();
 
-  factory CoursesPageResponseDto([
-    void updates(CoursesPageResponseDtoBuilder b),
-  ]) = _$CoursesPageResponseDto;
+  factory CoursesPageResponseDto(
+          [void updates(CoursesPageResponseDtoBuilder b)]) =
+      _$CoursesPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CoursesPageResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$CoursesPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CoursesPageResponseDto,
-    _$CoursesPageResponseDto,
+    _$CoursesPageResponseDto
   ];
 
   @override
@@ -59,7 +59,7 @@ class _$CoursesPageResponseDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'meta';
@@ -75,11 +75,9 @@ class _$CoursesPageResponseDtoSerializer
     CoursesPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,10 +96,8 @@ class _$CoursesPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

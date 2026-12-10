@@ -37,9 +37,9 @@ abstract class CreateExamRegistrationDto
 
   CreateExamRegistrationDto._();
 
-  factory CreateExamRegistrationDto([
-    void updates(CreateExamRegistrationDtoBuilder b),
-  ]) = _$CreateExamRegistrationDto;
+  factory CreateExamRegistrationDto(
+          [void updates(CreateExamRegistrationDtoBuilder b)]) =
+      _$CreateExamRegistrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExamRegistrationDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$CreateExamRegistrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExamRegistrationDto,
-    _$CreateExamRegistrationDto,
+    _$CreateExamRegistrationDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$CreateExamRegistrationDtoSerializer
     CreateExamRegistrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

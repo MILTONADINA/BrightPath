@@ -35,6 +35,7 @@ export async function resolveAndVet(
   rawUrl: string,
   resolver: WebhookResolver,
   previouslyVettedPublic: boolean,
+  deadlineAt?: number,
 ): Promise<WebhookVettingDecision> {
   let host: string;
   try {
@@ -43,10 +44,26 @@ export async function resolveAndVet(
     return { allow: false, reason: 'malformed' };
   }
   let answers: ReadonlyArray<{ address: string; family: number }> = [];
+  let timer: NodeJS.Timeout | undefined;
   try {
-    answers = await resolver(host.replace(/^\[|\]$/g, ''));
+    const lookup = resolver(host.replace(/^\[|\]$/g, ''));
+    if (deadlineAt === undefined) {
+      // Provider GET/POST wrappers own their existing, independently typed bound.
+      answers = await lookup;
+    } else {
+      const deadline = new Promise<typeof answers>((resolve) => {
+        timer = setTimeout(
+          () => resolve([]),
+          Math.max(0, deadlineAt - Date.now()),
+        );
+        timer.unref();
+      });
+      answers = await Promise.race([lookup, deadline]);
+    }
   } catch {
     answers = [];
+  } finally {
+    clearTimeout(timer);
   }
   return vetResolvedAddresses(rawUrl, answers, previouslyVettedPublic);
 }
@@ -77,6 +94,8 @@ export type PinnedPost = (input: {
   headers: Record<string, string>;
   body: string;
   timeoutMs: number;
+  /** Shared wall-clock expiry captured before destination resolution. */
+  deadlineAt?: number;
   /** Bounded response prefix to keep (verification ceremony only). */
   captureBodyBytes?: number;
 }) => Promise<WebhookAttemptResult>;
@@ -89,9 +108,15 @@ export const pinnedHttpsPost: PinnedPost = ({
   headers,
   body,
   timeoutMs,
+  deadlineAt = Date.now() + timeoutMs,
   captureBodyBytes = 0,
 }) =>
   new Promise<WebhookAttemptResult>((resolve) => {
+    const remainingMs = Math.min(timeoutMs, deadlineAt - Date.now());
+    if (remainingMs <= 0) {
+      resolve({ kind: 'timeout' });
+      return;
+    }
     const options: RequestOptions = {
       method: 'POST',
       protocol: 'https:',
@@ -110,6 +135,7 @@ export const pinnedHttpsPost: PinnedPost = ({
     const done = (r: WebhookAttemptResult) => {
       if (!settled) {
         settled = true;
+        clearTimeout(timer);
         resolve(r);
       }
     };
@@ -118,6 +144,7 @@ export const pinnedHttpsPost: PinnedPost = ({
       if (captureBodyBytes <= 0) {
         res.resume(); // delivery responses are never stored or logged
         done({ kind: 'response', status });
+        req.destroy(); // status only: never drain an unbounded discarded body
         return;
       }
       let kept = '';
@@ -134,6 +161,11 @@ export const pinnedHttpsPost: PinnedPost = ({
       req.destroy();
     });
     req.on('error', () => done({ kind: 'connection_error' }));
+    const timer = setTimeout(() => {
+      done({ kind: 'timeout' });
+      req.destroy();
+    }, remainingMs);
+    timer.unref();
     req.end(body);
   });
 

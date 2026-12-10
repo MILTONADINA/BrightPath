@@ -19,10 +19,8 @@ part 'platform_subscription_invoice_totals_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformSubscriptionInvoiceTotalsResponseDto
     implements
-        Built<
-          PlatformSubscriptionInvoiceTotalsResponseDto,
-          PlatformSubscriptionInvoiceTotalsResponseDtoBuilder
-        > {
+        Built<PlatformSubscriptionInvoiceTotalsResponseDto,
+            PlatformSubscriptionInvoiceTotalsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'paid')
   BuiltList<PlatformInvoiceCurrencyTotalResponseDto> get paid;
 
@@ -34,18 +32,20 @@ abstract class PlatformSubscriptionInvoiceTotalsResponseDto
 
   PlatformSubscriptionInvoiceTotalsResponseDto._();
 
-  factory PlatformSubscriptionInvoiceTotalsResponseDto([
-    void updates(PlatformSubscriptionInvoiceTotalsResponseDtoBuilder b),
-  ]) = _$PlatformSubscriptionInvoiceTotalsResponseDto;
+  factory PlatformSubscriptionInvoiceTotalsResponseDto(
+          [void updates(
+              PlatformSubscriptionInvoiceTotalsResponseDtoBuilder b)]) =
+      _$PlatformSubscriptionInvoiceTotalsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformSubscriptionInvoiceTotalsResponseDtoBuilder b,
-  ) => b;
+          PlatformSubscriptionInvoiceTotalsResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformSubscriptionInvoiceTotalsResponseDto>
-  get serializer => _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer();
+      get serializer =>
+          _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer();
 }
 
 class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
@@ -54,7 +54,7 @@ class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformSubscriptionInvoiceTotalsResponseDto,
-    _$PlatformSubscriptionInvoiceTotalsResponseDto,
+    _$PlatformSubscriptionInvoiceTotalsResponseDto
   ];
 
   @override
@@ -68,23 +68,20 @@ class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
     yield r'paid';
     yield serializers.serialize(
       object.paid,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformInvoiceCurrencyTotalResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
     );
     yield r'pending';
     yield serializers.serialize(
       object.pending,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformInvoiceCurrencyTotalResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
     );
     yield r'overdue';
     yield serializers.serialize(
       object.overdue,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformInvoiceCurrencyTotalResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
     );
   }
 
@@ -94,11 +91,9 @@ class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
     PlatformSubscriptionInvoiceTotalsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,27 +111,24 @@ class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
         case r'paid':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
           ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.paid.replace(valueDes);
           break;
         case r'pending':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
           ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.pending.replace(valueDes);
           break;
         case r'overdue':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformInvoiceCurrencyTotalResponseDto)]),
           ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.overdue.replace(valueDes);
           break;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { adaptResult, validateTarget } from './lib/preflight-g3-4-postgres.mjs';
 import { requireProofSummary } from './run-preflight-g3-4-postgres.mjs';
+import { updateCensusPinSource } from './lib/preflight-g3-4-census.mjs';
 
 const target = {
   container: 'bp-job-g34-12345678-1234-1234-1234-123456789abc',
@@ -68,4 +69,37 @@ test('PG runner refuses failed, partial, skipped, duplicate and substituted proo
   ]) {
     assert.throws(() => requireProofSummary(output, status, 'academic', 51), /incomplete PG proof/);
   }
+});
+
+const pinSource = [
+  'assert.equal(census.operations.length, 2);',
+  'assert.equal(census.tables.length, 3);',
+  'assert.deepEqual(failures, []);',
+].join('\n');
+
+test('census pin maintenance expands measured coverage without changing behavioural assertions', () => {
+  const updated = updateCensusPinSource(pinSource, { operations: 4, tables: 5 });
+  assert.equal(
+    updated,
+    pinSource.replace('length, 2', 'length, 4').replace('length, 3', 'length, 5')
+  );
+  assert.equal(updateCensusPinSource(updated, { operations: 4, tables: 5 }), updated);
+});
+
+test('census pin maintenance refuses shrinking, invalid, missing or duplicated coverage pins', () => {
+  for (const counts of [
+    { operations: 1, tables: 3 },
+    { operations: 2, tables: 2 },
+    { operations: 2.5, tables: 3 },
+    { operations: 2, tables: NaN },
+  ])
+    assert.throws(
+      () => updateCensusPinSource(pinSource, counts),
+      /may not shrink|invalid measured/
+    );
+  assert.throws(() => updateCensusPinSource('', { operations: 4, tables: 5 }), /exactly one/);
+  assert.throws(
+    () => updateCensusPinSource(`${pinSource}\n${pinSource}`, { operations: 4, tables: 5 }),
+    /exactly one/
+  );
 });

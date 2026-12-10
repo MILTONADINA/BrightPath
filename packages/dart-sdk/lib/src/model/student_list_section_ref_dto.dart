@@ -26,9 +26,9 @@ abstract class StudentListSectionRefDto
 
   StudentListSectionRefDto._();
 
-  factory StudentListSectionRefDto([
-    void updates(StudentListSectionRefDtoBuilder b),
-  ]) = _$StudentListSectionRefDto;
+  factory StudentListSectionRefDto(
+          [void updates(StudentListSectionRefDtoBuilder b)]) =
+      _$StudentListSectionRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentListSectionRefDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$StudentListSectionRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentListSectionRefDto,
-    _$StudentListSectionRefDto,
+    _$StudentListSectionRefDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$StudentListSectionRefDtoSerializer
     StudentListSectionRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

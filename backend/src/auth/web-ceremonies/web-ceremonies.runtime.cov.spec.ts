@@ -296,6 +296,7 @@ describe('RecoveryCeremony remaining branches', () => {
           outcome: 'CLAIMED',
           userId: USER,
           linkId: 'link-1',
+          generation: 1,
         }),
         failClaim: jest.fn().mockResolvedValue(undefined),
         complete: jest.fn().mockResolvedValue(true),
@@ -428,7 +429,12 @@ describe('RecoveryCeremony remaining branches', () => {
       .complete('PASSWORD_RECOVERY', STATE, PASSWORD, 'idem-test-1', ORIGIN)
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect(deps.links.failClaim).toHaveBeenCalledWith('link-1', NOW);
+    expect(deps.links.failClaim).toHaveBeenCalledWith(
+      'link-1',
+      NOW,
+      'idem-test-1',
+      1,
+    );
     // FR-016 fence first: the sessions already ended before the write failed,
     // and the link was not consumed, so the user simply retries.
     expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(1);
@@ -496,6 +502,7 @@ describe('RecoveryCeremony remaining branches', () => {
         outcome: 'CLAIMED',
         userId: USER,
         linkId: 'link-1',
+        generation: 1,
       })
       .mockResolvedValueOnce({
         outcome: 'REPLAYED',

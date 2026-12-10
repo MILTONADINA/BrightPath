@@ -10,6 +10,10 @@
  */
 import {
   HttpException,
+  Catch,
+  Optional,
+  type ArgumentsHost,
+  type ExceptionFilter,
   Injectable,
   Logger,
   type CallHandler,
@@ -23,6 +27,8 @@ import {
 import { catchError, from, type Observable, switchMap, throwError } from 'rxjs';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { HttpExceptionFilter } from '../filters/http-exception.filter';
+import { SentryService } from '../monitoring/sentry.service';
 import { rollingHit } from '../session-custody/rolling-counter.helper';
 import {
   ENUMERATION_EVENT_TYPE,
@@ -40,6 +46,7 @@ type ObservedRequest = Parameters<typeof isIdAddressedRead>[0] &
 @Injectable()
 export class EnumerationSignalInterceptor implements NestInterceptor {
   private readonly logger = new Logger(EnumerationSignalInterceptor.name);
+  private readonly observed = new WeakSet<object>();
 
   constructor(
     @InjectThrottlerStorage() private readonly storage: ThrottlerStorage,
@@ -58,11 +65,24 @@ export class EnumerationSignalInterceptor implements NestInterceptor {
         // Awaited before the original error continues: on a serverless host
         // work left running after the response may never finish. observe()
         // never throws, so the caller's answer is unchanged.
-        return (miss ? from(this.observe(req)) : from([undefined])).pipe(
-          switchMap(() => throwError(() => error)),
-        );
+        return (
+          miss ? from(this.observeException(req, error)) : from([undefined])
+        ).pipe(switchMap(() => throwError(() => error)));
       }),
     );
+  }
+
+  /** Shared with the exception filter: guards execute before interceptors. */
+  async observeException(req: ObservedRequest, error: unknown): Promise<void> {
+    if (
+      !(error instanceof HttpException) ||
+      !isEnumerationMissStatus(error.getStatus()) ||
+      !isIdAddressedRead(req) ||
+      this.observed.has(req)
+    )
+      return;
+    this.observed.add(req);
+    await this.observe(req);
   }
 
   private async observe(req: ObservedRequest): Promise<void> {
@@ -113,5 +133,22 @@ export class EnumerationSignalInterceptor implements NestInterceptor {
     } catch {
       this.logger.warn('enumeration signal could not be recorded');
     }
+  }
+}
+
+/** Observe guard refusals before delegating the unchanged canonical envelope. */
+@Catch(HttpException)
+export class EnumerationSignalFilter implements ExceptionFilter {
+  constructor(
+    private readonly signal: EnumerationSignalInterceptor,
+    @Optional() private readonly sentry?: SentryService,
+  ) {}
+
+  async catch(error: HttpException, host: ArgumentsHost): Promise<void> {
+    await this.signal.observeException(
+      host.switchToHttp().getRequest<ObservedRequest>(),
+      error,
+    );
+    new HttpExceptionFilter(this.sentry).catch(error, host);
   }
 }

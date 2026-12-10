@@ -5,7 +5,7 @@
 // "offline success", never presents cached data as current, and never offers
 // to continue over an unverified connection: the only actions are retrying on
 // the platform-verified transport and, implicitly, changing network.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/security/transport_trust.dart';

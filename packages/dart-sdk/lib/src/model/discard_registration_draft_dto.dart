@@ -44,9 +44,9 @@ abstract class DiscardRegistrationDraftDto
 
   DiscardRegistrationDraftDto._();
 
-  factory DiscardRegistrationDraftDto([
-    void updates(DiscardRegistrationDraftDtoBuilder b),
-  ]) = _$DiscardRegistrationDraftDto;
+  factory DiscardRegistrationDraftDto(
+          [void updates(DiscardRegistrationDraftDtoBuilder b)]) =
+      _$DiscardRegistrationDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DiscardRegistrationDraftDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$DiscardRegistrationDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     DiscardRegistrationDraftDto,
-    _$DiscardRegistrationDraftDto,
+    _$DiscardRegistrationDraftDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$DiscardRegistrationDraftDtoSerializer
     DiscardRegistrationDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -26,9 +26,9 @@ abstract class SyncAttendanceEntryDto
 
   SyncAttendanceEntryDto._();
 
-  factory SyncAttendanceEntryDto([
-    void updates(SyncAttendanceEntryDtoBuilder b),
-  ]) = _$SyncAttendanceEntryDto;
+  factory SyncAttendanceEntryDto(
+          [void updates(SyncAttendanceEntryDtoBuilder b)]) =
+      _$SyncAttendanceEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncAttendanceEntryDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$SyncAttendanceEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncAttendanceEntryDto,
-    _$SyncAttendanceEntryDto,
+    _$SyncAttendanceEntryDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$SyncAttendanceEntryDtoSerializer
     SyncAttendanceEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

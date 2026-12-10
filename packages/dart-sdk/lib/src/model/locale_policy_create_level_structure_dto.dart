@@ -21,10 +21,8 @@ part 'locale_policy_create_level_structure_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyCreateLevelStructureDto
     implements
-        Built<
-          LocalePolicyCreateLevelStructureDto,
-          LocalePolicyCreateLevelStructureDtoBuilder
-        > {
+        Built<LocalePolicyCreateLevelStructureDto,
+            LocalePolicyCreateLevelStructureDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -45,9 +43,9 @@ abstract class LocalePolicyCreateLevelStructureDto
 
   LocalePolicyCreateLevelStructureDto._();
 
-  factory LocalePolicyCreateLevelStructureDto([
-    void updates(LocalePolicyCreateLevelStructureDtoBuilder b),
-  ]) = _$LocalePolicyCreateLevelStructureDto;
+  factory LocalePolicyCreateLevelStructureDto(
+          [void updates(LocalePolicyCreateLevelStructureDtoBuilder b)]) =
+      _$LocalePolicyCreateLevelStructureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyCreateLevelStructureDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$LocalePolicyCreateLevelStructureDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyCreateLevelStructureDto,
-    _$LocalePolicyCreateLevelStructureDto,
+    _$LocalePolicyCreateLevelStructureDto
   ];
 
   @override
@@ -91,9 +89,8 @@ class _$LocalePolicyCreateLevelStructureDtoSerializer
     yield r'levels';
     yield serializers.serialize(
       object.levels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LocalePolicyLevelInputDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LocalePolicyLevelInputDto)]),
     );
     yield r'organization_id';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$LocalePolicyCreateLevelStructureDtoSerializer
     LocalePolicyCreateLevelStructureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +146,8 @@ class _$LocalePolicyCreateLevelStructureDtoSerializer
         case r'levels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicyLevelInputDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LocalePolicyLevelInputDto)]),
           ) as BuiltList<LocalePolicyLevelInputDto>;
           result.levels.replace(valueDes);
           break;

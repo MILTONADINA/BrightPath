@@ -35,9 +35,9 @@ abstract class AdmissionsReviewSummaryDto
 
   AdmissionsReviewSummaryDto._();
 
-  factory AdmissionsReviewSummaryDto([
-    void updates(AdmissionsReviewSummaryDtoBuilder b),
-  ]) = _$AdmissionsReviewSummaryDto;
+  factory AdmissionsReviewSummaryDto(
+          [void updates(AdmissionsReviewSummaryDtoBuilder b)]) =
+      _$AdmissionsReviewSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsReviewSummaryDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$AdmissionsReviewSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsReviewSummaryDto,
-    _$AdmissionsReviewSummaryDto,
+    _$AdmissionsReviewSummaryDto
   ];
 
   @override
@@ -76,10 +76,8 @@ class _$AdmissionsReviewSummaryDtoSerializer
     yield r'source_versions';
     yield serializers.serialize(
       object.sourceVersions,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -94,11 +92,9 @@ class _$AdmissionsReviewSummaryDtoSerializer
     AdmissionsReviewSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,10 +126,8 @@ class _$AdmissionsReviewSummaryDtoSerializer
         case r'source_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.sourceVersions.replace(valueDes);
           break;

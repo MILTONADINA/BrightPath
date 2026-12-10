@@ -31,9 +31,9 @@ abstract class DecideStandingAppealDto
 
   DecideStandingAppealDto._();
 
-  factory DecideStandingAppealDto([
-    void updates(DecideStandingAppealDtoBuilder b),
-  ]) = _$DecideStandingAppealDto;
+  factory DecideStandingAppealDto(
+          [void updates(DecideStandingAppealDtoBuilder b)]) =
+      _$DecideStandingAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DecideStandingAppealDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$DecideStandingAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     DecideStandingAppealDto,
-    _$DecideStandingAppealDto,
+    _$DecideStandingAppealDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$DecideStandingAppealDtoSerializer
     DecideStandingAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

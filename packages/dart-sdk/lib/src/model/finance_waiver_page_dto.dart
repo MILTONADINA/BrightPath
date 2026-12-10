@@ -47,7 +47,7 @@ class _$FinanceWaiverPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceWaiverPageDto,
-    _$FinanceWaiverPageDto,
+    _$FinanceWaiverPageDto
   ];
 
   @override
@@ -61,9 +61,8 @@ class _$FinanceWaiverPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceWaiverResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceWaiverResponseDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -85,11 +84,9 @@ class _$FinanceWaiverPageDtoSerializer
     FinanceWaiverPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +104,8 @@ class _$FinanceWaiverPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceWaiverResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(FinanceWaiverResponseDto)]),
           ) as BuiltList<FinanceWaiverResponseDto>;
           result.data.replace(valueDes);
           break;

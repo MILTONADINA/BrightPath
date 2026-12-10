@@ -19,10 +19,8 @@ part 'tenancy_lifecycle_staff_transfer_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleStaffTransferDto
     implements
-        Built<
-          TenancyLifecycleStaffTransferDto,
-          TenancyLifecycleStaffTransferDtoBuilder
-        > {
+        Built<TenancyLifecycleStaffTransferDto,
+            TenancyLifecycleStaffTransferDtoBuilder> {
   /// staff.id of the person transferred
   @BuiltValueField(wireName: r'staff_id')
   String get staffId;
@@ -44,9 +42,9 @@ abstract class TenancyLifecycleStaffTransferDto
 
   TenancyLifecycleStaffTransferDto._();
 
-  factory TenancyLifecycleStaffTransferDto([
-    void updates(TenancyLifecycleStaffTransferDtoBuilder b),
-  ]) = _$TenancyLifecycleStaffTransferDto;
+  factory TenancyLifecycleStaffTransferDto(
+          [void updates(TenancyLifecycleStaffTransferDtoBuilder b)]) =
+      _$TenancyLifecycleStaffTransferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleStaffTransferDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TenancyLifecycleStaffTransferDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleStaffTransferDto,
-    _$TenancyLifecycleStaffTransferDto,
+    _$TenancyLifecycleStaffTransferDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TenancyLifecycleStaffTransferDtoSerializer
     TenancyLifecycleStaffTransferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

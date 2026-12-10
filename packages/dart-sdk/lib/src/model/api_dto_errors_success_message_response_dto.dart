@@ -16,10 +16,8 @@ part 'api_dto_errors_success_message_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsSuccessMessageResponseDto
     implements
-        Built<
-          ApiDtoErrorsSuccessMessageResponseDto,
-          ApiDtoErrorsSuccessMessageResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsSuccessMessageResponseDto,
+            ApiDtoErrorsSuccessMessageResponseDtoBuilder> {
   /// True when the operation took effect
   @BuiltValueField(wireName: r'success')
   bool get success;
@@ -30,9 +28,9 @@ abstract class ApiDtoErrorsSuccessMessageResponseDto
 
   ApiDtoErrorsSuccessMessageResponseDto._();
 
-  factory ApiDtoErrorsSuccessMessageResponseDto([
-    void updates(ApiDtoErrorsSuccessMessageResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsSuccessMessageResponseDto;
+  factory ApiDtoErrorsSuccessMessageResponseDto(
+          [void updates(ApiDtoErrorsSuccessMessageResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsSuccessMessageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsSuccessMessageResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ApiDtoErrorsSuccessMessageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsSuccessMessageResponseDto,
-    _$ApiDtoErrorsSuccessMessageResponseDto,
+    _$ApiDtoErrorsSuccessMessageResponseDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$ApiDtoErrorsSuccessMessageResponseDtoSerializer
     ApiDtoErrorsSuccessMessageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

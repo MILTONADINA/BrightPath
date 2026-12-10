@@ -21,9 +21,8 @@ part 'university_exam_sitting_attendance_controller_record_attendance201_respons
 abstract class UniversityExamSittingAttendanceControllerRecordAttendance201Response
     implements
         Built<
-          UniversityExamSittingAttendanceControllerRecordAttendance201Response,
-          UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
-        > {
+            UniversityExamSittingAttendanceControllerRecordAttendance201Response,
+            UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityExamSittingAttendanceControllerRecordAttendance201Respo
 
   UniversityExamSittingAttendanceControllerRecordAttendance201Response._();
 
-  factory UniversityExamSittingAttendanceControllerRecordAttendance201Response([
-    void updates(
-      UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityExamSittingAttendanceControllerRecordAttendance201Response;
+  factory UniversityExamSittingAttendanceControllerRecordAttendance201Response(
+          [void updates(
+              UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
+                  b)]) =
+      _$UniversityExamSittingAttendanceControllerRecordAttendance201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
-    b,
-  ) => b;
+          UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamSittingAttendanceControllerRecordAttendance201Response
-  >
-  get serializer =>
-      _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSerializer();
+          UniversityExamSittingAttendanceControllerRecordAttendance201Response>
+      get serializer =>
+          _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSerializer();
 }
 
 class _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamSittingAttendanceControllerRecordAttendance201Response
-        > {
+            UniversityExamSittingAttendanceControllerRecordAttendance201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamSittingAttendanceControllerRecordAttendance201Response,
-    _$UniversityExamSittingAttendanceControllerRecordAttendance201Response,
+    _$UniversityExamSittingAttendanceControllerRecordAttendance201Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSeri
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityExamSittingAttendanceControllerRecordAttendance201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSeri
   Object serialize(
     Serializers serializers,
     UniversityExamSittingAttendanceControllerRecordAttendance201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSeri
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamSittingAttendanceControllerRecordAttendance201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$UniversityExamSittingAttendanceControllerRecordAttendance201ResponseSeri
 
   @override
   UniversityExamSittingAttendanceControllerRecordAttendance201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

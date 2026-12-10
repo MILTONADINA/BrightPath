@@ -17,10 +17,8 @@ part 'alumni_outcomes_cohort_frozen_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesCohortFrozenDto
     implements
-        Built<
-          AlumniOutcomesCohortFrozenDto,
-          AlumniOutcomesCohortFrozenDtoBuilder
-        > {
+        Built<AlumniOutcomesCohortFrozenDto,
+            AlumniOutcomesCohortFrozenDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,9 +31,9 @@ abstract class AlumniOutcomesCohortFrozenDto
 
   AlumniOutcomesCohortFrozenDto._();
 
-  factory AlumniOutcomesCohortFrozenDto([
-    void updates(AlumniOutcomesCohortFrozenDtoBuilder b),
-  ]) = _$AlumniOutcomesCohortFrozenDto;
+  factory AlumniOutcomesCohortFrozenDto(
+          [void updates(AlumniOutcomesCohortFrozenDtoBuilder b)]) =
+      _$AlumniOutcomesCohortFrozenDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesCohortFrozenDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$AlumniOutcomesCohortFrozenDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesCohortFrozenDto,
-    _$AlumniOutcomesCohortFrozenDto,
+    _$AlumniOutcomesCohortFrozenDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$AlumniOutcomesCohortFrozenDtoSerializer
     AlumniOutcomesCohortFrozenDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

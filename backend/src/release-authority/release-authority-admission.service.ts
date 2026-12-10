@@ -25,6 +25,9 @@ export type {
   AdmissionOutcome,
 } from './release-authority-admission-write.helper';
 
+/** ADR-007 Amendment 4 ruling R1: the operator's step-up, spent in the admission transaction. */
+type StepUpConsume = (tx: Prisma.TransactionClient) => Promise<boolean>;
+
 /**
  * Review F5/F9 (INV-AUTHZ-041/042): durable manifest admission. Everything
  * admission depends on is read from the database inside one serializable
@@ -43,38 +46,47 @@ export class ReleaseAuthorityAdmissionStore {
     bytes: string,
     ctx: AdmissionContext,
     intent: AdmissionIntent,
+    consume?: StepUpConsume,
   ): Promise<AdmissionOutcome> {
-    return this.run(ctx, bytes, intent, 'ADMIT_ARTIFACT', async (tx) => {
-      const verdict = admitArtifactManifest(bytes, ctx);
-      if (!verdict.ok)
-        return { outcome: 'REFUSED', findings: verdict.findings };
-      const targetKey = deploymentTargetKey(ctx.target);
-      const revoked = await revokedKeyRefusal(tx, targetKey, verdict.receipt);
-      if (revoked) return revoked;
-      const fence = await tx.release_authority_fences.findUnique({
-        where: { target_key: targetKey },
-      });
-      await insertManifest(tx, targetKey, bytes, verdict, null);
-      await auditAdmission(
-        tx,
-        targetKey,
-        verdict.receipt,
-        'ADMIT_ARTIFACT',
-        'ADMITTED',
-        fence?.generation ?? 0n,
-        intent,
-        sha256Digest(bytes),
-      );
-      return admitted(verdict.receipt);
-    });
+    return this.run(
+      ctx,
+      bytes,
+      intent,
+      'ADMIT_ARTIFACT',
+      consume,
+      async (tx) => {
+        const verdict = admitArtifactManifest(bytes, ctx);
+        if (!verdict.ok)
+          return { outcome: 'REFUSED', findings: verdict.findings };
+        const targetKey = deploymentTargetKey(ctx.target);
+        const revoked = await revokedKeyRefusal(tx, targetKey, verdict.receipt);
+        if (revoked) return revoked;
+        const fence = await tx.release_authority_fences.findUnique({
+          where: { target_key: targetKey },
+        });
+        await insertManifest(tx, targetKey, bytes, verdict, null);
+        await auditAdmission(
+          tx,
+          targetKey,
+          verdict.receipt,
+          'ADMIT_ARTIFACT',
+          'ADMITTED',
+          fence?.generation ?? 0n,
+          intent,
+          sha256Digest(bytes),
+        );
+        return admitted(verdict.receipt);
+      },
+    );
   }
 
   async admitProfile(
     bytes: string,
     ctx: AdmissionContext,
     intent: AdmissionIntent,
+    consume?: StepUpConsume,
   ): Promise<AdmissionOutcome> {
-    return this.run(ctx, bytes, intent, 'ADMIT', async (tx) => {
+    return this.run(ctx, bytes, intent, 'ADMIT', consume, async (tx) => {
       const targetKey = deploymentTargetKey(ctx.target);
       // Every admitted artifact of this target, read completely in pages (a
       // truncated set would refuse a genuinely admitted artifact); past the
@@ -165,8 +177,9 @@ export class ReleaseAuthorityAdmissionStore {
     bytes: string,
     intent: AdmissionIntent,
     action: 'ADMIT' | 'ADMIT_ARTIFACT',
+    consume: StepUpConsume | undefined,
     fn: (tx: Prisma.TransactionClient) => Promise<AdmissionOutcome>,
   ): Promise<AdmissionOutcome> {
-    return runAdmission(this.prisma, ctx, bytes, intent, action, fn);
+    return runAdmission(this.prisma, ctx, bytes, intent, action, fn, consume);
   }
 }

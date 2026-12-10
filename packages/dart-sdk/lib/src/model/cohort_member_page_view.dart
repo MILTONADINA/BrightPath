@@ -42,7 +42,7 @@ class _$CohortMemberPageViewSerializer
   @override
   final Iterable<Type> types = const [
     CohortMemberPageView,
-    _$CohortMemberPageView,
+    _$CohortMemberPageView
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$CohortMemberPageViewSerializer
     CohortMemberPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$CohortMemberPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortMemberView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CohortMemberView)]),
           ) as BuiltList<CohortMemberView>;
           result.items.replace(valueDes);
           break;

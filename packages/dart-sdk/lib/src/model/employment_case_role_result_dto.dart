@@ -43,9 +43,9 @@ abstract class EmploymentCaseRoleResultDto
 
   EmploymentCaseRoleResultDto._();
 
-  factory EmploymentCaseRoleResultDto([
-    void updates(EmploymentCaseRoleResultDtoBuilder b),
-  ]) = _$EmploymentCaseRoleResultDto;
+  factory EmploymentCaseRoleResultDto(
+          [void updates(EmploymentCaseRoleResultDtoBuilder b)]) =
+      _$EmploymentCaseRoleResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseRoleResultDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$EmploymentCaseRoleResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseRoleResultDto,
-    _$EmploymentCaseRoleResultDto,
+    _$EmploymentCaseRoleResultDto
   ];
 
   @override
@@ -111,11 +111,9 @@ class _$EmploymentCaseRoleResultDtoSerializer
     EmploymentCaseRoleResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

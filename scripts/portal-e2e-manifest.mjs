@@ -2,6 +2,8 @@
 // executes. The third field is `pass`, a pinned annotated pass
 // (`pass_bff_build_unconfirmed`, `pass_ux_responsive_report`), or the precise
 // NOT-VERIFIED precondition whose annotation the report must carry.
+// Since b80a69716c, selfhost-headers.spec.ts runs only under gate [71]'s
+// dedicated config and 12-pass floor, not this default-discovery inventory.
 export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'academic.spec.ts',
@@ -570,17 +572,17 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › add student button is visible on students page',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form renders required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form validates required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'tenant-isolation.spec.ts',

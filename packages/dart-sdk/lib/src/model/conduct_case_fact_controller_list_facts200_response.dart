@@ -21,10 +21,8 @@ part 'conduct_case_fact_controller_list_facts200_response.g.dart';
 @BuiltValue()
 abstract class ConductCaseFactControllerListFacts200Response
     implements
-        Built<
-          ConductCaseFactControllerListFacts200Response,
-          ConductCaseFactControllerListFacts200ResponseBuilder
-        > {
+        Built<ConductCaseFactControllerListFacts200Response,
+            ConductCaseFactControllerListFacts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class ConductCaseFactControllerListFacts200Response
 
   ConductCaseFactControllerListFacts200Response._();
 
-  factory ConductCaseFactControllerListFacts200Response([
-    void updates(ConductCaseFactControllerListFacts200ResponseBuilder b),
-  ]) = _$ConductCaseFactControllerListFacts200Response;
+  factory ConductCaseFactControllerListFacts200Response(
+          [void updates(
+              ConductCaseFactControllerListFacts200ResponseBuilder b)]) =
+      _$ConductCaseFactControllerListFacts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductCaseFactControllerListFacts200ResponseBuilder b,
-  ) => b;
+          ConductCaseFactControllerListFacts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductCaseFactControllerListFacts200Response>
-  get serializer => _$ConductCaseFactControllerListFacts200ResponseSerializer();
+      get serializer =>
+          _$ConductCaseFactControllerListFacts200ResponseSerializer();
 }
 
 class _$ConductCaseFactControllerListFacts200ResponseSerializer
@@ -59,7 +59,7 @@ class _$ConductCaseFactControllerListFacts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductCaseFactControllerListFacts200Response,
-    _$ConductCaseFactControllerListFacts200Response,
+    _$ConductCaseFactControllerListFacts200Response
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$ConductCaseFactControllerListFacts200ResponseSerializer
     ConductCaseFactControllerListFacts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +129,8 @@ class _$ConductCaseFactControllerListFacts200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCaseFactView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConductCaseFactView)]),
           ) as BuiltList<ConductCaseFactView>;
           result.data.replace(valueDes);
           break;

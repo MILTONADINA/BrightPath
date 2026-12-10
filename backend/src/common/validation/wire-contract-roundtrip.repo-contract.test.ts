@@ -26,6 +26,7 @@ interface Mapping {
   property: string;
   dtoFile: string;
   projected: boolean;
+  decimalScale?: number;
 }
 interface Inventory {
   totals: { fields: number; mappedFields: number };
@@ -174,7 +175,9 @@ describe('INV-VERIFY-078 wire-contract round trip', () => {
         openapi.components.schemas[m.dto]?.properties?.[m.property];
       const value =
         m.kind === 'Decimal'
-          ? new Prisma.Decimal('10.50')
+          ? new Prisma.Decimal(
+              m.decimalScale === 0 ? '90071992547409931234' : '10.50',
+            )
           : new Date(DATE_INPUT);
       const observed = await throughRealResponsePath(m, value);
       rounds += 1;

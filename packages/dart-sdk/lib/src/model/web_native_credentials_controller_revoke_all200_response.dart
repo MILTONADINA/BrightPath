@@ -20,10 +20,8 @@ part 'web_native_credentials_controller_revoke_all200_response.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsControllerRevokeAll200Response
     implements
-        Built<
-          WebNativeCredentialsControllerRevokeAll200Response,
-          WebNativeCredentialsControllerRevokeAll200ResponseBuilder
-        > {
+        Built<WebNativeCredentialsControllerRevokeAll200Response,
+            WebNativeCredentialsControllerRevokeAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class WebNativeCredentialsControllerRevokeAll200Response
 
   WebNativeCredentialsControllerRevokeAll200Response._();
 
-  factory WebNativeCredentialsControllerRevokeAll200Response([
-    void updates(WebNativeCredentialsControllerRevokeAll200ResponseBuilder b),
-  ]) = _$WebNativeCredentialsControllerRevokeAll200Response;
+  factory WebNativeCredentialsControllerRevokeAll200Response(
+          [void updates(
+              WebNativeCredentialsControllerRevokeAll200ResponseBuilder b)]) =
+      _$WebNativeCredentialsControllerRevokeAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WebNativeCredentialsControllerRevokeAll200ResponseBuilder b,
-  ) => b;
+          WebNativeCredentialsControllerRevokeAll200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WebNativeCredentialsControllerRevokeAll200Response>
-  get serializer =>
-      _$WebNativeCredentialsControllerRevokeAll200ResponseSerializer();
+      get serializer =>
+          _$WebNativeCredentialsControllerRevokeAll200ResponseSerializer();
 }
 
 class _$WebNativeCredentialsControllerRevokeAll200ResponseSerializer
     implements
         PrimitiveSerializer<
-          WebNativeCredentialsControllerRevokeAll200Response
-        > {
+            WebNativeCredentialsControllerRevokeAll200Response> {
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsControllerRevokeAll200Response,
-    _$WebNativeCredentialsControllerRevokeAll200Response,
+    _$WebNativeCredentialsControllerRevokeAll200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$WebNativeCredentialsControllerRevokeAll200ResponseSerializer
     WebNativeCredentialsControllerRevokeAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

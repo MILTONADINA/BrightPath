@@ -22,10 +22,8 @@ part 'tvet_placement_log_sync_result_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogSyncResultDto
     implements
-        Built<
-          TvetPlacementLogSyncResultDto,
-          TvetPlacementLogSyncResultDtoBuilder
-        > {
+        Built<TvetPlacementLogSyncResultDto,
+            TvetPlacementLogSyncResultDtoBuilder> {
   /// duplicate: the identity was already stored with identical content; the stored version is returned and nothing new is written
   @BuiltValueField(wireName: r'outcome')
   TvetPlacementLogSyncResultDtoOutcomeEnum get outcome;
@@ -54,9 +52,9 @@ abstract class TvetPlacementLogSyncResultDto
 
   TvetPlacementLogSyncResultDto._();
 
-  factory TvetPlacementLogSyncResultDto([
-    void updates(TvetPlacementLogSyncResultDtoBuilder b),
-  ]) = _$TvetPlacementLogSyncResultDto;
+  factory TvetPlacementLogSyncResultDto(
+          [void updates(TvetPlacementLogSyncResultDtoBuilder b)]) =
+      _$TvetPlacementLogSyncResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogSyncResultDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$TvetPlacementLogSyncResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogSyncResultDto,
-    _$TvetPlacementLogSyncResultDto,
+    _$TvetPlacementLogSyncResultDto
   ];
 
   @override
@@ -105,16 +103,14 @@ class _$TvetPlacementLogSyncResultDtoSerializer
     yield r'claim_status';
     yield serializers.serialize(
       object.claimStatus,
-      specifiedType: const FullType(
-        TvetPlacementLogSyncResultDtoClaimStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementLogSyncResultDtoClaimStatusEnum),
     );
     yield r'verification';
     yield serializers.serialize(
       object.verification,
-      specifiedType: const FullType(
-        TvetPlacementLogSyncResultDtoVerificationEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementLogSyncResultDtoVerificationEnum),
     );
   }
 
@@ -124,11 +120,9 @@ class _$TvetPlacementLogSyncResultDtoSerializer
     TvetPlacementLogSyncResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +140,8 @@ class _$TvetPlacementLogSyncResultDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogSyncResultDtoOutcomeEnum),
           ) as TvetPlacementLogSyncResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -176,18 +169,16 @@ class _$TvetPlacementLogSyncResultDtoSerializer
         case r'claim_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoClaimStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogSyncResultDtoClaimStatusEnum),
           ) as TvetPlacementLogSyncResultDtoClaimStatusEnum;
           result.claimStatus = valueDes;
           break;
         case r'verification':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoVerificationEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogSyncResultDtoVerificationEnum),
           ) as TvetPlacementLogSyncResultDtoVerificationEnum;
           result.verification = valueDes;
           break;
@@ -249,10 +240,11 @@ class TvetPlacementLogSyncResultDtoClaimStatusEnum extends EnumClass {
       _$tvetPlacementLogSyncResultDtoClaimStatusEnum_claimed;
 
   static Serializer<TvetPlacementLogSyncResultDtoClaimStatusEnum>
-  get serializer => _$tvetPlacementLogSyncResultDtoClaimStatusEnumSerializer;
+      get serializer =>
+          _$tvetPlacementLogSyncResultDtoClaimStatusEnumSerializer;
 
   const TvetPlacementLogSyncResultDtoClaimStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementLogSyncResultDtoClaimStatusEnum> get values =>
       _$tvetPlacementLogSyncResultDtoClaimStatusEnumValues;
@@ -267,10 +259,11 @@ class TvetPlacementLogSyncResultDtoVerificationEnum extends EnumClass {
       _$tvetPlacementLogSyncResultDtoVerificationEnum_unverifiedClaim;
 
   static Serializer<TvetPlacementLogSyncResultDtoVerificationEnum>
-  get serializer => _$tvetPlacementLogSyncResultDtoVerificationEnumSerializer;
+      get serializer =>
+          _$tvetPlacementLogSyncResultDtoVerificationEnumSerializer;
 
   const TvetPlacementLogSyncResultDtoVerificationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementLogSyncResultDtoVerificationEnum> get values =>
       _$tvetPlacementLogSyncResultDtoVerificationEnumValues;

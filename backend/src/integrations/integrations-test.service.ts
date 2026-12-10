@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
+import { providerHttp } from '../common/provider-http-deadline.helper';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,11 +27,11 @@ type TestResult = {
   error?: string;
   details?: Record<string, unknown>;
 };
+const CONNECTION_TEST_TIMEOUT_MS = 10000;
 
 @Injectable()
 export class IntegrationsTestService {
   private readonly logger = new Logger(IntegrationsTestService.name);
-
   constructor(
     private httpService: HttpService,
     private credentials: IntegrationsCredentialsService,
@@ -41,12 +41,10 @@ export class IntegrationsTestService {
   ) {}
 
   /**
-   * Feature 73 FR-016 / FR-021: every provider probe is admitted first by the
-   * exact provider decision (deny => PROVIDER.OPERATION.NOT_ADMITTED for THAT
-   * provider only). A PASS reports at most SANDBOX / LIVE_PENDING_RELEASE and
-   * never production ENABLED. Email keeps its own contract (FR-017).
+   * FR-016/FR-021: exact provider admission precedes every probe. Denial is
+   * provider-specific; PASS is at most SANDBOX / LIVE_PENDING_RELEASE, never
+   * production ENABLED. Email retains FR-017.
    */
-
   async testConnection(
     tenantId: string,
     type: string,
@@ -104,10 +102,13 @@ export class IntegrationsTestService {
       const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString(
         'base64',
       );
-      const response = await firstValueFrom(
-        this.httpService.get<{ access_token?: string }>(url, {
+      const response = await providerHttp.get<{ access_token?: string }>(
+        this.httpService,
+        url,
+        {
           headers: { Authorization: `Basic ${auth}` },
-        }),
+          timeout: CONNECTION_TEST_TIMEOUT_MS,
+        },
       );
       if (response.data?.access_token) {
         return {
@@ -139,16 +140,18 @@ export class IntegrationsTestService {
         ? 'https://openapi.airtel.africa'
         : 'https://openapiuat.airtel.africa';
     try {
-      const response = await firstValueFrom(
-        this.httpService.post<{ access_token?: string }>(
-          `${baseUrl}/auth/oauth2/token`,
-          {
-            client_id: clientId,
-            client_secret: clientSecret,
-            grant_type: 'client_credentials',
-          },
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
+      const response = await providerHttp.post<{ access_token?: string }>(
+        this.httpService,
+        `${baseUrl}/auth/oauth2/token`,
+        {
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: 'client_credentials',
+        },
+        {
+          headers: { 'Content-Type': 'application/json' },
+          timeout: CONNECTION_TEST_TIMEOUT_MS,
+        },
       );
       if (response.data?.access_token) {
         return {
@@ -173,10 +176,13 @@ export class IntegrationsTestService {
     const secret_key = creds.secret_key as string;
     if (!secret_key) return { success: false, error: 'Missing secret key' };
     try {
-      const response = await firstValueFrom(
-        this.httpService.get('https://api.stripe.com/v1/balance', {
+      const response = await providerHttp.get(
+        this.httpService,
+        'https://api.stripe.com/v1/balance',
+        {
           headers: { Authorization: `Bearer ${secret_key}` },
-        }),
+          timeout: CONNECTION_TEST_TIMEOUT_MS,
+        },
       );
       if (response.data) {
         return {

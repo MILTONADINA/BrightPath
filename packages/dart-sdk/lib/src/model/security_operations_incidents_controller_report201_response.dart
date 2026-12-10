@@ -20,10 +20,8 @@ part 'security_operations_incidents_controller_report201_response.g.dart';
 @BuiltValue()
 abstract class SecurityOperationsIncidentsControllerReport201Response
     implements
-        Built<
-          SecurityOperationsIncidentsControllerReport201Response,
-          SecurityOperationsIncidentsControllerReport201ResponseBuilder
-        > {
+        Built<SecurityOperationsIncidentsControllerReport201Response,
+            SecurityOperationsIncidentsControllerReport201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SecurityOperationsIncidentsControllerReport201Response
 
   SecurityOperationsIncidentsControllerReport201Response._();
 
-  factory SecurityOperationsIncidentsControllerReport201Response([
-    void updates(
-      SecurityOperationsIncidentsControllerReport201ResponseBuilder b,
-    ),
-  ]) = _$SecurityOperationsIncidentsControllerReport201Response;
+  factory SecurityOperationsIncidentsControllerReport201Response(
+      [void updates(
+          SecurityOperationsIncidentsControllerReport201ResponseBuilder
+              b)]) = _$SecurityOperationsIncidentsControllerReport201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityOperationsIncidentsControllerReport201ResponseBuilder b,
-  ) => b;
+          SecurityOperationsIncidentsControllerReport201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityOperationsIncidentsControllerReport201Response>
-  get serializer =>
-      _$SecurityOperationsIncidentsControllerReport201ResponseSerializer();
+      get serializer =>
+          _$SecurityOperationsIncidentsControllerReport201ResponseSerializer();
 }
 
 class _$SecurityOperationsIncidentsControllerReport201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityOperationsIncidentsControllerReport201Response
-        > {
+            SecurityOperationsIncidentsControllerReport201Response> {
   @override
   final Iterable<Type> types = const [
     SecurityOperationsIncidentsControllerReport201Response,
-    _$SecurityOperationsIncidentsControllerReport201Response,
+    _$SecurityOperationsIncidentsControllerReport201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SecurityOperationsIncidentsControllerReport201ResponseSerializer
     SecurityOperationsIncidentsControllerReport201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SecurityOperationsIncidentsControllerReport201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityOperationsIncidentsControllerReport201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

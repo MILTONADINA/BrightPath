@@ -16,10 +16,8 @@ part 'api_dto_errors_database_performance_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDatabasePerformanceDto
     implements
-        Built<
-          ApiDtoErrorsDatabasePerformanceDto,
-          ApiDtoErrorsDatabasePerformanceDtoBuilder
-        > {
+        Built<ApiDtoErrorsDatabasePerformanceDto,
+            ApiDtoErrorsDatabasePerformanceDtoBuilder> {
   /// Milliseconds
   @BuiltValueField(wireName: r'averageResponseTime')
   int get averageResponseTime;
@@ -29,9 +27,9 @@ abstract class ApiDtoErrorsDatabasePerformanceDto
 
   ApiDtoErrorsDatabasePerformanceDto._();
 
-  factory ApiDtoErrorsDatabasePerformanceDto([
-    void updates(ApiDtoErrorsDatabasePerformanceDtoBuilder b),
-  ]) = _$ApiDtoErrorsDatabasePerformanceDto;
+  factory ApiDtoErrorsDatabasePerformanceDto(
+          [void updates(ApiDtoErrorsDatabasePerformanceDtoBuilder b)]) =
+      _$ApiDtoErrorsDatabasePerformanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDatabasePerformanceDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$ApiDtoErrorsDatabasePerformanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDatabasePerformanceDto,
-    _$ApiDtoErrorsDatabasePerformanceDto,
+    _$ApiDtoErrorsDatabasePerformanceDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$ApiDtoErrorsDatabasePerformanceDtoSerializer
     ApiDtoErrorsDatabasePerformanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

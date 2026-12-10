@@ -20,10 +20,8 @@ part 'employment_complaint_case_controller_route201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintCaseControllerRoute201Response
     implements
-        Built<
-          EmploymentComplaintCaseControllerRoute201Response,
-          EmploymentComplaintCaseControllerRoute201ResponseBuilder
-        > {
+        Built<EmploymentComplaintCaseControllerRoute201Response,
+            EmploymentComplaintCaseControllerRoute201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EmploymentComplaintCaseControllerRoute201Response
 
   EmploymentComplaintCaseControllerRoute201Response._();
 
-  factory EmploymentComplaintCaseControllerRoute201Response([
-    void updates(EmploymentComplaintCaseControllerRoute201ResponseBuilder b),
-  ]) = _$EmploymentComplaintCaseControllerRoute201Response;
+  factory EmploymentComplaintCaseControllerRoute201Response(
+          [void updates(
+              EmploymentComplaintCaseControllerRoute201ResponseBuilder b)]) =
+      _$EmploymentComplaintCaseControllerRoute201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentComplaintCaseControllerRoute201ResponseBuilder b,
-  ) => b;
+          EmploymentComplaintCaseControllerRoute201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentComplaintCaseControllerRoute201Response>
-  get serializer =>
-      _$EmploymentComplaintCaseControllerRoute201ResponseSerializer();
+      get serializer =>
+          _$EmploymentComplaintCaseControllerRoute201ResponseSerializer();
 }
 
 class _$EmploymentComplaintCaseControllerRoute201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EmploymentComplaintCaseControllerRoute201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintCaseControllerRoute201Response,
-    _$EmploymentComplaintCaseControllerRoute201Response,
+    _$EmploymentComplaintCaseControllerRoute201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EmploymentComplaintCaseControllerRoute201ResponseSerializer
     EmploymentComplaintCaseControllerRoute201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -28,9 +28,9 @@ abstract class RequisitionPageResponseDto
 
   RequisitionPageResponseDto._();
 
-  factory RequisitionPageResponseDto([
-    void updates(RequisitionPageResponseDtoBuilder b),
-  ]) = _$RequisitionPageResponseDto;
+  factory RequisitionPageResponseDto(
+          [void updates(RequisitionPageResponseDtoBuilder b)]) =
+      _$RequisitionPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RequisitionPageResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$RequisitionPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequisitionPageResponseDto,
-    _$RequisitionPageResponseDto,
+    _$RequisitionPageResponseDto
   ];
 
   @override
@@ -60,7 +60,7 @@ class _$RequisitionPageResponseDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'meta';
@@ -76,11 +76,9 @@ class _$RequisitionPageResponseDtoSerializer
     RequisitionPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,10 +97,8 @@ class _$RequisitionPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

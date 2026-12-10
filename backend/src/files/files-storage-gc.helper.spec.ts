@@ -34,7 +34,14 @@ describe('files-storage-gc.helper', () => {
       file_records: {
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         ...over,
+      },
+      // AZ-012: soft-delete resolves the caller's delete-authorizing role rows.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     }) as unknown as PrismaService;
 
@@ -155,11 +162,8 @@ describe('files-storage-gc.helper', () => {
   // ── softDeleteFileRecord ─────────────────────────────────────────────────
 
   it('stamps deleted_at, KEEPS the row, and does NOT touch storage', async () => {
-    const findFirst = jest
-      .fn()
-      .mockResolvedValueOnce({ id: 'f1', tenant_id: TENANT, path: PATH });
-    const update = jest.fn().mockResolvedValue({});
-    const prisma = makePrisma({ findFirst, update });
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = makePrisma({ updateMany });
 
     await softDeleteFileRecord({
       prisma,
@@ -171,8 +175,8 @@ describe('files-storage-gc.helper', () => {
       userId: 'user-1',
     });
 
-    expect(update).toHaveBeenCalledWith({
-      where: { id: 'f1', tenant_id: TENANT },
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'f1', tenant_id: TENANT, deleted_at: null },
       data: { deleted_at: expect.any(Date) },
     });
     // The user-facing delete must stay RECOVERABLE: destroying the bytes here
@@ -183,9 +187,9 @@ describe('files-storage-gc.helper', () => {
   });
 
   it('scopes the record lookup by tenant and throws FILE_NOT_FOUND without touching storage', async () => {
-    const findFirst = jest.fn().mockResolvedValue(null);
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
     const update = jest.fn();
-    const prisma = makePrisma({ findFirst, update });
+    const prisma = makePrisma({ updateMany, update });
 
     await expect(
       softDeleteFileRecord({
@@ -199,9 +203,9 @@ describe('files-storage-gc.helper', () => {
       }),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
 
-    expect(findFirst).toHaveBeenCalledWith({
+    expect(updateMany).toHaveBeenCalledWith({
       where: { id: 'missing', tenant_id: TENANT, deleted_at: null },
-      select: { id: true },
+      data: { deleted_at: expect.any(Date) },
     });
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();

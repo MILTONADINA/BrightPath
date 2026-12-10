@@ -2,7 +2,7 @@
 //
 // Shared helpers for TimetableScreen split tests.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';

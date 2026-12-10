@@ -19,10 +19,8 @@ part 'conduct_witness_statement_item_dto.g.dart';
 @BuiltValue()
 abstract class ConductWitnessStatementItemDto
     implements
-        Built<
-          ConductWitnessStatementItemDto,
-          ConductWitnessStatementItemDtoBuilder
-        > {
+        Built<ConductWitnessStatementItemDto,
+            ConductWitnessStatementItemDtoBuilder> {
   @BuiltValueField(wireName: r'hearing_id')
   String get hearingId;
 
@@ -36,9 +34,9 @@ abstract class ConductWitnessStatementItemDto
 
   ConductWitnessStatementItemDto._();
 
-  factory ConductWitnessStatementItemDto([
-    void updates(ConductWitnessStatementItemDtoBuilder b),
-  ]) = _$ConductWitnessStatementItemDto;
+  factory ConductWitnessStatementItemDto(
+          [void updates(ConductWitnessStatementItemDtoBuilder b)]) =
+      _$ConductWitnessStatementItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductWitnessStatementItemDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ConductWitnessStatementItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductWitnessStatementItemDto,
-    _$ConductWitnessStatementItemDto,
+    _$ConductWitnessStatementItemDto
   ];
 
   @override
@@ -79,10 +77,8 @@ class _$ConductWitnessStatementItemDtoSerializer
         ? null
         : serializers.serialize(
             object.statements,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
   }
 
@@ -92,11 +88,9 @@ class _$ConductWitnessStatementItemDtoSerializer
     ConductWitnessStatementItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,10 +122,8 @@ class _$ConductWitnessStatementItemDtoSerializer
         case r'statements':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.statements.replace(valueDes);

@@ -33,9 +33,8 @@ abstract class OnboardingPageMetaDto
 
   OnboardingPageMetaDto._();
 
-  factory OnboardingPageMetaDto([
-    void updates(OnboardingPageMetaDtoBuilder b),
-  ]) = _$OnboardingPageMetaDto;
+  factory OnboardingPageMetaDto(
+      [void updates(OnboardingPageMetaDtoBuilder b)]) = _$OnboardingPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OnboardingPageMetaDtoBuilder b) => b;
@@ -50,7 +49,7 @@ class _$OnboardingPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     OnboardingPageMetaDto,
-    _$OnboardingPageMetaDto,
+    _$OnboardingPageMetaDto
   ];
 
   @override
@@ -91,11 +90,9 @@ class _$OnboardingPageMetaDtoSerializer
     OnboardingPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

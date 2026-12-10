@@ -23,9 +23,9 @@ abstract class AuthCeremoniesOAuthStartDto
 
   AuthCeremoniesOAuthStartDto._();
 
-  factory AuthCeremoniesOAuthStartDto([
-    void updates(AuthCeremoniesOAuthStartDtoBuilder b),
-  ]) = _$AuthCeremoniesOAuthStartDto;
+  factory AuthCeremoniesOAuthStartDto(
+          [void updates(AuthCeremoniesOAuthStartDtoBuilder b)]) =
+      _$AuthCeremoniesOAuthStartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesOAuthStartDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$AuthCeremoniesOAuthStartDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesOAuthStartDto,
-    _$AuthCeremoniesOAuthStartDto,
+    _$AuthCeremoniesOAuthStartDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$AuthCeremoniesOAuthStartDtoSerializer
     AuthCeremoniesOAuthStartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -86,9 +84,8 @@ class _$AuthCeremoniesOAuthStartDtoSerializer
         case r'provider':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AuthCeremoniesOAuthStartDtoProviderEnum,
-            ),
+            specifiedType:
+                const FullType(AuthCeremoniesOAuthStartDtoProviderEnum),
           ) as AuthCeremoniesOAuthStartDtoProviderEnum;
           result.provider = valueDes;
           break;

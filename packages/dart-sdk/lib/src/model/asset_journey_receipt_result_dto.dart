@@ -20,10 +20,8 @@ part 'asset_journey_receipt_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyReceiptResultDto
     implements
-        Built<
-          AssetJourneyReceiptResultDto,
-          AssetJourneyReceiptResultDtoBuilder
-        > {
+        Built<AssetJourneyReceiptResultDto,
+            AssetJourneyReceiptResultDtoBuilder> {
   @BuiltValueField(wireName: r'receipt')
   AssetJourneyReceiptRowDto get receipt;
 
@@ -36,9 +34,9 @@ abstract class AssetJourneyReceiptResultDto
 
   AssetJourneyReceiptResultDto._();
 
-  factory AssetJourneyReceiptResultDto([
-    void updates(AssetJourneyReceiptResultDtoBuilder b),
-  ]) = _$AssetJourneyReceiptResultDto;
+  factory AssetJourneyReceiptResultDto(
+          [void updates(AssetJourneyReceiptResultDtoBuilder b)]) =
+      _$AssetJourneyReceiptResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyReceiptResultDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AssetJourneyReceiptResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReceiptResultDto,
-    _$AssetJourneyReceiptResultDto,
+    _$AssetJourneyReceiptResultDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$AssetJourneyReceiptResultDtoSerializer
     yield r'lines';
     yield serializers.serialize(
       object.lines,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyReceiptLineRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyReceiptLineRowDto)]),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$AssetJourneyReceiptResultDtoSerializer
     AssetJourneyReceiptResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$AssetJourneyReceiptResultDtoSerializer
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyReceiptLineRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyReceiptLineRowDto)]),
           ) as BuiltList<AssetJourneyReceiptLineRowDto>;
           result.lines.replace(valueDes);
           break;

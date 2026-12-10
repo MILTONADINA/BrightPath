@@ -80,9 +80,9 @@ abstract class FinanceFeeItemResponseDto
 
   FinanceFeeItemResponseDto._();
 
-  factory FinanceFeeItemResponseDto([
-    void updates(FinanceFeeItemResponseDtoBuilder b),
-  ]) = _$FinanceFeeItemResponseDto;
+  factory FinanceFeeItemResponseDto(
+          [void updates(FinanceFeeItemResponseDtoBuilder b)]) =
+      _$FinanceFeeItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceFeeItemResponseDtoBuilder b) => b;
@@ -97,7 +97,7 @@ class _$FinanceFeeItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceFeeItemResponseDto,
-    _$FinanceFeeItemResponseDto,
+    _$FinanceFeeItemResponseDto
   ];
 
   @override
@@ -195,11 +195,9 @@ class _$FinanceFeeItemResponseDtoSerializer
     FinanceFeeItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

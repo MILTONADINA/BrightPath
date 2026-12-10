@@ -15,28 +15,28 @@ part 'record_boundaries_attendance_export_disclosure_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendanceExportDisclosureDto
     implements
-        Built<
-          RecordBoundariesAttendanceExportDisclosureDto,
-          RecordBoundariesAttendanceExportDisclosureDtoBuilder
-        > {
+        Built<RecordBoundariesAttendanceExportDisclosureDto,
+            RecordBoundariesAttendanceExportDisclosureDtoBuilder> {
   /// Always false: retrieval never claims that bytes already disclosed can be recalled
   @BuiltValueField(wireName: r'recall_claimed')
   bool get recallClaimed;
 
   RecordBoundariesAttendanceExportDisclosureDto._();
 
-  factory RecordBoundariesAttendanceExportDisclosureDto([
-    void updates(RecordBoundariesAttendanceExportDisclosureDtoBuilder b),
-  ]) = _$RecordBoundariesAttendanceExportDisclosureDto;
+  factory RecordBoundariesAttendanceExportDisclosureDto(
+          [void updates(
+              RecordBoundariesAttendanceExportDisclosureDtoBuilder b)]) =
+      _$RecordBoundariesAttendanceExportDisclosureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesAttendanceExportDisclosureDtoBuilder b,
-  ) => b;
+          RecordBoundariesAttendanceExportDisclosureDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesAttendanceExportDisclosureDto>
-  get serializer => _$RecordBoundariesAttendanceExportDisclosureDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesAttendanceExportDisclosureDtoSerializer();
 }
 
 class _$RecordBoundariesAttendanceExportDisclosureDtoSerializer
@@ -45,7 +45,7 @@ class _$RecordBoundariesAttendanceExportDisclosureDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceExportDisclosureDto,
-    _$RecordBoundariesAttendanceExportDisclosureDto,
+    _$RecordBoundariesAttendanceExportDisclosureDto
   ];
 
   @override
@@ -69,11 +69,9 @@ class _$RecordBoundariesAttendanceExportDisclosureDtoSerializer
     RecordBoundariesAttendanceExportDisclosureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

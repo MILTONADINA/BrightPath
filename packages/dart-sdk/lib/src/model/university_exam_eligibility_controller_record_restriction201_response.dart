@@ -20,10 +20,8 @@ part 'university_exam_eligibility_controller_record_restriction201_response.g.da
 @BuiltValue()
 abstract class UniversityExamEligibilityControllerRecordRestriction201Response
     implements
-        Built<
-          UniversityExamEligibilityControllerRecordRestriction201Response,
-          UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder
-        > {
+        Built<UniversityExamEligibilityControllerRecordRestriction201Response,
+            UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamEligibilityControllerRecordRestriction201Response
 
   UniversityExamEligibilityControllerRecordRestriction201Response._();
 
-  factory UniversityExamEligibilityControllerRecordRestriction201Response([
-    void updates(
-      UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamEligibilityControllerRecordRestriction201Response;
+  factory UniversityExamEligibilityControllerRecordRestriction201Response(
+          [void updates(
+              UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder
+                  b)]) =
+      _$UniversityExamEligibilityControllerRecordRestriction201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder b,
-  ) => b;
+          UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamEligibilityControllerRecordRestriction201Response
-  >
-  get serializer =>
-      _$UniversityExamEligibilityControllerRecordRestriction201ResponseSerializer();
+          UniversityExamEligibilityControllerRecordRestriction201Response>
+      get serializer =>
+          _$UniversityExamEligibilityControllerRecordRestriction201ResponseSerializer();
 }
 
 class _$UniversityExamEligibilityControllerRecordRestriction201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamEligibilityControllerRecordRestriction201Response
-        > {
+            UniversityExamEligibilityControllerRecordRestriction201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamEligibilityControllerRecordRestriction201Response,
-    _$UniversityExamEligibilityControllerRecordRestriction201Response,
+    _$UniversityExamEligibilityControllerRecordRestriction201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamEligibilityControllerRecordRestriction201ResponseSerialize
     UniversityExamEligibilityControllerRecordRestriction201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamEligibilityControllerRecordRestriction201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamEligibilityControllerRecordRestriction201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

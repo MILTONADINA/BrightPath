@@ -19,7 +19,7 @@ abstract class WebCeremonyElevationDto
     implements Built<WebCeremonyElevationDto, WebCeremonyElevationDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevationDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   /// End of the 15-minute window.
   @BuiltValueField(wireName: r'expires_at')
@@ -27,9 +27,9 @@ abstract class WebCeremonyElevationDto
 
   WebCeremonyElevationDto._();
 
-  factory WebCeremonyElevationDto([
-    void updates(WebCeremonyElevationDtoBuilder b),
-  ]) = _$WebCeremonyElevationDto;
+  factory WebCeremonyElevationDto(
+          [void updates(WebCeremonyElevationDtoBuilder b)]) =
+      _$WebCeremonyElevationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyElevationDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$WebCeremonyElevationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyElevationDto,
-    _$WebCeremonyElevationDto,
+    _$WebCeremonyElevationDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$WebCeremonyElevationDtoSerializer
     WebCeremonyElevationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,6 +149,9 @@ class WebCeremonyElevationDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PLATFORM_TENANT_LIFECYCLE')
   static const WebCeremonyElevationDtoPurposeEnum PLATFORM_TENANT_LIFECYCLE =
       _$webCeremonyElevationDtoPurposeEnum_PLATFORM_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_RELEASE_CONTROL')
+  static const WebCeremonyElevationDtoPurposeEnum PLATFORM_RELEASE_CONTROL =
+      _$webCeremonyElevationDtoPurposeEnum_PLATFORM_RELEASE_CONTROL;
 
   static Serializer<WebCeremonyElevationDtoPurposeEnum> get serializer =>
       _$webCeremonyElevationDtoPurposeEnumSerializer;

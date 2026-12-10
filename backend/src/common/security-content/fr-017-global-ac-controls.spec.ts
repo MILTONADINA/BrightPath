@@ -704,6 +704,7 @@ describe('FR-017 global acceptance cells satisfied as if they applied', () => {
         `connect-src 'self' ${API}; img-src 'self' data:; ` +
         "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
       const GOOD: Record<string, string | string[]> = {
+        'cross-origin-embedder-policy': 'credentialless',
         'content-security-policy': CSP,
         'strict-transport-security': 'max-age=86400',
         'x-content-type-options': 'nosniff',

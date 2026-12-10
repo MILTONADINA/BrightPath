@@ -25,10 +25,8 @@ part 'institution_model_outcome_approval_record_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelOutcomeApprovalRecordDto
     implements
-        Built<
-          InstitutionModelOutcomeApprovalRecordDto,
-          InstitutionModelOutcomeApprovalRecordDtoBuilder
-        > {
+        Built<InstitutionModelOutcomeApprovalRecordDto,
+            InstitutionModelOutcomeApprovalRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class InstitutionModelOutcomeApprovalRecordDto
 
   InstitutionModelOutcomeApprovalRecordDto._();
 
-  factory InstitutionModelOutcomeApprovalRecordDto([
-    void updates(InstitutionModelOutcomeApprovalRecordDtoBuilder b),
-  ]) = _$InstitutionModelOutcomeApprovalRecordDto;
+  factory InstitutionModelOutcomeApprovalRecordDto(
+          [void updates(InstitutionModelOutcomeApprovalRecordDtoBuilder b)]) =
+      _$InstitutionModelOutcomeApprovalRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelOutcomeApprovalRecordDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelOutcomeApprovalRecordDto,
-    _$InstitutionModelOutcomeApprovalRecordDto,
+    _$InstitutionModelOutcomeApprovalRecordDto
   ];
 
   @override
@@ -110,23 +108,20 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum),
     );
     yield r'scope';
     yield serializers.serialize(
       object.scope,
-      specifiedType: const FullType(
-        InstitutionModelOutcomeApprovalRecordDtoScopeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelOutcomeApprovalRecordDtoScopeEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        InstitutionModelOutcomeApprovalRecordDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelOutcomeApprovalRecordDtoStatusEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -156,11 +151,9 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
     InstitutionModelOutcomeApprovalRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -200,8 +193,7 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum,
-            ),
+                InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum),
           ) as InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -209,8 +201,7 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelOutcomeApprovalRecordDtoScopeEnum,
-            ),
+                InstitutionModelOutcomeApprovalRecordDtoScopeEnum),
           ) as InstitutionModelOutcomeApprovalRecordDtoScopeEnum;
           result.scope = valueDes;
           break;
@@ -218,8 +209,7 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelOutcomeApprovalRecordDtoStatusEnum,
-            ),
+                InstitutionModelOutcomeApprovalRecordDtoStatusEnum),
           ) as InstitutionModelOutcomeApprovalRecordDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -283,7 +273,7 @@ class _$InstitutionModelOutcomeApprovalRecordDtoSerializer
 class InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'registration')
   static const InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum
-  registration =
+      registration =
       _$institutionModelOutcomeApprovalRecordDtoOutcomeEnum_registration;
   @BuiltValueEnumConst(wireName: r'research')
   static const InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum research =
@@ -296,21 +286,21 @@ class InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum extends EnumClass {
       _$institutionModelOutcomeApprovalRecordDtoOutcomeEnum_exams;
   @BuiltValueEnumConst(wireName: r'tvet_competency')
   static const InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum
-  tvetCompetency =
+      tvetCompetency =
       _$institutionModelOutcomeApprovalRecordDtoOutcomeEnum_tvetCompetency;
 
   static Serializer<InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum>
-  get serializer =>
-      _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumSerializer;
 
   const InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum>
-  get values => _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumValues;
+      get values => _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumValues;
   static InstitutionModelOutcomeApprovalRecordDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumValueOf(name);
+          String name) =>
+      _$institutionModelOutcomeApprovalRecordDtoOutcomeEnumValueOf(name);
 }
 
 class InstitutionModelOutcomeApprovalRecordDtoScopeEnum extends EnumClass {
@@ -322,17 +312,17 @@ class InstitutionModelOutcomeApprovalRecordDtoScopeEnum extends EnumClass {
       _$institutionModelOutcomeApprovalRecordDtoScopeEnum_family;
 
   static Serializer<InstitutionModelOutcomeApprovalRecordDtoScopeEnum>
-  get serializer =>
-      _$institutionModelOutcomeApprovalRecordDtoScopeEnumSerializer;
+      get serializer =>
+          _$institutionModelOutcomeApprovalRecordDtoScopeEnumSerializer;
 
   const InstitutionModelOutcomeApprovalRecordDtoScopeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOutcomeApprovalRecordDtoScopeEnum>
-  get values => _$institutionModelOutcomeApprovalRecordDtoScopeEnumValues;
+      get values => _$institutionModelOutcomeApprovalRecordDtoScopeEnumValues;
   static InstitutionModelOutcomeApprovalRecordDtoScopeEnum valueOf(
-    String name,
-  ) => _$institutionModelOutcomeApprovalRecordDtoScopeEnumValueOf(name);
+          String name) =>
+      _$institutionModelOutcomeApprovalRecordDtoScopeEnumValueOf(name);
 }
 
 class InstitutionModelOutcomeApprovalRecordDtoStatusEnum extends EnumClass {
@@ -344,15 +334,15 @@ class InstitutionModelOutcomeApprovalRecordDtoStatusEnum extends EnumClass {
       _$institutionModelOutcomeApprovalRecordDtoStatusEnum_revoked;
 
   static Serializer<InstitutionModelOutcomeApprovalRecordDtoStatusEnum>
-  get serializer =>
-      _$institutionModelOutcomeApprovalRecordDtoStatusEnumSerializer;
+      get serializer =>
+          _$institutionModelOutcomeApprovalRecordDtoStatusEnumSerializer;
 
   const InstitutionModelOutcomeApprovalRecordDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOutcomeApprovalRecordDtoStatusEnum>
-  get values => _$institutionModelOutcomeApprovalRecordDtoStatusEnumValues;
+      get values => _$institutionModelOutcomeApprovalRecordDtoStatusEnumValues;
   static InstitutionModelOutcomeApprovalRecordDtoStatusEnum valueOf(
-    String name,
-  ) => _$institutionModelOutcomeApprovalRecordDtoStatusEnumValueOf(name);
+          String name) =>
+      _$institutionModelOutcomeApprovalRecordDtoStatusEnumValueOf(name);
 }

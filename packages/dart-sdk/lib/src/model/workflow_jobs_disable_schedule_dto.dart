@@ -17,10 +17,8 @@ part 'workflow_jobs_disable_schedule_dto.g.dart';
 @BuiltValue()
 abstract class WorkflowJobsDisableScheduleDto
     implements
-        Built<
-          WorkflowJobsDisableScheduleDto,
-          WorkflowJobsDisableScheduleDtoBuilder
-        > {
+        Built<WorkflowJobsDisableScheduleDto,
+            WorkflowJobsDisableScheduleDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -32,9 +30,9 @@ abstract class WorkflowJobsDisableScheduleDto
 
   WorkflowJobsDisableScheduleDto._();
 
-  factory WorkflowJobsDisableScheduleDto([
-    void updates(WorkflowJobsDisableScheduleDtoBuilder b),
-  ]) = _$WorkflowJobsDisableScheduleDto;
+  factory WorkflowJobsDisableScheduleDto(
+          [void updates(WorkflowJobsDisableScheduleDtoBuilder b)]) =
+      _$WorkflowJobsDisableScheduleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowJobsDisableScheduleDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$WorkflowJobsDisableScheduleDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowJobsDisableScheduleDto,
-    _$WorkflowJobsDisableScheduleDto,
+    _$WorkflowJobsDisableScheduleDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$WorkflowJobsDisableScheduleDtoSerializer
     WorkflowJobsDisableScheduleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

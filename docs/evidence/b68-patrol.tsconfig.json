@@ -1,0 +1,16 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false,
+    "typeRoots": ["../../backend/node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "../../backend/src/types/express.d.ts",
+    "../../backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts",
+    "../../backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts"
+  ],
+  "exclude": []
+}

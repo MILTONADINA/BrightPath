@@ -21,10 +21,8 @@ part 'tvet_competency_progress_counts_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyProgressCountsView
     implements
-        Built<
-          TvetCompetencyProgressCountsView,
-          TvetCompetencyProgressCountsViewBuilder
-        > {
+        Built<TvetCompetencyProgressCountsView,
+            TvetCompetencyProgressCountsViewBuilder> {
   @BuiltValueField(wireName: r'competent')
   int get competent;
 
@@ -48,9 +46,9 @@ abstract class TvetCompetencyProgressCountsView
 
   TvetCompetencyProgressCountsView._();
 
-  factory TvetCompetencyProgressCountsView([
-    void updates(TvetCompetencyProgressCountsViewBuilder b),
-  ]) = _$TvetCompetencyProgressCountsView;
+  factory TvetCompetencyProgressCountsView(
+          [void updates(TvetCompetencyProgressCountsViewBuilder b)]) =
+      _$TvetCompetencyProgressCountsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyProgressCountsViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$TvetCompetencyProgressCountsViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyProgressCountsView,
-    _$TvetCompetencyProgressCountsView,
+    _$TvetCompetencyProgressCountsView
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$TvetCompetencyProgressCountsViewSerializer
     TvetCompetencyProgressCountsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

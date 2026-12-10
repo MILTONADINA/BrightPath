@@ -21,10 +21,8 @@ part 'communication_config_controller_allowed_recipients200_response.g.dart';
 @BuiltValue()
 abstract class CommunicationConfigControllerAllowedRecipients200Response
     implements
-        Built<
-          CommunicationConfigControllerAllowedRecipients200Response,
-          CommunicationConfigControllerAllowedRecipients200ResponseBuilder
-        > {
+        Built<CommunicationConfigControllerAllowedRecipients200Response,
+            CommunicationConfigControllerAllowedRecipients200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,31 @@ abstract class CommunicationConfigControllerAllowedRecipients200Response
 
   CommunicationConfigControllerAllowedRecipients200Response._();
 
-  factory CommunicationConfigControllerAllowedRecipients200Response([
-    void updates(
-      CommunicationConfigControllerAllowedRecipients200ResponseBuilder b,
-    ),
-  ]) = _$CommunicationConfigControllerAllowedRecipients200Response;
+  factory CommunicationConfigControllerAllowedRecipients200Response(
+          [void updates(
+              CommunicationConfigControllerAllowedRecipients200ResponseBuilder
+                  b)]) =
+      _$CommunicationConfigControllerAllowedRecipients200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationConfigControllerAllowedRecipients200ResponseBuilder b,
-  ) => b;
+          CommunicationConfigControllerAllowedRecipients200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationConfigControllerAllowedRecipients200Response>
-  get serializer =>
-      _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer();
+      get serializer =>
+          _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer();
 }
 
 class _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommunicationConfigControllerAllowedRecipients200Response
-        > {
+            CommunicationConfigControllerAllowedRecipients200Response> {
   @override
   final Iterable<Type> types = const [
     CommunicationConfigControllerAllowedRecipients200Response,
-    _$CommunicationConfigControllerAllowedRecipients200Response,
+    _$CommunicationConfigControllerAllowedRecipients200Response
   ];
 
   @override
@@ -84,9 +81,8 @@ class _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommunicationOperationalPermissionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CommunicationOperationalPermissionResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +106,9 @@ class _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer
     CommunicationConfigControllerAllowedRecipients200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CommunicationConfigControllerAllowedRecipients200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +134,8 @@ class _$CommunicationConfigControllerAllowedRecipients200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommunicationOperationalPermissionResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(CommunicationOperationalPermissionResponseDto)]),
           ) as BuiltList<CommunicationOperationalPermissionResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -75,11 +75,17 @@ export class ElevationCeremonyController {
   ): Promise<WebCeremonyElevationDto> {
     if (!this.runtime) throw new NotFoundException();
     const ctx = await resolveCeremonyContext(this.runtime.context, req);
-    const granted = await this.runtime.elevation.elevate(ctx, dto.purpose, {
-      password: dto.password,
-      factorRef: dto.factor_ref,
-      code: dto.code,
-    });
+    const granted = await this.runtime.elevation.elevate(
+      ctx,
+      dto.purpose,
+      { password: dto.password, factorRef: dto.factor_ref, code: dto.code },
+      dto.idempotency_key === undefined && dto.evidence_digest === undefined
+        ? null
+        : {
+            idempotencyKey: dto.idempotency_key ?? '',
+            evidenceDigest: dto.evidence_digest ?? '',
+          },
+    );
     res.set(BFF_PRIVATE_HEADERS);
     return {
       purpose: dto.purpose,

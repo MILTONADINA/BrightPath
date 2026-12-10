@@ -20,10 +20,8 @@ part 'security_round_observations_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class SecurityRoundObservationsControllerRecord201Response
     implements
-        Built<
-          SecurityRoundObservationsControllerRecord201Response,
-          SecurityRoundObservationsControllerRecord201ResponseBuilder
-        > {
+        Built<SecurityRoundObservationsControllerRecord201Response,
+            SecurityRoundObservationsControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SecurityRoundObservationsControllerRecord201Response
 
   SecurityRoundObservationsControllerRecord201Response._();
 
-  factory SecurityRoundObservationsControllerRecord201Response([
-    void updates(SecurityRoundObservationsControllerRecord201ResponseBuilder b),
-  ]) = _$SecurityRoundObservationsControllerRecord201Response;
+  factory SecurityRoundObservationsControllerRecord201Response(
+          [void updates(
+              SecurityRoundObservationsControllerRecord201ResponseBuilder b)]) =
+      _$SecurityRoundObservationsControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityRoundObservationsControllerRecord201ResponseBuilder b,
-  ) => b;
+          SecurityRoundObservationsControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityRoundObservationsControllerRecord201Response>
-  get serializer =>
-      _$SecurityRoundObservationsControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$SecurityRoundObservationsControllerRecord201ResponseSerializer();
 }
 
 class _$SecurityRoundObservationsControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityRoundObservationsControllerRecord201Response
-        > {
+            SecurityRoundObservationsControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     SecurityRoundObservationsControllerRecord201Response,
-    _$SecurityRoundObservationsControllerRecord201Response,
+    _$SecurityRoundObservationsControllerRecord201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$SecurityRoundObservationsControllerRecord201ResponseSerializer
     SecurityRoundObservationsControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

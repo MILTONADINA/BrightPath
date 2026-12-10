@@ -20,10 +20,8 @@ part 'admissions_application_read_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsApplicationReadControllerList200Response
     implements
-        Built<
-          AdmissionsApplicationReadControllerList200Response,
-          AdmissionsApplicationReadControllerList200ResponseBuilder
-        > {
+        Built<AdmissionsApplicationReadControllerList200Response,
+            AdmissionsApplicationReadControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AdmissionsApplicationReadControllerList200Response
 
   AdmissionsApplicationReadControllerList200Response._();
 
-  factory AdmissionsApplicationReadControllerList200Response([
-    void updates(AdmissionsApplicationReadControllerList200ResponseBuilder b),
-  ]) = _$AdmissionsApplicationReadControllerList200Response;
+  factory AdmissionsApplicationReadControllerList200Response(
+          [void updates(
+              AdmissionsApplicationReadControllerList200ResponseBuilder b)]) =
+      _$AdmissionsApplicationReadControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsApplicationReadControllerList200ResponseBuilder b,
-  ) => b;
+          AdmissionsApplicationReadControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsApplicationReadControllerList200Response>
-  get serializer =>
-      _$AdmissionsApplicationReadControllerList200ResponseSerializer();
+      get serializer =>
+          _$AdmissionsApplicationReadControllerList200ResponseSerializer();
 }
 
 class _$AdmissionsApplicationReadControllerList200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsApplicationReadControllerList200Response
-        > {
+            AdmissionsApplicationReadControllerList200Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsApplicationReadControllerList200Response,
-    _$AdmissionsApplicationReadControllerList200Response,
+    _$AdmissionsApplicationReadControllerList200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AdmissionsApplicationReadControllerList200ResponseSerializer
     AdmissionsApplicationReadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

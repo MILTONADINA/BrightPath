@@ -16,10 +16,8 @@ part 'provider_custody_disconnect_response_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyDisconnectResponseDto
     implements
-        Built<
-          ProviderCustodyDisconnectResponseDto,
-          ProviderCustodyDisconnectResponseDtoBuilder
-        > {
+        Built<ProviderCustodyDisconnectResponseDto,
+            ProviderCustodyDisconnectResponseDtoBuilder> {
   @BuiltValueField(wireName: r'disconnected')
   bool get disconnected;
 
@@ -28,9 +26,9 @@ abstract class ProviderCustodyDisconnectResponseDto
 
   ProviderCustodyDisconnectResponseDto._();
 
-  factory ProviderCustodyDisconnectResponseDto([
-    void updates(ProviderCustodyDisconnectResponseDtoBuilder b),
-  ]) = _$ProviderCustodyDisconnectResponseDto;
+  factory ProviderCustodyDisconnectResponseDto(
+          [void updates(ProviderCustodyDisconnectResponseDtoBuilder b)]) =
+      _$ProviderCustodyDisconnectResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyDisconnectResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ProviderCustodyDisconnectResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyDisconnectResponseDto,
-    _$ProviderCustodyDisconnectResponseDto,
+    _$ProviderCustodyDisconnectResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ProviderCustodyDisconnectResponseDtoSerializer
     ProviderCustodyDisconnectResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

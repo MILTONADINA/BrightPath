@@ -28,9 +28,9 @@ abstract class AlumniJobQueueAudienceDto
 
   AlumniJobQueueAudienceDto._();
 
-  factory AlumniJobQueueAudienceDto([
-    void updates(AlumniJobQueueAudienceDtoBuilder b),
-  ]) = _$AlumniJobQueueAudienceDto;
+  factory AlumniJobQueueAudienceDto(
+          [void updates(AlumniJobQueueAudienceDtoBuilder b)]) =
+      _$AlumniJobQueueAudienceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJobQueueAudienceDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$AlumniJobQueueAudienceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobQueueAudienceDto,
-    _$AlumniJobQueueAudienceDto,
+    _$AlumniJobQueueAudienceDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$AlumniJobQueueAudienceDtoSerializer
     AlumniJobQueueAudienceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

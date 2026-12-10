@@ -20,10 +20,8 @@ part 'alumni_mentorship_measures_controller_approve201_response.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipMeasuresControllerApprove201Response
     implements
-        Built<
-          AlumniMentorshipMeasuresControllerApprove201Response,
-          AlumniMentorshipMeasuresControllerApprove201ResponseBuilder
-        > {
+        Built<AlumniMentorshipMeasuresControllerApprove201Response,
+            AlumniMentorshipMeasuresControllerApprove201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniMentorshipMeasuresControllerApprove201Response
 
   AlumniMentorshipMeasuresControllerApprove201Response._();
 
-  factory AlumniMentorshipMeasuresControllerApprove201Response([
-    void updates(AlumniMentorshipMeasuresControllerApprove201ResponseBuilder b),
-  ]) = _$AlumniMentorshipMeasuresControllerApprove201Response;
+  factory AlumniMentorshipMeasuresControllerApprove201Response(
+          [void updates(
+              AlumniMentorshipMeasuresControllerApprove201ResponseBuilder b)]) =
+      _$AlumniMentorshipMeasuresControllerApprove201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniMentorshipMeasuresControllerApprove201ResponseBuilder b,
-  ) => b;
+          AlumniMentorshipMeasuresControllerApprove201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipMeasuresControllerApprove201Response>
-  get serializer =>
-      _$AlumniMentorshipMeasuresControllerApprove201ResponseSerializer();
+      get serializer =>
+          _$AlumniMentorshipMeasuresControllerApprove201ResponseSerializer();
 }
 
 class _$AlumniMentorshipMeasuresControllerApprove201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniMentorshipMeasuresControllerApprove201Response
-        > {
+            AlumniMentorshipMeasuresControllerApprove201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipMeasuresControllerApprove201Response,
-    _$AlumniMentorshipMeasuresControllerApprove201Response,
+    _$AlumniMentorshipMeasuresControllerApprove201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniMentorshipMeasuresControllerApprove201ResponseSerializer
     AlumniMentorshipMeasuresControllerApprove201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

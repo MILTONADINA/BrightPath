@@ -49,6 +49,10 @@ COPY --chown=node:node package.json ./
 # (dist/release-authority -> /app/operation-catalogue.json). Root-owned and not writable by `node`, because the
 # probe refuses a catalogue the running process could rewrite.
 COPY operation-catalogue.json ./
+# ADR-007 Amendment 4: ship the owner's public receipt/signature when present.
+# The tracked README keeps an unsigned build possible; no placeholder receipt
+# is generated. Missing/invalid receipt leaves release control refusing.
+COPY --from=build /app/release-control-acceptance ./release-control-acceptance
 # Winston's file transports write logs/ under the working directory in production
 # (src/common/logger/winston.config.ts). Pre-create it so the unprivileged user can.
 RUN mkdir -p /app/logs && chown node:node /app/logs

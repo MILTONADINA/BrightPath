@@ -1,0 +1,30 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > Stay retains the old score without fetching B; confirmed discard replaces the editor 5449ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > opening the current assessment leaves the mounted dirty editor intact without a warning 1113ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > a clean editor can change assessment without a discard warning 932ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields 9218ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > reopening waits for discard; Stay keeps marks and Leave opens the replacement 7040ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps navigation guarded during roster reconciliation with local marks 4565ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request 5742ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > SIGNED_OUT discloses dirty loss before unmount, dismisses a pending guard and never persists input 1842ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps local marks guarded when reconciliation reports a committed session without a receipt 2086ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > authority invalidation discloses before remounting dirty fields and cancels pending discard 531ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > clean SIGNED_OUT tears down without a loss notice 103ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > confirmed voluntary logout followed by SIGNED_OUT does not claim unexpected loss 240ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft 2855ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > warns on in-app navigation with unsaved marks, and Stay keeps them 2208ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > Leave discards the marks and navigates away 1569ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a refused commit keeps every mark and shows the refusal; leaving still warns 1666ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Cancel; Stay retains it and discard exits 3586ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a committed session does not warn when leaving 1303ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Escape; Stay retains it and discard exits 2623ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on backdrop; Stay retains it and discard exits 2340ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on navigation; Stay retains it and discard exits 2082ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded 3745ms
+
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Start at  01:55:57
+   Duration  41.40s (transform 3.49s, setup 3.50s, import 16.75s, tests 62.86s, environment 10.05s)

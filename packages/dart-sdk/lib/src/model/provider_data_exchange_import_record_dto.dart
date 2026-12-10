@@ -21,10 +21,8 @@ part 'provider_data_exchange_import_record_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeImportRecordDto
     implements
-        Built<
-          ProviderDataExchangeImportRecordDto,
-          ProviderDataExchangeImportRecordDtoBuilder
-        > {
+        Built<ProviderDataExchangeImportRecordDto,
+            ProviderDataExchangeImportRecordDtoBuilder> {
   /// How the record names its subject. Only verified_identifier can ever be considered; a name or text reference never selects a learner.
   @BuiltValueField(wireName: r'match_basis')
   ProviderDataExchangeImportRecordDtoMatchBasisEnum get matchBasis;
@@ -48,9 +46,9 @@ abstract class ProviderDataExchangeImportRecordDto
 
   ProviderDataExchangeImportRecordDto._();
 
-  factory ProviderDataExchangeImportRecordDto([
-    void updates(ProviderDataExchangeImportRecordDtoBuilder b),
-  ]) = _$ProviderDataExchangeImportRecordDto;
+  factory ProviderDataExchangeImportRecordDto(
+          [void updates(ProviderDataExchangeImportRecordDtoBuilder b)]) =
+      _$ProviderDataExchangeImportRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeImportRecordDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportRecordDto,
-    _$ProviderDataExchangeImportRecordDto,
+    _$ProviderDataExchangeImportRecordDto
   ];
 
   @override
@@ -79,9 +77,8 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
     yield r'match_basis';
     yield serializers.serialize(
       object.matchBasis,
-      specifiedType: const FullType(
-        ProviderDataExchangeImportRecordDtoMatchBasisEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeImportRecordDtoMatchBasisEnum),
     );
     if (object.externalId != null) {
       yield r'external_id';
@@ -105,10 +102,8 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
     yield r'values';
     yield serializers.serialize(
       object.values,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -118,11 +113,9 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
     ProviderDataExchangeImportRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,8 +134,7 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeImportRecordDtoMatchBasisEnum,
-            ),
+                ProviderDataExchangeImportRecordDtoMatchBasisEnum),
           ) as ProviderDataExchangeImportRecordDtoMatchBasisEnum;
           result.matchBasis = valueDes;
           break;
@@ -172,10 +164,8 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
         case r'values':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.values.replace(valueDes);
           break;
@@ -212,7 +202,7 @@ class ProviderDataExchangeImportRecordDtoMatchBasisEnum extends EnumClass {
   /// How the record names its subject. Only verified_identifier can ever be considered; a name or text reference never selects a learner.
   @BuiltValueEnumConst(wireName: r'verified_identifier')
   static const ProviderDataExchangeImportRecordDtoMatchBasisEnum
-  verifiedIdentifier =
+      verifiedIdentifier =
       _$providerDataExchangeImportRecordDtoMatchBasisEnum_verifiedIdentifier;
 
   /// How the record names its subject. Only verified_identifier can ever be considered; a name or text reference never selects a learner.
@@ -226,15 +216,15 @@ class ProviderDataExchangeImportRecordDtoMatchBasisEnum extends EnumClass {
       _$providerDataExchangeImportRecordDtoMatchBasisEnum_textReference;
 
   static Serializer<ProviderDataExchangeImportRecordDtoMatchBasisEnum>
-  get serializer =>
-      _$providerDataExchangeImportRecordDtoMatchBasisEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeImportRecordDtoMatchBasisEnumSerializer;
 
   const ProviderDataExchangeImportRecordDtoMatchBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeImportRecordDtoMatchBasisEnum>
-  get values => _$providerDataExchangeImportRecordDtoMatchBasisEnumValues;
+      get values => _$providerDataExchangeImportRecordDtoMatchBasisEnumValues;
   static ProviderDataExchangeImportRecordDtoMatchBasisEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeImportRecordDtoMatchBasisEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeImportRecordDtoMatchBasisEnumValueOf(name);
 }

@@ -147,10 +147,16 @@ describe('BFF private password/refresh/logout orchestration', () => {
       expect(provider.password).toHaveBeenCalledWith(
         ACCOUNT_PROBE_EMAIL,
         expect.any(String),
+        { identifier: 'user@example.test' },
       );
-      expect(JSON.stringify(provider.password.mock.calls)).not.toContain(
-        'user@example.test',
-      );
+      expect(
+        JSON.stringify(
+          provider.password.mock.calls.map(([email, password]) => ({
+            email,
+            password,
+          })),
+        ),
+      ).not.toContain('user@example.test');
     },
   );
 
@@ -251,7 +257,10 @@ describe('BFF private password/refresh/logout orchestration', () => {
     expect(store.claimRefresh.mock.invocationCallOrder[0]).toBeLessThan(
       provider.refresh.mock.invocationCallOrder[0],
     );
-    expect(provider.refresh).toHaveBeenCalledWith('old-refresh');
+    expect(provider.refresh).toHaveBeenCalledWith(
+      'old-refresh',
+      '20000000-0000-4000-8000-000000000001',
+    );
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
       'new-access',

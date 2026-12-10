@@ -28,9 +28,9 @@ abstract class CreateEventReminderDto
 
   CreateEventReminderDto._();
 
-  factory CreateEventReminderDto([
-    void updates(CreateEventReminderDtoBuilder b),
-  ]) = _$CreateEventReminderDto;
+  factory CreateEventReminderDto(
+          [void updates(CreateEventReminderDtoBuilder b)]) =
+      _$CreateEventReminderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEventReminderDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$CreateEventReminderDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEventReminderDto,
-    _$CreateEventReminderDto,
+    _$CreateEventReminderDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$CreateEventReminderDtoSerializer
     CreateEventReminderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

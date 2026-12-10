@@ -20,10 +20,8 @@ part 'security_ops_work_order_create_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsWorkOrderCreateDto
     implements
-        Built<
-          SecurityOpsWorkOrderCreateDto,
-          SecurityOpsWorkOrderCreateDtoBuilder
-        > {
+        Built<SecurityOpsWorkOrderCreateDto,
+            SecurityOpsWorkOrderCreateDtoBuilder> {
   /// Client id; the intent_id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -46,9 +44,9 @@ abstract class SecurityOpsWorkOrderCreateDto
 
   SecurityOpsWorkOrderCreateDto._();
 
-  factory SecurityOpsWorkOrderCreateDto([
-    void updates(SecurityOpsWorkOrderCreateDtoBuilder b),
-  ]) = _$SecurityOpsWorkOrderCreateDto;
+  factory SecurityOpsWorkOrderCreateDto(
+          [void updates(SecurityOpsWorkOrderCreateDtoBuilder b)]) =
+      _$SecurityOpsWorkOrderCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsWorkOrderCreateDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$SecurityOpsWorkOrderCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsWorkOrderCreateDto,
-    _$SecurityOpsWorkOrderCreateDto,
+    _$SecurityOpsWorkOrderCreateDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$SecurityOpsWorkOrderCreateDtoSerializer
     SecurityOpsWorkOrderCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'privacy_restriction_exception_view.g.dart';
 @BuiltValue()
 abstract class PrivacyRestrictionExceptionView
     implements
-        Built<
-          PrivacyRestrictionExceptionView,
-          PrivacyRestrictionExceptionViewBuilder
-        > {
+        Built<PrivacyRestrictionExceptionView,
+            PrivacyRestrictionExceptionViewBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -32,9 +30,9 @@ abstract class PrivacyRestrictionExceptionView
 
   PrivacyRestrictionExceptionView._();
 
-  factory PrivacyRestrictionExceptionView([
-    void updates(PrivacyRestrictionExceptionViewBuilder b),
-  ]) = _$PrivacyRestrictionExceptionView;
+  factory PrivacyRestrictionExceptionView(
+          [void updates(PrivacyRestrictionExceptionViewBuilder b)]) =
+      _$PrivacyRestrictionExceptionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRestrictionExceptionViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$PrivacyRestrictionExceptionViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRestrictionExceptionView,
-    _$PrivacyRestrictionExceptionView,
+    _$PrivacyRestrictionExceptionView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$PrivacyRestrictionExceptionViewSerializer
     PrivacyRestrictionExceptionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

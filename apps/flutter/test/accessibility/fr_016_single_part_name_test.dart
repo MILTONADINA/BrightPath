@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:brightpath/core/ux/person_name_display.dart';
 import 'package:brightpath/core/ux/plain_content.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'native_a11y_harness.dart';

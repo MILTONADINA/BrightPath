@@ -17,10 +17,8 @@ part 'employment_redundancy_effect_view.g.dart';
 @BuiltValue()
 abstract class EmploymentRedundancyEffectView
     implements
-        Built<
-          EmploymentRedundancyEffectView,
-          EmploymentRedundancyEffectViewBuilder
-        > {
+        Built<EmploymentRedundancyEffectView,
+            EmploymentRedundancyEffectViewBuilder> {
   @BuiltValueField(wireName: r'decisionCommitted')
   bool get decisionCommitted;
 
@@ -32,9 +30,9 @@ abstract class EmploymentRedundancyEffectView
 
   EmploymentRedundancyEffectView._();
 
-  factory EmploymentRedundancyEffectView([
-    void updates(EmploymentRedundancyEffectViewBuilder b),
-  ]) = _$EmploymentRedundancyEffectView;
+  factory EmploymentRedundancyEffectView(
+          [void updates(EmploymentRedundancyEffectViewBuilder b)]) =
+      _$EmploymentRedundancyEffectView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRedundancyEffectViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$EmploymentRedundancyEffectViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRedundancyEffectView,
-    _$EmploymentRedundancyEffectView,
+    _$EmploymentRedundancyEffectView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$EmploymentRedundancyEffectViewSerializer
     EmploymentRedundancyEffectView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

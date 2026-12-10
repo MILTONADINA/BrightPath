@@ -20,10 +20,8 @@ part 'asset_journey_maintenance_controller_report_fault201_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyMaintenanceControllerReportFault201Response
     implements
-        Built<
-          AssetJourneyMaintenanceControllerReportFault201Response,
-          AssetJourneyMaintenanceControllerReportFault201ResponseBuilder
-        > {
+        Built<AssetJourneyMaintenanceControllerReportFault201Response,
+            AssetJourneyMaintenanceControllerReportFault201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AssetJourneyMaintenanceControllerReportFault201Response
 
   AssetJourneyMaintenanceControllerReportFault201Response._();
 
-  factory AssetJourneyMaintenanceControllerReportFault201Response([
-    void updates(
-      AssetJourneyMaintenanceControllerReportFault201ResponseBuilder b,
-    ),
-  ]) = _$AssetJourneyMaintenanceControllerReportFault201Response;
+  factory AssetJourneyMaintenanceControllerReportFault201Response(
+      [void updates(
+          AssetJourneyMaintenanceControllerReportFault201ResponseBuilder
+              b)]) = _$AssetJourneyMaintenanceControllerReportFault201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyMaintenanceControllerReportFault201ResponseBuilder b,
-  ) => b;
+          AssetJourneyMaintenanceControllerReportFault201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyMaintenanceControllerReportFault201Response>
-  get serializer =>
-      _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer();
 }
 
 class _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetJourneyMaintenanceControllerReportFault201Response
-        > {
+            AssetJourneyMaintenanceControllerReportFault201Response> {
   @override
   final Iterable<Type> types = const [
     AssetJourneyMaintenanceControllerReportFault201Response,
-    _$AssetJourneyMaintenanceControllerReportFault201Response,
+    _$AssetJourneyMaintenanceControllerReportFault201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer
     AssetJourneyMaintenanceControllerReportFault201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetJourneyMaintenanceControllerReportFault201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -19,10 +19,8 @@ part 'alumni_outcomes_regulator_submission_view_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesRegulatorSubmissionViewDto
     implements
-        Built<
-          AlumniOutcomesRegulatorSubmissionViewDto,
-          AlumniOutcomesRegulatorSubmissionViewDtoBuilder
-        > {
+        Built<AlumniOutcomesRegulatorSubmissionViewDto,
+            AlumniOutcomesRegulatorSubmissionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -41,9 +39,9 @@ abstract class AlumniOutcomesRegulatorSubmissionViewDto
 
   AlumniOutcomesRegulatorSubmissionViewDto._();
 
-  factory AlumniOutcomesRegulatorSubmissionViewDto([
-    void updates(AlumniOutcomesRegulatorSubmissionViewDtoBuilder b),
-  ]) = _$AlumniOutcomesRegulatorSubmissionViewDto;
+  factory AlumniOutcomesRegulatorSubmissionViewDto(
+          [void updates(AlumniOutcomesRegulatorSubmissionViewDtoBuilder b)]) =
+      _$AlumniOutcomesRegulatorSubmissionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesRegulatorSubmissionViewDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniOutcomesRegulatorSubmissionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesRegulatorSubmissionViewDto,
-    _$AlumniOutcomesRegulatorSubmissionViewDto,
+    _$AlumniOutcomesRegulatorSubmissionViewDto
   ];
 
   @override
@@ -102,11 +100,9 @@ class _$AlumniOutcomesRegulatorSubmissionViewDtoSerializer
     AlumniOutcomesRegulatorSubmissionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

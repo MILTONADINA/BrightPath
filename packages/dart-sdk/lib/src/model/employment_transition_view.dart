@@ -66,9 +66,9 @@ abstract class EmploymentTransitionView
 
   EmploymentTransitionView._();
 
-  factory EmploymentTransitionView([
-    void updates(EmploymentTransitionViewBuilder b),
-  ]) = _$EmploymentTransitionView;
+  factory EmploymentTransitionView(
+          [void updates(EmploymentTransitionViewBuilder b)]) =
+      _$EmploymentTransitionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentTransitionViewBuilder b) => b;
@@ -83,7 +83,7 @@ class _$EmploymentTransitionViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentTransitionView,
-    _$EmploymentTransitionView,
+    _$EmploymentTransitionView
   ];
 
   @override
@@ -164,11 +164,9 @@ class _$EmploymentTransitionViewSerializer
     EmploymentTransitionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

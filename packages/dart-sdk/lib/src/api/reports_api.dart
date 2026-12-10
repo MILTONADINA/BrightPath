@@ -37,7 +37,7 @@ class ReportsApi {
   /// Returns a [Future] containing a [Response] with a [ReportProjectionControllerView200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReportProjectionControllerView200Response>>
-  reportProjectionControllerView({
+      reportProjectionControllerView({
     required String projection,
     int? limit = 25,
     String? cursor,
@@ -49,21 +49,21 @@ class ReportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/reports/{projection}'.replaceAll(
-      '{'
-      r'projection'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        projection,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'projection' '}',
+        encodeQueryParameter(_serializers, projection, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -72,17 +72,11 @@ class ReportsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -102,9 +96,8 @@ class ReportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReportProjectionControllerView200Response,
-              ),
+              specifiedType:
+                  const FullType(ReportProjectionControllerView200Response),
             ) as ReportProjectionControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -154,10 +147,16 @@ class ReportsApi {
     final _path = r'/api/v1/reports/templates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -169,13 +168,14 @@ class ReportsApi {
 
     try {
       const _type = FullType(ReportTemplateBodyDto);
-      _bodyData = _serializers.serialize(
-        reportTemplateBodyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(reportTemplateBodyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -218,17 +218,21 @@ class ReportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/reports/templates/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -274,10 +278,16 @@ class ReportsApi {
     final _path = r'/api/v1/reports/templates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -286,17 +296,11 @@ class ReportsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -337,17 +341,21 @@ class ReportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/reports/templates/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -359,13 +367,14 @@ class ReportsApi {
 
     try {
       const _type = FullType(ReportTemplateBodyDto);
-      _bodyData = _serializers.serialize(
-        reportTemplateBodyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(reportTemplateBodyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -410,10 +419,16 @@ class ReportsApi {
     final _path = r'/api/v1/reports/report-card';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -425,13 +440,14 @@ class ReportsApi {
 
     try {
       const _type = FullType(GenerateReportCardDto);
-      _bodyData = _serializers.serialize(
-        generateReportCardDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(generateReportCardDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

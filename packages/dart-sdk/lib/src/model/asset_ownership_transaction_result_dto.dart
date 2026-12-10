@@ -17,10 +17,8 @@ part 'asset_ownership_transaction_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetOwnershipTransactionResultDto
     implements
-        Built<
-          AssetOwnershipTransactionResultDto,
-          AssetOwnershipTransactionResultDtoBuilder
-        > {
+        Built<AssetOwnershipTransactionResultDto,
+            AssetOwnershipTransactionResultDtoBuilder> {
   @BuiltValueField(wireName: r'transaction')
   AssetOwnershipTransactionRowDto get transaction;
 
@@ -30,9 +28,9 @@ abstract class AssetOwnershipTransactionResultDto
 
   AssetOwnershipTransactionResultDto._();
 
-  factory AssetOwnershipTransactionResultDto([
-    void updates(AssetOwnershipTransactionResultDtoBuilder b),
-  ]) = _$AssetOwnershipTransactionResultDto;
+  factory AssetOwnershipTransactionResultDto(
+          [void updates(AssetOwnershipTransactionResultDtoBuilder b)]) =
+      _$AssetOwnershipTransactionResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetOwnershipTransactionResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssetOwnershipTransactionResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetOwnershipTransactionResultDto,
-    _$AssetOwnershipTransactionResultDto,
+    _$AssetOwnershipTransactionResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssetOwnershipTransactionResultDtoSerializer
     AssetOwnershipTransactionResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

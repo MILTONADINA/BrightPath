@@ -20,10 +20,8 @@ part 'participation_indicators_controller_read_indicators200_response.g.dart';
 @BuiltValue()
 abstract class ParticipationIndicatorsControllerReadIndicators200Response
     implements
-        Built<
-          ParticipationIndicatorsControllerReadIndicators200Response,
-          ParticipationIndicatorsControllerReadIndicators200ResponseBuilder
-        > {
+        Built<ParticipationIndicatorsControllerReadIndicators200Response,
+            ParticipationIndicatorsControllerReadIndicators200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class ParticipationIndicatorsControllerReadIndicators200Response
 
   ParticipationIndicatorsControllerReadIndicators200Response._();
 
-  factory ParticipationIndicatorsControllerReadIndicators200Response([
-    void updates(
-      ParticipationIndicatorsControllerReadIndicators200ResponseBuilder b,
-    ),
-  ]) = _$ParticipationIndicatorsControllerReadIndicators200Response;
+  factory ParticipationIndicatorsControllerReadIndicators200Response(
+          [void updates(
+              ParticipationIndicatorsControllerReadIndicators200ResponseBuilder
+                  b)]) =
+      _$ParticipationIndicatorsControllerReadIndicators200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ParticipationIndicatorsControllerReadIndicators200ResponseBuilder b,
-  ) => b;
+          ParticipationIndicatorsControllerReadIndicators200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ParticipationIndicatorsControllerReadIndicators200Response>
-  get serializer =>
-      _$ParticipationIndicatorsControllerReadIndicators200ResponseSerializer();
+      get serializer =>
+          _$ParticipationIndicatorsControllerReadIndicators200ResponseSerializer();
 }
 
 class _$ParticipationIndicatorsControllerReadIndicators200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ParticipationIndicatorsControllerReadIndicators200Response
-        > {
+            ParticipationIndicatorsControllerReadIndicators200Response> {
   @override
   final Iterable<Type> types = const [
     ParticipationIndicatorsControllerReadIndicators200Response,
-    _$ParticipationIndicatorsControllerReadIndicators200Response,
+    _$ParticipationIndicatorsControllerReadIndicators200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$ParticipationIndicatorsControllerReadIndicators200ResponseSerializer
     ParticipationIndicatorsControllerReadIndicators200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$ParticipationIndicatorsControllerReadIndicators200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ParticipationIndicatorsControllerReadIndicators200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

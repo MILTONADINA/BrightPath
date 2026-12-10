@@ -20,10 +20,8 @@ part 'institution_model_controller_replay_claims200_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelControllerReplayClaims200Response
     implements
-        Built<
-          InstitutionModelControllerReplayClaims200Response,
-          InstitutionModelControllerReplayClaims200ResponseBuilder
-        > {
+        Built<InstitutionModelControllerReplayClaims200Response,
+            InstitutionModelControllerReplayClaims200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class InstitutionModelControllerReplayClaims200Response
 
   InstitutionModelControllerReplayClaims200Response._();
 
-  factory InstitutionModelControllerReplayClaims200Response([
-    void updates(InstitutionModelControllerReplayClaims200ResponseBuilder b),
-  ]) = _$InstitutionModelControllerReplayClaims200Response;
+  factory InstitutionModelControllerReplayClaims200Response(
+          [void updates(
+              InstitutionModelControllerReplayClaims200ResponseBuilder b)]) =
+      _$InstitutionModelControllerReplayClaims200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelControllerReplayClaims200ResponseBuilder b,
-  ) => b;
+          InstitutionModelControllerReplayClaims200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelControllerReplayClaims200Response>
-  get serializer =>
-      _$InstitutionModelControllerReplayClaims200ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelControllerReplayClaims200ResponseSerializer();
 }
 
 class _$InstitutionModelControllerReplayClaims200ResponseSerializer
@@ -59,7 +58,7 @@ class _$InstitutionModelControllerReplayClaims200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelControllerReplayClaims200Response,
-    _$InstitutionModelControllerReplayClaims200Response,
+    _$InstitutionModelControllerReplayClaims200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$InstitutionModelControllerReplayClaims200ResponseSerializer
     InstitutionModelControllerReplayClaims200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

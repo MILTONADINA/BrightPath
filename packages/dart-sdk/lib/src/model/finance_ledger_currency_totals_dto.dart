@@ -23,10 +23,8 @@ part 'finance_ledger_currency_totals_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerCurrencyTotalsDto
     implements
-        Built<
-          FinanceLedgerCurrencyTotalsDto,
-          FinanceLedgerCurrencyTotalsDtoBuilder
-        > {
+        Built<FinanceLedgerCurrencyTotalsDto,
+            FinanceLedgerCurrencyTotalsDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -63,9 +61,9 @@ abstract class FinanceLedgerCurrencyTotalsDto
 
   FinanceLedgerCurrencyTotalsDto._();
 
-  factory FinanceLedgerCurrencyTotalsDto([
-    void updates(FinanceLedgerCurrencyTotalsDtoBuilder b),
-  ]) = _$FinanceLedgerCurrencyTotalsDto;
+  factory FinanceLedgerCurrencyTotalsDto(
+          [void updates(FinanceLedgerCurrencyTotalsDtoBuilder b)]) =
+      _$FinanceLedgerCurrencyTotalsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerCurrencyTotalsDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$FinanceLedgerCurrencyTotalsDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerCurrencyTotalsDto,
-    _$FinanceLedgerCurrencyTotalsDto,
+    _$FinanceLedgerCurrencyTotalsDto
   ];
 
   @override
@@ -144,11 +142,9 @@ class _$FinanceLedgerCurrencyTotalsDtoSerializer
     FinanceLedgerCurrencyTotalsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

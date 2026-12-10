@@ -34,9 +34,9 @@ abstract class ResearchCapstoneActivityDto
 
   ResearchCapstoneActivityDto._();
 
-  factory ResearchCapstoneActivityDto([
-    void updates(ResearchCapstoneActivityDtoBuilder b),
-  ]) = _$ResearchCapstoneActivityDto;
+  factory ResearchCapstoneActivityDto(
+          [void updates(ResearchCapstoneActivityDtoBuilder b)]) =
+      _$ResearchCapstoneActivityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchCapstoneActivityDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$ResearchCapstoneActivityDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchCapstoneActivityDto,
-    _$ResearchCapstoneActivityDto,
+    _$ResearchCapstoneActivityDto
   ];
 
   @override
@@ -72,16 +72,14 @@ class _$ResearchCapstoneActivityDtoSerializer
         ? null
         : serializers.serialize(
             object.code,
-            specifiedType: const FullType.nullable(
-              ResearchCapstoneActivityDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ResearchCapstoneActivityDtoCodeEnum),
           );
     yield r'missing';
     yield serializers.serialize(
       object.missing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ResearchCapstoneActivityDtoMissingEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ResearchCapstoneActivityDtoMissingEnum)]),
     );
   }
 
@@ -91,11 +89,9 @@ class _$ResearchCapstoneActivityDtoSerializer
     ResearchCapstoneActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,9 +116,8 @@ class _$ResearchCapstoneActivityDtoSerializer
         case r'code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ResearchCapstoneActivityDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ResearchCapstoneActivityDtoCodeEnum),
           ) as ResearchCapstoneActivityDtoCodeEnum?;
           if (valueDes == null) continue;
           result.code = valueDes;
@@ -130,9 +125,8 @@ class _$ResearchCapstoneActivityDtoSerializer
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchCapstoneActivityDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResearchCapstoneActivityDtoMissingEnum)]),
           ) as BuiltList<ResearchCapstoneActivityDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;

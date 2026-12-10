@@ -20,10 +20,8 @@ part 'transport_trips_controller_resolve_handover201_response.g.dart';
 @BuiltValue()
 abstract class TransportTripsControllerResolveHandover201Response
     implements
-        Built<
-          TransportTripsControllerResolveHandover201Response,
-          TransportTripsControllerResolveHandover201ResponseBuilder
-        > {
+        Built<TransportTripsControllerResolveHandover201Response,
+            TransportTripsControllerResolveHandover201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TransportTripsControllerResolveHandover201Response
 
   TransportTripsControllerResolveHandover201Response._();
 
-  factory TransportTripsControllerResolveHandover201Response([
-    void updates(TransportTripsControllerResolveHandover201ResponseBuilder b),
-  ]) = _$TransportTripsControllerResolveHandover201Response;
+  factory TransportTripsControllerResolveHandover201Response(
+          [void updates(
+              TransportTripsControllerResolveHandover201ResponseBuilder b)]) =
+      _$TransportTripsControllerResolveHandover201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportTripsControllerResolveHandover201ResponseBuilder b,
-  ) => b;
+          TransportTripsControllerResolveHandover201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportTripsControllerResolveHandover201Response>
-  get serializer =>
-      _$TransportTripsControllerResolveHandover201ResponseSerializer();
+      get serializer =>
+          _$TransportTripsControllerResolveHandover201ResponseSerializer();
 }
 
 class _$TransportTripsControllerResolveHandover201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportTripsControllerResolveHandover201Response
-        > {
+            TransportTripsControllerResolveHandover201Response> {
   @override
   final Iterable<Type> types = const [
     TransportTripsControllerResolveHandover201Response,
-    _$TransportTripsControllerResolveHandover201Response,
+    _$TransportTripsControllerResolveHandover201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TransportTripsControllerResolveHandover201ResponseSerializer
     TransportTripsControllerResolveHandover201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

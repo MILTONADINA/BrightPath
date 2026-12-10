@@ -26,9 +26,9 @@ abstract class CommercialOfferPageView
 
   CommercialOfferPageView._();
 
-  factory CommercialOfferPageView([
-    void updates(CommercialOfferPageViewBuilder b),
-  ]) = _$CommercialOfferPageView;
+  factory CommercialOfferPageView(
+          [void updates(CommercialOfferPageViewBuilder b)]) =
+      _$CommercialOfferPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommercialOfferPageViewBuilder b) => b;
@@ -43,7 +43,7 @@ class _$CommercialOfferPageViewSerializer
   @override
   final Iterable<Type> types = const [
     CommercialOfferPageView,
-    _$CommercialOfferPageView,
+    _$CommercialOfferPageView
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$CommercialOfferPageViewSerializer
     CommercialOfferPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -96,9 +94,8 @@ class _$CommercialOfferPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommercialOfferView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommercialOfferView)]),
           ) as BuiltList<CommercialOfferView>;
           result.items.replace(valueDes);
           break;

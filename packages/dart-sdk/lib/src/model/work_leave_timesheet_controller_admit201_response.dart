@@ -20,10 +20,8 @@ part 'work_leave_timesheet_controller_admit201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimesheetControllerAdmit201Response
     implements
-        Built<
-          WorkLeaveTimesheetControllerAdmit201Response,
-          WorkLeaveTimesheetControllerAdmit201ResponseBuilder
-        > {
+        Built<WorkLeaveTimesheetControllerAdmit201Response,
+            WorkLeaveTimesheetControllerAdmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class WorkLeaveTimesheetControllerAdmit201Response
 
   WorkLeaveTimesheetControllerAdmit201Response._();
 
-  factory WorkLeaveTimesheetControllerAdmit201Response([
-    void updates(WorkLeaveTimesheetControllerAdmit201ResponseBuilder b),
-  ]) = _$WorkLeaveTimesheetControllerAdmit201Response;
+  factory WorkLeaveTimesheetControllerAdmit201Response(
+          [void updates(
+              WorkLeaveTimesheetControllerAdmit201ResponseBuilder b)]) =
+      _$WorkLeaveTimesheetControllerAdmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTimesheetControllerAdmit201ResponseBuilder b,
-  ) => b;
+          WorkLeaveTimesheetControllerAdmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTimesheetControllerAdmit201Response>
-  get serializer => _$WorkLeaveTimesheetControllerAdmit201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTimesheetControllerAdmit201ResponseSerializer();
 }
 
 class _$WorkLeaveTimesheetControllerAdmit201ResponseSerializer
@@ -58,7 +58,7 @@ class _$WorkLeaveTimesheetControllerAdmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimesheetControllerAdmit201Response,
-    _$WorkLeaveTimesheetControllerAdmit201Response,
+    _$WorkLeaveTimesheetControllerAdmit201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$WorkLeaveTimesheetControllerAdmit201ResponseSerializer
     WorkLeaveTimesheetControllerAdmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

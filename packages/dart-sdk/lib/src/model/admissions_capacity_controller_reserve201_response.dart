@@ -20,10 +20,8 @@ part 'admissions_capacity_controller_reserve201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsCapacityControllerReserve201Response
     implements
-        Built<
-          AdmissionsCapacityControllerReserve201Response,
-          AdmissionsCapacityControllerReserve201ResponseBuilder
-        > {
+        Built<AdmissionsCapacityControllerReserve201Response,
+            AdmissionsCapacityControllerReserve201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsCapacityControllerReserve201Response
 
   AdmissionsCapacityControllerReserve201Response._();
 
-  factory AdmissionsCapacityControllerReserve201Response([
-    void updates(AdmissionsCapacityControllerReserve201ResponseBuilder b),
-  ]) = _$AdmissionsCapacityControllerReserve201Response;
+  factory AdmissionsCapacityControllerReserve201Response(
+          [void updates(
+              AdmissionsCapacityControllerReserve201ResponseBuilder b)]) =
+      _$AdmissionsCapacityControllerReserve201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsCapacityControllerReserve201ResponseBuilder b,
-  ) => b;
+          AdmissionsCapacityControllerReserve201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsCapacityControllerReserve201Response>
-  get serializer =>
-      _$AdmissionsCapacityControllerReserve201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsCapacityControllerReserve201ResponseSerializer();
 }
 
 class _$AdmissionsCapacityControllerReserve201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsCapacityControllerReserve201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsCapacityControllerReserve201Response,
-    _$AdmissionsCapacityControllerReserve201Response,
+    _$AdmissionsCapacityControllerReserve201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsCapacityControllerReserve201ResponseSerializer
     AdmissionsCapacityControllerReserve201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

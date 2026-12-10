@@ -17,10 +17,8 @@ part 'alumni_outcomes_salary_state_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesSalaryStateDto
     implements
-        Built<
-          AlumniOutcomesSalaryStateDto,
-          AlumniOutcomesSalaryStateDtoBuilder
-        > {
+        Built<AlumniOutcomesSalaryStateDto,
+            AlumniOutcomesSalaryStateDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   AlumniOutcomesSalaryStateDtoStateEnum get state;
   // enum stateEnum {  NOT_MEASURED,  };
@@ -30,9 +28,9 @@ abstract class AlumniOutcomesSalaryStateDto
 
   AlumniOutcomesSalaryStateDto._();
 
-  factory AlumniOutcomesSalaryStateDto([
-    void updates(AlumniOutcomesSalaryStateDtoBuilder b),
-  ]) = _$AlumniOutcomesSalaryStateDto;
+  factory AlumniOutcomesSalaryStateDto(
+          [void updates(AlumniOutcomesSalaryStateDtoBuilder b)]) =
+      _$AlumniOutcomesSalaryStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesSalaryStateDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniOutcomesSalaryStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesSalaryStateDto,
-    _$AlumniOutcomesSalaryStateDto,
+    _$AlumniOutcomesSalaryStateDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AlumniOutcomesSalaryStateDtoSerializer
     AlumniOutcomesSalaryStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$AlumniOutcomesSalaryStateDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesSalaryStateDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesSalaryStateDtoStateEnum),
           ) as AlumniOutcomesSalaryStateDtoStateEnum;
           result.state = valueDes;
           break;

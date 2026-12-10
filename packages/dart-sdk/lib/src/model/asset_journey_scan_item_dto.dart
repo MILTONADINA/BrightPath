@@ -59,9 +59,9 @@ abstract class AssetJourneyScanItemDto
 
   AssetJourneyScanItemDto._();
 
-  factory AssetJourneyScanItemDto([
-    void updates(AssetJourneyScanItemDtoBuilder b),
-  ]) = _$AssetJourneyScanItemDto;
+  factory AssetJourneyScanItemDto(
+          [void updates(AssetJourneyScanItemDtoBuilder b)]) =
+      _$AssetJourneyScanItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyScanItemDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$AssetJourneyScanItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyScanItemDto,
-    _$AssetJourneyScanItemDto,
+    _$AssetJourneyScanItemDto
   ];
 
   @override
@@ -147,11 +147,9 @@ class _$AssetJourneyScanItemDtoSerializer
     AssetJourneyScanItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

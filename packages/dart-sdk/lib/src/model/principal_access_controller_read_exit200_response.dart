@@ -20,10 +20,8 @@ part 'principal_access_controller_read_exit200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalAccessControllerReadExit200Response
     implements
-        Built<
-          PrincipalAccessControllerReadExit200Response,
-          PrincipalAccessControllerReadExit200ResponseBuilder
-        > {
+        Built<PrincipalAccessControllerReadExit200Response,
+            PrincipalAccessControllerReadExit200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class PrincipalAccessControllerReadExit200Response
 
   PrincipalAccessControllerReadExit200Response._();
 
-  factory PrincipalAccessControllerReadExit200Response([
-    void updates(PrincipalAccessControllerReadExit200ResponseBuilder b),
-  ]) = _$PrincipalAccessControllerReadExit200Response;
+  factory PrincipalAccessControllerReadExit200Response(
+          [void updates(
+              PrincipalAccessControllerReadExit200ResponseBuilder b)]) =
+      _$PrincipalAccessControllerReadExit200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalAccessControllerReadExit200ResponseBuilder b,
-  ) => b;
+          PrincipalAccessControllerReadExit200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalAccessControllerReadExit200Response>
-  get serializer => _$PrincipalAccessControllerReadExit200ResponseSerializer();
+      get serializer =>
+          _$PrincipalAccessControllerReadExit200ResponseSerializer();
 }
 
 class _$PrincipalAccessControllerReadExit200ResponseSerializer
@@ -58,7 +58,7 @@ class _$PrincipalAccessControllerReadExit200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalAccessControllerReadExit200Response,
-    _$PrincipalAccessControllerReadExit200Response,
+    _$PrincipalAccessControllerReadExit200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$PrincipalAccessControllerReadExit200ResponseSerializer
     PrincipalAccessControllerReadExit200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$PrincipalAccessControllerReadExit200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalCapabilitiesExitChecklistDto,
-            ),
+            specifiedType:
+                const FullType(PrincipalCapabilitiesExitChecklistDto),
           ) as PrincipalCapabilitiesExitChecklistDto;
           result.data.replace(valueDes);
           break;

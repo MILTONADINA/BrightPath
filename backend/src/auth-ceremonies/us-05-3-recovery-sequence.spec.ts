@@ -86,6 +86,15 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     ).rejects.toBeDefined();
     expect(provider.passwords.size).toBe(0);
 
+    // The winner received an ambiguous provider answer, not an active call.
+    // Only that settled indeterminate state may retry; pending work conflicts.
+    await store.settle(
+      store.rows[0].id,
+      'intent-race-0001',
+      'indeterminate',
+      undefined,
+      store.rows[0].attempt_count,
+    );
     // The winner's response is dropped; it replays with its own intent.
     const won = await completion.complete(
       'recovery',

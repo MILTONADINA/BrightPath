@@ -20,10 +20,8 @@ part 'counseling_referrals_controller_create_referral201_response.g.dart';
 @BuiltValue()
 abstract class CounselingReferralsControllerCreateReferral201Response
     implements
-        Built<
-          CounselingReferralsControllerCreateReferral201Response,
-          CounselingReferralsControllerCreateReferral201ResponseBuilder
-        > {
+        Built<CounselingReferralsControllerCreateReferral201Response,
+            CounselingReferralsControllerCreateReferral201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class CounselingReferralsControllerCreateReferral201Response
 
   CounselingReferralsControllerCreateReferral201Response._();
 
-  factory CounselingReferralsControllerCreateReferral201Response([
-    void updates(
-      CounselingReferralsControllerCreateReferral201ResponseBuilder b,
-    ),
-  ]) = _$CounselingReferralsControllerCreateReferral201Response;
+  factory CounselingReferralsControllerCreateReferral201Response(
+      [void updates(
+          CounselingReferralsControllerCreateReferral201ResponseBuilder
+              b)]) = _$CounselingReferralsControllerCreateReferral201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingReferralsControllerCreateReferral201ResponseBuilder b,
-  ) => b;
+          CounselingReferralsControllerCreateReferral201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingReferralsControllerCreateReferral201Response>
-  get serializer =>
-      _$CounselingReferralsControllerCreateReferral201ResponseSerializer();
+      get serializer =>
+          _$CounselingReferralsControllerCreateReferral201ResponseSerializer();
 }
 
 class _$CounselingReferralsControllerCreateReferral201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingReferralsControllerCreateReferral201Response
-        > {
+            CounselingReferralsControllerCreateReferral201Response> {
   @override
   final Iterable<Type> types = const [
     CounselingReferralsControllerCreateReferral201Response,
-    _$CounselingReferralsControllerCreateReferral201Response,
+    _$CounselingReferralsControllerCreateReferral201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$CounselingReferralsControllerCreateReferral201ResponseSerializer
     CounselingReferralsControllerCreateReferral201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$CounselingReferralsControllerCreateReferral201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CounselingReferralsControllerCreateReferral201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

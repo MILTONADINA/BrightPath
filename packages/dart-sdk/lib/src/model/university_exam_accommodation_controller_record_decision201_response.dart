@@ -20,10 +20,8 @@ part 'university_exam_accommodation_controller_record_decision201_response.g.dar
 @BuiltValue()
 abstract class UniversityExamAccommodationControllerRecordDecision201Response
     implements
-        Built<
-          UniversityExamAccommodationControllerRecordDecision201Response,
-          UniversityExamAccommodationControllerRecordDecision201ResponseBuilder
-        > {
+        Built<UniversityExamAccommodationControllerRecordDecision201Response,
+            UniversityExamAccommodationControllerRecordDecision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamAccommodationControllerRecordDecision201Response
 
   UniversityExamAccommodationControllerRecordDecision201Response._();
 
-  factory UniversityExamAccommodationControllerRecordDecision201Response([
-    void updates(
-      UniversityExamAccommodationControllerRecordDecision201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamAccommodationControllerRecordDecision201Response;
+  factory UniversityExamAccommodationControllerRecordDecision201Response(
+          [void updates(
+              UniversityExamAccommodationControllerRecordDecision201ResponseBuilder
+                  b)]) =
+      _$UniversityExamAccommodationControllerRecordDecision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamAccommodationControllerRecordDecision201ResponseBuilder b,
-  ) => b;
+          UniversityExamAccommodationControllerRecordDecision201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamAccommodationControllerRecordDecision201Response
-  >
-  get serializer =>
-      _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer();
+          UniversityExamAccommodationControllerRecordDecision201Response>
+      get serializer =>
+          _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer();
 }
 
 class _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamAccommodationControllerRecordDecision201Response
-        > {
+            UniversityExamAccommodationControllerRecordDecision201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamAccommodationControllerRecordDecision201Response,
-    _$UniversityExamAccommodationControllerRecordDecision201Response,
+    _$UniversityExamAccommodationControllerRecordDecision201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer
     UniversityExamAccommodationControllerRecordDecision201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamAccommodationControllerRecordDecision201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityExamAccommodationControllerRecordDecision201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamAccommodationDecisionView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamAccommodationDecisionView),
           ) as UniversityExamAccommodationDecisionView;
           result.data.replace(valueDes);
           break;

@@ -26,10 +26,8 @@ part 'tertiary_progression_decision_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionDecisionDto
     implements
-        Built<
-          TertiaryProgressionDecisionDto,
-          TertiaryProgressionDecisionDtoBuilder
-        > {
+        Built<TertiaryProgressionDecisionDto,
+            TertiaryProgressionDecisionDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -70,9 +68,9 @@ abstract class TertiaryProgressionDecisionDto
 
   TertiaryProgressionDecisionDto._();
 
-  factory TertiaryProgressionDecisionDto([
-    void updates(TertiaryProgressionDecisionDtoBuilder b),
-  ]) = _$TertiaryProgressionDecisionDto;
+  factory TertiaryProgressionDecisionDto(
+          [void updates(TertiaryProgressionDecisionDtoBuilder b)]) =
+      _$TertiaryProgressionDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgressionDecisionDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$TertiaryProgressionDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionDecisionDto,
-    _$TertiaryProgressionDecisionDto,
+    _$TertiaryProgressionDecisionDto
   ];
 
   @override
@@ -138,10 +136,8 @@ class _$TertiaryProgressionDecisionDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -163,11 +159,9 @@ class _$TertiaryProgressionDecisionDtoSerializer
     TertiaryProgressionDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -213,9 +207,8 @@ class _$TertiaryProgressionDecisionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryProgressionDecisionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryProgressionDecisionDtoKindEnum),
           ) as TertiaryProgressionDecisionDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -236,10 +229,8 @@ class _$TertiaryProgressionDecisionDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.evidence.replace(valueDes);
           break;

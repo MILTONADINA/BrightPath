@@ -53,9 +53,9 @@ abstract class TertiaryCeremonyVersionView
 
   TertiaryCeremonyVersionView._();
 
-  factory TertiaryCeremonyVersionView([
-    void updates(TertiaryCeremonyVersionViewBuilder b),
-  ]) = _$TertiaryCeremonyVersionView;
+  factory TertiaryCeremonyVersionView(
+          [void updates(TertiaryCeremonyVersionViewBuilder b)]) =
+      _$TertiaryCeremonyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCeremonyVersionViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$TertiaryCeremonyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCeremonyVersionView,
-    _$TertiaryCeremonyVersionView,
+    _$TertiaryCeremonyVersionView
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$TertiaryCeremonyVersionViewSerializer
     TertiaryCeremonyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

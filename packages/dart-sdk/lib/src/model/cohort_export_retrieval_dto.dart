@@ -63,9 +63,9 @@ abstract class CohortExportRetrievalDto
 
   CohortExportRetrievalDto._();
 
-  factory CohortExportRetrievalDto([
-    void updates(CohortExportRetrievalDtoBuilder b),
-  ]) = _$CohortExportRetrievalDto;
+  factory CohortExportRetrievalDto(
+          [void updates(CohortExportRetrievalDtoBuilder b)]) =
+      _$CohortExportRetrievalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportRetrievalDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$CohortExportRetrievalDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportRetrievalDto,
-    _$CohortExportRetrievalDto,
+    _$CohortExportRetrievalDto
   ];
 
   @override
@@ -149,11 +149,9 @@ class _$CohortExportRetrievalDtoSerializer
     CohortExportRetrievalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,9 +176,8 @@ class _$CohortExportRetrievalDtoSerializer
         case r'grant_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortExportRetrievalDtoGrantKindEnum,
-            ),
+            specifiedType:
+                const FullType(CohortExportRetrievalDtoGrantKindEnum),
           ) as CohortExportRetrievalDtoGrantKindEnum;
           result.grantKind = valueDes;
           break;
@@ -201,9 +198,8 @@ class _$CohortExportRetrievalDtoSerializer
         case r'cutoff_boundary':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortExportRetrievalDtoCutoffBoundaryEnum,
-            ),
+            specifiedType:
+                const FullType(CohortExportRetrievalDtoCutoffBoundaryEnum),
           ) as CohortExportRetrievalDtoCutoffBoundaryEnum;
           result.cutoffBoundary = valueDes;
           break;
@@ -319,7 +315,7 @@ class CohortExportRetrievalDtoCutoffBoundaryEnum extends EnumClass {
       _$cohortExportRetrievalDtoCutoffBoundaryEnum_CHUNK;
 
   static Serializer<CohortExportRetrievalDtoCutoffBoundaryEnum>
-  get serializer => _$cohortExportRetrievalDtoCutoffBoundaryEnumSerializer;
+      get serializer => _$cohortExportRetrievalDtoCutoffBoundaryEnumSerializer;
 
   const CohortExportRetrievalDtoCutoffBoundaryEnum._(String name) : super(name);
 

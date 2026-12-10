@@ -59,7 +59,7 @@ class _$EmploymentDetailViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDetailView,
-    _$EmploymentDetailView,
+    _$EmploymentDetailView
   ];
 
   @override
@@ -100,9 +100,8 @@ class _$EmploymentDetailViewSerializer
     yield r'assignments';
     yield serializers.serialize(
       object.assignments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentAssignmentView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EmploymentAssignmentView)]),
     );
   }
 
@@ -112,11 +111,9 @@ class _$EmploymentDetailViewSerializer
     EmploymentDetailView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,9 +167,8 @@ class _$EmploymentDetailViewSerializer
         case r'assignments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentAssignmentView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EmploymentAssignmentView)]),
           ) as BuiltList<EmploymentAssignmentView>;
           result.assignments.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'audit_search_snapshot_controller_create_snapshot201_response.g.dart';
 @BuiltValue()
 abstract class AuditSearchSnapshotControllerCreateSnapshot201Response
     implements
-        Built<
-          AuditSearchSnapshotControllerCreateSnapshot201Response,
-          AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder
-        > {
+        Built<AuditSearchSnapshotControllerCreateSnapshot201Response,
+            AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AuditSearchSnapshotControllerCreateSnapshot201Response
 
   AuditSearchSnapshotControllerCreateSnapshot201Response._();
 
-  factory AuditSearchSnapshotControllerCreateSnapshot201Response([
-    void updates(
-      AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder b,
-    ),
-  ]) = _$AuditSearchSnapshotControllerCreateSnapshot201Response;
+  factory AuditSearchSnapshotControllerCreateSnapshot201Response(
+      [void updates(
+          AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder
+              b)]) = _$AuditSearchSnapshotControllerCreateSnapshot201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder b,
-  ) => b;
+          AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuditSearchSnapshotControllerCreateSnapshot201Response>
-  get serializer =>
-      _$AuditSearchSnapshotControllerCreateSnapshot201ResponseSerializer();
+      get serializer =>
+          _$AuditSearchSnapshotControllerCreateSnapshot201ResponseSerializer();
 }
 
 class _$AuditSearchSnapshotControllerCreateSnapshot201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AuditSearchSnapshotControllerCreateSnapshot201Response
-        > {
+            AuditSearchSnapshotControllerCreateSnapshot201Response> {
   @override
   final Iterable<Type> types = const [
     AuditSearchSnapshotControllerCreateSnapshot201Response,
-    _$AuditSearchSnapshotControllerCreateSnapshot201Response,
+    _$AuditSearchSnapshotControllerCreateSnapshot201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AuditSearchSnapshotControllerCreateSnapshot201ResponseSerializer
     AuditSearchSnapshotControllerCreateSnapshot201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AuditSearchSnapshotControllerCreateSnapshot201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AuditSearchSnapshotControllerCreateSnapshot201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

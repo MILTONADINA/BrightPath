@@ -1,0 +1,10 @@
+$ node docs/evidence/b68-patrol-verify.mjs
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207
+B68-C1: aid-blind provider-intent unit reproduced; 3 expected failures, 3 controls passed; shipped register empty
+B68-C2: legacy recovery and setup units admit overlapping provider calls; 2 expected failures, 3 controls passed; provider doubled
+B68_SOURCE_BINDING_PASS: 14 reviewed source/support files match PR 867 merge 2e45658698
+B68_SCOPE_PASS: tracked changes since 33d91f6398 are evidence or the two review specs; no production edits
+B68_MERGE_RECEIPTS: 13 commit records; 3 tool-truncated records (final production patches reviewed separately)
+B68_EXPECTED_RED_CONFIRMED: 5 security assertions failed; 6 controls passed; zero setup errors or pending tests
+B68_DELIVERABLE: docs/evidence/defense-regression-review-b60-20261207.md; two local ledger candidates; external ledger not edited
+exit_code: 0

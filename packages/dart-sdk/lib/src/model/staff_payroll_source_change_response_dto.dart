@@ -21,10 +21,8 @@ part 'staff_payroll_source_change_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollSourceChangeResponseDto
     implements
-        Built<
-          StaffPayrollSourceChangeResponseDto,
-          StaffPayrollSourceChangeResponseDtoBuilder
-        > {
+        Built<StaffPayrollSourceChangeResponseDto,
+            StaffPayrollSourceChangeResponseDtoBuilder> {
   @BuiltValueField(wireName: r'changed')
   bool get changed;
 
@@ -42,9 +40,9 @@ abstract class StaffPayrollSourceChangeResponseDto
 
   StaffPayrollSourceChangeResponseDto._();
 
-  factory StaffPayrollSourceChangeResponseDto([
-    void updates(StaffPayrollSourceChangeResponseDtoBuilder b),
-  ]) = _$StaffPayrollSourceChangeResponseDto;
+  factory StaffPayrollSourceChangeResponseDto(
+          [void updates(StaffPayrollSourceChangeResponseDtoBuilder b)]) =
+      _$StaffPayrollSourceChangeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollSourceChangeResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$StaffPayrollSourceChangeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollSourceChangeResponseDto,
-    _$StaffPayrollSourceChangeResponseDto,
+    _$StaffPayrollSourceChangeResponseDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$StaffPayrollSourceChangeResponseDtoSerializer
     StaffPayrollSourceChangeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

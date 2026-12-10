@@ -21,10 +21,8 @@ part 'recruitment_assessment_view_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentAssessmentViewDto
     implements
-        Built<
-          RecruitmentAssessmentViewDto,
-          RecruitmentAssessmentViewDtoBuilder
-        > {
+        Built<RecruitmentAssessmentViewDto,
+            RecruitmentAssessmentViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class RecruitmentAssessmentViewDto
 
   RecruitmentAssessmentViewDto._();
 
-  factory RecruitmentAssessmentViewDto([
-    void updates(RecruitmentAssessmentViewDtoBuilder b),
-  ]) = _$RecruitmentAssessmentViewDto;
+  factory RecruitmentAssessmentViewDto(
+          [void updates(RecruitmentAssessmentViewDtoBuilder b)]) =
+      _$RecruitmentAssessmentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentAssessmentViewDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$RecruitmentAssessmentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentAssessmentViewDto,
-    _$RecruitmentAssessmentViewDto,
+    _$RecruitmentAssessmentViewDto
   ];
 
   @override
@@ -92,10 +90,8 @@ class _$RecruitmentAssessmentViewDtoSerializer
     yield r'scores';
     yield serializers.serialize(
       object.scores,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(num),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(num)]),
     );
     yield r'notes';
     yield object.notes == null
@@ -117,11 +113,9 @@ class _$RecruitmentAssessmentViewDtoSerializer
     RecruitmentAssessmentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,10 +154,8 @@ class _$RecruitmentAssessmentViewDtoSerializer
         case r'scores':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(num),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(num)]),
           ) as BuiltMap<String, num>;
           result.scores.replace(valueDes);
           break;

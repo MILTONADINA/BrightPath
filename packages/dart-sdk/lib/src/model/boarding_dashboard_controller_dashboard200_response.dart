@@ -20,10 +20,8 @@ part 'boarding_dashboard_controller_dashboard200_response.g.dart';
 @BuiltValue()
 abstract class BoardingDashboardControllerDashboard200Response
     implements
-        Built<
-          BoardingDashboardControllerDashboard200Response,
-          BoardingDashboardControllerDashboard200ResponseBuilder
-        > {
+        Built<BoardingDashboardControllerDashboard200Response,
+            BoardingDashboardControllerDashboard200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class BoardingDashboardControllerDashboard200Response
 
   BoardingDashboardControllerDashboard200Response._();
 
-  factory BoardingDashboardControllerDashboard200Response([
-    void updates(BoardingDashboardControllerDashboard200ResponseBuilder b),
-  ]) = _$BoardingDashboardControllerDashboard200Response;
+  factory BoardingDashboardControllerDashboard200Response(
+          [void updates(
+              BoardingDashboardControllerDashboard200ResponseBuilder b)]) =
+      _$BoardingDashboardControllerDashboard200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingDashboardControllerDashboard200ResponseBuilder b,
-  ) => b;
+          BoardingDashboardControllerDashboard200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingDashboardControllerDashboard200Response>
-  get serializer =>
-      _$BoardingDashboardControllerDashboard200ResponseSerializer();
+      get serializer =>
+          _$BoardingDashboardControllerDashboard200ResponseSerializer();
 }
 
 class _$BoardingDashboardControllerDashboard200ResponseSerializer
@@ -59,7 +58,7 @@ class _$BoardingDashboardControllerDashboard200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BoardingDashboardControllerDashboard200Response,
-    _$BoardingDashboardControllerDashboard200Response,
+    _$BoardingDashboardControllerDashboard200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$BoardingDashboardControllerDashboard200ResponseSerializer
     BoardingDashboardControllerDashboard200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

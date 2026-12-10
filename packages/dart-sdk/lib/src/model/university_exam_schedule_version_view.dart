@@ -18,10 +18,8 @@ part 'university_exam_schedule_version_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamScheduleVersionView
     implements
-        Built<
-          UniversityExamScheduleVersionView,
-          UniversityExamScheduleVersionViewBuilder
-        > {
+        Built<UniversityExamScheduleVersionView,
+            UniversityExamScheduleVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,9 +34,9 @@ abstract class UniversityExamScheduleVersionView
 
   UniversityExamScheduleVersionView._();
 
-  factory UniversityExamScheduleVersionView([
-    void updates(UniversityExamScheduleVersionViewBuilder b),
-  ]) = _$UniversityExamScheduleVersionView;
+  factory UniversityExamScheduleVersionView(
+          [void updates(UniversityExamScheduleVersionViewBuilder b)]) =
+      _$UniversityExamScheduleVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamScheduleVersionViewBuilder b) => b;
@@ -53,7 +51,7 @@ class _$UniversityExamScheduleVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamScheduleVersionView,
-    _$UniversityExamScheduleVersionView,
+    _$UniversityExamScheduleVersionView
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$UniversityExamScheduleVersionViewSerializer
     UniversityExamScheduleVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

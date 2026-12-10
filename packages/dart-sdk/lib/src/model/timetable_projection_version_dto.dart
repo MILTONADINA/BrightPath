@@ -17,10 +17,8 @@ part 'timetable_projection_version_dto.g.dart';
 @BuiltValue()
 abstract class TimetableProjectionVersionDto
     implements
-        Built<
-          TimetableProjectionVersionDto,
-          TimetableProjectionVersionDtoBuilder
-        > {
+        Built<TimetableProjectionVersionDto,
+            TimetableProjectionVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class TimetableProjectionVersionDto
 
   TimetableProjectionVersionDto._();
 
-  factory TimetableProjectionVersionDto([
-    void updates(TimetableProjectionVersionDtoBuilder b),
-  ]) = _$TimetableProjectionVersionDto;
+  factory TimetableProjectionVersionDto(
+          [void updates(TimetableProjectionVersionDtoBuilder b)]) =
+      _$TimetableProjectionVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableProjectionVersionDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TimetableProjectionVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableProjectionVersionDto,
-    _$TimetableProjectionVersionDto,
+    _$TimetableProjectionVersionDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$TimetableProjectionVersionDtoSerializer
     TimetableProjectionVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

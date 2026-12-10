@@ -33,9 +33,9 @@ abstract class IssueResearchResultDto
 
   IssueResearchResultDto._();
 
-  factory IssueResearchResultDto([
-    void updates(IssueResearchResultDtoBuilder b),
-  ]) = _$IssueResearchResultDto;
+  factory IssueResearchResultDto(
+          [void updates(IssueResearchResultDtoBuilder b)]) =
+      _$IssueResearchResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IssueResearchResultDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$IssueResearchResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     IssueResearchResultDto,
-    _$IssueResearchResultDto,
+    _$IssueResearchResultDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$IssueResearchResultDtoSerializer
     IssueResearchResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,9 +118,8 @@ class _$IssueResearchResultDtoSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResultReasonDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ResultReasonDto)]),
           ) as BuiltList<ResultReasonDto>;
           result.reasons.replace(valueDes);
           break;

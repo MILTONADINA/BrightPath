@@ -16,9 +16,31 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 
 const url = process.env.BP_R10_POSTGRES_URL;
-if (!url || new URL(url).hostname !== '127.0.0.1') {
-  throw new Error('BP_R10_POSTGRES_URL must name the owned loopback database');
+function ownedDatabaseUrl(): string {
+  if (!url || new URL(url).hostname !== '127.0.0.1') {
+    throw new Error(
+      'BP_R10_POSTGRES_URL must name the owned loopback database',
+    );
+  }
+  return url;
 }
+// INV-VERIFY-014: behavioural cases register only against the runner-owned
+// database. scripts/run-w2-01a-r10-postgres.mjs floors their count and
+// refuses pending cases, so an absent database can never read as a pass. A
+// supplied URL that is not the owned loopback database still refuses at load.
+if (url) ownedDatabaseUrl();
+else {
+  describe('R10 PostgreSQL harness admission', () => {
+    it('requires the runner-owned loopback database, without ambient fallback', () => {
+      expect(ownedDatabaseUrl).toThrow(
+        'BP_R10_POSTGRES_URL must name the owned loopback database',
+      );
+    });
+  });
+}
+const describePg = url
+  ? describe
+  : (_name: string, _suite: () => void): void => undefined;
 const pool = new Pool({ connectionString: url, max: 3 });
 const prisma = new PrismaClient({
   adapter: new PrismaPg(pool, { schema: 'public' }),
@@ -86,54 +108,54 @@ async function importStaff(id: string, address: string) {
   };
 }
 
-beforeAll(async () => {
-  process.env.ENCRYPTION_KEY = 'r10-offline-proof-key';
-  await pool.query(
-    "INSERT INTO public.tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1::uuid,'A','school',$1::text,'KE','KES','Africa/Nairobi'),($2::uuid,'B','school',$2::text,'KE','KES','Africa/Nairobi')",
-    [a, b],
-  );
-  await pool.query(
-    "WITH org AS (INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'School','school') RETURNING id) INSERT INTO public.schools(tenant_id,organization_id,name) SELECT $2,id,'School' FROM org",
-    [org, a],
-  );
-  await pool.query('INSERT INTO auth.users(id) VALUES ($1)', [actor]);
-  await pool.query(
-    "INSERT INTO public.profiles(id,tenant_id,school_id,organization_id,full_name,email) VALUES ($1,$2,$3,$3,'Actor',$4)",
-    [actor, a, org, email()],
-  );
-  await pool.query(
-    "INSERT INTO public.user_roles(user_id,tenant_id,role) VALUES ($1,$2,'admin')",
-    [actor, a],
-  );
-  await pool.query(
-    "INSERT INTO public.users(id,tenant_id,email,first_name,last_name) VALUES ($1,$2,$3,'Actor','Admin')",
-    [actor, a, email()],
-  );
-  const founder = await profile(a);
-  await prisma.access_grants.create({
-    data: {
-      tenant_id: a,
-      organization_id: org,
-      scope_kind: 'SCHOOL',
-      principal_id: actor,
-      role: 'school_administrator',
-      operations: [...ROLE_CAPABILITIES.school_administrator],
-      granted_by: founder,
-      effective_from: new Date(Date.now() - 60000),
-      status: 'ACTIVE',
-      intent_id: randomUUID(),
-      request_digest: 'a'.repeat(64),
-      grant_key: 'b'.repeat(64),
-    },
+describePg('INV-TENANCY-027 R10 profile tenant boundary on PostgreSQL', () => {
+  beforeAll(async () => {
+    process.env.ENCRYPTION_KEY = 'r10-offline-proof-key';
+    await pool.query(
+      "INSERT INTO public.tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1::uuid,'A','school',$1::text,'KE','KES','Africa/Nairobi'),($2::uuid,'B','school',$2::text,'KE','KES','Africa/Nairobi')",
+      [a, b],
+    );
+    await pool.query(
+      "WITH org AS (INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'School','school') RETURNING id) INSERT INTO public.schools(tenant_id,organization_id,name) SELECT $2,id,'School' FROM org",
+      [org, a],
+    );
+    await pool.query('INSERT INTO auth.users(id) VALUES ($1)', [actor]);
+    await pool.query(
+      "INSERT INTO public.profiles(id,tenant_id,school_id,organization_id,full_name,email) VALUES ($1,$2,$3,$3,'Actor',$4)",
+      [actor, a, org, email()],
+    );
+    await pool.query(
+      "INSERT INTO public.user_roles(user_id,tenant_id,role) VALUES ($1,$2,'admin')",
+      [actor, a],
+    );
+    await pool.query(
+      "INSERT INTO public.users(id,tenant_id,email,first_name,last_name) VALUES ($1,$2,$3,'Actor','Admin')",
+      [actor, a, email()],
+    );
+    const founder = await profile(a);
+    await prisma.access_grants.create({
+      data: {
+        tenant_id: a,
+        organization_id: org,
+        scope_kind: 'SCHOOL',
+        principal_id: actor,
+        role: 'school_administrator',
+        operations: [...ROLE_CAPABILITIES.school_administrator],
+        granted_by: founder,
+        effective_from: new Date(Date.now() - 60000),
+        status: 'ACTIVE',
+        intent_id: randomUUID(),
+        request_digest: 'a'.repeat(64),
+        grant_key: 'b'.repeat(64),
+      },
+    });
   });
-});
-afterEach(() => jest.restoreAllMocks());
-afterAll(async () => {
-  await prisma.$disconnect();
-  await pool.end();
-});
+  afterEach(() => jest.restoreAllMocks());
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await pool.end();
+  });
 
-describe('INV-TENANCY-027 R10 profile tenant boundary on PostgreSQL', () => {
   it('preserves the legacy privileged signup helper first binding without widening its ACL', async () => {
     const id = await profile(null);
     const c = await pool.connect();

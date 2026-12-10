@@ -35,7 +35,7 @@ class PlatformReleaseActivationApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseActivationControllerGetProfile200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseActivationControllerGetProfile200Response>>
-  releaseActivationControllerGetProfile({
+      releaseActivationControllerGetProfile({
     required String profileId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -45,21 +45,21 @@ class PlatformReleaseActivationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/release/profiles/{profileId}'.replaceAll(
-      '{'
-      r'profileId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        profileId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'profileId' '}',
+        encodeQueryParameter(_serializers, profileId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,8 +83,7 @@ class PlatformReleaseActivationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReleaseActivationControllerGetProfile200Response,
-              ),
+                  ReleaseActivationControllerGetProfile200Response),
             ) as ReleaseActivationControllerGetProfile200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -125,11 +124,11 @@ class PlatformReleaseActivationApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseActivationControllerTransition200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseActivationControllerTransition200Response>>
-  releaseActivationControllerTransition({
+      releaseActivationControllerTransition({
     required String profileId,
     required String idempotencyKey,
     required DurableProcessActivationTransitionDto
-    durableProcessActivationTransitionDto,
+        durableProcessActivationTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -139,15 +138,10 @@ class PlatformReleaseActivationApi {
   }) async {
     final _path = r'/api/v1/platform/release/profiles/{profileId}/transitions'
         .replaceAll(
-          '{'
-          r'profileId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            profileId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'profileId' '}',
+            encodeQueryParameter(
+                    _serializers, profileId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -156,7 +150,11 @@ class PlatformReleaseActivationApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -168,13 +166,14 @@ class PlatformReleaseActivationApi {
 
     try {
       const _type = FullType(DurableProcessActivationTransitionDto);
-      _bodyData = _serializers.serialize(
-        durableProcessActivationTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessActivationTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -199,8 +198,7 @@ class PlatformReleaseActivationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReleaseActivationControllerTransition200Response,
-              ),
+                  ReleaseActivationControllerTransition200Response),
             ) as ReleaseActivationControllerTransition200Response;
     } catch (error, stackTrace) {
       throw DioException(

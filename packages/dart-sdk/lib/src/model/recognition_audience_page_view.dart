@@ -35,9 +35,9 @@ abstract class RecognitionAudiencePageView
 
   RecognitionAudiencePageView._();
 
-  factory RecognitionAudiencePageView([
-    void updates(RecognitionAudiencePageViewBuilder b),
-  ]) = _$RecognitionAudiencePageView;
+  factory RecognitionAudiencePageView(
+          [void updates(RecognitionAudiencePageViewBuilder b)]) =
+      _$RecognitionAudiencePageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecognitionAudiencePageViewBuilder b) => b;
@@ -52,7 +52,7 @@ class _$RecognitionAudiencePageViewSerializer
   @override
   final Iterable<Type> types = const [
     RecognitionAudiencePageView,
-    _$RecognitionAudiencePageView,
+    _$RecognitionAudiencePageView
   ];
 
   @override
@@ -66,9 +66,8 @@ class _$RecognitionAudiencePageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecognitionAudienceAwardView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecognitionAudienceAwardView)]),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -95,11 +94,9 @@ class _$RecognitionAudiencePageViewSerializer
     RecognitionAudiencePageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +114,8 @@ class _$RecognitionAudiencePageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecognitionAudienceAwardView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecognitionAudienceAwardView)]),
           ) as BuiltList<RecognitionAudienceAwardView>;
           result.items.replace(valueDes);
           break;

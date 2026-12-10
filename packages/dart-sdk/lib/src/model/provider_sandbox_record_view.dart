@@ -57,9 +57,9 @@ abstract class ProviderSandboxRecordView
 
   ProviderSandboxRecordView._();
 
-  factory ProviderSandboxRecordView([
-    void updates(ProviderSandboxRecordViewBuilder b),
-  ]) = _$ProviderSandboxRecordView;
+  factory ProviderSandboxRecordView(
+          [void updates(ProviderSandboxRecordViewBuilder b)]) =
+      _$ProviderSandboxRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderSandboxRecordViewBuilder b) => b;
@@ -74,7 +74,7 @@ class _$ProviderSandboxRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     ProviderSandboxRecordView,
-    _$ProviderSandboxRecordView,
+    _$ProviderSandboxRecordView
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$ProviderSandboxRecordViewSerializer
     ProviderSandboxRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

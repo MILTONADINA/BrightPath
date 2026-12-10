@@ -16,10 +16,8 @@ part 'recognition_definition_created_view.g.dart';
 @BuiltValue()
 abstract class RecognitionDefinitionCreatedView
     implements
-        Built<
-          RecognitionDefinitionCreatedView,
-          RecognitionDefinitionCreatedViewBuilder
-        > {
+        Built<RecognitionDefinitionCreatedView,
+            RecognitionDefinitionCreatedViewBuilder> {
   @BuiltValueField(wireName: r'definitionId')
   String get definitionId;
 
@@ -28,9 +26,9 @@ abstract class RecognitionDefinitionCreatedView
 
   RecognitionDefinitionCreatedView._();
 
-  factory RecognitionDefinitionCreatedView([
-    void updates(RecognitionDefinitionCreatedViewBuilder b),
-  ]) = _$RecognitionDefinitionCreatedView;
+  factory RecognitionDefinitionCreatedView(
+          [void updates(RecognitionDefinitionCreatedViewBuilder b)]) =
+      _$RecognitionDefinitionCreatedView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecognitionDefinitionCreatedViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$RecognitionDefinitionCreatedViewSerializer
   @override
   final Iterable<Type> types = const [
     RecognitionDefinitionCreatedView,
-    _$RecognitionDefinitionCreatedView,
+    _$RecognitionDefinitionCreatedView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$RecognitionDefinitionCreatedViewSerializer
     RecognitionDefinitionCreatedView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

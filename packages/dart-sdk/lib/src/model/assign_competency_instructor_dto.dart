@@ -16,10 +16,8 @@ part 'assign_competency_instructor_dto.g.dart';
 @BuiltValue()
 abstract class AssignCompetencyInstructorDto
     implements
-        Built<
-          AssignCompetencyInstructorDto,
-          AssignCompetencyInstructorDtoBuilder
-        > {
+        Built<AssignCompetencyInstructorDto,
+            AssignCompetencyInstructorDtoBuilder> {
   /// Competency unit ID
   @BuiltValueField(wireName: r'unitId')
   String get unitId;
@@ -30,9 +28,9 @@ abstract class AssignCompetencyInstructorDto
 
   AssignCompetencyInstructorDto._();
 
-  factory AssignCompetencyInstructorDto([
-    void updates(AssignCompetencyInstructorDtoBuilder b),
-  ]) = _$AssignCompetencyInstructorDto;
+  factory AssignCompetencyInstructorDto(
+          [void updates(AssignCompetencyInstructorDtoBuilder b)]) =
+      _$AssignCompetencyInstructorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignCompetencyInstructorDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssignCompetencyInstructorDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignCompetencyInstructorDto,
-    _$AssignCompetencyInstructorDto,
+    _$AssignCompetencyInstructorDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssignCompetencyInstructorDtoSerializer
     AssignCompetencyInstructorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

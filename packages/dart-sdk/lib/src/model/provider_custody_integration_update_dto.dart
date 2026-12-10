@@ -18,10 +18,8 @@ part 'provider_custody_integration_update_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyIntegrationUpdateDto
     implements
-        Built<
-          ProviderCustodyIntegrationUpdateDto,
-          ProviderCustodyIntegrationUpdateDtoBuilder
-        > {
+        Built<ProviderCustodyIntegrationUpdateDto,
+            ProviderCustodyIntegrationUpdateDtoBuilder> {
   /// Enable or disable the integration
   @BuiltValueField(wireName: r'is_active')
   bool? get isActive;
@@ -35,9 +33,9 @@ abstract class ProviderCustodyIntegrationUpdateDto
 
   ProviderCustodyIntegrationUpdateDto._();
 
-  factory ProviderCustodyIntegrationUpdateDto([
-    void updates(ProviderCustodyIntegrationUpdateDtoBuilder b),
-  ]) = _$ProviderCustodyIntegrationUpdateDto;
+  factory ProviderCustodyIntegrationUpdateDto(
+          [void updates(ProviderCustodyIntegrationUpdateDtoBuilder b)]) =
+      _$ProviderCustodyIntegrationUpdateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyIntegrationUpdateDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$ProviderCustodyIntegrationUpdateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyIntegrationUpdateDto,
-    _$ProviderCustodyIntegrationUpdateDto,
+    _$ProviderCustodyIntegrationUpdateDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$ProviderCustodyIntegrationUpdateDtoSerializer
     ProviderCustodyIntegrationUpdateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

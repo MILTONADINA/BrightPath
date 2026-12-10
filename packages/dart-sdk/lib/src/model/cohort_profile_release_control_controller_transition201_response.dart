@@ -20,10 +20,8 @@ part 'cohort_profile_release_control_controller_transition201_response.g.dart';
 @BuiltValue()
 abstract class CohortProfileReleaseControlControllerTransition201Response
     implements
-        Built<
-          CohortProfileReleaseControlControllerTransition201Response,
-          CohortProfileReleaseControlControllerTransition201ResponseBuilder
-        > {
+        Built<CohortProfileReleaseControlControllerTransition201Response,
+            CohortProfileReleaseControlControllerTransition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class CohortProfileReleaseControlControllerTransition201Response
 
   CohortProfileReleaseControlControllerTransition201Response._();
 
-  factory CohortProfileReleaseControlControllerTransition201Response([
-    void updates(
-      CohortProfileReleaseControlControllerTransition201ResponseBuilder b,
-    ),
-  ]) = _$CohortProfileReleaseControlControllerTransition201Response;
+  factory CohortProfileReleaseControlControllerTransition201Response(
+          [void updates(
+              CohortProfileReleaseControlControllerTransition201ResponseBuilder
+                  b)]) =
+      _$CohortProfileReleaseControlControllerTransition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CohortProfileReleaseControlControllerTransition201ResponseBuilder b,
-  ) => b;
+          CohortProfileReleaseControlControllerTransition201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CohortProfileReleaseControlControllerTransition201Response>
-  get serializer =>
-      _$CohortProfileReleaseControlControllerTransition201ResponseSerializer();
+      get serializer =>
+          _$CohortProfileReleaseControlControllerTransition201ResponseSerializer();
 }
 
 class _$CohortProfileReleaseControlControllerTransition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CohortProfileReleaseControlControllerTransition201Response
-        > {
+            CohortProfileReleaseControlControllerTransition201Response> {
   @override
   final Iterable<Type> types = const [
     CohortProfileReleaseControlControllerTransition201Response,
-    _$CohortProfileReleaseControlControllerTransition201Response,
+    _$CohortProfileReleaseControlControllerTransition201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$CohortProfileReleaseControlControllerTransition201ResponseSerializer
     CohortProfileReleaseControlControllerTransition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$CohortProfileReleaseControlControllerTransition201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CohortProfileReleaseControlControllerTransition201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

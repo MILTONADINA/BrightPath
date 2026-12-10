@@ -20,10 +20,8 @@ part 'platform_insights_controller_get_dashboard_metrics200_response.g.dart';
 @BuiltValue()
 abstract class PlatformInsightsControllerGetDashboardMetrics200Response
     implements
-        Built<
-          PlatformInsightsControllerGetDashboardMetrics200Response,
-          PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder
-        > {
+        Built<PlatformInsightsControllerGetDashboardMetrics200Response,
+            PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class PlatformInsightsControllerGetDashboardMetrics200Response
 
   PlatformInsightsControllerGetDashboardMetrics200Response._();
 
-  factory PlatformInsightsControllerGetDashboardMetrics200Response([
-    void updates(
-      PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder b,
-    ),
-  ]) = _$PlatformInsightsControllerGetDashboardMetrics200Response;
+  factory PlatformInsightsControllerGetDashboardMetrics200Response(
+      [void updates(
+          PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder
+              b)]) = _$PlatformInsightsControllerGetDashboardMetrics200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder b,
-  ) => b;
+          PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformInsightsControllerGetDashboardMetrics200Response>
-  get serializer =>
-      _$PlatformInsightsControllerGetDashboardMetrics200ResponseSerializer();
+      get serializer =>
+          _$PlatformInsightsControllerGetDashboardMetrics200ResponseSerializer();
 }
 
 class _$PlatformInsightsControllerGetDashboardMetrics200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformInsightsControllerGetDashboardMetrics200Response
-        > {
+            PlatformInsightsControllerGetDashboardMetrics200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformInsightsControllerGetDashboardMetrics200Response,
-    _$PlatformInsightsControllerGetDashboardMetrics200Response,
+    _$PlatformInsightsControllerGetDashboardMetrics200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$PlatformInsightsControllerGetDashboardMetrics200ResponseSerializer
     PlatformInsightsControllerGetDashboardMetrics200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$PlatformInsightsControllerGetDashboardMetrics200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformInsightsControllerGetDashboardMetrics200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

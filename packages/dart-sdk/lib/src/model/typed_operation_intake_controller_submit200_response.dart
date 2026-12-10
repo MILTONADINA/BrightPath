@@ -20,10 +20,8 @@ part 'typed_operation_intake_controller_submit200_response.g.dart';
 @BuiltValue()
 abstract class TypedOperationIntakeControllerSubmit200Response
     implements
-        Built<
-          TypedOperationIntakeControllerSubmit200Response,
-          TypedOperationIntakeControllerSubmit200ResponseBuilder
-        > {
+        Built<TypedOperationIntakeControllerSubmit200Response,
+            TypedOperationIntakeControllerSubmit200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TypedOperationIntakeControllerSubmit200Response
 
   TypedOperationIntakeControllerSubmit200Response._();
 
-  factory TypedOperationIntakeControllerSubmit200Response([
-    void updates(TypedOperationIntakeControllerSubmit200ResponseBuilder b),
-  ]) = _$TypedOperationIntakeControllerSubmit200Response;
+  factory TypedOperationIntakeControllerSubmit200Response(
+          [void updates(
+              TypedOperationIntakeControllerSubmit200ResponseBuilder b)]) =
+      _$TypedOperationIntakeControllerSubmit200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TypedOperationIntakeControllerSubmit200ResponseBuilder b,
-  ) => b;
+          TypedOperationIntakeControllerSubmit200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TypedOperationIntakeControllerSubmit200Response>
-  get serializer =>
-      _$TypedOperationIntakeControllerSubmit200ResponseSerializer();
+      get serializer =>
+          _$TypedOperationIntakeControllerSubmit200ResponseSerializer();
 }
 
 class _$TypedOperationIntakeControllerSubmit200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TypedOperationIntakeControllerSubmit200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TypedOperationIntakeControllerSubmit200Response,
-    _$TypedOperationIntakeControllerSubmit200Response,
+    _$TypedOperationIntakeControllerSubmit200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TypedOperationIntakeControllerSubmit200ResponseSerializer
     TypedOperationIntakeControllerSubmit200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

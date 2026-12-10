@@ -13,6 +13,7 @@ import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import { compareBffSessionPolicy } from './web-credentials/bff-session-policy';
 import { BffSubjectReference } from './bff-subject-reference.helper';
+import { providerInternalTransport } from './provider-internal-transport.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -88,12 +89,18 @@ export function createBffWebSessionRuntime(
       ),
   );
   const provider = wrapConfig(
-    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+    [
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+      'SUPABASE_INTERNAL_URL',
+      'AUTH_CEREMONY_HASH_KEY',
+    ],
     () =>
       new BffProviderExchange(
         env.SUPABASE_URL ?? '',
         env.SUPABASE_ANON_KEY ?? '',
         PROVIDER_TIMEOUT_MS,
+        providerInternalTransport(env),
       ),
   );
   const store = new BffSessionStore(db, crypto);

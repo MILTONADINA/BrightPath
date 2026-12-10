@@ -95,6 +95,5 @@ test-*.txt
 test-results*.txt
 
 # Other deployment configs (not needed, using vercel.json)
-netlify.toml
 render.yaml
 nginx.conf

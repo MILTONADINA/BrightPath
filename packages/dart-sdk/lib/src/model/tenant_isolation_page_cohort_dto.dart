@@ -17,10 +17,8 @@ part 'tenant_isolation_page_cohort_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationPageCohortDto
     implements
-        Built<
-          TenantIsolationPageCohortDto,
-          TenantIsolationPageCohortDtoBuilder
-        > {
+        Built<TenantIsolationPageCohortDto,
+            TenantIsolationPageCohortDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -32,9 +30,9 @@ abstract class TenantIsolationPageCohortDto
 
   TenantIsolationPageCohortDto._();
 
-  factory TenantIsolationPageCohortDto([
-    void updates(TenantIsolationPageCohortDtoBuilder b),
-  ]) = _$TenantIsolationPageCohortDto;
+  factory TenantIsolationPageCohortDto(
+          [void updates(TenantIsolationPageCohortDtoBuilder b)]) =
+      _$TenantIsolationPageCohortDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationPageCohortDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TenantIsolationPageCohortDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationPageCohortDto,
-    _$TenantIsolationPageCohortDto,
+    _$TenantIsolationPageCohortDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TenantIsolationPageCohortDtoSerializer
     TenantIsolationPageCohortDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

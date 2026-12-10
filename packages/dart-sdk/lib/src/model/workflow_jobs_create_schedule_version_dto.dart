@@ -35,10 +35,8 @@ part 'workflow_jobs_create_schedule_version_dto.g.dart';
 @BuiltValue()
 abstract class WorkflowJobsCreateScheduleVersionDto
     implements
-        Built<
-          WorkflowJobsCreateScheduleVersionDto,
-          WorkflowJobsCreateScheduleVersionDtoBuilder
-        > {
+        Built<WorkflowJobsCreateScheduleVersionDto,
+            WorkflowJobsCreateScheduleVersionDtoBuilder> {
   /// Client intent id (idempotency)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -115,9 +113,9 @@ abstract class WorkflowJobsCreateScheduleVersionDto
 
   WorkflowJobsCreateScheduleVersionDto._();
 
-  factory WorkflowJobsCreateScheduleVersionDto([
-    void updates(WorkflowJobsCreateScheduleVersionDtoBuilder b),
-  ]) = _$WorkflowJobsCreateScheduleVersionDto;
+  factory WorkflowJobsCreateScheduleVersionDto(
+          [void updates(WorkflowJobsCreateScheduleVersionDtoBuilder b)]) =
+      _$WorkflowJobsCreateScheduleVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowJobsCreateScheduleVersionDtoBuilder b) => b;
@@ -132,7 +130,7 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowJobsCreateScheduleVersionDto,
-    _$WorkflowJobsCreateScheduleVersionDto,
+    _$WorkflowJobsCreateScheduleVersionDto
   ];
 
   @override
@@ -178,23 +176,20 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
     yield r'gap_rule';
     yield serializers.serialize(
       object.gapRule,
-      specifiedType: const FullType(
-        WorkflowJobsCreateScheduleVersionDtoGapRuleEnum,
-      ),
+      specifiedType:
+          const FullType(WorkflowJobsCreateScheduleVersionDtoGapRuleEnum),
     );
     yield r'repeated_hour_rule';
     yield serializers.serialize(
       object.repeatedHourRule,
       specifiedType: const FullType(
-        WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum,
-      ),
+          WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum),
     );
     yield r'misfire_rule';
     yield serializers.serialize(
       object.misfireRule,
-      specifiedType: const FullType(
-        WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum,
-      ),
+      specifiedType:
+          const FullType(WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum),
     );
     yield r'misfire_grace_seconds';
     yield serializers.serialize(
@@ -204,9 +199,8 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
     yield r'overlap_rule';
     yield serializers.serialize(
       object.overlapRule,
-      specifiedType: const FullType(
-        WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum,
-      ),
+      specifiedType:
+          const FullType(WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum),
     );
     yield r'max_work';
     yield serializers.serialize(
@@ -216,9 +210,8 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
     yield r'fairness_rule';
     yield serializers.serialize(
       object.fairnessRule,
-      specifiedType: const FullType(
-        WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum,
-      ),
+      specifiedType:
+          const FullType(WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum),
     );
     if (object.tenantSharePercent != null) {
       yield r'tenant_share_percent';
@@ -273,11 +266,9 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
     WorkflowJobsCreateScheduleVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -337,9 +328,8 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
         case r'gap_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkflowJobsCreateScheduleVersionDtoGapRuleEnum,
-            ),
+            specifiedType:
+                const FullType(WorkflowJobsCreateScheduleVersionDtoGapRuleEnum),
           ) as WorkflowJobsCreateScheduleVersionDtoGapRuleEnum;
           result.gapRule = valueDes;
           break;
@@ -347,8 +337,7 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum,
-            ),
+                WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum),
           ) as WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum;
           result.repeatedHourRule = valueDes;
           break;
@@ -356,8 +345,7 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum,
-            ),
+                WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum),
           ) as WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum;
           result.misfireRule = valueDes;
           break;
@@ -372,8 +360,7 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum,
-            ),
+                WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum),
           ) as WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum;
           result.overlapRule = valueDes;
           break;
@@ -388,8 +375,7 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum,
-            ),
+                WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum),
           ) as WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum;
           result.fairnessRule = valueDes;
           break;
@@ -480,10 +466,11 @@ class WorkflowJobsCreateScheduleVersionDtoGapRuleEnum extends EnumClass {
       _$workflowJobsCreateScheduleVersionDtoGapRuleEnum_skip;
 
   static Serializer<WorkflowJobsCreateScheduleVersionDtoGapRuleEnum>
-  get serializer => _$workflowJobsCreateScheduleVersionDtoGapRuleEnumSerializer;
+      get serializer =>
+          _$workflowJobsCreateScheduleVersionDtoGapRuleEnumSerializer;
 
   const WorkflowJobsCreateScheduleVersionDtoGapRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowJobsCreateScheduleVersionDtoGapRuleEnum> get values =>
       _$workflowJobsCreateScheduleVersionDtoGapRuleEnumValues;
@@ -501,41 +488,41 @@ class WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum
       _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum_second;
 
   static Serializer<WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum>
-  get serializer =>
-      _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumSerializer;
+      get serializer =>
+          _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumSerializer;
 
   const WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum>
-  get values =>
-      _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumValues;
+      get values =>
+          _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumValues;
   static WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum valueOf(
-    String name,
-  ) => _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumValueOf(name);
+          String name) =>
+      _$workflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnumValueOf(name);
 }
 
 class WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'skip_and_record')
   static const WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum
-  skipAndRecord =
+      skipAndRecord =
       _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnum_skipAndRecord;
   @BuiltValueEnumConst(wireName: r'catch_up_one')
   static const WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum catchUpOne =
       _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnum_catchUpOne;
 
   static Serializer<WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum>
-  get serializer =>
-      _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumSerializer;
+      get serializer =>
+          _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumSerializer;
 
   const WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum>
-  get values => _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumValues;
+      get values => _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumValues;
   static WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum valueOf(
-    String name,
-  ) => _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumValueOf(name);
+          String name) =>
+      _$workflowJobsCreateScheduleVersionDtoMisfireRuleEnumValueOf(name);
 }
 
 class WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum extends EnumClass {
@@ -547,17 +534,17 @@ class WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum extends EnumClass {
       _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnum_allow;
 
   static Serializer<WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum>
-  get serializer =>
-      _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumSerializer;
+      get serializer =>
+          _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumSerializer;
 
   const WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum>
-  get values => _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumValues;
+      get values => _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumValues;
   static WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum valueOf(
-    String name,
-  ) => _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumValueOf(name);
+          String name) =>
+      _$workflowJobsCreateScheduleVersionDtoOverlapRuleEnumValueOf(name);
 }
 
 class WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum extends EnumClass {
@@ -566,19 +553,20 @@ class WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum extends EnumClass {
       _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnum_none;
   @BuiltValueEnumConst(wireName: r'tenant_share')
   static const WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum
-  tenantShare =
+      tenantShare =
       _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnum_tenantShare;
 
   static Serializer<WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum>
-  get serializer =>
-      _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumSerializer;
+      get serializer =>
+          _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumSerializer;
 
   const WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum>
-  get values => _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumValues;
+      get values =>
+          _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumValues;
   static WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum valueOf(
-    String name,
-  ) => _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumValueOf(name);
+          String name) =>
+      _$workflowJobsCreateScheduleVersionDtoFairnessRuleEnumValueOf(name);
 }

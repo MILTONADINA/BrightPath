@@ -20,10 +20,8 @@ part 'transport_assignments_controller_assign_driver_to_vehicle201_response.g.da
 @BuiltValue()
 abstract class TransportAssignmentsControllerAssignDriverToVehicle201Response
     implements
-        Built<
-          TransportAssignmentsControllerAssignDriverToVehicle201Response,
-          TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder
-        > {
+        Built<TransportAssignmentsControllerAssignDriverToVehicle201Response,
+            TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TransportAssignmentsControllerAssignDriverToVehicle201Response
 
   TransportAssignmentsControllerAssignDriverToVehicle201Response._();
 
-  factory TransportAssignmentsControllerAssignDriverToVehicle201Response([
-    void updates(
-      TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder b,
-    ),
-  ]) = _$TransportAssignmentsControllerAssignDriverToVehicle201Response;
+  factory TransportAssignmentsControllerAssignDriverToVehicle201Response(
+          [void updates(
+              TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder
+                  b)]) =
+      _$TransportAssignmentsControllerAssignDriverToVehicle201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder b,
-  ) => b;
+          TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TransportAssignmentsControllerAssignDriverToVehicle201Response
-  >
-  get serializer =>
-      _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer();
+          TransportAssignmentsControllerAssignDriverToVehicle201Response>
+      get serializer =>
+          _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer();
 }
 
 class _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportAssignmentsControllerAssignDriverToVehicle201Response
-        > {
+            TransportAssignmentsControllerAssignDriverToVehicle201Response> {
   @override
   final Iterable<Type> types = const [
     TransportAssignmentsControllerAssignDriverToVehicle201Response,
-    _$TransportAssignmentsControllerAssignDriverToVehicle201Response,
+    _$TransportAssignmentsControllerAssignDriverToVehicle201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer
     TransportAssignmentsControllerAssignDriverToVehicle201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportAssignmentsControllerAssignDriverToVehicle201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TransportAssignmentsControllerAssignDriverToVehicle201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TransportDriverVehicleAssignmentRowDto,
-            ),
+            specifiedType:
+                const FullType(TransportDriverVehicleAssignmentRowDto),
           ) as TransportDriverVehicleAssignmentRowDto;
           result.data.replace(valueDes);
           break;

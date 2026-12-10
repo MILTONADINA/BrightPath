@@ -19,10 +19,8 @@ part 'principal_capabilities_exit_work_item_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesExitWorkItemDto
     implements
-        Built<
-          PrincipalCapabilitiesExitWorkItemDto,
-          PrincipalCapabilitiesExitWorkItemDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesExitWorkItemDto,
+            PrincipalCapabilitiesExitWorkItemDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   PrincipalCapabilitiesExitWorkItemDtoKindEnum get kind;
   // enum kindEnum {  GRANTS,  SESSIONS,  ASSETS,  HANDOVER,  RETENTION,  PAYROLL_RECOVERY,  };
@@ -40,9 +38,9 @@ abstract class PrincipalCapabilitiesExitWorkItemDto
 
   PrincipalCapabilitiesExitWorkItemDto._();
 
-  factory PrincipalCapabilitiesExitWorkItemDto([
-    void updates(PrincipalCapabilitiesExitWorkItemDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesExitWorkItemDto;
+  factory PrincipalCapabilitiesExitWorkItemDto(
+          [void updates(PrincipalCapabilitiesExitWorkItemDtoBuilder b)]) =
+      _$PrincipalCapabilitiesExitWorkItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesExitWorkItemDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$PrincipalCapabilitiesExitWorkItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesExitWorkItemDto,
-    _$PrincipalCapabilitiesExitWorkItemDto,
+    _$PrincipalCapabilitiesExitWorkItemDto
   ];
 
   @override
@@ -71,16 +69,14 @@ class _$PrincipalCapabilitiesExitWorkItemDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        PrincipalCapabilitiesExitWorkItemDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalCapabilitiesExitWorkItemDtoKindEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        PrincipalCapabilitiesExitWorkItemDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalCapabilitiesExitWorkItemDtoStateEnum),
     );
     yield r'detail';
     yield object.detail == null
@@ -102,11 +98,9 @@ class _$PrincipalCapabilitiesExitWorkItemDtoSerializer
     PrincipalCapabilitiesExitWorkItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,18 +118,16 @@ class _$PrincipalCapabilitiesExitWorkItemDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalCapabilitiesExitWorkItemDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalCapabilitiesExitWorkItemDtoKindEnum),
           ) as PrincipalCapabilitiesExitWorkItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalCapabilitiesExitWorkItemDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalCapabilitiesExitWorkItemDtoStateEnum),
           ) as PrincipalCapabilitiesExitWorkItemDtoStateEnum;
           result.state = valueDes;
           break;
@@ -204,10 +196,11 @@ class PrincipalCapabilitiesExitWorkItemDtoKindEnum extends EnumClass {
       _$principalCapabilitiesExitWorkItemDtoKindEnum_PAYROLL_RECOVERY;
 
   static Serializer<PrincipalCapabilitiesExitWorkItemDtoKindEnum>
-  get serializer => _$principalCapabilitiesExitWorkItemDtoKindEnumSerializer;
+      get serializer =>
+          _$principalCapabilitiesExitWorkItemDtoKindEnumSerializer;
 
   const PrincipalCapabilitiesExitWorkItemDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalCapabilitiesExitWorkItemDtoKindEnum> get values =>
       _$principalCapabilitiesExitWorkItemDtoKindEnumValues;
@@ -233,10 +226,11 @@ class PrincipalCapabilitiesExitWorkItemDtoStateEnum extends EnumClass {
       _$principalCapabilitiesExitWorkItemDtoStateEnum_OPEN_ELSEWHERE;
 
   static Serializer<PrincipalCapabilitiesExitWorkItemDtoStateEnum>
-  get serializer => _$principalCapabilitiesExitWorkItemDtoStateEnumSerializer;
+      get serializer =>
+          _$principalCapabilitiesExitWorkItemDtoStateEnumSerializer;
 
   const PrincipalCapabilitiesExitWorkItemDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalCapabilitiesExitWorkItemDtoStateEnum> get values =>
       _$principalCapabilitiesExitWorkItemDtoStateEnumValues;

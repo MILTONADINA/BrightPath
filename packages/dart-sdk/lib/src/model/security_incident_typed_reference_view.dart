@@ -16,10 +16,8 @@ part 'security_incident_typed_reference_view.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentTypedReferenceView
     implements
-        Built<
-          SecurityIncidentTypedReferenceView,
-          SecurityIncidentTypedReferenceViewBuilder
-        > {
+        Built<SecurityIncidentTypedReferenceView,
+            SecurityIncidentTypedReferenceViewBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -28,9 +26,9 @@ abstract class SecurityIncidentTypedReferenceView
 
   SecurityIncidentTypedReferenceView._();
 
-  factory SecurityIncidentTypedReferenceView([
-    void updates(SecurityIncidentTypedReferenceViewBuilder b),
-  ]) = _$SecurityIncidentTypedReferenceView;
+  factory SecurityIncidentTypedReferenceView(
+          [void updates(SecurityIncidentTypedReferenceViewBuilder b)]) =
+      _$SecurityIncidentTypedReferenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentTypedReferenceViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$SecurityIncidentTypedReferenceViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentTypedReferenceView,
-    _$SecurityIncidentTypedReferenceView,
+    _$SecurityIncidentTypedReferenceView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$SecurityIncidentTypedReferenceViewSerializer
     SecurityIncidentTypedReferenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

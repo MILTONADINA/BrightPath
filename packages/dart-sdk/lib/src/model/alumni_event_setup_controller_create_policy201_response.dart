@@ -20,10 +20,8 @@ part 'alumni_event_setup_controller_create_policy201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventSetupControllerCreatePolicy201Response
     implements
-        Built<
-          AlumniEventSetupControllerCreatePolicy201Response,
-          AlumniEventSetupControllerCreatePolicy201ResponseBuilder
-        > {
+        Built<AlumniEventSetupControllerCreatePolicy201Response,
+            AlumniEventSetupControllerCreatePolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniEventSetupControllerCreatePolicy201Response
 
   AlumniEventSetupControllerCreatePolicy201Response._();
 
-  factory AlumniEventSetupControllerCreatePolicy201Response([
-    void updates(AlumniEventSetupControllerCreatePolicy201ResponseBuilder b),
-  ]) = _$AlumniEventSetupControllerCreatePolicy201Response;
+  factory AlumniEventSetupControllerCreatePolicy201Response(
+          [void updates(
+              AlumniEventSetupControllerCreatePolicy201ResponseBuilder b)]) =
+      _$AlumniEventSetupControllerCreatePolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventSetupControllerCreatePolicy201ResponseBuilder b,
-  ) => b;
+          AlumniEventSetupControllerCreatePolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventSetupControllerCreatePolicy201Response>
-  get serializer =>
-      _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer();
 }
 
 class _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventSetupControllerCreatePolicy201Response,
-    _$AlumniEventSetupControllerCreatePolicy201Response,
+    _$AlumniEventSetupControllerCreatePolicy201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer
     AlumniEventSetupControllerCreatePolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AlumniEventSetupControllerCreatePolicy201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventModelPolicyVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventModelPolicyVersionResponseDto),
           ) as AlumniEventModelPolicyVersionResponseDto;
           result.data.replace(valueDes);
           break;

@@ -28,9 +28,9 @@ abstract class FeeReminderLogCursorPageDto
 
   FeeReminderLogCursorPageDto._();
 
-  factory FeeReminderLogCursorPageDto([
-    void updates(FeeReminderLogCursorPageDtoBuilder b),
-  ]) = _$FeeReminderLogCursorPageDto;
+  factory FeeReminderLogCursorPageDto(
+          [void updates(FeeReminderLogCursorPageDtoBuilder b)]) =
+      _$FeeReminderLogCursorPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeeReminderLogCursorPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$FeeReminderLogCursorPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeeReminderLogCursorPageDto,
-    _$FeeReminderLogCursorPageDto,
+    _$FeeReminderLogCursorPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$FeeReminderLogCursorPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FeeReminderLogCursorItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FeeReminderLogCursorItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$FeeReminderLogCursorPageDtoSerializer
     FeeReminderLogCursorPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$FeeReminderLogCursorPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FeeReminderLogCursorItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FeeReminderLogCursorItemDto)]),
           ) as BuiltList<FeeReminderLogCursorItemDto>;
           result.data.replace(valueDes);
           break;

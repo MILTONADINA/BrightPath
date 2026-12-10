@@ -20,10 +20,8 @@ part 'alumni_regulator_submissions_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class AlumniRegulatorSubmissionsControllerSubmit201Response
     implements
-        Built<
-          AlumniRegulatorSubmissionsControllerSubmit201Response,
-          AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder
-        > {
+        Built<AlumniRegulatorSubmissionsControllerSubmit201Response,
+            AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniRegulatorSubmissionsControllerSubmit201Response
 
   AlumniRegulatorSubmissionsControllerSubmit201Response._();
 
-  factory AlumniRegulatorSubmissionsControllerSubmit201Response([
-    void updates(
-      AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder b,
-    ),
-  ]) = _$AlumniRegulatorSubmissionsControllerSubmit201Response;
+  factory AlumniRegulatorSubmissionsControllerSubmit201Response(
+      [void updates(
+          AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder
+              b)]) = _$AlumniRegulatorSubmissionsControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder b,
-  ) => b;
+          AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniRegulatorSubmissionsControllerSubmit201Response>
-  get serializer =>
-      _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer();
 }
 
 class _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniRegulatorSubmissionsControllerSubmit201Response
-        > {
+            AlumniRegulatorSubmissionsControllerSubmit201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniRegulatorSubmissionsControllerSubmit201Response,
-    _$AlumniRegulatorSubmissionsControllerSubmit201Response,
+    _$AlumniRegulatorSubmissionsControllerSubmit201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer
     AlumniRegulatorSubmissionsControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniRegulatorSubmissionsControllerSubmit201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniRegulatorSubmissionsControllerSubmit201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesRegulatorSubmissionViewDto,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesRegulatorSubmissionViewDto),
           ) as AlumniOutcomesRegulatorSubmissionViewDto;
           result.data.replace(valueDes);
           break;

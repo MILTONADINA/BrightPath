@@ -57,9 +57,9 @@ abstract class TransportRouteStopRowDto
 
   TransportRouteStopRowDto._();
 
-  factory TransportRouteStopRowDto([
-    void updates(TransportRouteStopRowDtoBuilder b),
-  ]) = _$TransportRouteStopRowDto;
+  factory TransportRouteStopRowDto(
+          [void updates(TransportRouteStopRowDtoBuilder b)]) =
+      _$TransportRouteStopRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRouteStopRowDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$TransportRouteStopRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRouteStopRowDto,
-    _$TransportRouteStopRowDto,
+    _$TransportRouteStopRowDto
   ];
 
   @override
@@ -153,11 +153,9 @@ class _$TransportRouteStopRowDtoSerializer
     TransportRouteStopRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

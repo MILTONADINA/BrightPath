@@ -16,10 +16,8 @@ part 'university_tertiary_calendar_publication_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryCalendarPublicationView
     implements
-        Built<
-          UniversityTertiaryCalendarPublicationView,
-          UniversityTertiaryCalendarPublicationViewBuilder
-        > {
+        Built<UniversityTertiaryCalendarPublicationView,
+            UniversityTertiaryCalendarPublicationViewBuilder> {
   @BuiltValueField(wireName: r'calendarPublished')
   bool get calendarPublished;
 
@@ -28,9 +26,9 @@ abstract class UniversityTertiaryCalendarPublicationView
 
   UniversityTertiaryCalendarPublicationView._();
 
-  factory UniversityTertiaryCalendarPublicationView([
-    void updates(UniversityTertiaryCalendarPublicationViewBuilder b),
-  ]) = _$UniversityTertiaryCalendarPublicationView;
+  factory UniversityTertiaryCalendarPublicationView(
+          [void updates(UniversityTertiaryCalendarPublicationViewBuilder b)]) =
+      _$UniversityTertiaryCalendarPublicationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryCalendarPublicationViewBuilder b) =>
@@ -46,7 +44,7 @@ class _$UniversityTertiaryCalendarPublicationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryCalendarPublicationView,
-    _$UniversityTertiaryCalendarPublicationView,
+    _$UniversityTertiaryCalendarPublicationView
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$UniversityTertiaryCalendarPublicationViewSerializer
     UniversityTertiaryCalendarPublicationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

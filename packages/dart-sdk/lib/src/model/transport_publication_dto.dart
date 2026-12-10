@@ -27,9 +27,9 @@ abstract class TransportPublicationDto
 
   TransportPublicationDto._();
 
-  factory TransportPublicationDto([
-    void updates(TransportPublicationDtoBuilder b),
-  ]) = _$TransportPublicationDto;
+  factory TransportPublicationDto(
+          [void updates(TransportPublicationDtoBuilder b)]) =
+      _$TransportPublicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportPublicationDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$TransportPublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportPublicationDto,
-    _$TransportPublicationDto,
+    _$TransportPublicationDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$TransportPublicationDtoSerializer
     TransportPublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,9 +25,8 @@ abstract class WorkLeaveCriterionDto
 
   WorkLeaveCriterionDto._();
 
-  factory WorkLeaveCriterionDto([
-    void updates(WorkLeaveCriterionDtoBuilder b),
-  ]) = _$WorkLeaveCriterionDto;
+  factory WorkLeaveCriterionDto(
+      [void updates(WorkLeaveCriterionDtoBuilder b)]) = _$WorkLeaveCriterionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveCriterionDtoBuilder b) => b;
@@ -42,7 +41,7 @@ class _$WorkLeaveCriterionDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveCriterionDto,
-    _$WorkLeaveCriterionDto,
+    _$WorkLeaveCriterionDto
   ];
 
   @override
@@ -71,11 +70,9 @@ class _$WorkLeaveCriterionDtoSerializer
     WorkLeaveCriterionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

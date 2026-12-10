@@ -20,10 +20,8 @@ part 'asset_evidence_controller_condition_history200_response.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceControllerConditionHistory200Response
     implements
-        Built<
-          AssetEvidenceControllerConditionHistory200Response,
-          AssetEvidenceControllerConditionHistory200ResponseBuilder
-        > {
+        Built<AssetEvidenceControllerConditionHistory200Response,
+            AssetEvidenceControllerConditionHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetEvidenceControllerConditionHistory200Response
 
   AssetEvidenceControllerConditionHistory200Response._();
 
-  factory AssetEvidenceControllerConditionHistory200Response([
-    void updates(AssetEvidenceControllerConditionHistory200ResponseBuilder b),
-  ]) = _$AssetEvidenceControllerConditionHistory200Response;
+  factory AssetEvidenceControllerConditionHistory200Response(
+          [void updates(
+              AssetEvidenceControllerConditionHistory200ResponseBuilder b)]) =
+      _$AssetEvidenceControllerConditionHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetEvidenceControllerConditionHistory200ResponseBuilder b,
-  ) => b;
+          AssetEvidenceControllerConditionHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetEvidenceControllerConditionHistory200Response>
-  get serializer =>
-      _$AssetEvidenceControllerConditionHistory200ResponseSerializer();
+      get serializer =>
+          _$AssetEvidenceControllerConditionHistory200ResponseSerializer();
 }
 
 class _$AssetEvidenceControllerConditionHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetEvidenceControllerConditionHistory200Response
-        > {
+            AssetEvidenceControllerConditionHistory200Response> {
   @override
   final Iterable<Type> types = const [
     AssetEvidenceControllerConditionHistory200Response,
-    _$AssetEvidenceControllerConditionHistory200Response,
+    _$AssetEvidenceControllerConditionHistory200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AssetEvidenceControllerConditionHistory200ResponseSerializer
     AssetEvidenceControllerConditionHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

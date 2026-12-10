@@ -93,18 +93,41 @@ function writeFixture(root, spec) {
     [
       'export class InvoicesController {',
       '  constructor(private readonly invoices: InvoicesService) {}',
-      '  @ApiOkResponse({ type: [InvoiceDto] })',
+      spec.projectedPage
+        ? '  @ProjectedResponse(InvoicePageDto)'
+        : '  @ApiOkResponse({ type: [InvoiceDto] })',
       '  list(t: string) { return this.invoices.list(t); }',
       '}',
       '',
     ].join('\n')
   );
-  put('backend/src/invoices/invoice.dto.ts', 'export class InvoiceDto {}\n');
+  put(
+    'backend/src/invoices/invoice.dto.ts',
+    'export class InvoiceDto {}\nexport class InvoicePageDto {\n' +
+      (spec.exampleOnly || spec.noProjectionMetadata
+        ? ''
+        : '  @ApiProperty({ type: [InvoiceDto] }) items: InvoiceDto[];\n') +
+      '  @ApiProperty({ type: InvoicePageDto }) next: InvoicePageDto;\n}\n'
+  );
   const schemaText = Object.entries(spec.schema)
     .map(([model, lines]) => `model ${model} {\n${lines.map((l) => `  ${l}`).join('\n')}\n}\n`)
     .join('\n');
   const openapi = {
-    components: { schemas: { InvoiceDto: { type: 'object', properties: spec.dtoProps } } },
+    components: {
+      schemas: {
+        InvoiceDto: { type: 'object', properties: spec.dtoProps },
+        InvoicePageDto: {
+          type: 'object',
+          properties: {
+            ...(spec.exampleOnly
+              ? {}
+              : { items: { type: 'array', items: { $ref: '#/components/schemas/InvoiceDto' } } }),
+            next: { $ref: '#/components/schemas/InvoicePageDto' },
+          },
+          example: { $ref: '#/components/schemas/InvoiceDto' },
+        },
+      },
+    },
   };
   return { repoRoot: root, dmmfModels: spec.models, schemaText, openapi };
 }
@@ -139,6 +162,41 @@ const invoices = (s) => s.models.find((m) => m.name === 'invoices');
  * itself (a reviewed, sealed change); otherwise they stay the clean fixture's.
  */
 export const CASES = [
+  {
+    name: 'a projected page reaches the nested wire DTO, including a recursive schema',
+    expect: 'accept',
+    reseal: true,
+    spec: mutate((s) => {
+      s.projectedPage = true;
+    }),
+  },
+  {
+    name: 'a projected nested field removed from OpenAPI is still unmapped debt',
+    expect: 'reject',
+    needle: 'new unmapped field not in baseline: invoices.amount',
+    spec: mutate((s) => {
+      s.projectedPage = true;
+      delete s.dtoProps.amount;
+    }),
+  },
+  {
+    name: 'an example reference is not a projected response member',
+    expect: 'reject',
+    needle: 'new unmapped field not in baseline: invoices.amount',
+    spec: mutate((s) => {
+      s.projectedPage = true;
+      s.exampleOnly = true;
+    }),
+  },
+  {
+    name: 'a published child without runtime projection metadata stays unmapped',
+    expect: 'reject',
+    needle: 'new unmapped field not in baseline: invoices.amount',
+    spec: mutate((s) => {
+      s.projectedPage = true;
+      s.noProjectionMetadata = true;
+    }),
+  },
   {
     name: 'clean fixture: every Decimal/@db.Date field reaches the contract',
     expect: 'accept',
@@ -260,7 +318,8 @@ export const CASES = [
 export function runSelftest(evaluate) {
   const clean = inventoryOf(cleanSpec());
   const cleanBaseline = sealedBaseline(clean);
-  if (clean.totals.fields < 3 || clean.totals.mappedFields < 2 || clean.unmapped.length < 1) {
+  if (clean.totals.fields < 3 || clean.totals.mappedFields < 2 || clean.unmapped.length < 1
+    || clean.mapped.find((m) => m.model === 'invoices' && m.field === 'amount')?.decimalScale !== 2) {
     console.error(
       `FAIL selftest: clean fixture does not exercise mapped and unmapped fields: ${JSON.stringify(clean.totals)}`
     );

@@ -64,9 +64,8 @@ abstract class TenantRestrictionView
 
   TenantRestrictionView._();
 
-  factory TenantRestrictionView([
-    void updates(TenantRestrictionViewBuilder b),
-  ]) = _$TenantRestrictionView;
+  factory TenantRestrictionView(
+      [void updates(TenantRestrictionViewBuilder b)]) = _$TenantRestrictionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantRestrictionViewBuilder b) => b;
@@ -81,7 +80,7 @@ class _$TenantRestrictionViewSerializer
   @override
   final Iterable<Type> types = const [
     TenantRestrictionView,
-    _$TenantRestrictionView,
+    _$TenantRestrictionView
   ];
 
   @override
@@ -166,11 +165,9 @@ class _$TenantRestrictionViewSerializer
     TenantRestrictionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

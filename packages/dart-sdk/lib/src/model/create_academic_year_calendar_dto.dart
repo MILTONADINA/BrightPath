@@ -20,10 +20,8 @@ part 'create_academic_year_calendar_dto.g.dart';
 @BuiltValue()
 abstract class CreateAcademicYearCalendarDto
     implements
-        Built<
-          CreateAcademicYearCalendarDto,
-          CreateAcademicYearCalendarDtoBuilder
-        > {
+        Built<CreateAcademicYearCalendarDto,
+            CreateAcademicYearCalendarDtoBuilder> {
   /// Academic year name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -42,9 +40,9 @@ abstract class CreateAcademicYearCalendarDto
 
   CreateAcademicYearCalendarDto._();
 
-  factory CreateAcademicYearCalendarDto([
-    void updates(CreateAcademicYearCalendarDtoBuilder b),
-  ]) = _$CreateAcademicYearCalendarDto;
+  factory CreateAcademicYearCalendarDto(
+          [void updates(CreateAcademicYearCalendarDtoBuilder b)]) =
+      _$CreateAcademicYearCalendarDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAcademicYearCalendarDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$CreateAcademicYearCalendarDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAcademicYearCalendarDto,
-    _$CreateAcademicYearCalendarDto,
+    _$CreateAcademicYearCalendarDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$CreateAcademicYearCalendarDtoSerializer
       yield r'terms';
       yield serializers.serialize(
         object.terms,
-        specifiedType: const FullType(BuiltList, [
-          FullType(AcademicYearTermDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(AcademicYearTermDto)]),
       );
     }
   }
@@ -102,11 +99,9 @@ class _$CreateAcademicYearCalendarDtoSerializer
     CreateAcademicYearCalendarDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +140,8 @@ class _$CreateAcademicYearCalendarDtoSerializer
         case r'terms':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicYearTermDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AcademicYearTermDto)]),
           ) as BuiltList<AcademicYearTermDto>;
           result.terms.replace(valueDes);
           break;

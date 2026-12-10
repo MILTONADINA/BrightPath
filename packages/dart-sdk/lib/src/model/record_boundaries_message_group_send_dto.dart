@@ -19,10 +19,8 @@ part 'record_boundaries_message_group_send_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageGroupSendDto
     implements
-        Built<
-          RecordBoundariesMessageGroupSendDto,
-          RecordBoundariesMessageGroupSendDtoBuilder
-        > {
+        Built<RecordBoundariesMessageGroupSendDto,
+            RecordBoundariesMessageGroupSendDtoBuilder> {
   /// Client intent id. A retry with the same intent and body resumes the same accepted message; a different body is refused.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class RecordBoundariesMessageGroupSendDto
 
   RecordBoundariesMessageGroupSendDto._();
 
-  factory RecordBoundariesMessageGroupSendDto([
-    void updates(RecordBoundariesMessageGroupSendDtoBuilder b),
-  ]) = _$RecordBoundariesMessageGroupSendDto;
+  factory RecordBoundariesMessageGroupSendDto(
+          [void updates(RecordBoundariesMessageGroupSendDtoBuilder b)]) =
+      _$RecordBoundariesMessageGroupSendDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageGroupSendDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$RecordBoundariesMessageGroupSendDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageGroupSendDto,
-    _$RecordBoundariesMessageGroupSendDto,
+    _$RecordBoundariesMessageGroupSendDto
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$RecordBoundariesMessageGroupSendDtoSerializer
     RecordBoundariesMessageGroupSendDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

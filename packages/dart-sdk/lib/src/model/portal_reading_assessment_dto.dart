@@ -32,9 +32,9 @@ abstract class PortalReadingAssessmentDto
 
   PortalReadingAssessmentDto._();
 
-  factory PortalReadingAssessmentDto([
-    void updates(PortalReadingAssessmentDtoBuilder b),
-  ]) = _$PortalReadingAssessmentDto;
+  factory PortalReadingAssessmentDto(
+          [void updates(PortalReadingAssessmentDtoBuilder b)]) =
+      _$PortalReadingAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PortalReadingAssessmentDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$PortalReadingAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     PortalReadingAssessmentDto,
-    _$PortalReadingAssessmentDto,
+    _$PortalReadingAssessmentDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$PortalReadingAssessmentDtoSerializer
     PortalReadingAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

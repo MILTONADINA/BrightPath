@@ -23,10 +23,8 @@ part 'record_boundary_statement_cohort_meta_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementCohortMetaDto
     implements
-        Built<
-          RecordBoundaryStatementCohortMetaDto,
-          RecordBoundaryStatementCohortMetaDtoBuilder
-        > {
+        Built<RecordBoundaryStatementCohortMetaDto,
+            RecordBoundaryStatementCohortMetaDtoBuilder> {
   @BuiltValueField(wireName: r'asOf')
   DateTime get asOf;
 
@@ -52,9 +50,9 @@ abstract class RecordBoundaryStatementCohortMetaDto
 
   RecordBoundaryStatementCohortMetaDto._();
 
-  factory RecordBoundaryStatementCohortMetaDto([
-    void updates(RecordBoundaryStatementCohortMetaDtoBuilder b),
-  ]) = _$RecordBoundaryStatementCohortMetaDto;
+  factory RecordBoundaryStatementCohortMetaDto(
+          [void updates(RecordBoundaryStatementCohortMetaDtoBuilder b)]) =
+      _$RecordBoundaryStatementCohortMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementCohortMetaDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$RecordBoundaryStatementCohortMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementCohortMetaDto,
-    _$RecordBoundaryStatementCohortMetaDto,
+    _$RecordBoundaryStatementCohortMetaDto
   ];
 
   @override
@@ -125,11 +123,9 @@ class _$RecordBoundaryStatementCohortMetaDtoSerializer
     RecordBoundaryStatementCohortMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

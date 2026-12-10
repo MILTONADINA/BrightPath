@@ -18,10 +18,8 @@ part 'learner_membership_transfer_decision_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferDecisionDto
     implements
-        Built<
-          LearnerMembershipTransferDecisionDto,
-          LearnerMembershipTransferDecisionDtoBuilder
-        > {
+        Built<LearnerMembershipTransferDecisionDto,
+            LearnerMembershipTransferDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'decision')
   LearnerMembershipTransferDecisionDtoDecisionEnum get decision;
   // enum decisionEnum {  approve,  refuse,  };
@@ -35,9 +33,9 @@ abstract class LearnerMembershipTransferDecisionDto
 
   LearnerMembershipTransferDecisionDto._();
 
-  factory LearnerMembershipTransferDecisionDto([
-    void updates(LearnerMembershipTransferDecisionDtoBuilder b),
-  ]) = _$LearnerMembershipTransferDecisionDto;
+  factory LearnerMembershipTransferDecisionDto(
+          [void updates(LearnerMembershipTransferDecisionDtoBuilder b)]) =
+      _$LearnerMembershipTransferDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferDecisionDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LearnerMembershipTransferDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferDecisionDto,
-    _$LearnerMembershipTransferDecisionDto,
+    _$LearnerMembershipTransferDecisionDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$LearnerMembershipTransferDecisionDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        LearnerMembershipTransferDecisionDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferDecisionDtoDecisionEnum),
     );
     yield r'evidence_ref';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$LearnerMembershipTransferDecisionDtoSerializer
     LearnerMembershipTransferDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,8 +106,7 @@ class _$LearnerMembershipTransferDecisionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferDecisionDtoDecisionEnum,
-            ),
+                LearnerMembershipTransferDecisionDtoDecisionEnum),
           ) as LearnerMembershipTransferDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -168,15 +162,15 @@ class LearnerMembershipTransferDecisionDtoDecisionEnum extends EnumClass {
       _$learnerMembershipTransferDecisionDtoDecisionEnum_refuse;
 
   static Serializer<LearnerMembershipTransferDecisionDtoDecisionEnum>
-  get serializer =>
-      _$learnerMembershipTransferDecisionDtoDecisionEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferDecisionDtoDecisionEnumSerializer;
 
   const LearnerMembershipTransferDecisionDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDecisionDtoDecisionEnum>
-  get values => _$learnerMembershipTransferDecisionDtoDecisionEnumValues;
+      get values => _$learnerMembershipTransferDecisionDtoDecisionEnumValues;
   static LearnerMembershipTransferDecisionDtoDecisionEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferDecisionDtoDecisionEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferDecisionDtoDecisionEnumValueOf(name);
 }

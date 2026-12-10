@@ -28,10 +28,8 @@ part 'boarding_recipient_authorization_view.g.dart';
 @BuiltValue()
 abstract class BoardingRecipientAuthorizationView
     implements
-        Built<
-          BoardingRecipientAuthorizationView,
-          BoardingRecipientAuthorizationViewBuilder
-        > {
+        Built<BoardingRecipientAuthorizationView,
+            BoardingRecipientAuthorizationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class BoardingRecipientAuthorizationView
 
   BoardingRecipientAuthorizationView._();
 
-  factory BoardingRecipientAuthorizationView([
-    void updates(BoardingRecipientAuthorizationViewBuilder b),
-  ]) = _$BoardingRecipientAuthorizationView;
+  factory BoardingRecipientAuthorizationView(
+          [void updates(BoardingRecipientAuthorizationViewBuilder b)]) =
+      _$BoardingRecipientAuthorizationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingRecipientAuthorizationViewBuilder b) => b;
@@ -93,7 +91,7 @@ class _$BoardingRecipientAuthorizationViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRecipientAuthorizationView,
-    _$BoardingRecipientAuthorizationView,
+    _$BoardingRecipientAuthorizationView
   ];
 
   @override
@@ -188,11 +186,9 @@ class _$BoardingRecipientAuthorizationViewSerializer
     BoardingRecipientAuthorizationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

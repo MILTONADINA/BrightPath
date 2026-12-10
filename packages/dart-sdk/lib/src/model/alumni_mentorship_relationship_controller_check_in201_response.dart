@@ -20,10 +20,8 @@ part 'alumni_mentorship_relationship_controller_check_in201_response.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipRelationshipControllerCheckIn201Response
     implements
-        Built<
-          AlumniMentorshipRelationshipControllerCheckIn201Response,
-          AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder
-        > {
+        Built<AlumniMentorshipRelationshipControllerCheckIn201Response,
+            AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniMentorshipRelationshipControllerCheckIn201Response
 
   AlumniMentorshipRelationshipControllerCheckIn201Response._();
 
-  factory AlumniMentorshipRelationshipControllerCheckIn201Response([
-    void updates(
-      AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder b,
-    ),
-  ]) = _$AlumniMentorshipRelationshipControllerCheckIn201Response;
+  factory AlumniMentorshipRelationshipControllerCheckIn201Response(
+      [void updates(
+          AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder
+              b)]) = _$AlumniMentorshipRelationshipControllerCheckIn201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder b,
-  ) => b;
+          AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipRelationshipControllerCheckIn201Response>
-  get serializer =>
-      _$AlumniMentorshipRelationshipControllerCheckIn201ResponseSerializer();
+      get serializer =>
+          _$AlumniMentorshipRelationshipControllerCheckIn201ResponseSerializer();
 }
 
 class _$AlumniMentorshipRelationshipControllerCheckIn201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniMentorshipRelationshipControllerCheckIn201Response
-        > {
+            AlumniMentorshipRelationshipControllerCheckIn201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipRelationshipControllerCheckIn201Response,
-    _$AlumniMentorshipRelationshipControllerCheckIn201Response,
+    _$AlumniMentorshipRelationshipControllerCheckIn201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniMentorshipRelationshipControllerCheckIn201ResponseSerializer
     AlumniMentorshipRelationshipControllerCheckIn201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniMentorshipRelationshipControllerCheckIn201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniMentorshipRelationshipControllerCheckIn201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

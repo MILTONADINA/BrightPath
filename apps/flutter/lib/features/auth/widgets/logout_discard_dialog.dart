@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/unsynced_intent_count.dart';
-import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 /// The user's choice on the logout prompt (ADR-012 7.1).
 enum LogoutChoice { cancel, syncFirst, logout }

@@ -19,10 +19,8 @@ part 'institution_model_currency_line_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelCurrencyLineDto
     implements
-        Built<
-          InstitutionModelCurrencyLineDto,
-          InstitutionModelCurrencyLineDtoBuilder
-        > {
+        Built<InstitutionModelCurrencyLineDto,
+            InstitutionModelCurrencyLineDtoBuilder> {
   /// ISO 4217; null when the invoice holds none. Never merged.
   @BuiltValueField(wireName: r'currency')
   String? get currency;
@@ -43,9 +41,9 @@ abstract class InstitutionModelCurrencyLineDto
 
   InstitutionModelCurrencyLineDto._();
 
-  factory InstitutionModelCurrencyLineDto([
-    void updates(InstitutionModelCurrencyLineDtoBuilder b),
-  ]) = _$InstitutionModelCurrencyLineDto;
+  factory InstitutionModelCurrencyLineDto(
+          [void updates(InstitutionModelCurrencyLineDtoBuilder b)]) =
+      _$InstitutionModelCurrencyLineDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelCurrencyLineDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$InstitutionModelCurrencyLineDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelCurrencyLineDto,
-    _$InstitutionModelCurrencyLineDto,
+    _$InstitutionModelCurrencyLineDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$InstitutionModelCurrencyLineDtoSerializer
     InstitutionModelCurrencyLineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'cohort_export_physical_issue_dto.g.dart';
 @BuiltValue()
 abstract class CohortExportPhysicalIssueDto
     implements
-        Built<
-          CohortExportPhysicalIssueDto,
-          CohortExportPhysicalIssueDtoBuilder
-        > {
+        Built<CohortExportPhysicalIssueDto,
+            CohortExportPhysicalIssueDtoBuilder> {
   @BuiltValueField(wireName: r'export_id')
   String get exportId;
 
@@ -40,9 +38,9 @@ abstract class CohortExportPhysicalIssueDto
 
   CohortExportPhysicalIssueDto._();
 
-  factory CohortExportPhysicalIssueDto([
-    void updates(CohortExportPhysicalIssueDtoBuilder b),
-  ]) = _$CohortExportPhysicalIssueDto;
+  factory CohortExportPhysicalIssueDto(
+          [void updates(CohortExportPhysicalIssueDtoBuilder b)]) =
+      _$CohortExportPhysicalIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportPhysicalIssueDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$CohortExportPhysicalIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportPhysicalIssueDto,
-    _$CohortExportPhysicalIssueDto,
+    _$CohortExportPhysicalIssueDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$CohortExportPhysicalIssueDtoSerializer
     CohortExportPhysicalIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

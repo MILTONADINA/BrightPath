@@ -17,10 +17,8 @@ part 'surface_contracts_release_provenance_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseProvenanceDto
     implements
-        Built<
-          SurfaceContractsReleaseProvenanceDto,
-          SurfaceContractsReleaseProvenanceDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseProvenanceDto,
+            SurfaceContractsReleaseProvenanceDtoBuilder> {
   @BuiltValueField(wireName: r'sourceTreeHash')
   String get sourceTreeHash;
 
@@ -32,9 +30,9 @@ abstract class SurfaceContractsReleaseProvenanceDto
 
   SurfaceContractsReleaseProvenanceDto._();
 
-  factory SurfaceContractsReleaseProvenanceDto([
-    void updates(SurfaceContractsReleaseProvenanceDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseProvenanceDto;
+  factory SurfaceContractsReleaseProvenanceDto(
+          [void updates(SurfaceContractsReleaseProvenanceDtoBuilder b)]) =
+      _$SurfaceContractsReleaseProvenanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseProvenanceDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$SurfaceContractsReleaseProvenanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseProvenanceDto,
-    _$SurfaceContractsReleaseProvenanceDto,
+    _$SurfaceContractsReleaseProvenanceDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$SurfaceContractsReleaseProvenanceDtoSerializer
     SurfaceContractsReleaseProvenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

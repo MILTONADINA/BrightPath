@@ -19,10 +19,8 @@ part 'platform_transfer_request_page_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformTransferRequestPageResponseDto
     implements
-        Built<
-          PlatformTransferRequestPageResponseDto,
-          PlatformTransferRequestPageResponseDtoBuilder
-        > {
+        Built<PlatformTransferRequestPageResponseDto,
+            PlatformTransferRequestPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<PlatformTransferRequestRowResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class PlatformTransferRequestPageResponseDto
 
   PlatformTransferRequestPageResponseDto._();
 
-  factory PlatformTransferRequestPageResponseDto([
-    void updates(PlatformTransferRequestPageResponseDtoBuilder b),
-  ]) = _$PlatformTransferRequestPageResponseDto;
+  factory PlatformTransferRequestPageResponseDto(
+          [void updates(PlatformTransferRequestPageResponseDtoBuilder b)]) =
+      _$PlatformTransferRequestPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformTransferRequestPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PlatformTransferRequestPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformTransferRequestPageResponseDto,
-    _$PlatformTransferRequestPageResponseDto,
+    _$PlatformTransferRequestPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$PlatformTransferRequestPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformTransferRequestRowResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformTransferRequestRowResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$PlatformTransferRequestPageResponseDtoSerializer
     PlatformTransferRequestPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,18 +96,16 @@ class _$PlatformTransferRequestPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformTransferRequestRowResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformTransferRequestRowResponseDto)]),
           ) as BuiltList<PlatformTransferRequestRowResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformTransferRequestPageMetaResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformTransferRequestPageMetaResponseDto),
           ) as PlatformTransferRequestPageMetaResponseDto;
           result.meta.replace(valueDes);
           break;

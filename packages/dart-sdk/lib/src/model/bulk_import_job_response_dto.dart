@@ -81,9 +81,9 @@ abstract class BulkImportJobResponseDto
 
   BulkImportJobResponseDto._();
 
-  factory BulkImportJobResponseDto([
-    void updates(BulkImportJobResponseDtoBuilder b),
-  ]) = _$BulkImportJobResponseDto;
+  factory BulkImportJobResponseDto(
+          [void updates(BulkImportJobResponseDtoBuilder b)]) =
+      _$BulkImportJobResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportJobResponseDtoBuilder b) => b;
@@ -98,7 +98,7 @@ class _$BulkImportJobResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportJobResponseDto,
-    _$BulkImportJobResponseDto,
+    _$BulkImportJobResponseDto
   ];
 
   @override
@@ -154,9 +154,8 @@ class _$BulkImportJobResponseDtoSerializer
     yield r'errors';
     yield serializers.serialize(
       object.errors,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportJobErrorResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportJobErrorResponseDto)]),
     );
     yield r'errorsTotal';
     yield serializers.serialize(
@@ -198,11 +197,9 @@ class _$BulkImportJobResponseDtoSerializer
     BulkImportJobResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +224,8 @@ class _$BulkImportJobResponseDtoSerializer
         case r'entityType':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BulkImportJobResponseDtoEntityTypeEnum,
-            ),
+            specifiedType:
+                const FullType(BulkImportJobResponseDtoEntityTypeEnum),
           ) as BulkImportJobResponseDtoEntityTypeEnum;
           result.entityType = valueDes;
           break;
@@ -279,9 +275,8 @@ class _$BulkImportJobResponseDtoSerializer
         case r'errors':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportJobErrorResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportJobErrorResponseDto)]),
           ) as BuiltList<BulkImportJobErrorResponseDto>;
           result.errors.replace(valueDes);
           break;

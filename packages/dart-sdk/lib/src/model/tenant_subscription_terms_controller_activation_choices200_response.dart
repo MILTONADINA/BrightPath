@@ -20,10 +20,8 @@ part 'tenant_subscription_terms_controller_activation_choices200_response.g.dart
 @BuiltValue()
 abstract class TenantSubscriptionTermsControllerActivationChoices200Response
     implements
-        Built<
-          TenantSubscriptionTermsControllerActivationChoices200Response,
-          TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder
-        > {
+        Built<TenantSubscriptionTermsControllerActivationChoices200Response,
+            TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TenantSubscriptionTermsControllerActivationChoices200Response
 
   TenantSubscriptionTermsControllerActivationChoices200Response._();
 
-  factory TenantSubscriptionTermsControllerActivationChoices200Response([
-    void updates(
-      TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder b,
-    ),
-  ]) = _$TenantSubscriptionTermsControllerActivationChoices200Response;
+  factory TenantSubscriptionTermsControllerActivationChoices200Response(
+          [void updates(
+              TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder
+                  b)]) =
+      _$TenantSubscriptionTermsControllerActivationChoices200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder b,
-  ) => b;
+          TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TenantSubscriptionTermsControllerActivationChoices200Response
-  >
-  get serializer =>
-      _$TenantSubscriptionTermsControllerActivationChoices200ResponseSerializer();
+          TenantSubscriptionTermsControllerActivationChoices200Response>
+      get serializer =>
+          _$TenantSubscriptionTermsControllerActivationChoices200ResponseSerializer();
 }
 
 class _$TenantSubscriptionTermsControllerActivationChoices200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantSubscriptionTermsControllerActivationChoices200Response
-        > {
+            TenantSubscriptionTermsControllerActivationChoices200Response> {
   @override
   final Iterable<Type> types = const [
     TenantSubscriptionTermsControllerActivationChoices200Response,
-    _$TenantSubscriptionTermsControllerActivationChoices200Response,
+    _$TenantSubscriptionTermsControllerActivationChoices200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TenantSubscriptionTermsControllerActivationChoices200ResponseSerializer
     TenantSubscriptionTermsControllerActivationChoices200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TenantSubscriptionTermsControllerActivationChoices200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TenantSubscriptionTermsControllerActivationChoices200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

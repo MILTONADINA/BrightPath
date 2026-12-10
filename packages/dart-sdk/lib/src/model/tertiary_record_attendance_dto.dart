@@ -52,9 +52,9 @@ abstract class TertiaryRecordAttendanceDto
 
   TertiaryRecordAttendanceDto._();
 
-  factory TertiaryRecordAttendanceDto([
-    void updates(TertiaryRecordAttendanceDtoBuilder b),
-  ]) = _$TertiaryRecordAttendanceDto;
+  factory TertiaryRecordAttendanceDto(
+          [void updates(TertiaryRecordAttendanceDtoBuilder b)]) =
+      _$TertiaryRecordAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordAttendanceDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$TertiaryRecordAttendanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordAttendanceDto,
-    _$TertiaryRecordAttendanceDto,
+    _$TertiaryRecordAttendanceDto
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$TertiaryRecordAttendanceDtoSerializer
     TertiaryRecordAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,9 +168,8 @@ class _$TertiaryRecordAttendanceDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRecordAttendanceDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRecordAttendanceDtoStatusEnum),
           ) as TertiaryRecordAttendanceDtoStatusEnum;
           result.status = valueDes;
           break;

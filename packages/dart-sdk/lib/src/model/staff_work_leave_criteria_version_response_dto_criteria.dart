@@ -5,9 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
-
 import 'dart:core';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/one_of.dart';
@@ -18,28 +16,27 @@ part 'staff_work_leave_criteria_version_response_dto_criteria.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveCriteriaVersionResponseDtoCriteria
     implements
-        Built<
-          StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
-          StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder
-        > {
+        Built<StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
+            StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder> {
   /// One Of [BuiltList<JsonObject>], [JsonObject], [String], [bool], [num]
   OneOf get oneOf;
 
   StaffWorkLeaveCriteriaVersionResponseDtoCriteria._();
 
-  factory StaffWorkLeaveCriteriaVersionResponseDtoCriteria([
-    void updates(StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder b),
-  ]) = _$StaffWorkLeaveCriteriaVersionResponseDtoCriteria;
+  factory StaffWorkLeaveCriteriaVersionResponseDtoCriteria(
+          [void updates(
+              StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder b)]) =
+      _$StaffWorkLeaveCriteriaVersionResponseDtoCriteria;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder b,
-  ) => b;
+          StaffWorkLeaveCriteriaVersionResponseDtoCriteriaBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StaffWorkLeaveCriteriaVersionResponseDtoCriteria>
-  get serializer =>
-      _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer();
+      get serializer =>
+          _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer();
 }
 
 class _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer
@@ -48,7 +45,7 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
-    _$StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
+    _$StaffWorkLeaveCriteriaVersionResponseDtoCriteria
   ];
 
   @override
@@ -67,10 +64,8 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -89,10 +84,8 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoCriteriaSerializer
       FullType(bool),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }

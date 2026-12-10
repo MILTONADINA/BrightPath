@@ -1,0 +1,161 @@
+{
+  "command": "node scripts/candidate-input-inventory.mjs --base HEAD",
+  "exit_code": 0,
+  "note": "Assessment snapshot, not a selected release candidate. SHA-256 field values have sha256: prefixes; removing those prefixes reconstructs the canonical output and its inventory digest. Initial status was clean; this later capture explicitly records the measurement utility and gate registration edits.",
+  "canonical_inventory": {
+    "schema": "brightpath.candidate-input-inventory/1",
+    "head": "388f37fceae1c7f06a4ad3f14dde3d887efc37bb",
+    "tree": "df94d94f480933762f66d1b4f601d16740435963",
+    "branch": "feature/preflight-remeasure-20261208",
+    "index_sha256": "sha256:9919fc848b738c7f9c57767344ef9c966c4fe8624b6b2debea804979121b3753",
+    "instructions": [
+      {
+        "path": ".cursorrules",
+        "sha256": "sha256:58e47bfb2b0d6409a123bda9a113a13be1844b3f3c5fe91315b364dae99c6a1e"
+      },
+      {
+        "path": "AGENTS.md",
+        "sha256": "sha256:06fa46150fd88efa922d889cc09a5bbf0fe35d95c2fdb1cdbb85f6d69dcb9b3d"
+      },
+      {
+        "path": "CLAUDE.md",
+        "sha256": "sha256:c70742e195827fc5ac8b5793e8c234aa495e5ba83d8cd244e53b707d8319ce0c"
+      },
+      {
+        "path": "apps/flutter/AGENTS.md",
+        "sha256": "sha256:1042a3d9119018427d08c71729a0e67e40422eb00f21d387cbc33cdf8eab7517"
+      },
+      {
+        "path": "backend/AGENTS.md",
+        "sha256": "sha256:ccb401d87b33730d0c5d2bc4fed76a2e8eda63e696a08d0805d7c982b26a4520"
+      },
+      {
+        "path": "supabase/AGENTS.md",
+        "sha256": "sha256:32f48e9f154aa2be6bbb5ba3cfa1f06dce0052b84370c3dc25e0b3decbffaa46"
+      }
+    ],
+    "receipts": [
+      {
+        "path": "docs/product/owner-decisions/ADR007_RECEIPT_DRAFT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:30edf22cfba2ac71630c05f90ed7243dd9e2832d7f8eb3542ed586049337c7f0",
+        "status": "Status: UNSIGNED DRAFT \u2014 NOT APPROVED"
+      },
+      {
+        "path": "docs/product/owner-decisions/ADR007_TRUST_R1_RECEIPT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:f9bed9c04a26a7c31b8ac3096ce581be0c4c7eec80b747952d86e9ed0998dd05",
+        "status": "Status: SIGNED \u2014 TRUST-R1 RATIFIED"
+      },
+      {
+        "path": "docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:e038318188e49305722562f33c96acb72f0c05df3b62951fecc0351a3265b6d3",
+        "status": "Status: SIGNED \u2014 TRUST-R2 ACCEPTED (design acceptance; activates nothing)"
+      },
+      {
+        "path": "docs/product/owner-decisions/ADR007_TRUST_R3_PRACTICE_STACK_RECEIPT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:52caea59b90ff98567881edc1df4db224c8cfe8fb25bfb191fade4bc2d67bb7b",
+        "status": "Status: SIGNED \u2014 TRUST-R3 ACCEPTED (practice stack: evidence only; grants no authority and activates nothing)"
+      },
+      {
+        "path": "docs/product/owner-decisions/ADR007_TRUST_R4_PREPRINCIPAL_RECEIPT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:3bcbedf5c14b93e09fbb2c244f2976706d3a7a33305c61642587a9ce7fe18e57",
+        "status": "Status: SIGNED \u2014 TRUST-R4 ACCEPTED (pre-principal sign-in, refresh and logout; grants no authority and activates nothing)"
+      },
+      {
+        "path": "docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:802d597bb927d951628099f663a16999d18131f432b5c1c1faeb32e06d919c5d",
+        "status": "Status: DRAFT \u2014 NOT SIGNED"
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:2e8b00cad505ffd56b24969f741970da01bfd3597896228b713d4b328c63e8c6",
+        "status": "Status: DRAFT \u2014 NOT SIGNED"
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:438f23669b3d959c6dbbe9bb381f1b7f0a62dc64cf0b0a11e57a7c8dc05e70e1",
+        "status": "Status: SIGNED: PROFILE-R1 APPROVED (design approval of the amended profile; it enables nothing)."
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:e2ba7fab53d2647466c54fb1fee0254d1a6d56c98c045f0e3cfb3da15b265cad",
+        "status": "> **Status: UNSIGNED DRAFT.** A worker session prepared this file after the"
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:a4e954931414b4abc5a2c1203ac3639e3df517978725e4600838d09912ccace0",
+        "status": "Status: DRAFT \u2014 NOT SIGNED"
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY-DRAFT.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:81265395decb9c7587d9dc545d50de131c863555c5141fbf7e566b2b9a5ce230",
+        "status": "Status: DRAFT \u2014 NOT SIGNED"
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261201.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:90b6bb6c4dfac5ad675253dbe4a8da0b663191ada92005c77b1a6f06de236c99",
+        "status": "Status: DRAFT \u2014 NOT SIGNED. Prepared by a worker session on branch docs/r2-packet-rebind-20261201 from dev f98e643dc4."
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261202-R2.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:eee1cc1ddc4aca6e01f5a0dcb7bc25e7d26653230dbd4e01df0fe74e9326ec98",
+        "status": "Status: PROPOSED. DRAFT. UNSIGNED. Not a receipt, signature, acceptance, admission, sign-script input or canonical register/ADR/receipt edit."
+      },
+      {
+        "path": "docs/product/receipts/PROFILE-R2-REBIND-PROPOSAL-20261202.md",
+        "state": "present",
+        "tracked": true,
+        "sha256": "sha256:7a7967f58896c64c4520815541fae84e452f6ff8092c344d2358f3494b3f6613",
+        "status": "Status: PROPOSED \u2014 UNSIGNED. Prepared 2026-12-02 by a worker session on branch docs/r2-rebind-20261202, from dev 3e69f3e717 (merge of PR #848, batch 50)."
+      }
+    ],
+    "worktree": {
+      "clean": false,
+      "staged": [],
+      "unstaged": ["scripts/ci-local-gates.sh"],
+      "untracked": ["docs/release/preflight_totals.py"],
+      "content": [
+        {
+          "path": "docs/release/preflight_totals.py",
+          "state": "present",
+          "sha256": "sha256:359aeaa1a40a0e8e5bf65470cfeb87ab64cc78643504c5729ca26866b5a7ce7c"
+        },
+        {
+          "path": "scripts/ci-local-gates.sh",
+          "state": "present",
+          "sha256": "sha256:f9e3c224be026d2d9e30d05700252d6dde4050fe5dc72c99d0bbc6e6622958bb"
+        }
+      ]
+    },
+    "change_since_base": {
+      "base": "388f37fceae1c7f06a4ad3f14dde3d887efc37bb",
+      "paths": []
+    },
+    "inventory_sha256": "sha256:ff2d7a70d1228fe7098633d4c0c8467e1db7870620fd9837a870f3b0add6b1a4"
+  }
+}

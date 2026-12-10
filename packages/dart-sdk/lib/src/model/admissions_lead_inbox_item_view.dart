@@ -56,9 +56,9 @@ abstract class AdmissionsLeadInboxItemView
 
   AdmissionsLeadInboxItemView._();
 
-  factory AdmissionsLeadInboxItemView([
-    void updates(AdmissionsLeadInboxItemViewBuilder b),
-  ]) = _$AdmissionsLeadInboxItemView;
+  factory AdmissionsLeadInboxItemView(
+          [void updates(AdmissionsLeadInboxItemViewBuilder b)]) =
+      _$AdmissionsLeadInboxItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadInboxItemViewBuilder b) => b;
@@ -73,7 +73,7 @@ class _$AdmissionsLeadInboxItemViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadInboxItemView,
-    _$AdmissionsLeadInboxItemView,
+    _$AdmissionsLeadInboxItemView
   ];
 
   @override
@@ -130,8 +130,7 @@ class _$AdmissionsLeadInboxItemViewSerializer
         : serializers.serialize(
             object.latestDisposition,
             specifiedType: const FullType.nullable(
-              AdmissionsLeadInboxItemViewLatestDispositionEnum,
-            ),
+                AdmissionsLeadInboxItemViewLatestDispositionEnum),
           );
   }
 
@@ -141,11 +140,9 @@ class _$AdmissionsLeadInboxItemViewSerializer
     AdmissionsLeadInboxItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,9 +195,8 @@ class _$AdmissionsLeadInboxItemViewSerializer
         case r'lead_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsLeadInboxItemViewLeadStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsLeadInboxItemViewLeadStateEnum),
           ) as AdmissionsLeadInboxItemViewLeadStateEnum;
           result.leadState = valueDes;
           break;
@@ -222,8 +218,7 @@ class _$AdmissionsLeadInboxItemViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AdmissionsLeadInboxItemViewLatestDispositionEnum,
-            ),
+                AdmissionsLeadInboxItemViewLatestDispositionEnum),
           ) as AdmissionsLeadInboxItemViewLatestDispositionEnum?;
           if (valueDes == null) continue;
           result.latestDisposition = valueDes;
@@ -288,33 +283,33 @@ class AdmissionsLeadInboxItemViewLatestDispositionEnum extends EnumClass {
       _$admissionsLeadInboxItemViewLatestDispositionEnum_NO_ANSWER;
   @BuiltValueEnumConst(wireName: r'PROVIDER_TIMEOUT')
   static const AdmissionsLeadInboxItemViewLatestDispositionEnum
-  PROVIDER_TIMEOUT =
+      PROVIDER_TIMEOUT =
       _$admissionsLeadInboxItemViewLatestDispositionEnum_PROVIDER_TIMEOUT;
   @BuiltValueEnumConst(wireName: r'WRONG_RECIPIENT')
   static const AdmissionsLeadInboxItemViewLatestDispositionEnum
-  WRONG_RECIPIENT =
+      WRONG_RECIPIENT =
       _$admissionsLeadInboxItemViewLatestDispositionEnum_WRONG_RECIPIENT;
   @BuiltValueEnumConst(wireName: r'OPT_OUT')
   static const AdmissionsLeadInboxItemViewLatestDispositionEnum OPT_OUT =
       _$admissionsLeadInboxItemViewLatestDispositionEnum_OPT_OUT;
   @BuiltValueEnumConst(wireName: r'APPROVED_FOR_APPLICATION')
   static const AdmissionsLeadInboxItemViewLatestDispositionEnum
-  APPROVED_FOR_APPLICATION =
+      APPROVED_FOR_APPLICATION =
       _$admissionsLeadInboxItemViewLatestDispositionEnum_APPROVED_FOR_APPLICATION;
   @BuiltValueEnumConst(wireName: r'NOT_PURSUED')
   static const AdmissionsLeadInboxItemViewLatestDispositionEnum NOT_PURSUED =
       _$admissionsLeadInboxItemViewLatestDispositionEnum_NOT_PURSUED;
 
   static Serializer<AdmissionsLeadInboxItemViewLatestDispositionEnum>
-  get serializer =>
-      _$admissionsLeadInboxItemViewLatestDispositionEnumSerializer;
+      get serializer =>
+          _$admissionsLeadInboxItemViewLatestDispositionEnumSerializer;
 
   const AdmissionsLeadInboxItemViewLatestDispositionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsLeadInboxItemViewLatestDispositionEnum>
-  get values => _$admissionsLeadInboxItemViewLatestDispositionEnumValues;
+      get values => _$admissionsLeadInboxItemViewLatestDispositionEnumValues;
   static AdmissionsLeadInboxItemViewLatestDispositionEnum valueOf(
-    String name,
-  ) => _$admissionsLeadInboxItemViewLatestDispositionEnumValueOf(name);
+          String name) =>
+      _$admissionsLeadInboxItemViewLatestDispositionEnumValueOf(name);
 }

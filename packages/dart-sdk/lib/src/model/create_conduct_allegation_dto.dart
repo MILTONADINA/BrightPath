@@ -82,9 +82,9 @@ abstract class CreateConductAllegationDto
 
   CreateConductAllegationDto._();
 
-  factory CreateConductAllegationDto([
-    void updates(CreateConductAllegationDtoBuilder b),
-  ]) = _$CreateConductAllegationDto;
+  factory CreateConductAllegationDto(
+          [void updates(CreateConductAllegationDtoBuilder b)]) =
+      _$CreateConductAllegationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateConductAllegationDtoBuilder b) => b;
@@ -99,7 +99,7 @@ class _$CreateConductAllegationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateConductAllegationDto,
-    _$CreateConductAllegationDto,
+    _$CreateConductAllegationDto
   ];
 
   @override
@@ -185,11 +185,9 @@ class _$CreateConductAllegationDtoSerializer
     CreateConductAllegationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'activity_recognition_publication_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivityRecognitionPublicationViewDto
     implements
-        Built<
-          ActivityRecognitionPublicationViewDto,
-          ActivityRecognitionPublicationViewDtoBuilder
-        > {
+        Built<ActivityRecognitionPublicationViewDto,
+            ActivityRecognitionPublicationViewDtoBuilder> {
   @BuiltValueField(wireName: r'recognition_id')
   String get recognitionId;
 
@@ -35,9 +33,9 @@ abstract class ActivityRecognitionPublicationViewDto
 
   ActivityRecognitionPublicationViewDto._();
 
-  factory ActivityRecognitionPublicationViewDto([
-    void updates(ActivityRecognitionPublicationViewDtoBuilder b),
-  ]) = _$ActivityRecognitionPublicationViewDto;
+  factory ActivityRecognitionPublicationViewDto(
+          [void updates(ActivityRecognitionPublicationViewDtoBuilder b)]) =
+      _$ActivityRecognitionPublicationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityRecognitionPublicationViewDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$ActivityRecognitionPublicationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityRecognitionPublicationViewDto,
-    _$ActivityRecognitionPublicationViewDto,
+    _$ActivityRecognitionPublicationViewDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$ActivityRecognitionPublicationViewDtoSerializer
     yield r'minimization';
     yield serializers.serialize(
       object.minimization,
-      specifiedType: const FullType(
-        ActivityRecognitionPublicationViewDtoMinimizationEnum,
-      ),
+      specifiedType:
+          const FullType(ActivityRecognitionPublicationViewDtoMinimizationEnum),
     );
   }
 
@@ -88,11 +85,9 @@ class _$ActivityRecognitionPublicationViewDtoSerializer
     ActivityRecognitionPublicationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,8 +120,7 @@ class _$ActivityRecognitionPublicationViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ActivityRecognitionPublicationViewDtoMinimizationEnum,
-            ),
+                ActivityRecognitionPublicationViewDtoMinimizationEnum),
           ) as ActivityRecognitionPublicationViewDtoMinimizationEnum;
           result.minimization = valueDes;
           break;
@@ -165,15 +159,16 @@ class ActivityRecognitionPublicationViewDtoMinimizationEnum extends EnumClass {
       _$activityRecognitionPublicationViewDtoMinimizationEnum_labelOnly;
 
   static Serializer<ActivityRecognitionPublicationViewDtoMinimizationEnum>
-  get serializer =>
-      _$activityRecognitionPublicationViewDtoMinimizationEnumSerializer;
+      get serializer =>
+          _$activityRecognitionPublicationViewDtoMinimizationEnumSerializer;
 
   const ActivityRecognitionPublicationViewDtoMinimizationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ActivityRecognitionPublicationViewDtoMinimizationEnum>
-  get values => _$activityRecognitionPublicationViewDtoMinimizationEnumValues;
+      get values =>
+          _$activityRecognitionPublicationViewDtoMinimizationEnumValues;
   static ActivityRecognitionPublicationViewDtoMinimizationEnum valueOf(
-    String name,
-  ) => _$activityRecognitionPublicationViewDtoMinimizationEnumValueOf(name);
+          String name) =>
+      _$activityRecognitionPublicationViewDtoMinimizationEnumValueOf(name);
 }

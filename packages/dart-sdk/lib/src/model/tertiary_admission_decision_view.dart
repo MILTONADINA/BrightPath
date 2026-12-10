@@ -22,10 +22,8 @@ part 'tertiary_admission_decision_view.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionDecisionView
     implements
-        Built<
-          TertiaryAdmissionDecisionView,
-          TertiaryAdmissionDecisionViewBuilder
-        > {
+        Built<TertiaryAdmissionDecisionView,
+            TertiaryAdmissionDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class TertiaryAdmissionDecisionView
 
   TertiaryAdmissionDecisionView._();
 
-  factory TertiaryAdmissionDecisionView([
-    void updates(TertiaryAdmissionDecisionViewBuilder b),
-  ]) = _$TertiaryAdmissionDecisionView;
+  factory TertiaryAdmissionDecisionView(
+          [void updates(TertiaryAdmissionDecisionViewBuilder b)]) =
+      _$TertiaryAdmissionDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionDecisionViewBuilder b) => b;
@@ -69,7 +67,7 @@ class _$TertiaryAdmissionDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionDecisionView,
-    _$TertiaryAdmissionDecisionView,
+    _$TertiaryAdmissionDecisionView
   ];
 
   @override
@@ -130,11 +128,9 @@ class _$TertiaryAdmissionDecisionViewSerializer
     TertiaryAdmissionDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

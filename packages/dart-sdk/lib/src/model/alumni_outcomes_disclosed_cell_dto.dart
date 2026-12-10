@@ -19,10 +19,8 @@ part 'alumni_outcomes_disclosed_cell_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesDisclosedCellDto
     implements
-        Built<
-          AlumniOutcomesDisclosedCellDto,
-          AlumniOutcomesDisclosedCellDtoBuilder
-        > {
+        Built<AlumniOutcomesDisclosedCellDto,
+            AlumniOutcomesDisclosedCellDtoBuilder> {
   @BuiltValueField(wireName: r'key')
   String get key;
 
@@ -38,9 +36,9 @@ abstract class AlumniOutcomesDisclosedCellDto
 
   AlumniOutcomesDisclosedCellDto._();
 
-  factory AlumniOutcomesDisclosedCellDto([
-    void updates(AlumniOutcomesDisclosedCellDtoBuilder b),
-  ]) = _$AlumniOutcomesDisclosedCellDto;
+  factory AlumniOutcomesDisclosedCellDto(
+          [void updates(AlumniOutcomesDisclosedCellDtoBuilder b)]) =
+      _$AlumniOutcomesDisclosedCellDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesDisclosedCellDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AlumniOutcomesDisclosedCellDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesDisclosedCellDto,
-    _$AlumniOutcomesDisclosedCellDto,
+    _$AlumniOutcomesDisclosedCellDto
   ];
 
   @override
@@ -89,8 +87,7 @@ class _$AlumniOutcomesDisclosedCellDtoSerializer
         : serializers.serialize(
             object.reason,
             specifiedType: const FullType.nullable(
-              AlumniOutcomesDisclosedCellDtoReasonEnum,
-            ),
+                AlumniOutcomesDisclosedCellDtoReasonEnum),
           );
   }
 
@@ -100,11 +97,9 @@ class _$AlumniOutcomesDisclosedCellDtoSerializer
     AlumniOutcomesDisclosedCellDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +140,7 @@ class _$AlumniOutcomesDisclosedCellDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniOutcomesDisclosedCellDtoReasonEnum,
-            ),
+                AlumniOutcomesDisclosedCellDtoReasonEnum),
           ) as AlumniOutcomesDisclosedCellDtoReasonEnum?;
           if (valueDes == null) continue;
           result.reason = valueDes;

@@ -43,9 +43,9 @@ abstract class UniversityTertiaryDraftView
 
   UniversityTertiaryDraftView._();
 
-  factory UniversityTertiaryDraftView([
-    void updates(UniversityTertiaryDraftViewBuilder b),
-  ]) = _$UniversityTertiaryDraftView;
+  factory UniversityTertiaryDraftView(
+          [void updates(UniversityTertiaryDraftViewBuilder b)]) =
+      _$UniversityTertiaryDraftView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryDraftViewBuilder b) => b;
@@ -60,7 +60,7 @@ class _$UniversityTertiaryDraftViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryDraftView,
-    _$UniversityTertiaryDraftView,
+    _$UniversityTertiaryDraftView
   ];
 
   @override
@@ -94,9 +94,8 @@ class _$UniversityTertiaryDraftViewSerializer
     yield r'selections';
     yield serializers.serialize(
       object.selections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityTertiaryDraftSelectionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityTertiaryDraftSelectionView)]),
     );
     yield r'discarded';
     yield serializers.serialize(
@@ -111,11 +110,9 @@ class _$UniversityTertiaryDraftViewSerializer
     UniversityTertiaryDraftView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,9 +158,8 @@ class _$UniversityTertiaryDraftViewSerializer
         case r'selections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryDraftSelectionView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityTertiaryDraftSelectionView)]),
           ) as BuiltList<UniversityTertiaryDraftSelectionView>;
           result.selections.replace(valueDes);
           break;

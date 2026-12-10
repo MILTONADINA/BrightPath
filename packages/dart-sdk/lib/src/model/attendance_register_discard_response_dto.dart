@@ -15,18 +15,16 @@ part 'attendance_register_discard_response_dto.g.dart';
 @BuiltValue()
 abstract class AttendanceRegisterDiscardResponseDto
     implements
-        Built<
-          AttendanceRegisterDiscardResponseDto,
-          AttendanceRegisterDiscardResponseDtoBuilder
-        > {
+        Built<AttendanceRegisterDiscardResponseDto,
+            AttendanceRegisterDiscardResponseDtoBuilder> {
   @BuiltValueField(wireName: r'count')
   num get count;
 
   AttendanceRegisterDiscardResponseDto._();
 
-  factory AttendanceRegisterDiscardResponseDto([
-    void updates(AttendanceRegisterDiscardResponseDtoBuilder b),
-  ]) = _$AttendanceRegisterDiscardResponseDto;
+  factory AttendanceRegisterDiscardResponseDto(
+          [void updates(AttendanceRegisterDiscardResponseDtoBuilder b)]) =
+      _$AttendanceRegisterDiscardResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceRegisterDiscardResponseDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$AttendanceRegisterDiscardResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceRegisterDiscardResponseDto,
-    _$AttendanceRegisterDiscardResponseDto,
+    _$AttendanceRegisterDiscardResponseDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$AttendanceRegisterDiscardResponseDtoSerializer
     AttendanceRegisterDiscardResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

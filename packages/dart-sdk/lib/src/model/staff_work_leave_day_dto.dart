@@ -52,7 +52,7 @@ class _$StaffWorkLeaveDayDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveDayDto,
-    _$StaffWorkLeaveDayDto,
+    _$StaffWorkLeaveDayDto
   ];
 
   @override
@@ -81,9 +81,8 @@ class _$StaffWorkLeaveDayDtoSerializer
     yield r'observations';
     yield serializers.serialize(
       object.observations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveTimeObservationResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffWorkLeaveTimeObservationResponseDto)]),
     );
   }
 
@@ -93,11 +92,9 @@ class _$StaffWorkLeaveDayDtoSerializer
     StaffWorkLeaveDayDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +133,8 @@ class _$StaffWorkLeaveDayDtoSerializer
         case r'observations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveTimeObservationResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(StaffWorkLeaveTimeObservationResponseDto)]),
           ) as BuiltList<StaffWorkLeaveTimeObservationResponseDto>;
           result.observations.replace(valueDes);
           break;

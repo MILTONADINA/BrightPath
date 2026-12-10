@@ -21,10 +21,8 @@ part 'surface_contracts_release_manifest_summary_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseManifestSummaryDto
     implements
-        Built<
-          SurfaceContractsReleaseManifestSummaryDto,
-          SurfaceContractsReleaseManifestSummaryDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseManifestSummaryDto,
+            SurfaceContractsReleaseManifestSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'environment')
   String get environment;
 
@@ -41,7 +39,7 @@ abstract class SurfaceContractsReleaseManifestSummaryDto
   /// No key registry exists while ADR-007 is Proposed
   @BuiltValueField(wireName: r'signatureState')
   SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum
-  get signatureState;
+      get signatureState;
   // enum signatureStateEnum {  unverified,  };
 
   @BuiltValueField(wireName: r'admission')
@@ -50,9 +48,9 @@ abstract class SurfaceContractsReleaseManifestSummaryDto
 
   SurfaceContractsReleaseManifestSummaryDto._();
 
-  factory SurfaceContractsReleaseManifestSummaryDto([
-    void updates(SurfaceContractsReleaseManifestSummaryDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseManifestSummaryDto;
+  factory SurfaceContractsReleaseManifestSummaryDto(
+          [void updates(SurfaceContractsReleaseManifestSummaryDtoBuilder b)]) =
+      _$SurfaceContractsReleaseManifestSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseManifestSummaryDtoBuilder b) =>
@@ -68,7 +66,7 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseManifestSummaryDto,
-    _$SurfaceContractsReleaseManifestSummaryDto,
+    _$SurfaceContractsReleaseManifestSummaryDto
   ];
 
   @override
@@ -103,15 +101,13 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
     yield serializers.serialize(
       object.signatureState,
       specifiedType: const FullType(
-        SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum,
-      ),
+          SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum),
     );
     yield r'admission';
     yield serializers.serialize(
       object.admission,
       specifiedType: const FullType(
-        SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum,
-      ),
+          SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum),
     );
   }
 
@@ -121,11 +117,9 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
     SurfaceContractsReleaseManifestSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,8 +166,7 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum,
-            ),
+                SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum),
           ) as SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum;
           result.signatureState = valueDes;
           break;
@@ -181,8 +174,7 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum,
-            ),
+                SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum),
           ) as SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum;
           result.admission = valueDes;
           break;
@@ -220,43 +212,43 @@ class SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum
   /// No key registry exists while ADR-007 is Proposed
   @BuiltValueEnumConst(wireName: r'unverified')
   static const SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum
-  unverified =
+      unverified =
       _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnum_unverified;
 
   static Serializer<SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum>
-  get serializer =>
-      _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumSerializer;
+      get serializer =>
+          _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumSerializer;
 
   const SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum>
-  get values =>
-      _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumValues;
+      get values =>
+          _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumValues;
   static SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum valueOf(
-    String name,
-  ) => _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$surfaceContractsReleaseManifestSummaryDtoSignatureStateEnumValueOf(
+          name);
 }
 
 class SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'not_admitted')
   static const SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum
-  notAdmitted =
+      notAdmitted =
       _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnum_notAdmitted;
 
   static Serializer<SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum>
-  get serializer =>
-      _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumSerializer;
+      get serializer =>
+          _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumSerializer;
 
   const SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum>
-  get values => _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumValues;
+      get values =>
+          _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumValues;
   static SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum valueOf(
-    String name,
-  ) => _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsReleaseManifestSummaryDtoAdmissionEnumValueOf(name);
 }

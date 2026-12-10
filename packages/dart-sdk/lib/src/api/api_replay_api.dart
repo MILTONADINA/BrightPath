@@ -35,7 +35,7 @@ class APIReplayApi {
   /// Returns a [Future] containing a [Response] with a [ApiReplayReconciliationControllerIntentStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiReplayReconciliationControllerIntentStatus200Response>>
-  apiReplayReconciliationControllerIntentStatus({
+      apiReplayReconciliationControllerIntentStatus({
     required String intentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -45,21 +45,21 @@ class APIReplayApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/api-replay/intents/{intentId}'.replaceAll(
-      '{'
-      r'intentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        intentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'intentId' '}',
+        encodeQueryParameter(_serializers, intentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,8 +83,7 @@ class APIReplayApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiReplayReconciliationControllerIntentStatus200Response,
-              ),
+                  ApiReplayReconciliationControllerIntentStatus200Response),
             ) as ApiReplayReconciliationControllerIntentStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -124,9 +123,9 @@ class APIReplayApi {
   /// Returns a [Future] containing a [Response] with a [ApiReplayReconciliationControllerListIndeterminate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ApiReplayReconciliationControllerListIndeterminate200Response>
-  >
-  apiReplayReconciliationControllerListIndeterminate({
+          Response<
+              ApiReplayReconciliationControllerListIndeterminate200Response>>
+      apiReplayReconciliationControllerListIndeterminate({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -139,10 +138,16 @@ class APIReplayApi {
     final _path = r'/api/v1/api-replay/effects/indeterminate';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -151,17 +156,11 @@ class APIReplayApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -174,7 +173,7 @@ class APIReplayApi {
     );
 
     ApiReplayReconciliationControllerListIndeterminate200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -183,8 +182,7 @@ class APIReplayApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiReplayReconciliationControllerListIndeterminate200Response,
-              ),
+                  ApiReplayReconciliationControllerListIndeterminate200Response),
             ) as ApiReplayReconciliationControllerListIndeterminate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -197,8 +195,7 @@ class APIReplayApi {
     }
 
     return Response<
-      ApiReplayReconciliationControllerListIndeterminate200Response
-    >(
+        ApiReplayReconciliationControllerListIndeterminate200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -225,7 +222,7 @@ class APIReplayApi {
   /// Returns a [Future] containing a [Response] with a [ApiReplayReconciliationControllerReconcile200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiReplayReconciliationControllerReconcile200Response>>
-  apiReplayReconciliationControllerReconcile({
+      apiReplayReconciliationControllerReconcile({
     required String effectId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -235,21 +232,21 @@ class APIReplayApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/api-replay/effects/{effectId}/reconcile'.replaceAll(
-      '{'
-      r'effectId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        effectId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'effectId' '}',
+        encodeQueryParameter(_serializers, effectId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -273,8 +270,7 @@ class APIReplayApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiReplayReconciliationControllerReconcile200Response,
-              ),
+                  ApiReplayReconciliationControllerReconcile200Response),
             ) as ApiReplayReconciliationControllerReconcile200Response;
     } catch (error, stackTrace) {
       throw DioException(

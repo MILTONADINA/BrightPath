@@ -19,10 +19,8 @@ part 'work_leave_approve_timesheet_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveApproveTimesheetDto
     implements
-        Built<
-          WorkLeaveApproveTimesheetDto,
-          WorkLeaveApproveTimesheetDtoBuilder
-        > {
+        Built<WorkLeaveApproveTimesheetDto,
+            WorkLeaveApproveTimesheetDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -38,9 +36,9 @@ abstract class WorkLeaveApproveTimesheetDto
 
   WorkLeaveApproveTimesheetDto._();
 
-  factory WorkLeaveApproveTimesheetDto([
-    void updates(WorkLeaveApproveTimesheetDtoBuilder b),
-  ]) = _$WorkLeaveApproveTimesheetDto;
+  factory WorkLeaveApproveTimesheetDto(
+          [void updates(WorkLeaveApproveTimesheetDtoBuilder b)]) =
+      _$WorkLeaveApproveTimesheetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveApproveTimesheetDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WorkLeaveApproveTimesheetDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveApproveTimesheetDto,
-    _$WorkLeaveApproveTimesheetDto,
+    _$WorkLeaveApproveTimesheetDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$WorkLeaveApproveTimesheetDtoSerializer
     WorkLeaveApproveTimesheetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

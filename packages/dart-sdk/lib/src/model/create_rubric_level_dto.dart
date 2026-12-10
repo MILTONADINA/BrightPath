@@ -52,7 +52,7 @@ class _$CreateRubricLevelDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateRubricLevelDto,
-    _$CreateRubricLevelDto,
+    _$CreateRubricLevelDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$CreateRubricLevelDtoSerializer
     CreateRubricLevelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

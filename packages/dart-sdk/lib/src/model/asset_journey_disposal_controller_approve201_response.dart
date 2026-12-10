@@ -20,10 +20,8 @@ part 'asset_journey_disposal_controller_approve201_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalControllerApprove201Response
     implements
-        Built<
-          AssetJourneyDisposalControllerApprove201Response,
-          AssetJourneyDisposalControllerApprove201ResponseBuilder
-        > {
+        Built<AssetJourneyDisposalControllerApprove201Response,
+            AssetJourneyDisposalControllerApprove201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetJourneyDisposalControllerApprove201Response
 
   AssetJourneyDisposalControllerApprove201Response._();
 
-  factory AssetJourneyDisposalControllerApprove201Response([
-    void updates(AssetJourneyDisposalControllerApprove201ResponseBuilder b),
-  ]) = _$AssetJourneyDisposalControllerApprove201Response;
+  factory AssetJourneyDisposalControllerApprove201Response(
+          [void updates(
+              AssetJourneyDisposalControllerApprove201ResponseBuilder b)]) =
+      _$AssetJourneyDisposalControllerApprove201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyDisposalControllerApprove201ResponseBuilder b,
-  ) => b;
+          AssetJourneyDisposalControllerApprove201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyDisposalControllerApprove201Response>
-  get serializer =>
-      _$AssetJourneyDisposalControllerApprove201ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyDisposalControllerApprove201ResponseSerializer();
 }
 
 class _$AssetJourneyDisposalControllerApprove201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetJourneyDisposalControllerApprove201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalControllerApprove201Response,
-    _$AssetJourneyDisposalControllerApprove201Response,
+    _$AssetJourneyDisposalControllerApprove201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetJourneyDisposalControllerApprove201ResponseSerializer
     AssetJourneyDisposalControllerApprove201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

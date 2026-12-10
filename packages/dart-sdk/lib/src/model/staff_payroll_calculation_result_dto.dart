@@ -25,10 +25,8 @@ part 'staff_payroll_calculation_result_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollCalculationResultDto
     implements
-        Built<
-          StaffPayrollCalculationResultDto,
-          StaffPayrollCalculationResultDtoBuilder
-        > {
+        Built<StaffPayrollCalculationResultDto,
+            StaffPayrollCalculationResultDtoBuilder> {
   @BuiltValueField(wireName: r'cohortDigest')
   String get cohortDigest;
 
@@ -55,9 +53,9 @@ abstract class StaffPayrollCalculationResultDto
 
   StaffPayrollCalculationResultDto._();
 
-  factory StaffPayrollCalculationResultDto([
-    void updates(StaffPayrollCalculationResultDtoBuilder b),
-  ]) = _$StaffPayrollCalculationResultDto;
+  factory StaffPayrollCalculationResultDto(
+          [void updates(StaffPayrollCalculationResultDtoBuilder b)]) =
+      _$StaffPayrollCalculationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollCalculationResultDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$StaffPayrollCalculationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollCalculationResultDto,
-    _$StaffPayrollCalculationResultDto,
+    _$StaffPayrollCalculationResultDto
   ];
 
   @override
@@ -133,11 +131,9 @@ class _$StaffPayrollCalculationResultDtoSerializer
     StaffPayrollCalculationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,9 +194,8 @@ class _$StaffPayrollCalculationResultDtoSerializer
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollLineDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(StaffPayrollLineDto)]),
           ) as BuiltList<StaffPayrollLineDto>;
           result.lines.replace(valueDes);
           break;

@@ -58,9 +58,9 @@ abstract class AdvancedOverviewFiguresDto
 
   AdvancedOverviewFiguresDto._();
 
-  factory AdvancedOverviewFiguresDto([
-    void updates(AdvancedOverviewFiguresDtoBuilder b),
-  ]) = _$AdvancedOverviewFiguresDto;
+  factory AdvancedOverviewFiguresDto(
+          [void updates(AdvancedOverviewFiguresDtoBuilder b)]) =
+      _$AdvancedOverviewFiguresDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdvancedOverviewFiguresDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AdvancedOverviewFiguresDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdvancedOverviewFiguresDto,
-    _$AdvancedOverviewFiguresDto,
+    _$AdvancedOverviewFiguresDto
   ];
 
   @override
@@ -148,11 +148,9 @@ class _$AdvancedOverviewFiguresDtoSerializer
     AdvancedOverviewFiguresDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

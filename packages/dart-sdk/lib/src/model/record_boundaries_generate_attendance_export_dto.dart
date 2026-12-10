@@ -20,10 +20,8 @@ part 'record_boundaries_generate_attendance_export_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesGenerateAttendanceExportDto
     implements
-        Built<
-          RecordBoundariesGenerateAttendanceExportDto,
-          RecordBoundariesGenerateAttendanceExportDtoBuilder
-        > {
+        Built<RecordBoundariesGenerateAttendanceExportDto,
+            RecordBoundariesGenerateAttendanceExportDtoBuilder> {
   /// Client intent; a replay returns the same export
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -44,9 +42,10 @@ abstract class RecordBoundariesGenerateAttendanceExportDto
 
   RecordBoundariesGenerateAttendanceExportDto._();
 
-  factory RecordBoundariesGenerateAttendanceExportDto([
-    void updates(RecordBoundariesGenerateAttendanceExportDtoBuilder b),
-  ]) = _$RecordBoundariesGenerateAttendanceExportDto;
+  factory RecordBoundariesGenerateAttendanceExportDto(
+          [void updates(
+              RecordBoundariesGenerateAttendanceExportDtoBuilder b)]) =
+      _$RecordBoundariesGenerateAttendanceExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesGenerateAttendanceExportDtoBuilder b) =>
@@ -54,7 +53,8 @@ abstract class RecordBoundariesGenerateAttendanceExportDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesGenerateAttendanceExportDto>
-  get serializer => _$RecordBoundariesGenerateAttendanceExportDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesGenerateAttendanceExportDtoSerializer();
 }
 
 class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
@@ -63,7 +63,7 @@ class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesGenerateAttendanceExportDto,
-    _$RecordBoundariesGenerateAttendanceExportDto,
+    _$RecordBoundariesGenerateAttendanceExportDto
   ];
 
   @override
@@ -98,8 +98,7 @@ class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
     yield serializers.serialize(
       object.purpose,
       specifiedType: const FullType(
-        RecordBoundariesGenerateAttendanceExportDtoPurposeEnum,
-      ),
+          RecordBoundariesGenerateAttendanceExportDtoPurposeEnum),
     );
   }
 
@@ -109,11 +108,9 @@ class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
     RecordBoundariesGenerateAttendanceExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,8 +157,7 @@ class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesGenerateAttendanceExportDtoPurposeEnum,
-            ),
+                RecordBoundariesGenerateAttendanceExportDtoPurposeEnum),
           ) as RecordBoundariesGenerateAttendanceExportDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -197,19 +193,20 @@ class _$RecordBoundariesGenerateAttendanceExportDtoSerializer
 class RecordBoundariesGenerateAttendanceExportDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'STAFF_INTERNAL_COHORT_REGISTER')
   static const RecordBoundariesGenerateAttendanceExportDtoPurposeEnum
-  STAFF_INTERNAL_COHORT_REGISTER =
+      STAFF_INTERNAL_COHORT_REGISTER =
       _$recordBoundariesGenerateAttendanceExportDtoPurposeEnum_STAFF_INTERNAL_COHORT_REGISTER;
 
   static Serializer<RecordBoundariesGenerateAttendanceExportDtoPurposeEnum>
-  get serializer =>
-      _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumSerializer;
+      get serializer =>
+          _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumSerializer;
 
   const RecordBoundariesGenerateAttendanceExportDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesGenerateAttendanceExportDtoPurposeEnum>
-  get values => _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumValues;
+      get values =>
+          _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumValues;
   static RecordBoundariesGenerateAttendanceExportDtoPurposeEnum valueOf(
-    String name,
-  ) => _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesGenerateAttendanceExportDtoPurposeEnumValueOf(name);
 }

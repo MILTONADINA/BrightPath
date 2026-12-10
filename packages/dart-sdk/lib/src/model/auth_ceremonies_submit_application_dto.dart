@@ -23,10 +23,8 @@ part 'auth_ceremonies_submit_application_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesSubmitApplicationDto
     implements
-        Built<
-          AuthCeremoniesSubmitApplicationDto,
-          AuthCeremoniesSubmitApplicationDtoBuilder
-        > {
+        Built<AuthCeremoniesSubmitApplicationDto,
+            AuthCeremoniesSubmitApplicationDtoBuilder> {
   /// Leaf school (ADR-006) applied to
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -54,9 +52,9 @@ abstract class AuthCeremoniesSubmitApplicationDto
 
   AuthCeremoniesSubmitApplicationDto._();
 
-  factory AuthCeremoniesSubmitApplicationDto([
-    void updates(AuthCeremoniesSubmitApplicationDtoBuilder b),
-  ]) = _$AuthCeremoniesSubmitApplicationDto;
+  factory AuthCeremoniesSubmitApplicationDto(
+          [void updates(AuthCeremoniesSubmitApplicationDtoBuilder b)]) =
+      _$AuthCeremoniesSubmitApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesSubmitApplicationDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$AuthCeremoniesSubmitApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesSubmitApplicationDto,
-    _$AuthCeremoniesSubmitApplicationDto,
+    _$AuthCeremoniesSubmitApplicationDto
   ];
 
   @override
@@ -132,11 +130,9 @@ class _$AuthCeremoniesSubmitApplicationDtoSerializer
     AuthCeremoniesSubmitApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

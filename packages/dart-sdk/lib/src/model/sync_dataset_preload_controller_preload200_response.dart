@@ -20,10 +20,8 @@ part 'sync_dataset_preload_controller_preload200_response.g.dart';
 @BuiltValue()
 abstract class SyncDatasetPreloadControllerPreload200Response
     implements
-        Built<
-          SyncDatasetPreloadControllerPreload200Response,
-          SyncDatasetPreloadControllerPreload200ResponseBuilder
-        > {
+        Built<SyncDatasetPreloadControllerPreload200Response,
+            SyncDatasetPreloadControllerPreload200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SyncDatasetPreloadControllerPreload200Response
 
   SyncDatasetPreloadControllerPreload200Response._();
 
-  factory SyncDatasetPreloadControllerPreload200Response([
-    void updates(SyncDatasetPreloadControllerPreload200ResponseBuilder b),
-  ]) = _$SyncDatasetPreloadControllerPreload200Response;
+  factory SyncDatasetPreloadControllerPreload200Response(
+          [void updates(
+              SyncDatasetPreloadControllerPreload200ResponseBuilder b)]) =
+      _$SyncDatasetPreloadControllerPreload200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncDatasetPreloadControllerPreload200ResponseBuilder b,
-  ) => b;
+          SyncDatasetPreloadControllerPreload200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncDatasetPreloadControllerPreload200Response>
-  get serializer =>
-      _$SyncDatasetPreloadControllerPreload200ResponseSerializer();
+      get serializer =>
+          _$SyncDatasetPreloadControllerPreload200ResponseSerializer();
 }
 
 class _$SyncDatasetPreloadControllerPreload200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SyncDatasetPreloadControllerPreload200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetPreloadControllerPreload200Response,
-    _$SyncDatasetPreloadControllerPreload200Response,
+    _$SyncDatasetPreloadControllerPreload200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SyncDatasetPreloadControllerPreload200ResponseSerializer
     SyncDatasetPreloadControllerPreload200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

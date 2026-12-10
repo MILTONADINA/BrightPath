@@ -20,10 +20,8 @@ part 'timetable_version_publish_controller_deliveries200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionPublishControllerDeliveries200Response
     implements
-        Built<
-          TimetableVersionPublishControllerDeliveries200Response,
-          TimetableVersionPublishControllerDeliveries200ResponseBuilder
-        > {
+        Built<TimetableVersionPublishControllerDeliveries200Response,
+            TimetableVersionPublishControllerDeliveries200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TimetableVersionPublishControllerDeliveries200Response
 
   TimetableVersionPublishControllerDeliveries200Response._();
 
-  factory TimetableVersionPublishControllerDeliveries200Response([
-    void updates(
-      TimetableVersionPublishControllerDeliveries200ResponseBuilder b,
-    ),
-  ]) = _$TimetableVersionPublishControllerDeliveries200Response;
+  factory TimetableVersionPublishControllerDeliveries200Response(
+      [void updates(
+          TimetableVersionPublishControllerDeliveries200ResponseBuilder
+              b)]) = _$TimetableVersionPublishControllerDeliveries200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionPublishControllerDeliveries200ResponseBuilder b,
-  ) => b;
+          TimetableVersionPublishControllerDeliveries200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionPublishControllerDeliveries200Response>
-  get serializer =>
-      _$TimetableVersionPublishControllerDeliveries200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionPublishControllerDeliveries200ResponseSerializer();
 }
 
 class _$TimetableVersionPublishControllerDeliveries200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionPublishControllerDeliveries200Response
-        > {
+            TimetableVersionPublishControllerDeliveries200Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionPublishControllerDeliveries200Response,
-    _$TimetableVersionPublishControllerDeliveries200Response,
+    _$TimetableVersionPublishControllerDeliveries200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TimetableVersionPublishControllerDeliveries200ResponseSerializer
     TimetableVersionPublishControllerDeliveries200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TimetableVersionPublishControllerDeliveries200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TimetableVersionPublishControllerDeliveries200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -20,10 +20,8 @@ part 'work_leave_time_controller_days200_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimeControllerDays200Response
     implements
-        Built<
-          WorkLeaveTimeControllerDays200Response,
-          WorkLeaveTimeControllerDays200ResponseBuilder
-        > {
+        Built<WorkLeaveTimeControllerDays200Response,
+            WorkLeaveTimeControllerDays200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class WorkLeaveTimeControllerDays200Response
 
   WorkLeaveTimeControllerDays200Response._();
 
-  factory WorkLeaveTimeControllerDays200Response([
-    void updates(WorkLeaveTimeControllerDays200ResponseBuilder b),
-  ]) = _$WorkLeaveTimeControllerDays200Response;
+  factory WorkLeaveTimeControllerDays200Response(
+          [void updates(WorkLeaveTimeControllerDays200ResponseBuilder b)]) =
+      _$WorkLeaveTimeControllerDays200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveTimeControllerDays200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WorkLeaveTimeControllerDays200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimeControllerDays200Response,
-    _$WorkLeaveTimeControllerDays200Response,
+    _$WorkLeaveTimeControllerDays200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$WorkLeaveTimeControllerDays200ResponseSerializer
     WorkLeaveTimeControllerDays200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

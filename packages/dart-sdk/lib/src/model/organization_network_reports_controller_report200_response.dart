@@ -20,10 +20,8 @@ part 'organization_network_reports_controller_report200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationNetworkReportsControllerReport200Response
     implements
-        Built<
-          OrganizationNetworkReportsControllerReport200Response,
-          OrganizationNetworkReportsControllerReport200ResponseBuilder
-        > {
+        Built<OrganizationNetworkReportsControllerReport200Response,
+            OrganizationNetworkReportsControllerReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class OrganizationNetworkReportsControllerReport200Response
 
   OrganizationNetworkReportsControllerReport200Response._();
 
-  factory OrganizationNetworkReportsControllerReport200Response([
-    void updates(
-      OrganizationNetworkReportsControllerReport200ResponseBuilder b,
-    ),
-  ]) = _$OrganizationNetworkReportsControllerReport200Response;
+  factory OrganizationNetworkReportsControllerReport200Response(
+      [void updates(
+          OrganizationNetworkReportsControllerReport200ResponseBuilder
+              b)]) = _$OrganizationNetworkReportsControllerReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationNetworkReportsControllerReport200ResponseBuilder b,
-  ) => b;
+          OrganizationNetworkReportsControllerReport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationNetworkReportsControllerReport200Response>
-  get serializer =>
-      _$OrganizationNetworkReportsControllerReport200ResponseSerializer();
+      get serializer =>
+          _$OrganizationNetworkReportsControllerReport200ResponseSerializer();
 }
 
 class _$OrganizationNetworkReportsControllerReport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationNetworkReportsControllerReport200Response
-        > {
+            OrganizationNetworkReportsControllerReport200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationNetworkReportsControllerReport200Response,
-    _$OrganizationNetworkReportsControllerReport200Response,
+    _$OrganizationNetworkReportsControllerReport200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$OrganizationNetworkReportsControllerReport200ResponseSerializer
     OrganizationNetworkReportsControllerReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$OrganizationNetworkReportsControllerReport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationNetworkReportsControllerReport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

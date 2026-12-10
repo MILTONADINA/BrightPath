@@ -19,10 +19,8 @@ part 'academic_publication_history_page_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationHistoryPageDto
     implements
-        Built<
-          AcademicPublicationHistoryPageDto,
-          AcademicPublicationHistoryPageDtoBuilder
-        > {
+        Built<AcademicPublicationHistoryPageDto,
+            AcademicPublicationHistoryPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AcademicPublicationReviewVersionDto> get items;
 
@@ -36,9 +34,9 @@ abstract class AcademicPublicationHistoryPageDto
 
   AcademicPublicationHistoryPageDto._();
 
-  factory AcademicPublicationHistoryPageDto([
-    void updates(AcademicPublicationHistoryPageDtoBuilder b),
-  ]) = _$AcademicPublicationHistoryPageDto;
+  factory AcademicPublicationHistoryPageDto(
+          [void updates(AcademicPublicationHistoryPageDtoBuilder b)]) =
+      _$AcademicPublicationHistoryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationHistoryPageDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AcademicPublicationHistoryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationHistoryPageDto,
-    _$AcademicPublicationHistoryPageDto,
+    _$AcademicPublicationHistoryPageDto
   ];
 
   @override
@@ -67,16 +65,14 @@ class _$AcademicPublicationHistoryPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationReviewVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationReviewVersionDto)]),
     );
     yield r'pagination';
     yield serializers.serialize(
       object.pagination,
-      specifiedType: const FullType(
-        AcademicPublicationHistoryPageDtoPaginationEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationHistoryPageDtoPaginationEnum),
     );
     yield r'next_before_version';
     yield object.nextBeforeVersion == null
@@ -93,11 +89,9 @@ class _$AcademicPublicationHistoryPageDtoSerializer
     AcademicPublicationHistoryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,18 +109,16 @@ class _$AcademicPublicationHistoryPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationReviewVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationReviewVersionDto)]),
           ) as BuiltList<AcademicPublicationReviewVersionDto>;
           result.items.replace(valueDes);
           break;
         case r'pagination':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicPublicationHistoryPageDtoPaginationEnum,
-            ),
+            specifiedType:
+                const FullType(AcademicPublicationHistoryPageDtoPaginationEnum),
           ) as AcademicPublicationHistoryPageDtoPaginationEnum;
           result.pagination = valueDes;
           break;
@@ -173,10 +165,11 @@ class AcademicPublicationHistoryPageDtoPaginationEnum extends EnumClass {
       _$academicPublicationHistoryPageDtoPaginationEnum_LIVE_KEYSET;
 
   static Serializer<AcademicPublicationHistoryPageDtoPaginationEnum>
-  get serializer => _$academicPublicationHistoryPageDtoPaginationEnumSerializer;
+      get serializer =>
+          _$academicPublicationHistoryPageDtoPaginationEnumSerializer;
 
   const AcademicPublicationHistoryPageDtoPaginationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationHistoryPageDtoPaginationEnum> get values =>
       _$academicPublicationHistoryPageDtoPaginationEnumValues;

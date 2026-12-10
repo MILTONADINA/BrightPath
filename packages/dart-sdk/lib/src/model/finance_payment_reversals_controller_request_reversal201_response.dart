@@ -20,10 +20,8 @@ part 'finance_payment_reversals_controller_request_reversal201_response.g.dart';
 @BuiltValue()
 abstract class FinancePaymentReversalsControllerRequestReversal201Response
     implements
-        Built<
-          FinancePaymentReversalsControllerRequestReversal201Response,
-          FinancePaymentReversalsControllerRequestReversal201ResponseBuilder
-        > {
+        Built<FinancePaymentReversalsControllerRequestReversal201Response,
+            FinancePaymentReversalsControllerRequestReversal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class FinancePaymentReversalsControllerRequestReversal201Response
 
   FinancePaymentReversalsControllerRequestReversal201Response._();
 
-  factory FinancePaymentReversalsControllerRequestReversal201Response([
-    void updates(
-      FinancePaymentReversalsControllerRequestReversal201ResponseBuilder b,
-    ),
-  ]) = _$FinancePaymentReversalsControllerRequestReversal201Response;
+  factory FinancePaymentReversalsControllerRequestReversal201Response(
+          [void updates(
+              FinancePaymentReversalsControllerRequestReversal201ResponseBuilder
+                  b)]) =
+      _$FinancePaymentReversalsControllerRequestReversal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePaymentReversalsControllerRequestReversal201ResponseBuilder b,
-  ) => b;
+          FinancePaymentReversalsControllerRequestReversal201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePaymentReversalsControllerRequestReversal201Response>
-  get serializer =>
-      _$FinancePaymentReversalsControllerRequestReversal201ResponseSerializer();
+      get serializer =>
+          _$FinancePaymentReversalsControllerRequestReversal201ResponseSerializer();
 }
 
 class _$FinancePaymentReversalsControllerRequestReversal201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePaymentReversalsControllerRequestReversal201Response
-        > {
+            FinancePaymentReversalsControllerRequestReversal201Response> {
   @override
   final Iterable<Type> types = const [
     FinancePaymentReversalsControllerRequestReversal201Response,
-    _$FinancePaymentReversalsControllerRequestReversal201Response,
+    _$FinancePaymentReversalsControllerRequestReversal201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$FinancePaymentReversalsControllerRequestReversal201ResponseSerializer
     FinancePaymentReversalsControllerRequestReversal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$FinancePaymentReversalsControllerRequestReversal201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinancePaymentReversalsControllerRequestReversal201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

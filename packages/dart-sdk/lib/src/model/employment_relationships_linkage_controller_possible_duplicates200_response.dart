@@ -21,9 +21,8 @@ part 'employment_relationships_linkage_controller_possible_duplicates200_respons
 abstract class EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
     implements
         Built<
-          EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
-          EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
-        > {
+            EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
+            EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class EmploymentRelationshipsLinkageControllerPossibleDuplicates200Resp
 
   EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response._();
 
-  factory EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response([
-    void updates(
-      EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
-      b,
-    ),
-  ]) = _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response;
+  factory EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response(
+          [void updates(
+              EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
+                  b)]) =
+      _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
-    b,
-  ) => b;
+          EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-  >
-  get serializer =>
-      _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSerializer();
+          EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response>
+      get serializer =>
+          _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-        > {
+            EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
-    _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
+    _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -88,9 +84,8 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        EmploymentRelationshipsDuplicateSignalPageDto,
-      ),
+      specifiedType:
+          const FullType(EmploymentRelationshipsDuplicateSignalPageDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -112,14 +107,12 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
   Object serialize(
     Serializers serializers,
     EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,7 +121,7 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -145,9 +138,8 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsDuplicateSignalPageDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsDuplicateSignalPageDto),
           ) as EmploymentRelationshipsDuplicateSignalPageDto;
           result.data.replace(valueDes);
           break;
@@ -175,7 +167,7 @@ class _$EmploymentRelationshipsLinkageControllerPossibleDuplicates200ResponseSer
 
   @override
   EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

@@ -19,10 +19,8 @@ part 'transcript_retrieval_capability_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalCapabilityResponseDto
     implements
-        Built<
-          TranscriptRetrievalCapabilityResponseDto,
-          TranscriptRetrievalCapabilityResponseDtoBuilder
-        > {
+        Built<TranscriptRetrievalCapabilityResponseDto,
+            TranscriptRetrievalCapabilityResponseDtoBuilder> {
   @BuiltValueField(wireName: r'replayed')
   bool get replayed;
 
@@ -39,9 +37,9 @@ abstract class TranscriptRetrievalCapabilityResponseDto
 
   TranscriptRetrievalCapabilityResponseDto._();
 
-  factory TranscriptRetrievalCapabilityResponseDto([
-    void updates(TranscriptRetrievalCapabilityResponseDtoBuilder b),
-  ]) = _$TranscriptRetrievalCapabilityResponseDto;
+  factory TranscriptRetrievalCapabilityResponseDto(
+          [void updates(TranscriptRetrievalCapabilityResponseDtoBuilder b)]) =
+      _$TranscriptRetrievalCapabilityResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRetrievalCapabilityResponseDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TranscriptRetrievalCapabilityResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalCapabilityResponseDto,
-    _$TranscriptRetrievalCapabilityResponseDto,
+    _$TranscriptRetrievalCapabilityResponseDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$TranscriptRetrievalCapabilityResponseDtoSerializer
       yield r'email_notice';
       yield serializers.serialize(
         object.emailNotice,
-        specifiedType: const FullType(
-          TranscriptRetrievalEmailNoticeResponseDto,
-        ),
+        specifiedType:
+            const FullType(TranscriptRetrievalEmailNoticeResponseDto),
       );
     }
   }
@@ -101,11 +98,9 @@ class _$TranscriptRetrievalCapabilityResponseDtoSerializer
     TranscriptRetrievalCapabilityResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +140,8 @@ class _$TranscriptRetrievalCapabilityResponseDtoSerializer
         case r'email_notice':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptRetrievalEmailNoticeResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptRetrievalEmailNoticeResponseDto),
           ) as TranscriptRetrievalEmailNoticeResponseDto;
           result.emailNotice.replace(valueDes);
           break;

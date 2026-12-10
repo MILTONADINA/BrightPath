@@ -17,10 +17,8 @@ part 'register_subject_combination_dto.g.dart';
 @BuiltValue()
 abstract class RegisterSubjectCombinationDto
     implements
-        Built<
-          RegisterSubjectCombinationDto,
-          RegisterSubjectCombinationDtoBuilder
-        > {
+        Built<RegisterSubjectCombinationDto,
+            RegisterSubjectCombinationDtoBuilder> {
   /// Combination identifier
   @BuiltValueField(wireName: r'combination_id')
   String get combinationId;
@@ -35,9 +33,9 @@ abstract class RegisterSubjectCombinationDto
 
   RegisterSubjectCombinationDto._();
 
-  factory RegisterSubjectCombinationDto([
-    void updates(RegisterSubjectCombinationDtoBuilder b),
-  ]) = _$RegisterSubjectCombinationDto;
+  factory RegisterSubjectCombinationDto(
+          [void updates(RegisterSubjectCombinationDtoBuilder b)]) =
+      _$RegisterSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegisterSubjectCombinationDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RegisterSubjectCombinationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegisterSubjectCombinationDto,
-    _$RegisterSubjectCombinationDto,
+    _$RegisterSubjectCombinationDto
   ];
 
   @override
@@ -90,11 +88,9 @@ class _$RegisterSubjectCombinationDtoSerializer
     RegisterSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

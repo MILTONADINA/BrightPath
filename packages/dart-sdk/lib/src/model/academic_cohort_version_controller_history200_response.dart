@@ -21,10 +21,8 @@ part 'academic_cohort_version_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class AcademicCohortVersionControllerHistory200Response
     implements
-        Built<
-          AcademicCohortVersionControllerHistory200Response,
-          AcademicCohortVersionControllerHistory200ResponseBuilder
-        > {
+        Built<AcademicCohortVersionControllerHistory200Response,
+            AcademicCohortVersionControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class AcademicCohortVersionControllerHistory200Response
 
   AcademicCohortVersionControllerHistory200Response._();
 
-  factory AcademicCohortVersionControllerHistory200Response([
-    void updates(AcademicCohortVersionControllerHistory200ResponseBuilder b),
-  ]) = _$AcademicCohortVersionControllerHistory200Response;
+  factory AcademicCohortVersionControllerHistory200Response(
+          [void updates(
+              AcademicCohortVersionControllerHistory200ResponseBuilder b)]) =
+      _$AcademicCohortVersionControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCohortVersionControllerHistory200ResponseBuilder b,
-  ) => b;
+          AcademicCohortVersionControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCohortVersionControllerHistory200Response>
-  get serializer =>
-      _$AcademicCohortVersionControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$AcademicCohortVersionControllerHistory200ResponseSerializer();
 }
 
 class _$AcademicCohortVersionControllerHistory200ResponseSerializer
@@ -60,7 +59,7 @@ class _$AcademicCohortVersionControllerHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCohortVersionControllerHistory200Response,
-    _$AcademicCohortVersionControllerHistory200Response,
+    _$AcademicCohortVersionControllerHistory200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$AcademicCohortVersionControllerHistory200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryCohortViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecordBoundaryCohortViewDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$AcademicCohortVersionControllerHistory200ResponseSerializer
     AcademicCohortVersionControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$AcademicCohortVersionControllerHistory200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCohortViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryCohortViewDto)]),
           ) as BuiltList<RecordBoundaryCohortViewDto>;
           result.data.replace(valueDes);
           break;

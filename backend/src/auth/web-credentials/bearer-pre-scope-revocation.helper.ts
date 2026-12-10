@@ -1,5 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { productionProviderSessionLiveness } from './provider-session-liveness.helper';
 import {
   isSessionRevoked,
   sessionAuthenticatedAtSeconds,
@@ -15,9 +16,9 @@ import {
  *     the identity-wide logout-all sentinel. The tenant-scoped sentinel needs
  *     the tenant, so it is still checked after profile resolution by the
  *     strategy (the existing call); this pre-scope check never weakens it.
- *  2. a live provider-session probe through an adapter. No live provider call
- *     is made in this repository: the shipped adapter is DISABLED and answers
- *     UNKNOWN (no opinion). A REVOKED answer always denies.
+ *  2. a provider-owned auth.sessions read, mandatory in production, with no
+ *     cross-request positive cache and a one-second fail-closed wait bound.
+ *     Non-production harnesses may inject an adapter. REVOKED always denies.
  */
 export type ProviderSessionState = 'LIVE' | 'REVOKED' | 'UNKNOWN';
 
@@ -47,7 +48,9 @@ const revokedDenial = () =>
 export async function assertBearerSessionLiveBeforeScope(
   prisma: PrismaService,
   payload: Record<string, unknown>,
-  liveness: ProviderSessionLiveness = DISABLED_PROVIDER_SESSION_LIVENESS,
+  liveness: ProviderSessionLiveness = productionProviderSessionLiveness(
+    prisma,
+  ) ?? DISABLED_PROVIDER_SESSION_LIVENESS,
   sameRequest?: SameRequestRevocation,
 ): Promise<void> {
   const userId = typeof payload.sub === 'string' ? payload.sub : '';

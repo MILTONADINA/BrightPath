@@ -20,10 +20,8 @@ part 'work_leave_assessment_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveAssessmentControllerRecord201Response
     implements
-        Built<
-          WorkLeaveAssessmentControllerRecord201Response,
-          WorkLeaveAssessmentControllerRecord201ResponseBuilder
-        > {
+        Built<WorkLeaveAssessmentControllerRecord201Response,
+            WorkLeaveAssessmentControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveAssessmentControllerRecord201Response
 
   WorkLeaveAssessmentControllerRecord201Response._();
 
-  factory WorkLeaveAssessmentControllerRecord201Response([
-    void updates(WorkLeaveAssessmentControllerRecord201ResponseBuilder b),
-  ]) = _$WorkLeaveAssessmentControllerRecord201Response;
+  factory WorkLeaveAssessmentControllerRecord201Response(
+          [void updates(
+              WorkLeaveAssessmentControllerRecord201ResponseBuilder b)]) =
+      _$WorkLeaveAssessmentControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveAssessmentControllerRecord201ResponseBuilder b,
-  ) => b;
+          WorkLeaveAssessmentControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveAssessmentControllerRecord201Response>
-  get serializer =>
-      _$WorkLeaveAssessmentControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveAssessmentControllerRecord201ResponseSerializer();
 }
 
 class _$WorkLeaveAssessmentControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveAssessmentControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveAssessmentControllerRecord201Response,
-    _$WorkLeaveAssessmentControllerRecord201Response,
+    _$WorkLeaveAssessmentControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveAssessmentControllerRecord201ResponseSerializer
     WorkLeaveAssessmentControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

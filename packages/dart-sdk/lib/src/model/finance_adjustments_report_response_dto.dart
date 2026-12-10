@@ -26,10 +26,8 @@ part 'finance_adjustments_report_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsReportResponseDto
     implements
-        Built<
-          FinanceAdjustmentsReportResponseDto,
-          FinanceAdjustmentsReportResponseDtoBuilder
-        > {
+        Built<FinanceAdjustmentsReportResponseDto,
+            FinanceAdjustmentsReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'as_of')
   String get asOf;
 
@@ -62,9 +60,9 @@ abstract class FinanceAdjustmentsReportResponseDto
 
   FinanceAdjustmentsReportResponseDto._();
 
-  factory FinanceAdjustmentsReportResponseDto([
-    void updates(FinanceAdjustmentsReportResponseDtoBuilder b),
-  ]) = _$FinanceAdjustmentsReportResponseDto;
+  factory FinanceAdjustmentsReportResponseDto(
+          [void updates(FinanceAdjustmentsReportResponseDtoBuilder b)]) =
+      _$FinanceAdjustmentsReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsReportResponseDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsReportResponseDto,
-    _$FinanceAdjustmentsReportResponseDto,
+    _$FinanceAdjustmentsReportResponseDto
   ];
 
   @override
@@ -113,9 +111,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'currency_groups';
     yield serializers.serialize(
       object.currencyGroups,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsCurrencyGroupDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
     );
     yield r'untracked_states';
     yield serializers.serialize(
@@ -125,9 +122,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsReportRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -139,9 +135,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'completeness';
     yield serializers.serialize(
       object.completeness,
-      specifiedType: const FullType(
-        FinanceAdjustmentsReportResponseDtoCompletenessEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsReportResponseDtoCompletenessEnum),
     );
   }
 
@@ -151,11 +146,9 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     FinanceAdjustmentsReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -201,9 +194,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         case r'currency_groups':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsCurrencyGroupDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
           ) as BuiltList<FinanceAdjustmentsCurrencyGroupDto>;
           result.currencyGroups.replace(valueDes);
           break;
@@ -217,9 +209,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsReportRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
           ) as BuiltList<FinanceAdjustmentsReportRowDto>;
           result.rows.replace(valueDes);
           break;
@@ -235,8 +226,7 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsReportResponseDtoCompletenessEnum,
-            ),
+                FinanceAdjustmentsReportResponseDtoCompletenessEnum),
           ) as FinanceAdjustmentsReportResponseDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -276,15 +266,15 @@ class FinanceAdjustmentsReportResponseDtoCompletenessEnum extends EnumClass {
       _$financeAdjustmentsReportResponseDtoCompletenessEnum_COMPLETE;
 
   static Serializer<FinanceAdjustmentsReportResponseDtoCompletenessEnum>
-  get serializer =>
-      _$financeAdjustmentsReportResponseDtoCompletenessEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsReportResponseDtoCompletenessEnumSerializer;
 
   const FinanceAdjustmentsReportResponseDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsReportResponseDtoCompletenessEnum>
-  get values => _$financeAdjustmentsReportResponseDtoCompletenessEnumValues;
+      get values => _$financeAdjustmentsReportResponseDtoCompletenessEnumValues;
   static FinanceAdjustmentsReportResponseDtoCompletenessEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsReportResponseDtoCompletenessEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsReportResponseDtoCompletenessEnumValueOf(name);
 }

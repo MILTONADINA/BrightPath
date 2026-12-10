@@ -28,9 +28,8 @@ abstract class LmsQuizKeyWriteAckDto
 
   LmsQuizKeyWriteAckDto._();
 
-  factory LmsQuizKeyWriteAckDto([
-    void updates(LmsQuizKeyWriteAckDtoBuilder b),
-  ]) = _$LmsQuizKeyWriteAckDto;
+  factory LmsQuizKeyWriteAckDto(
+      [void updates(LmsQuizKeyWriteAckDtoBuilder b)]) = _$LmsQuizKeyWriteAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizKeyWriteAckDtoBuilder b) => b;
@@ -45,7 +44,7 @@ class _$LmsQuizKeyWriteAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizKeyWriteAckDto,
-    _$LmsQuizKeyWriteAckDto,
+    _$LmsQuizKeyWriteAckDto
   ];
 
   @override
@@ -79,11 +78,9 @@ class _$LmsQuizKeyWriteAckDtoSerializer
     LmsQuizKeyWriteAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

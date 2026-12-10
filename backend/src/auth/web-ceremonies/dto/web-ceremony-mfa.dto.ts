@@ -6,9 +6,11 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   ELEVATION_PURPOSES,
+  RELEASE_CONTROL_ELEVATION_PURPOSE,
   type ElevationPurpose,
 } from '../../web-credentials/session-elevation.policy';
 
@@ -99,6 +101,42 @@ export class WebCeremonyElevateDto {
   @IsString()
   @Matches(/^[0-9]{6}$/)
   code!: string;
+
+  /**
+   * ADR-007 Amendment 4 ruling R1: PLATFORM_RELEASE_CONTROL only, and then
+   * required. The idempotency key of the ONE control operation this step-up
+   * authorizes; the elevation is consumed by that operation only.
+   */
+  @ApiProperty({
+    required: false,
+    pattern: '^sha256:[0-9a-f]{64}$',
+    description:
+      'PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.',
+  })
+  @ValidateIf(
+    (o: WebCeremonyElevateDto) =>
+      o.purpose === RELEASE_CONTROL_ELEVATION_PURPOSE ||
+      o.idempotency_key !== undefined,
+  )
+  @IsString()
+  @Matches(/^sha256:[0-9a-f]{64}$/)
+  idempotency_key?: string;
+
+  /** ADR-007 Amendment 4 ruling R1: the evidence digest of that operation. */
+  @ApiProperty({
+    required: false,
+    pattern: '^sha256:[0-9a-f]{64}$',
+    description:
+      'PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.',
+  })
+  @ValidateIf(
+    (o: WebCeremonyElevateDto) =>
+      o.purpose === RELEASE_CONTROL_ELEVATION_PURPOSE ||
+      o.evidence_digest !== undefined,
+  )
+  @IsString()
+  @Matches(/^sha256:[0-9a-f]{64}$/)
+  evidence_digest?: string;
 }
 
 export class WebCeremonyElevationDto {

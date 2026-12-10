@@ -20,10 +20,8 @@ part 'principal_capabilities_controller_revoke201_response.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesControllerRevoke201Response
     implements
-        Built<
-          PrincipalCapabilitiesControllerRevoke201Response,
-          PrincipalCapabilitiesControllerRevoke201ResponseBuilder
-        > {
+        Built<PrincipalCapabilitiesControllerRevoke201Response,
+            PrincipalCapabilitiesControllerRevoke201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PrincipalCapabilitiesControllerRevoke201Response
 
   PrincipalCapabilitiesControllerRevoke201Response._();
 
-  factory PrincipalCapabilitiesControllerRevoke201Response([
-    void updates(PrincipalCapabilitiesControllerRevoke201ResponseBuilder b),
-  ]) = _$PrincipalCapabilitiesControllerRevoke201Response;
+  factory PrincipalCapabilitiesControllerRevoke201Response(
+          [void updates(
+              PrincipalCapabilitiesControllerRevoke201ResponseBuilder b)]) =
+      _$PrincipalCapabilitiesControllerRevoke201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalCapabilitiesControllerRevoke201ResponseBuilder b,
-  ) => b;
+          PrincipalCapabilitiesControllerRevoke201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesControllerRevoke201Response>
-  get serializer =>
-      _$PrincipalCapabilitiesControllerRevoke201ResponseSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesControllerRevoke201ResponseSerializer();
 }
 
 class _$PrincipalCapabilitiesControllerRevoke201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PrincipalCapabilitiesControllerRevoke201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesControllerRevoke201Response,
-    _$PrincipalCapabilitiesControllerRevoke201Response,
+    _$PrincipalCapabilitiesControllerRevoke201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PrincipalCapabilitiesControllerRevoke201ResponseSerializer
     PrincipalCapabilitiesControllerRevoke201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

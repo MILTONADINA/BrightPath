@@ -20,10 +20,8 @@ part 'university_research_draft_capability_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchDraftCapabilityView
     implements
-        Built<
-          UniversityResearchDraftCapabilityView,
-          UniversityResearchDraftCapabilityViewBuilder
-        > {
+        Built<UniversityResearchDraftCapabilityView,
+            UniversityResearchDraftCapabilityViewBuilder> {
   @BuiltValueField(wireName: r'objectId')
   String get objectId;
 
@@ -43,9 +41,9 @@ abstract class UniversityResearchDraftCapabilityView
 
   UniversityResearchDraftCapabilityView._();
 
-  factory UniversityResearchDraftCapabilityView([
-    void updates(UniversityResearchDraftCapabilityViewBuilder b),
-  ]) = _$UniversityResearchDraftCapabilityView;
+  factory UniversityResearchDraftCapabilityView(
+          [void updates(UniversityResearchDraftCapabilityViewBuilder b)]) =
+      _$UniversityResearchDraftCapabilityView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchDraftCapabilityViewBuilder b) => b;
@@ -60,7 +58,7 @@ class _$UniversityResearchDraftCapabilityViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchDraftCapabilityView,
-    _$UniversityResearchDraftCapabilityView,
+    _$UniversityResearchDraftCapabilityView
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$UniversityResearchDraftCapabilityViewSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        UniversityResearchDraftCapabilityViewPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchDraftCapabilityViewPurposeEnum),
     );
     yield r'expiresAt';
     yield serializers.serialize(
@@ -106,11 +103,9 @@ class _$UniversityResearchDraftCapabilityViewSerializer
     UniversityResearchDraftCapabilityView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -150,8 +145,7 @@ class _$UniversityResearchDraftCapabilityViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchDraftCapabilityViewPurposeEnum,
-            ),
+                UniversityResearchDraftCapabilityViewPurposeEnum),
           ) as UniversityResearchDraftCapabilityViewPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -197,15 +191,15 @@ class UniversityResearchDraftCapabilityViewPurposeEnum extends EnumClass {
       _$universityResearchDraftCapabilityViewPurposeEnum_draftAccess;
 
   static Serializer<UniversityResearchDraftCapabilityViewPurposeEnum>
-  get serializer =>
-      _$universityResearchDraftCapabilityViewPurposeEnumSerializer;
+      get serializer =>
+          _$universityResearchDraftCapabilityViewPurposeEnumSerializer;
 
   const UniversityResearchDraftCapabilityViewPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchDraftCapabilityViewPurposeEnum>
-  get values => _$universityResearchDraftCapabilityViewPurposeEnumValues;
+      get values => _$universityResearchDraftCapabilityViewPurposeEnumValues;
   static UniversityResearchDraftCapabilityViewPurposeEnum valueOf(
-    String name,
-  ) => _$universityResearchDraftCapabilityViewPurposeEnumValueOf(name);
+          String name) =>
+      _$universityResearchDraftCapabilityViewPurposeEnumValueOf(name);
 }

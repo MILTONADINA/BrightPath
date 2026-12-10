@@ -36,9 +36,9 @@ abstract class SaasLifecyclePastDueDto
 
   SaasLifecyclePastDueDto._();
 
-  factory SaasLifecyclePastDueDto([
-    void updates(SaasLifecyclePastDueDtoBuilder b),
-  ]) = _$SaasLifecyclePastDueDto;
+  factory SaasLifecyclePastDueDto(
+          [void updates(SaasLifecyclePastDueDtoBuilder b)]) =
+      _$SaasLifecyclePastDueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecyclePastDueDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$SaasLifecyclePastDueDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecyclePastDueDto,
-    _$SaasLifecyclePastDueDto,
+    _$SaasLifecyclePastDueDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$SaasLifecyclePastDueDtoSerializer
     SaasLifecyclePastDueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

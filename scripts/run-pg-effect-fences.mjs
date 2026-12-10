@@ -289,7 +289,7 @@ if (process.argv[2] === '--selftest') {
         './test/jest-integration.json',
         '--runTestsByPath',
         testFile,
-        '--maxWorkers=3',
+        '--maxWorkers=2',
         '--colors=false',
         '--json',
         `--outputFile=${resultPath}`,

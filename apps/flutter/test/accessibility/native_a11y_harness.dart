@@ -8,7 +8,7 @@ import 'package:brightpath/core/ux/motion_and_targets.dart';
 import 'package:brightpath/core/ux/person_name_display.dart';
 import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/core/ux/semantic_status_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Group prefix so the native report is filterable apart from web results.

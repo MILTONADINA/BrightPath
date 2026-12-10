@@ -43,9 +43,9 @@ abstract class RefundPaymentSummaryDto
 
   RefundPaymentSummaryDto._();
 
-  factory RefundPaymentSummaryDto([
-    void updates(RefundPaymentSummaryDtoBuilder b),
-  ]) = _$RefundPaymentSummaryDto;
+  factory RefundPaymentSummaryDto(
+          [void updates(RefundPaymentSummaryDtoBuilder b)]) =
+      _$RefundPaymentSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RefundPaymentSummaryDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$RefundPaymentSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     RefundPaymentSummaryDto,
-    _$RefundPaymentSummaryDto,
+    _$RefundPaymentSummaryDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$RefundPaymentSummaryDtoSerializer
     RefundPaymentSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +150,8 @@ class _$RefundPaymentSummaryDtoSerializer
         case r'payment_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RefundPaymentSummaryDtoPaymentMethodEnum,
-            ),
+            specifiedType:
+                const FullType(RefundPaymentSummaryDtoPaymentMethodEnum),
           ) as RefundPaymentSummaryDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;

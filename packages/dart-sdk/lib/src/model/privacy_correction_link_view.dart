@@ -43,9 +43,9 @@ abstract class PrivacyCorrectionLinkView
 
   PrivacyCorrectionLinkView._();
 
-  factory PrivacyCorrectionLinkView([
-    void updates(PrivacyCorrectionLinkViewBuilder b),
-  ]) = _$PrivacyCorrectionLinkView;
+  factory PrivacyCorrectionLinkView(
+          [void updates(PrivacyCorrectionLinkViewBuilder b)]) =
+      _$PrivacyCorrectionLinkView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyCorrectionLinkViewBuilder b) => b;
@@ -60,7 +60,7 @@ class _$PrivacyCorrectionLinkViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyCorrectionLinkView,
-    _$PrivacyCorrectionLinkView,
+    _$PrivacyCorrectionLinkView
   ];
 
   @override
@@ -94,9 +94,8 @@ class _$PrivacyCorrectionLinkViewSerializer
     yield r'propagation';
     yield serializers.serialize(
       object.propagation,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyCorrectionPropagationView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrivacyCorrectionPropagationView)]),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -111,11 +110,9 @@ class _$PrivacyCorrectionLinkViewSerializer
     PrivacyCorrectionLinkView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,9 +158,8 @@ class _$PrivacyCorrectionLinkViewSerializer
         case r'propagation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyCorrectionPropagationView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyCorrectionPropagationView)]),
           ) as BuiltList<PrivacyCorrectionPropagationView>;
           result.propagation.replace(valueDes);
           break;

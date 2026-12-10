@@ -19,10 +19,8 @@ part 'paginated_messages_response_dto.g.dart';
 @BuiltValue()
 abstract class PaginatedMessagesResponseDto
     implements
-        Built<
-          PaginatedMessagesResponseDto,
-          PaginatedMessagesResponseDtoBuilder
-        > {
+        Built<PaginatedMessagesResponseDto,
+            PaginatedMessagesResponseDtoBuilder> {
   /// List of messages
   @BuiltValueField(wireName: r'data')
   BuiltList<MessageResponseDto> get data;
@@ -37,9 +35,9 @@ abstract class PaginatedMessagesResponseDto
 
   PaginatedMessagesResponseDto._();
 
-  factory PaginatedMessagesResponseDto([
-    void updates(PaginatedMessagesResponseDtoBuilder b),
-  ]) = _$PaginatedMessagesResponseDto;
+  factory PaginatedMessagesResponseDto(
+          [void updates(PaginatedMessagesResponseDtoBuilder b)]) =
+      _$PaginatedMessagesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaginatedMessagesResponseDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$PaginatedMessagesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaginatedMessagesResponseDto,
-    _$PaginatedMessagesResponseDto,
+    _$PaginatedMessagesResponseDto
   ];
 
   @override
@@ -90,11 +88,9 @@ class _$PaginatedMessagesResponseDtoSerializer
     PaginatedMessagesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +108,8 @@ class _$PaginatedMessagesResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MessageResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(MessageResponseDto)]),
           ) as BuiltList<MessageResponseDto>;
           result.data.replace(valueDes);
           break;

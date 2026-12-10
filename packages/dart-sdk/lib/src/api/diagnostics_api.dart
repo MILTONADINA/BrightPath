@@ -34,13 +34,11 @@ class DiagnosticsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-    >
-  >
-  providerDataExchangeDiagnosticsControllerEngageKillSwitch({
+          Response<
+              ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response>>
+      providerDataExchangeDiagnosticsControllerEngageKillSwitch({
     required ProviderDataExchangeDiagnosticsEnvironmentDto
-    providerDataExchangeDiagnosticsEnvironmentDto,
+        providerDataExchangeDiagnosticsEnvironmentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -51,10 +49,16 @@ class DiagnosticsApi {
     final _path = r'/api/v1/analytics/diagnostics/kill-switch';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -67,12 +71,14 @@ class DiagnosticsApi {
     try {
       const _type = FullType(ProviderDataExchangeDiagnosticsEnvironmentDto);
       _bodyData = _serializers.serialize(
-        providerDataExchangeDiagnosticsEnvironmentDto,
-        specifiedType: _type,
-      );
+          providerDataExchangeDiagnosticsEnvironmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -89,7 +95,7 @@ class DiagnosticsApi {
     );
 
     ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -98,8 +104,7 @@ class DiagnosticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
-              ),
+                  ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response),
             ) as ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -112,8 +117,7 @@ class DiagnosticsApi {
     }
 
     return Response<
-      ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response
-    >(
+        ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -140,13 +144,11 @@ class DiagnosticsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-    >
-  >
-  providerDataExchangeDiagnosticsControllerEvaluateAdmission({
+          Response<
+              ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response>>
+      providerDataExchangeDiagnosticsControllerEvaluateAdmission({
     required ProviderDataExchangeDiagnosticsEnvironmentDto
-    providerDataExchangeDiagnosticsEnvironmentDto,
+        providerDataExchangeDiagnosticsEnvironmentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -157,10 +159,16 @@ class DiagnosticsApi {
     final _path = r'/api/v1/analytics/diagnostics/admission';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -173,12 +181,14 @@ class DiagnosticsApi {
     try {
       const _type = FullType(ProviderDataExchangeDiagnosticsEnvironmentDto);
       _bodyData = _serializers.serialize(
-        providerDataExchangeDiagnosticsEnvironmentDto,
-        specifiedType: _type,
-      );
+          providerDataExchangeDiagnosticsEnvironmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -195,7 +205,7 @@ class DiagnosticsApi {
     );
 
     ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -204,8 +214,7 @@ class DiagnosticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
-              ),
+                  ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response),
             ) as ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -218,8 +227,7 @@ class DiagnosticsApi {
     }
 
     return Response<
-      ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-    >(
+        ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

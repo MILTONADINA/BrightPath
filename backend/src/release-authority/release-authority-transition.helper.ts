@@ -50,7 +50,9 @@ export type TransitionRefusal =
   | 'CLOCK_ROLLBACK'
   | 'INTENT_CONFLICT'
   | 'OWNER_RECEIPT_REQUIRED'
-  | 'SEQUENCE_ROLLBACK';
+  | 'SEQUENCE_ROLLBACK'
+  /** ADR-007 Amendment 4 ruling R1: no unspent step-up bound to this transition. */
+  | 'OPERATOR_SESSION_REQUIRED';
 
 export type TransitionOutcome =
   | {

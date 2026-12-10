@@ -38,9 +38,9 @@ abstract class CreateAssignmentReminderDto
 
   CreateAssignmentReminderDto._();
 
-  factory CreateAssignmentReminderDto([
-    void updates(CreateAssignmentReminderDtoBuilder b),
-  ]) = _$CreateAssignmentReminderDto;
+  factory CreateAssignmentReminderDto(
+          [void updates(CreateAssignmentReminderDtoBuilder b)]) =
+      _$CreateAssignmentReminderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssignmentReminderDtoBuilder b) =>
@@ -56,7 +56,7 @@ class _$CreateAssignmentReminderDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAssignmentReminderDto,
-    _$CreateAssignmentReminderDto,
+    _$CreateAssignmentReminderDto
   ];
 
   @override
@@ -70,9 +70,8 @@ class _$CreateAssignmentReminderDtoSerializer
     yield r'reminder_type';
     yield serializers.serialize(
       object.reminderType,
-      specifiedType: const FullType(
-        CreateAssignmentReminderDtoReminderTypeEnum,
-      ),
+      specifiedType:
+          const FullType(CreateAssignmentReminderDtoReminderTypeEnum),
     );
     yield r'days_offset';
     yield serializers.serialize(
@@ -101,11 +100,9 @@ class _$CreateAssignmentReminderDtoSerializer
     CreateAssignmentReminderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +120,8 @@ class _$CreateAssignmentReminderDtoSerializer
         case r'reminder_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateAssignmentReminderDtoReminderTypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateAssignmentReminderDtoReminderTypeEnum),
           ) as CreateAssignmentReminderDtoReminderTypeEnum;
           result.reminderType = valueDes;
           break;
@@ -197,10 +193,10 @@ class CreateAssignmentReminderDtoReminderTypeEnum extends EnumClass {
       _$createAssignmentReminderDtoReminderTypeEnum_custom;
 
   static Serializer<CreateAssignmentReminderDtoReminderTypeEnum>
-  get serializer => _$createAssignmentReminderDtoReminderTypeEnumSerializer;
+      get serializer => _$createAssignmentReminderDtoReminderTypeEnumSerializer;
 
   const CreateAssignmentReminderDtoReminderTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateAssignmentReminderDtoReminderTypeEnum> get values =>
       _$createAssignmentReminderDtoReminderTypeEnumValues;

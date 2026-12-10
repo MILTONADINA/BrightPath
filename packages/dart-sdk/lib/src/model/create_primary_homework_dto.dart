@@ -67,9 +67,9 @@ abstract class CreatePrimaryHomeworkDto
 
   CreatePrimaryHomeworkDto._();
 
-  factory CreatePrimaryHomeworkDto([
-    void updates(CreatePrimaryHomeworkDtoBuilder b),
-  ]) = _$CreatePrimaryHomeworkDto;
+  factory CreatePrimaryHomeworkDto(
+          [void updates(CreatePrimaryHomeworkDtoBuilder b)]) =
+      _$CreatePrimaryHomeworkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePrimaryHomeworkDtoBuilder b) => b;
@@ -84,7 +84,7 @@ class _$CreatePrimaryHomeworkDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePrimaryHomeworkDto,
-    _$CreatePrimaryHomeworkDto,
+    _$CreatePrimaryHomeworkDto
   ];
 
   @override
@@ -167,11 +167,9 @@ class _$CreatePrimaryHomeworkDtoSerializer
     CreatePrimaryHomeworkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

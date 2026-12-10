@@ -57,9 +57,9 @@ abstract class LmsVideoRecordingConsentDto
 
   LmsVideoRecordingConsentDto._();
 
-  factory LmsVideoRecordingConsentDto([
-    void updates(LmsVideoRecordingConsentDtoBuilder b),
-  ]) = _$LmsVideoRecordingConsentDto;
+  factory LmsVideoRecordingConsentDto(
+          [void updates(LmsVideoRecordingConsentDtoBuilder b)]) =
+      _$LmsVideoRecordingConsentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingConsentDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$LmsVideoRecordingConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingConsentDto,
-    _$LmsVideoRecordingConsentDto,
+    _$LmsVideoRecordingConsentDto
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$LmsVideoRecordingConsentDtoSerializer
     LmsVideoRecordingConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -3,8 +3,11 @@ import type { SessionElevationStore } from '../web-credentials/session-elevation
 import {
   ELEVATION_METHOD,
   PLATFORM_ELEVATION_PURPOSES,
+  RELEASE_CONTROL_ELEVATION_PURPOSE,
   purposeScopeMatches,
+  releaseControlBindingRefusal,
   type ElevationPurpose,
+  type ReleaseControlBinding,
 } from '../web-credentials/session-elevation.policy';
 import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
 import type { CeremonyBudgetStore } from './ceremony-budget.store';
@@ -36,6 +39,11 @@ export interface ElevationProofDeps {
     userId: string,
     nowMs: number,
   ) => Promise<boolean>;
+  /**
+   * ADR-007 Amendment 4: true when the principal holds a LIVE release-owner
+   * grant. Absent = no one may elevate for PLATFORM_RELEASE_CONTROL.
+   */
+  readonly releaseOwner?: (userId: string, nowMs: number) => Promise<boolean>;
   /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
   readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
   readonly now?: () => number;
@@ -48,6 +56,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   // Shares the role-grant verification budget; the principal is tenant-less.
   PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   PLATFORM_TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+  // Shares the role-grant verification budget; the principal is tenant-less.
+  PLATFORM_RELEASE_CONTROL: 'ELEVATE_ROLE_GRANT',
 };
 
 /**
@@ -81,9 +91,16 @@ export class ElevationProofCeremony {
     ctx: CeremonyContext,
     purpose: ElevationPurpose,
     proof: { password: string; factorRef: string; code: string },
+    binding: ReleaseControlBinding | null = null,
   ): Promise<{ expiresAt: Date }> {
     if (!purposeScopeMatches(purpose, ctx.tenantId)) {
       this.deny('ELEVATION_SCOPE_MISMATCH');
+      throw elevationRequired();
+    }
+    // Ruling R1: a release-control step-up names its one operation; no other
+    // purpose may carry a binding.
+    if (releaseControlBindingRefusal(purpose, binding) !== null) {
+      this.deny('ELEVATION_BINDING_INVALID');
       throw elevationRequired();
     }
     if (
@@ -91,6 +108,13 @@ export class ElevationProofCeremony {
       !(await this.deps.platformOperator?.(ctx.userId, this.now()))
     ) {
       this.deny('ELEVATION_NOT_OPERATOR');
+      throw elevationRequired();
+    }
+    if (
+      purpose === RELEASE_CONTROL_ELEVATION_PURPOSE &&
+      !(await this.deps.releaseOwner?.(ctx.userId, this.now()))
+    ) {
+      this.deny('ELEVATION_NOT_RELEASE_OWNER');
       throw elevationRequired();
     }
     const factor = (await this.deps.bindings.active(ctx.userId)).find(
@@ -154,6 +178,7 @@ export class ElevationProofCeremony {
       { id: factor.providerFactorId, version: factor.factorVersion },
       ELEVATION_METHOD,
       this.now(),
+      binding,
     );
     if (PLATFORM_ELEVATION_PURPOSES.includes(purpose)) {
       // Platform scope has no tenant: control-plane audit (actor id + purpose only).
@@ -163,7 +188,14 @@ export class ElevationProofCeremony {
         resource_id: null,
         outcome_code: 'GRANTED',
         actor_id: ctx.userId,
-        details: { purpose },
+        // Ruling R1: what the operator approved is recorded with the grant.
+        details: binding
+          ? {
+              purpose,
+              idempotency_key: binding.idempotencyKey,
+              evidence_digest: binding.evidenceDigest,
+            }
+          : { purpose },
       });
     }
     this.deps.signals.emit({

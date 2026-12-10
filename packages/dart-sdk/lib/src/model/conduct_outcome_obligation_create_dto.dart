@@ -19,10 +19,8 @@ part 'conduct_outcome_obligation_create_dto.g.dart';
 @BuiltValue()
 abstract class ConductOutcomeObligationCreateDto
     implements
-        Built<
-          ConductOutcomeObligationCreateDto,
-          ConductOutcomeObligationCreateDtoBuilder
-        > {
+        Built<ConductOutcomeObligationCreateDto,
+            ConductOutcomeObligationCreateDtoBuilder> {
   /// Stable client intent id; a replay yields one link
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -42,9 +40,9 @@ abstract class ConductOutcomeObligationCreateDto
 
   ConductOutcomeObligationCreateDto._();
 
-  factory ConductOutcomeObligationCreateDto([
-    void updates(ConductOutcomeObligationCreateDtoBuilder b),
-  ]) = _$ConductOutcomeObligationCreateDto;
+  factory ConductOutcomeObligationCreateDto(
+          [void updates(ConductOutcomeObligationCreateDtoBuilder b)]) =
+      _$ConductOutcomeObligationCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOutcomeObligationCreateDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$ConductOutcomeObligationCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOutcomeObligationCreateDto,
-    _$ConductOutcomeObligationCreateDto,
+    _$ConductOutcomeObligationCreateDto
   ];
 
   @override
@@ -78,9 +76,8 @@ class _$ConductOutcomeObligationCreateDtoSerializer
     yield r'obligation_kind';
     yield serializers.serialize(
       object.obligationKind,
-      specifiedType: const FullType(
-        ConductOutcomeObligationCreateDtoObligationKindEnum,
-      ),
+      specifiedType:
+          const FullType(ConductOutcomeObligationCreateDtoObligationKindEnum),
     );
     yield r'linked_record_id';
     yield serializers.serialize(
@@ -100,11 +97,9 @@ class _$ConductOutcomeObligationCreateDtoSerializer
     ConductOutcomeObligationCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,8 +125,7 @@ class _$ConductOutcomeObligationCreateDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ConductOutcomeObligationCreateDtoObligationKindEnum,
-            ),
+                ConductOutcomeObligationCreateDtoObligationKindEnum),
           ) as ConductOutcomeObligationCreateDtoObligationKindEnum;
           result.obligationKind = valueDes;
           break;
@@ -190,15 +184,15 @@ class ConductOutcomeObligationCreateDtoObligationKindEnum extends EnumClass {
       _$conductOutcomeObligationCreateDtoObligationKindEnum_financial;
 
   static Serializer<ConductOutcomeObligationCreateDtoObligationKindEnum>
-  get serializer =>
-      _$conductOutcomeObligationCreateDtoObligationKindEnumSerializer;
+      get serializer =>
+          _$conductOutcomeObligationCreateDtoObligationKindEnumSerializer;
 
   const ConductOutcomeObligationCreateDtoObligationKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductOutcomeObligationCreateDtoObligationKindEnum>
-  get values => _$conductOutcomeObligationCreateDtoObligationKindEnumValues;
+      get values => _$conductOutcomeObligationCreateDtoObligationKindEnumValues;
   static ConductOutcomeObligationCreateDtoObligationKindEnum valueOf(
-    String name,
-  ) => _$conductOutcomeObligationCreateDtoObligationKindEnumValueOf(name);
+          String name) =>
+      _$conductOutcomeObligationCreateDtoObligationKindEnumValueOf(name);
 }

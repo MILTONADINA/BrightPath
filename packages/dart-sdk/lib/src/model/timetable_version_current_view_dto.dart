@@ -27,10 +27,8 @@ part 'timetable_version_current_view_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCurrentViewDto
     implements
-        Built<
-          TimetableVersionCurrentViewDto,
-          TimetableVersionCurrentViewDtoBuilder
-        > {
+        Built<TimetableVersionCurrentViewDto,
+            TimetableVersionCurrentViewDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   TimetableVersionCurrentVersionDto get version;
 
@@ -51,9 +49,9 @@ abstract class TimetableVersionCurrentViewDto
 
   TimetableVersionCurrentViewDto._();
 
-  factory TimetableVersionCurrentViewDto([
-    void updates(TimetableVersionCurrentViewDtoBuilder b),
-  ]) = _$TimetableVersionCurrentViewDto;
+  factory TimetableVersionCurrentViewDto(
+          [void updates(TimetableVersionCurrentViewDtoBuilder b)]) =
+      _$TimetableVersionCurrentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCurrentViewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$TimetableVersionCurrentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCurrentViewDto,
-    _$TimetableVersionCurrentViewDto,
+    _$TimetableVersionCurrentViewDto
   ];
 
   @override
@@ -102,9 +100,8 @@ class _$TimetableVersionCurrentViewDtoSerializer
     yield r'slots';
     yield serializers.serialize(
       object.slots,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionCurrentSlotDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableVersionCurrentSlotDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -119,11 +116,9 @@ class _$TimetableVersionCurrentViewDtoSerializer
     TimetableVersionCurrentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +164,8 @@ class _$TimetableVersionCurrentViewDtoSerializer
         case r'slots':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionCurrentSlotDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableVersionCurrentSlotDto)]),
           ) as BuiltList<TimetableVersionCurrentSlotDto>;
           result.slots.replace(valueDes);
           break;

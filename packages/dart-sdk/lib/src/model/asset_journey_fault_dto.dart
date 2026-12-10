@@ -56,7 +56,7 @@ class _$AssetJourneyFaultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyFaultDto,
-    _$AssetJourneyFaultDto,
+    _$AssetJourneyFaultDto
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$AssetJourneyFaultDtoSerializer
     AssetJourneyFaultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

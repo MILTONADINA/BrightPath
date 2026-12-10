@@ -17,10 +17,8 @@ part 'privacy_correction_propagation_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyCorrectionPropagationDto
     implements
-        Built<
-          PrivacyCorrectionPropagationDto,
-          PrivacyCorrectionPropagationDtoBuilder
-        > {
+        Built<PrivacyCorrectionPropagationDto,
+            PrivacyCorrectionPropagationDtoBuilder> {
   /// Provider, cache or copy name
   @BuiltValueField(wireName: r'target')
   String get target;
@@ -31,9 +29,9 @@ abstract class PrivacyCorrectionPropagationDto
 
   PrivacyCorrectionPropagationDto._();
 
-  factory PrivacyCorrectionPropagationDto([
-    void updates(PrivacyCorrectionPropagationDtoBuilder b),
-  ]) = _$PrivacyCorrectionPropagationDto;
+  factory PrivacyCorrectionPropagationDto(
+          [void updates(PrivacyCorrectionPropagationDtoBuilder b)]) =
+      _$PrivacyCorrectionPropagationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyCorrectionPropagationDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PrivacyCorrectionPropagationDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyCorrectionPropagationDto,
-    _$PrivacyCorrectionPropagationDto,
+    _$PrivacyCorrectionPropagationDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$PrivacyCorrectionPropagationDtoSerializer
     PrivacyCorrectionPropagationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,9 +102,8 @@ class _$PrivacyCorrectionPropagationDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyCorrectionPropagationDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyCorrectionPropagationDtoStateEnum),
           ) as PrivacyCorrectionPropagationDtoStateEnum;
           result.state = valueDes;
           break;

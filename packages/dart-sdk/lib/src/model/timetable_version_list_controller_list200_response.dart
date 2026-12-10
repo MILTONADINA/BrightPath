@@ -20,10 +20,8 @@ part 'timetable_version_list_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionListControllerList200Response
     implements
-        Built<
-          TimetableVersionListControllerList200Response,
-          TimetableVersionListControllerList200ResponseBuilder
-        > {
+        Built<TimetableVersionListControllerList200Response,
+            TimetableVersionListControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TimetableVersionListControllerList200Response
 
   TimetableVersionListControllerList200Response._();
 
-  factory TimetableVersionListControllerList200Response([
-    void updates(TimetableVersionListControllerList200ResponseBuilder b),
-  ]) = _$TimetableVersionListControllerList200Response;
+  factory TimetableVersionListControllerList200Response(
+          [void updates(
+              TimetableVersionListControllerList200ResponseBuilder b)]) =
+      _$TimetableVersionListControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionListControllerList200ResponseBuilder b,
-  ) => b;
+          TimetableVersionListControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionListControllerList200Response>
-  get serializer => _$TimetableVersionListControllerList200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionListControllerList200ResponseSerializer();
 }
 
 class _$TimetableVersionListControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$TimetableVersionListControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionListControllerList200Response,
-    _$TimetableVersionListControllerList200Response,
+    _$TimetableVersionListControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TimetableVersionListControllerList200ResponseSerializer
     TimetableVersionListControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

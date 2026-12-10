@@ -23,10 +23,8 @@ part 'tenancy_lifecycle_timeline_entry_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleTimelineEntryDto
     implements
-        Built<
-          TenancyLifecycleTimelineEntryDto,
-          TenancyLifecycleTimelineEntryDtoBuilder
-        > {
+        Built<TenancyLifecycleTimelineEntryDto,
+            TenancyLifecycleTimelineEntryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class TenancyLifecycleTimelineEntryDto
 
   TenancyLifecycleTimelineEntryDto._();
 
-  factory TenancyLifecycleTimelineEntryDto([
-    void updates(TenancyLifecycleTimelineEntryDtoBuilder b),
-  ]) = _$TenancyLifecycleTimelineEntryDto;
+  factory TenancyLifecycleTimelineEntryDto(
+          [void updates(TenancyLifecycleTimelineEntryDtoBuilder b)]) =
+      _$TenancyLifecycleTimelineEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleTimelineEntryDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$TenancyLifecycleTimelineEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleTimelineEntryDto,
-    _$TenancyLifecycleTimelineEntryDto,
+    _$TenancyLifecycleTimelineEntryDto
   ];
 
   @override
@@ -90,9 +88,8 @@ class _$TenancyLifecycleTimelineEntryDtoSerializer
     yield r'source';
     yield serializers.serialize(
       object.source_,
-      specifiedType: const FullType(
-        TenancyLifecycleTimelineEntryDtoSource_Enum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleTimelineEntryDtoSource_Enum),
     );
     yield r'subject_id';
     yield serializers.serialize(
@@ -138,11 +135,9 @@ class _$TenancyLifecycleTimelineEntryDtoSerializer
     TenancyLifecycleTimelineEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +162,8 @@ class _$TenancyLifecycleTimelineEntryDtoSerializer
         case r'source':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleTimelineEntryDtoSource_Enum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleTimelineEntryDtoSource_Enum),
           ) as TenancyLifecycleTimelineEntryDtoSource_Enum;
           result.source_ = valueDes;
           break;
@@ -265,10 +259,10 @@ class TenancyLifecycleTimelineEntryDtoSource_Enum extends EnumClass {
       _$tenancyLifecycleTimelineEntryDtoSourceEnum_trial;
 
   static Serializer<TenancyLifecycleTimelineEntryDtoSource_Enum>
-  get serializer => _$tenancyLifecycleTimelineEntryDtoSourceEnumSerializer;
+      get serializer => _$tenancyLifecycleTimelineEntryDtoSourceEnumSerializer;
 
   const TenancyLifecycleTimelineEntryDtoSource_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleTimelineEntryDtoSource_Enum> get values =>
       _$tenancyLifecycleTimelineEntryDtoSourceEnumValues;

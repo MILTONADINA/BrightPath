@@ -30,9 +30,9 @@ abstract class PublishAwardProjectionDto
 
   PublishAwardProjectionDto._();
 
-  factory PublishAwardProjectionDto([
-    void updates(PublishAwardProjectionDtoBuilder b),
-  ]) = _$PublishAwardProjectionDto;
+  factory PublishAwardProjectionDto(
+          [void updates(PublishAwardProjectionDtoBuilder b)]) =
+      _$PublishAwardProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishAwardProjectionDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$PublishAwardProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishAwardProjectionDto,
-    _$PublishAwardProjectionDto,
+    _$PublishAwardProjectionDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$PublishAwardProjectionDtoSerializer
     PublishAwardProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

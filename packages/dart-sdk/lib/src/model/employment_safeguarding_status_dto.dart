@@ -17,10 +17,8 @@ part 'employment_safeguarding_status_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingStatusDto
     implements
-        Built<
-          EmploymentSafeguardingStatusDto,
-          EmploymentSafeguardingStatusDtoBuilder
-        > {
+        Built<EmploymentSafeguardingStatusDto,
+            EmploymentSafeguardingStatusDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -30,9 +28,9 @@ abstract class EmploymentSafeguardingStatusDto
 
   EmploymentSafeguardingStatusDto._();
 
-  factory EmploymentSafeguardingStatusDto([
-    void updates(EmploymentSafeguardingStatusDtoBuilder b),
-  ]) = _$EmploymentSafeguardingStatusDto;
+  factory EmploymentSafeguardingStatusDto(
+          [void updates(EmploymentSafeguardingStatusDtoBuilder b)]) =
+      _$EmploymentSafeguardingStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingStatusDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EmploymentSafeguardingStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingStatusDto,
-    _$EmploymentSafeguardingStatusDto,
+    _$EmploymentSafeguardingStatusDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EmploymentSafeguardingStatusDtoSerializer
     EmploymentSafeguardingStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,9 +101,8 @@ class _$EmploymentSafeguardingStatusDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentSafeguardingStatusDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentSafeguardingStatusDtoStatusEnum),
           ) as EmploymentSafeguardingStatusDtoStatusEnum;
           result.status = valueDes;
           break;

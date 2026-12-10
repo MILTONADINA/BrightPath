@@ -73,9 +73,9 @@ abstract class TimetableProjectionSlotDto
 
   TimetableProjectionSlotDto._();
 
-  factory TimetableProjectionSlotDto([
-    void updates(TimetableProjectionSlotDtoBuilder b),
-  ]) = _$TimetableProjectionSlotDto;
+  factory TimetableProjectionSlotDto(
+          [void updates(TimetableProjectionSlotDtoBuilder b)]) =
+      _$TimetableProjectionSlotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableProjectionSlotDtoBuilder b) => b;
@@ -90,7 +90,7 @@ class _$TimetableProjectionSlotDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableProjectionSlotDto,
-    _$TimetableProjectionSlotDto,
+    _$TimetableProjectionSlotDto
   ];
 
   @override
@@ -180,11 +180,9 @@ class _$TimetableProjectionSlotDtoSerializer
     TimetableProjectionSlotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

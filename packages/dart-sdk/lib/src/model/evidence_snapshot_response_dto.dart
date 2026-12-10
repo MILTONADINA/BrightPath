@@ -63,9 +63,9 @@ abstract class EvidenceSnapshotResponseDto
 
   EvidenceSnapshotResponseDto._();
 
-  factory EvidenceSnapshotResponseDto([
-    void updates(EvidenceSnapshotResponseDtoBuilder b),
-  ]) = _$EvidenceSnapshotResponseDto;
+  factory EvidenceSnapshotResponseDto(
+          [void updates(EvidenceSnapshotResponseDtoBuilder b)]) =
+      _$EvidenceSnapshotResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EvidenceSnapshotResponseDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$EvidenceSnapshotResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EvidenceSnapshotResponseDto,
-    _$EvidenceSnapshotResponseDto,
+    _$EvidenceSnapshotResponseDto
   ];
 
   @override
@@ -151,11 +151,9 @@ class _$EvidenceSnapshotResponseDtoSerializer
     EvidenceSnapshotResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -180,18 +178,16 @@ class _$EvidenceSnapshotResponseDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EvidenceSnapshotResponseDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(EvidenceSnapshotResponseDtoPurposeEnum),
           ) as EvidenceSnapshotResponseDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'hold_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EvidenceSnapshotResponseDtoHoldKindEnum,
-            ),
+            specifiedType:
+                const FullType(EvidenceSnapshotResponseDtoHoldKindEnum),
           ) as EvidenceSnapshotResponseDtoHoldKindEnum;
           result.holdKind = valueDes;
           break;

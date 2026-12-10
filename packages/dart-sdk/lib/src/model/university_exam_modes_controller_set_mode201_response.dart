@@ -20,10 +20,8 @@ part 'university_exam_modes_controller_set_mode201_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamModesControllerSetMode201Response
     implements
-        Built<
-          UniversityExamModesControllerSetMode201Response,
-          UniversityExamModesControllerSetMode201ResponseBuilder
-        > {
+        Built<UniversityExamModesControllerSetMode201Response,
+            UniversityExamModesControllerSetMode201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class UniversityExamModesControllerSetMode201Response
 
   UniversityExamModesControllerSetMode201Response._();
 
-  factory UniversityExamModesControllerSetMode201Response([
-    void updates(UniversityExamModesControllerSetMode201ResponseBuilder b),
-  ]) = _$UniversityExamModesControllerSetMode201Response;
+  factory UniversityExamModesControllerSetMode201Response(
+          [void updates(
+              UniversityExamModesControllerSetMode201ResponseBuilder b)]) =
+      _$UniversityExamModesControllerSetMode201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamModesControllerSetMode201ResponseBuilder b,
-  ) => b;
+          UniversityExamModesControllerSetMode201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamModesControllerSetMode201Response>
-  get serializer =>
-      _$UniversityExamModesControllerSetMode201ResponseSerializer();
+      get serializer =>
+          _$UniversityExamModesControllerSetMode201ResponseSerializer();
 }
 
 class _$UniversityExamModesControllerSetMode201ResponseSerializer
@@ -59,7 +58,7 @@ class _$UniversityExamModesControllerSetMode201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamModesControllerSetMode201Response,
-    _$UniversityExamModesControllerSetMode201Response,
+    _$UniversityExamModesControllerSetMode201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$UniversityExamModesControllerSetMode201ResponseSerializer
     UniversityExamModesControllerSetMode201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

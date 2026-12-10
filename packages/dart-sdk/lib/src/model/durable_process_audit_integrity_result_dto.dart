@@ -22,10 +22,8 @@ part 'durable_process_audit_integrity_result_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAuditIntegrityResultDto
     implements
-        Built<
-          DurableProcessAuditIntegrityResultDto,
-          DurableProcessAuditIntegrityResultDtoBuilder
-        > {
+        Built<DurableProcessAuditIntegrityResultDto,
+            DurableProcessAuditIntegrityResultDtoBuilder> {
   @BuiltValueField(wireName: r'verified')
   bool get verified;
 
@@ -50,9 +48,9 @@ abstract class DurableProcessAuditIntegrityResultDto
 
   DurableProcessAuditIntegrityResultDto._();
 
-  factory DurableProcessAuditIntegrityResultDto([
-    void updates(DurableProcessAuditIntegrityResultDtoBuilder b),
-  ]) = _$DurableProcessAuditIntegrityResultDto;
+  factory DurableProcessAuditIntegrityResultDto(
+          [void updates(DurableProcessAuditIntegrityResultDtoBuilder b)]) =
+      _$DurableProcessAuditIntegrityResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAuditIntegrityResultDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$DurableProcessAuditIntegrityResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAuditIntegrityResultDto,
-    _$DurableProcessAuditIntegrityResultDto,
+    _$DurableProcessAuditIntegrityResultDto
   ];
 
   @override
@@ -125,11 +123,9 @@ class _$DurableProcessAuditIntegrityResultDtoSerializer
     DurableProcessAuditIntegrityResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

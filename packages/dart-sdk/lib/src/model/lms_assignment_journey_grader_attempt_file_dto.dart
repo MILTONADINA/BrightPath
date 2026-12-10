@@ -17,10 +17,8 @@ part 'lms_assignment_journey_grader_attempt_file_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyGraderAttemptFileDto
     implements
-        Built<
-          LmsAssignmentJourneyGraderAttemptFileDto,
-          LmsAssignmentJourneyGraderAttemptFileDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyGraderAttemptFileDto,
+            LmsAssignmentJourneyGraderAttemptFileDtoBuilder> {
   @BuiltValueField(wireName: r'fileId')
   String get fileId;
 
@@ -30,9 +28,9 @@ abstract class LmsAssignmentJourneyGraderAttemptFileDto
 
   LmsAssignmentJourneyGraderAttemptFileDto._();
 
-  factory LmsAssignmentJourneyGraderAttemptFileDto([
-    void updates(LmsAssignmentJourneyGraderAttemptFileDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyGraderAttemptFileDto;
+  factory LmsAssignmentJourneyGraderAttemptFileDto(
+          [void updates(LmsAssignmentJourneyGraderAttemptFileDtoBuilder b)]) =
+      _$LmsAssignmentJourneyGraderAttemptFileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyGraderAttemptFileDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsAssignmentJourneyGraderAttemptFileDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyGraderAttemptFileDto,
-    _$LmsAssignmentJourneyGraderAttemptFileDto,
+    _$LmsAssignmentJourneyGraderAttemptFileDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$LmsAssignmentJourneyGraderAttemptFileDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentJourneyGraderAttemptFileDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentJourneyGraderAttemptFileDtoStateEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$LmsAssignmentJourneyGraderAttemptFileDtoSerializer
     LmsAssignmentJourneyGraderAttemptFileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,8 +103,7 @@ class _$LmsAssignmentJourneyGraderAttemptFileDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyGraderAttemptFileDtoStateEnum,
-            ),
+                LmsAssignmentJourneyGraderAttemptFileDtoStateEnum),
           ) as LmsAssignmentJourneyGraderAttemptFileDtoStateEnum;
           result.state = valueDes;
           break;
@@ -166,15 +160,15 @@ class LmsAssignmentJourneyGraderAttemptFileDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnum_UNKNOWN;
 
   static Serializer<LmsAssignmentJourneyGraderAttemptFileDtoStateEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumSerializer;
 
   const LmsAssignmentJourneyGraderAttemptFileDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyGraderAttemptFileDtoStateEnum>
-  get values => _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumValues;
+      get values => _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumValues;
   static LmsAssignmentJourneyGraderAttemptFileDtoStateEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentJourneyGraderAttemptFileDtoStateEnumValueOf(name);
 }

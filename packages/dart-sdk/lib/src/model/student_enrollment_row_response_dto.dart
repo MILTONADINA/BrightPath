@@ -21,10 +21,8 @@ part 'student_enrollment_row_response_dto.g.dart';
 @BuiltValue()
 abstract class StudentEnrollmentRowResponseDto
     implements
-        Built<
-          StudentEnrollmentRowResponseDto,
-          StudentEnrollmentRowResponseDtoBuilder
-        > {
+        Built<StudentEnrollmentRowResponseDto,
+            StudentEnrollmentRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class StudentEnrollmentRowResponseDto
 
   StudentEnrollmentRowResponseDto._();
 
-  factory StudentEnrollmentRowResponseDto([
-    void updates(StudentEnrollmentRowResponseDtoBuilder b),
-  ]) = _$StudentEnrollmentRowResponseDto;
+  factory StudentEnrollmentRowResponseDto(
+          [void updates(StudentEnrollmentRowResponseDtoBuilder b)]) =
+      _$StudentEnrollmentRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentEnrollmentRowResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$StudentEnrollmentRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentEnrollmentRowResponseDto,
-    _$StudentEnrollmentRowResponseDto,
+    _$StudentEnrollmentRowResponseDto
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$StudentEnrollmentRowResponseDtoSerializer
     StudentEnrollmentRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

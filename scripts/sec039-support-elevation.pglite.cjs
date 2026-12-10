@@ -27,7 +27,11 @@ const { carriedSnapshotOf } = require('../backend/src/auth/request-authorization
 const { SupabaseGuard } = require('../backend/src/auth/supabase.guard');
 const { RolesGuard } = require('../backend/src/auth/roles.guard');
 const { Test } = require('../backend/node_modules/@nestjs/testing');
-const { ValidationPipe, UnauthorizedException } = require('../backend/node_modules/@nestjs/common');
+const {
+  ForbiddenException,
+  ValidationPipe,
+  UnauthorizedException,
+} = require('../backend/node_modules/@nestjs/common');
 const request = require('../backend/node_modules/supertest');
 const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
@@ -38,6 +42,20 @@ const session = '20000000-0000-4000-8000-000000000001';
 const other = '20000000-0000-4000-8000-000000000002';
 const elevation = '30000000-0000-4000-8000-000000000001';
 const tenant = '40000000-0000-4000-8000-000000000001';
+function refusalContract(ErrorType, status, code, secrets = []) {
+  return (error) => {
+    assert.ok(error instanceof ErrorType);
+    assert.equal(error.getStatus(), status);
+    const response = error.getResponse();
+    assert.equal(response.statusCode, status);
+    assert.equal(response.error, code);
+    assert.deepEqual(Object.keys(response).sort(), ['error', 'message', 'statusCode']);
+    const serialized = JSON.stringify(response);
+    assert.doesNotMatch(serialized, /token|secret|CANARY|impersonation_/i);
+    for (const secret of secrets) assert.ok(!serialized.includes(secret));
+    return true;
+  };
+}
 async function main() {
   const pg = new PGlite();
   try {
@@ -226,7 +244,10 @@ async function main() {
       reason: 'Ticket 39',
       intent_id: '50000000-0000-4000-8000-000000000001',
     };
-    await assert.rejects(service.start(session, 1, actor, data), /unavailable/);
+    await assert.rejects(
+      service.start(session, 1, actor, data),
+      refusalContract(UnauthorizedException, 401, 'Unauthorized')
+    );
     const display = await service.start(session, 0, actor, data);
     assert.deepEqual(Object.keys(display).sort(), ['elevated', 'reason', 'session']);
     assert.equal(display.elevated, true);
@@ -270,15 +291,30 @@ async function main() {
         'impersonation_' + display.session.id,
         businessRequest
       ),
-      /inactive/
+      refusalContract(UnauthorizedException, 401, 'Unauthorized', [display.session.id])
     );
     console.log(
       'SEC039_CONTEXT BFF binding selects target; fresh target roles; copied/native credential denied'
     );
-    await assert.rejects(service.start(other, 0, target, data), /unavailable/);
+    await assert.rejects(
+      service.start(other, 0, target, data),
+      refusalContract(UnauthorizedException, 401, 'Unauthorized')
+    );
+    // Keep rank strictly below the demoted actor: the platform-only guard, not
+    // the later equal/higher-rank guard, must account for this refusal.
+    await pg.query("UPDATE user_roles SET role='student' WHERE user_id=$1", [target]);
     await pg.query("UPDATE user_roles SET role='teacher' WHERE user_id=$1", [actor]);
-    await assert.rejects(service.start(other, 0, actor, data), /platform administrator/);
-    await assert.rejects(service.stop(other, 0, actor, display.session.id), /unavailable/);
+    await assert.rejects(
+      service.start(other, 0, actor, data),
+      refusalContract(ForbiddenException, 403, 'Forbidden', [display.session.id])
+    );
+    assert.equal((await service.status(other, actor)).elevated, false);
+    assert.equal((await pg.query('SELECT count(*)::int n FROM impersonation_logs')).rows[0].n, 1);
+
+    await assert.rejects(
+      service.stop(other, 0, actor, display.session.id),
+      refusalContract(ForbiddenException, 403, 'Forbidden', [display.session.id])
+    );
     await service.stop(session, 0, actor, display.session.id);
     assert.equal((await service.status(session, actor)).elevated, false);
     await service.stop(session, 0, actor, display.session.id);
@@ -289,6 +325,14 @@ async function main() {
     );
     console.log(
       'SEC039_SERVICE start response has no token; replay denied; non-platform refused; start/stop audits preserved'
+    );
+    await pg.query("UPDATE user_roles SET role='platform_admin' WHERE user_id=$1", [actor]);
+    const positive = await service.start(other, 0, actor, data);
+    assert.equal(positive.elevated, true, 'same request succeeds with live platform authority');
+    await service.stop(other, 0, actor, positive.session.id);
+    await pg.query("UPDATE user_roles SET role='teacher' WHERE user_id=$1", [target]);
+    console.log(
+      'SEC039_REFUSAL cause=wording-drift code=Forbidden status=403 no_secret=true platform_positive=true'
     );
     await reset();
     await pg.exec('TRUNCATE impersonation_logs');
@@ -366,9 +410,9 @@ async function main() {
     await app.init();
     try {
       const [handle, secondHandle] = handles.keys();
+      const client = request(app.getHttpServer());
       const send = (method, path, h = handle) =>
-        request(app.getHttpServer())
-          [method]('/auth/web-session/support-elevation/' + path)
+        client[method]('/auth/web-session/support-elevation/' + path)
           .set('Cookie', '__Host-bp_session=' + h)
           .set('Origin', 'https://portal.example.test')
           .set('Sec-Fetch-Site', 'same-origin')

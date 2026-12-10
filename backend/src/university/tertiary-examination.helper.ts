@@ -5,7 +5,7 @@
  * this feature's own catalogues: the declared tertiary exam relations (FR-002
  * schema and contract review) and the FR-022 adverse-case manifest. No service
  * calls it yet; no route, table or capability is added here. FR-002 schema
- * work stays blocked on an accepted migration decision (PR-NOTES.md), so the
+ * work stays blocked on an accepted migration decision (docs/history/PR-NOTES.md), so the
  * review below reports the current relations honestly as tenant-only.
  */
 import {

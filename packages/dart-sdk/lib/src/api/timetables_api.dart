@@ -51,17 +51,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}/clear'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -105,10 +109,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -120,13 +130,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(CreateTimetableDto);
-      _bodyData = _serializers.serialize(
-        createTimetableDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createTimetableDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -175,10 +186,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -188,22 +205,13 @@ class TimetablesApi {
     final _queryParameters = <String, dynamic>{
       if (academicYearId != null)
         r'academicYearId': encodeQueryParameter(
-          _serializers,
-          academicYearId,
-          const FullType(String),
-        ),
+            _serializers, academicYearId, const FullType(String)),
       if (termId != null)
-        r'termId': encodeQueryParameter(
-          _serializers,
-          termId,
-          const FullType(String),
-        ),
+        r'termId':
+            encodeQueryParameter(_serializers, termId, const FullType(String)),
       if (isActive != null)
         r'isActive': encodeQueryParameter(
-          _serializers,
-          isActive,
-          const FullType(String),
-        ),
+            _serializers, isActive, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -242,17 +250,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -294,17 +306,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -348,17 +364,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -370,13 +390,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(UpdateTimetableDto);
-      _bodyData = _serializers.serialize(
-        updateTimetableDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateTimetableDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -421,10 +442,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/assign-teacher';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -436,13 +463,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(AssignTeacherDto);
-      _bodyData = _serializers.serialize(
-        assignTeacherDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assignTeacherDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -487,10 +515,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/check-conflict';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -502,13 +536,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(CheckConflictDto);
-      _bodyData = _serializers.serialize(
-        checkConflictDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkConflictDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -553,10 +588,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/check-slot-conflicts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -568,13 +609,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(CheckSlotConflictsDto);
-      _bodyData = _serializers.serialize(
-        checkSlotConflictsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkSlotConflictsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -623,10 +665,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/available-slots';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -634,21 +682,12 @@ class TimetablesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
-      r'teacherId': encodeQueryParameter(
-        _serializers,
-        teacherId,
-        const FullType(String),
-      ),
-      r'dayOfWeek': encodeQueryParameter(
-        _serializers,
-        dayOfWeek,
-        const FullType(String),
-      ),
+      r'classId':
+          encodeQueryParameter(_serializers, classId, const FullType(String)),
+      r'teacherId':
+          encodeQueryParameter(_serializers, teacherId, const FullType(String)),
+      r'dayOfWeek':
+          encodeQueryParameter(_serializers, dayOfWeek, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -688,21 +727,22 @@ class TimetablesApi {
   }) async {
     final _path = r'/api/v1/timetables/class/{classSectionId}/schedule'
         .replaceAll(
-          '{'
-          r'classSectionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            classSectionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'classSectionId' '}',
+            encodeQueryParameter(
+                    _serializers, classSectionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -744,21 +784,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/teacher/{teacherId}/schedule'.replaceAll(
-      '{'
-      r'teacherId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        teacherId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'teacherId' '}',
+        encodeQueryParameter(_serializers, teacherId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -802,10 +842,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/entries/bulk';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -817,13 +863,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(BuiltList, [FullType(CreateTimetableEntryDto)]);
-      _bodyData = _serializers.serialize(
-        createTimetableEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createTimetableEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -868,10 +915,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/entries';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -883,13 +936,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(CreateTimetableEntryDto);
-      _bodyData = _serializers.serialize(
-        createTimetableEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createTimetableEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -950,10 +1004,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/entries/all';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -962,55 +1022,31 @@ class TimetablesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (timetableId != null)
         r'timetableId': encodeQueryParameter(
-          _serializers,
-          timetableId,
-          const FullType(String),
-        ),
+            _serializers, timetableId, const FullType(String)),
       if (classSectionId != null)
         r'classSectionId': encodeQueryParameter(
-          _serializers,
-          classSectionId,
-          const FullType(String),
-        ),
+            _serializers, classSectionId, const FullType(String)),
       if (teacherId != null)
         r'teacherId': encodeQueryParameter(
-          _serializers,
-          teacherId,
-          const FullType(String),
-        ),
+            _serializers, teacherId, const FullType(String)),
       if (dayOfWeek != null)
         r'dayOfWeek': encodeQueryParameter(
-          _serializers,
-          dayOfWeek,
-          const FullType(String),
-        ),
+            _serializers, dayOfWeek, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1067,10 +1103,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/entries';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1079,55 +1121,31 @@ class TimetablesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (timetableId != null)
         r'timetableId': encodeQueryParameter(
-          _serializers,
-          timetableId,
-          const FullType(String),
-        ),
+            _serializers, timetableId, const FullType(String)),
       if (classSectionId != null)
         r'classSectionId': encodeQueryParameter(
-          _serializers,
-          classSectionId,
-          const FullType(String),
-        ),
+            _serializers, classSectionId, const FullType(String)),
       if (teacherId != null)
         r'teacherId': encodeQueryParameter(
-          _serializers,
-          teacherId,
-          const FullType(String),
-        ),
+            _serializers, teacherId, const FullType(String)),
       if (dayOfWeek != null)
         r'dayOfWeek': encodeQueryParameter(
-          _serializers,
-          dayOfWeek,
-          const FullType(String),
-        ),
+            _serializers, dayOfWeek, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1166,17 +1184,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/entries/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1220,17 +1242,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/entries/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1242,13 +1268,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(UpdateTimetableEntryDto);
-      _bodyData = _serializers.serialize(
-        updateTimetableEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateTimetableEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1291,21 +1318,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/class/{classId}/clear'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1347,17 +1374,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/entries/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1391,7 +1422,7 @@ class TimetablesApi {
   /// Returns a [Future] containing a [Response] with a [ReplaceTimetableEntriesResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReplaceTimetableEntriesResponseDto>>
-  timetableEntryReplacementControllerReplace({
+      timetableEntryReplacementControllerReplace({
     required String id,
     required ReplaceTimetableEntriesDto replaceTimetableEntriesDto,
     CancelToken? cancelToken,
@@ -1402,17 +1433,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}/entries'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1424,13 +1459,14 @@ class TimetablesApi {
 
     try {
       const _type = FullType(ReplaceTimetableEntriesDto);
-      _bodyData = _serializers.serialize(
-        replaceTimetableEntriesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(replaceTimetableEntriesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1502,10 +1538,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/active';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1547,10 +1589,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1592,17 +1640,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/{id}/activate'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1654,10 +1706,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/options/classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1666,31 +1724,19 @@ class TimetablesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1739,10 +1785,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/options/subjects';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1751,31 +1803,19 @@ class TimetablesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1826,10 +1866,16 @@ class TimetablesApi {
     final _path = r'/api/v1/timetables/options/teachers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1838,37 +1884,22 @@ class TimetablesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1907,21 +1938,21 @@ class TimetablesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/student/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

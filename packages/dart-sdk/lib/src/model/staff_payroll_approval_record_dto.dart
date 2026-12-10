@@ -23,10 +23,8 @@ part 'staff_payroll_approval_record_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollApprovalRecordDto
     implements
-        Built<
-          StaffPayrollApprovalRecordDto,
-          StaffPayrollApprovalRecordDtoBuilder
-        > {
+        Built<StaffPayrollApprovalRecordDto,
+            StaffPayrollApprovalRecordDtoBuilder> {
   @BuiltValueField(wireName: r'runId')
   String get runId;
 
@@ -55,9 +53,9 @@ abstract class StaffPayrollApprovalRecordDto
 
   StaffPayrollApprovalRecordDto._();
 
-  factory StaffPayrollApprovalRecordDto([
-    void updates(StaffPayrollApprovalRecordDtoBuilder b),
-  ]) = _$StaffPayrollApprovalRecordDto;
+  factory StaffPayrollApprovalRecordDto(
+          [void updates(StaffPayrollApprovalRecordDtoBuilder b)]) =
+      _$StaffPayrollApprovalRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollApprovalRecordDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$StaffPayrollApprovalRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollApprovalRecordDto,
-    _$StaffPayrollApprovalRecordDto,
+    _$StaffPayrollApprovalRecordDto
   ];
 
   @override
@@ -124,8 +122,7 @@ class _$StaffPayrollApprovalRecordDtoSerializer
         : serializers.serialize(
             object.invalidatedReason,
             specifiedType: const FullType.nullable(
-              StaffPayrollApprovalRecordDtoInvalidatedReasonEnum,
-            ),
+                StaffPayrollApprovalRecordDtoInvalidatedReasonEnum),
           );
   }
 
@@ -135,11 +132,9 @@ class _$StaffPayrollApprovalRecordDtoSerializer
     StaffPayrollApprovalRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,9 +194,8 @@ class _$StaffPayrollApprovalRecordDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollApprovalRecordDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollApprovalRecordDtoStatusEnum),
           ) as StaffPayrollApprovalRecordDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -209,8 +203,7 @@ class _$StaffPayrollApprovalRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffPayrollApprovalRecordDtoInvalidatedReasonEnum,
-            ),
+                StaffPayrollApprovalRecordDtoInvalidatedReasonEnum),
           ) as StaffPayrollApprovalRecordDtoInvalidatedReasonEnum?;
           if (valueDes == null) continue;
           result.invalidatedReason = valueDes;
@@ -266,19 +259,19 @@ class StaffPayrollApprovalRecordDtoStatusEnum extends EnumClass {
 class StaffPayrollApprovalRecordDtoInvalidatedReasonEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SOURCE_CHANGED')
   static const StaffPayrollApprovalRecordDtoInvalidatedReasonEnum
-  SOURCE_CHANGED =
+      SOURCE_CHANGED =
       _$staffPayrollApprovalRecordDtoInvalidatedReasonEnum_SOURCE_CHANGED;
 
   static Serializer<StaffPayrollApprovalRecordDtoInvalidatedReasonEnum>
-  get serializer =>
-      _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumSerializer;
+      get serializer =>
+          _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumSerializer;
 
   const StaffPayrollApprovalRecordDtoInvalidatedReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffPayrollApprovalRecordDtoInvalidatedReasonEnum>
-  get values => _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumValues;
+      get values => _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumValues;
   static StaffPayrollApprovalRecordDtoInvalidatedReasonEnum valueOf(
-    String name,
-  ) => _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumValueOf(name);
+          String name) =>
+      _$staffPayrollApprovalRecordDtoInvalidatedReasonEnumValueOf(name);
 }

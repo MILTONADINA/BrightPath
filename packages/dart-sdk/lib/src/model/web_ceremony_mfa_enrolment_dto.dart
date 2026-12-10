@@ -30,9 +30,9 @@ abstract class WebCeremonyMfaEnrolmentDto
 
   WebCeremonyMfaEnrolmentDto._();
 
-  factory WebCeremonyMfaEnrolmentDto([
-    void updates(WebCeremonyMfaEnrolmentDtoBuilder b),
-  ]) = _$WebCeremonyMfaEnrolmentDto;
+  factory WebCeremonyMfaEnrolmentDto(
+          [void updates(WebCeremonyMfaEnrolmentDtoBuilder b)]) =
+      _$WebCeremonyMfaEnrolmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaEnrolmentDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$WebCeremonyMfaEnrolmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaEnrolmentDto,
-    _$WebCeremonyMfaEnrolmentDto,
+    _$WebCeremonyMfaEnrolmentDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$WebCeremonyMfaEnrolmentDtoSerializer
     WebCeremonyMfaEnrolmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -44,9 +44,9 @@ abstract class LocalePolicyVariantDto
 
   LocalePolicyVariantDto._();
 
-  factory LocalePolicyVariantDto([
-    void updates(LocalePolicyVariantDtoBuilder b),
-  ]) = _$LocalePolicyVariantDto;
+  factory LocalePolicyVariantDto(
+          [void updates(LocalePolicyVariantDtoBuilder b)]) =
+      _$LocalePolicyVariantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyVariantDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$LocalePolicyVariantDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyVariantDto,
-    _$LocalePolicyVariantDto,
+    _$LocalePolicyVariantDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$LocalePolicyVariantDtoSerializer
     LocalePolicyVariantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +165,8 @@ class _$LocalePolicyVariantDtoSerializer
         case r'availability':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyVariantDtoAvailabilityEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyVariantDtoAvailabilityEnum),
           ) as LocalePolicyVariantDtoAvailabilityEnum;
           result.availability = valueDes;
           break;

@@ -47,9 +47,9 @@ abstract class LmsVideoWebhookEventDto
 
   LmsVideoWebhookEventDto._();
 
-  factory LmsVideoWebhookEventDto([
-    void updates(LmsVideoWebhookEventDtoBuilder b),
-  ]) = _$LmsVideoWebhookEventDto;
+  factory LmsVideoWebhookEventDto(
+          [void updates(LmsVideoWebhookEventDtoBuilder b)]) =
+      _$LmsVideoWebhookEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoWebhookEventDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$LmsVideoWebhookEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoWebhookEventDto,
-    _$LmsVideoWebhookEventDto,
+    _$LmsVideoWebhookEventDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$LmsVideoWebhookEventDtoSerializer
     LmsVideoWebhookEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

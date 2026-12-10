@@ -20,10 +20,8 @@ part 'conduct_appeal_controller_decide_appeal201_response.g.dart';
 @BuiltValue()
 abstract class ConductAppealControllerDecideAppeal201Response
     implements
-        Built<
-          ConductAppealControllerDecideAppeal201Response,
-          ConductAppealControllerDecideAppeal201ResponseBuilder
-        > {
+        Built<ConductAppealControllerDecideAppeal201Response,
+            ConductAppealControllerDecideAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductAppealControllerDecideAppeal201Response
 
   ConductAppealControllerDecideAppeal201Response._();
 
-  factory ConductAppealControllerDecideAppeal201Response([
-    void updates(ConductAppealControllerDecideAppeal201ResponseBuilder b),
-  ]) = _$ConductAppealControllerDecideAppeal201Response;
+  factory ConductAppealControllerDecideAppeal201Response(
+          [void updates(
+              ConductAppealControllerDecideAppeal201ResponseBuilder b)]) =
+      _$ConductAppealControllerDecideAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductAppealControllerDecideAppeal201ResponseBuilder b,
-  ) => b;
+          ConductAppealControllerDecideAppeal201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductAppealControllerDecideAppeal201Response>
-  get serializer =>
-      _$ConductAppealControllerDecideAppeal201ResponseSerializer();
+      get serializer =>
+          _$ConductAppealControllerDecideAppeal201ResponseSerializer();
 }
 
 class _$ConductAppealControllerDecideAppeal201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductAppealControllerDecideAppeal201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductAppealControllerDecideAppeal201Response,
-    _$ConductAppealControllerDecideAppeal201Response,
+    _$ConductAppealControllerDecideAppeal201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductAppealControllerDecideAppeal201ResponseSerializer
     ConductAppealControllerDecideAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

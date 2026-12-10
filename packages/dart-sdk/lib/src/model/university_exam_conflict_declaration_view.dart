@@ -24,10 +24,8 @@ part 'university_exam_conflict_declaration_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamConflictDeclarationView
     implements
-        Built<
-          UniversityExamConflictDeclarationView,
-          UniversityExamConflictDeclarationViewBuilder
-        > {
+        Built<UniversityExamConflictDeclarationView,
+            UniversityExamConflictDeclarationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class UniversityExamConflictDeclarationView
 
   UniversityExamConflictDeclarationView._();
 
-  factory UniversityExamConflictDeclarationView([
-    void updates(UniversityExamConflictDeclarationViewBuilder b),
-  ]) = _$UniversityExamConflictDeclarationView;
+  factory UniversityExamConflictDeclarationView(
+          [void updates(UniversityExamConflictDeclarationViewBuilder b)]) =
+      _$UniversityExamConflictDeclarationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamConflictDeclarationViewBuilder b) => b;
@@ -77,7 +75,7 @@ class _$UniversityExamConflictDeclarationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamConflictDeclarationView,
-    _$UniversityExamConflictDeclarationView,
+    _$UniversityExamConflictDeclarationView
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$UniversityExamConflictDeclarationViewSerializer
     UniversityExamConflictDeclarationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

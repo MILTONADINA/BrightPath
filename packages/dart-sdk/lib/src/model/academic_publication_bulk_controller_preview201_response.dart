@@ -20,10 +20,8 @@ part 'academic_publication_bulk_controller_preview201_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationBulkControllerPreview201Response
     implements
-        Built<
-          AcademicPublicationBulkControllerPreview201Response,
-          AcademicPublicationBulkControllerPreview201ResponseBuilder
-        > {
+        Built<AcademicPublicationBulkControllerPreview201Response,
+            AcademicPublicationBulkControllerPreview201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicPublicationBulkControllerPreview201Response
 
   AcademicPublicationBulkControllerPreview201Response._();
 
-  factory AcademicPublicationBulkControllerPreview201Response([
-    void updates(AcademicPublicationBulkControllerPreview201ResponseBuilder b),
-  ]) = _$AcademicPublicationBulkControllerPreview201Response;
+  factory AcademicPublicationBulkControllerPreview201Response(
+          [void updates(
+              AcademicPublicationBulkControllerPreview201ResponseBuilder b)]) =
+      _$AcademicPublicationBulkControllerPreview201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationBulkControllerPreview201ResponseBuilder b,
-  ) => b;
+          AcademicPublicationBulkControllerPreview201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationBulkControllerPreview201Response>
-  get serializer =>
-      _$AcademicPublicationBulkControllerPreview201ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationBulkControllerPreview201ResponseSerializer();
 }
 
 class _$AcademicPublicationBulkControllerPreview201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationBulkControllerPreview201Response
-        > {
+            AcademicPublicationBulkControllerPreview201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationBulkControllerPreview201Response,
-    _$AcademicPublicationBulkControllerPreview201Response,
+    _$AcademicPublicationBulkControllerPreview201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicPublicationBulkControllerPreview201ResponseSerializer
     AcademicPublicationBulkControllerPreview201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

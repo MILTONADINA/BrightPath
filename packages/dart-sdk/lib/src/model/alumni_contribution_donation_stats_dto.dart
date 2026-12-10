@@ -27,10 +27,8 @@ part 'alumni_contribution_donation_stats_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionDonationStatsDto
     implements
-        Built<
-          AlumniContributionDonationStatsDto,
-          AlumniContributionDonationStatsDtoBuilder
-        > {
+        Built<AlumniContributionDonationStatsDto,
+            AlumniContributionDonationStatsDtoBuilder> {
   @BuiltValueField(wireName: r'source')
   AlumniContributionDonationStatsDtoSource_Enum get source_;
   // enum source_Enum {  finance_ledger,  };
@@ -76,9 +74,9 @@ abstract class AlumniContributionDonationStatsDto
 
   AlumniContributionDonationStatsDto._();
 
-  factory AlumniContributionDonationStatsDto([
-    void updates(AlumniContributionDonationStatsDtoBuilder b),
-  ]) = _$AlumniContributionDonationStatsDto;
+  factory AlumniContributionDonationStatsDto(
+          [void updates(AlumniContributionDonationStatsDtoBuilder b)]) =
+      _$AlumniContributionDonationStatsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionDonationStatsDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$AlumniContributionDonationStatsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionDonationStatsDto,
-    _$AlumniContributionDonationStatsDto,
+    _$AlumniContributionDonationStatsDto
   ];
 
   @override
@@ -107,9 +105,8 @@ class _$AlumniContributionDonationStatsDtoSerializer
     yield r'source';
     yield serializers.serialize(
       object.source_,
-      specifiedType: const FullType(
-        AlumniContributionDonationStatsDtoSource_Enum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionDonationStatsDtoSource_Enum),
     );
     yield r'totalDonations';
     yield serializers.serialize(
@@ -138,9 +135,8 @@ class _$AlumniContributionDonationStatsDtoSerializer
     yield r'amountsByCurrency';
     yield serializers.serialize(
       object.amountsByCurrency,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniContributionCurrencyTotalDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniContributionCurrencyTotalDto)]),
     );
     yield r'unprovedCount';
     yield serializers.serialize(
@@ -175,11 +171,9 @@ class _$AlumniContributionDonationStatsDtoSerializer
     AlumniContributionDonationStatsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +191,8 @@ class _$AlumniContributionDonationStatsDtoSerializer
         case r'source':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionDonationStatsDtoSource_Enum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionDonationStatsDtoSource_Enum),
           ) as AlumniContributionDonationStatsDtoSource_Enum;
           result.source_ = valueDes;
           break;
@@ -236,9 +229,8 @@ class _$AlumniContributionDonationStatsDtoSerializer
         case r'amountsByCurrency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniContributionCurrencyTotalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniContributionCurrencyTotalDto)]),
           ) as BuiltList<AlumniContributionCurrencyTotalDto>;
           result.amountsByCurrency.replace(valueDes);
           break;
@@ -312,10 +304,11 @@ class AlumniContributionDonationStatsDtoSource_Enum extends EnumClass {
       _$alumniContributionDonationStatsDtoSourceEnum_financeLedger;
 
   static Serializer<AlumniContributionDonationStatsDtoSource_Enum>
-  get serializer => _$alumniContributionDonationStatsDtoSourceEnumSerializer;
+      get serializer =>
+          _$alumniContributionDonationStatsDtoSourceEnumSerializer;
 
   const AlumniContributionDonationStatsDtoSource_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionDonationStatsDtoSource_Enum> get values =>
       _$alumniContributionDonationStatsDtoSourceEnumValues;

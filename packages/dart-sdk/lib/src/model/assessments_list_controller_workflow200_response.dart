@@ -20,10 +20,8 @@ part 'assessments_list_controller_workflow200_response.g.dart';
 @BuiltValue()
 abstract class AssessmentsListControllerWorkflow200Response
     implements
-        Built<
-          AssessmentsListControllerWorkflow200Response,
-          AssessmentsListControllerWorkflow200ResponseBuilder
-        > {
+        Built<AssessmentsListControllerWorkflow200Response,
+            AssessmentsListControllerWorkflow200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AssessmentsListControllerWorkflow200Response
 
   AssessmentsListControllerWorkflow200Response._();
 
-  factory AssessmentsListControllerWorkflow200Response([
-    void updates(AssessmentsListControllerWorkflow200ResponseBuilder b),
-  ]) = _$AssessmentsListControllerWorkflow200Response;
+  factory AssessmentsListControllerWorkflow200Response(
+          [void updates(
+              AssessmentsListControllerWorkflow200ResponseBuilder b)]) =
+      _$AssessmentsListControllerWorkflow200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssessmentsListControllerWorkflow200ResponseBuilder b,
-  ) => b;
+          AssessmentsListControllerWorkflow200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssessmentsListControllerWorkflow200Response>
-  get serializer => _$AssessmentsListControllerWorkflow200ResponseSerializer();
+      get serializer =>
+          _$AssessmentsListControllerWorkflow200ResponseSerializer();
 }
 
 class _$AssessmentsListControllerWorkflow200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AssessmentsListControllerWorkflow200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentsListControllerWorkflow200Response,
-    _$AssessmentsListControllerWorkflow200Response,
+    _$AssessmentsListControllerWorkflow200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AssessmentsListControllerWorkflow200ResponseSerializer
     AssessmentsListControllerWorkflow200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

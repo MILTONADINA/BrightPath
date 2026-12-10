@@ -20,10 +20,8 @@ part 'academic_publication_grades_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationGradesControllerSubmit201Response
     implements
-        Built<
-          AcademicPublicationGradesControllerSubmit201Response,
-          AcademicPublicationGradesControllerSubmit201ResponseBuilder
-        > {
+        Built<AcademicPublicationGradesControllerSubmit201Response,
+            AcademicPublicationGradesControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicPublicationGradesControllerSubmit201Response
 
   AcademicPublicationGradesControllerSubmit201Response._();
 
-  factory AcademicPublicationGradesControllerSubmit201Response([
-    void updates(AcademicPublicationGradesControllerSubmit201ResponseBuilder b),
-  ]) = _$AcademicPublicationGradesControllerSubmit201Response;
+  factory AcademicPublicationGradesControllerSubmit201Response(
+          [void updates(
+              AcademicPublicationGradesControllerSubmit201ResponseBuilder b)]) =
+      _$AcademicPublicationGradesControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationGradesControllerSubmit201ResponseBuilder b,
-  ) => b;
+          AcademicPublicationGradesControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationGradesControllerSubmit201Response>
-  get serializer =>
-      _$AcademicPublicationGradesControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationGradesControllerSubmit201ResponseSerializer();
 }
 
 class _$AcademicPublicationGradesControllerSubmit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationGradesControllerSubmit201Response
-        > {
+            AcademicPublicationGradesControllerSubmit201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationGradesControllerSubmit201Response,
-    _$AcademicPublicationGradesControllerSubmit201Response,
+    _$AcademicPublicationGradesControllerSubmit201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicPublicationGradesControllerSubmit201ResponseSerializer
     AcademicPublicationGradesControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

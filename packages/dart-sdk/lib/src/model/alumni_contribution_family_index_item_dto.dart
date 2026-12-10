@@ -21,10 +21,8 @@ part 'alumni_contribution_family_index_item_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionFamilyIndexItemDto
     implements
-        Built<
-          AlumniContributionFamilyIndexItemDto,
-          AlumniContributionFamilyIndexItemDtoBuilder
-        > {
+        Built<AlumniContributionFamilyIndexItemDto,
+            AlumniContributionFamilyIndexItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class AlumniContributionFamilyIndexItemDto
 
   AlumniContributionFamilyIndexItemDto._();
 
-  factory AlumniContributionFamilyIndexItemDto([
-    void updates(AlumniContributionFamilyIndexItemDtoBuilder b),
-  ]) = _$AlumniContributionFamilyIndexItemDto;
+  factory AlumniContributionFamilyIndexItemDto(
+          [void updates(AlumniContributionFamilyIndexItemDtoBuilder b)]) =
+      _$AlumniContributionFamilyIndexItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionFamilyIndexItemDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$AlumniContributionFamilyIndexItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionFamilyIndexItemDto,
-    _$AlumniContributionFamilyIndexItemDto,
+    _$AlumniContributionFamilyIndexItemDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$AlumniContributionFamilyIndexItemDtoSerializer
     AlumniContributionFamilyIndexItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

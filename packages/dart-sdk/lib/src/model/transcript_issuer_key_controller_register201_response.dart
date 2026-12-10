@@ -20,10 +20,8 @@ part 'transcript_issuer_key_controller_register201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyControllerRegister201Response
     implements
-        Built<
-          TranscriptIssuerKeyControllerRegister201Response,
-          TranscriptIssuerKeyControllerRegister201ResponseBuilder
-        > {
+        Built<TranscriptIssuerKeyControllerRegister201Response,
+            TranscriptIssuerKeyControllerRegister201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TranscriptIssuerKeyControllerRegister201Response
 
   TranscriptIssuerKeyControllerRegister201Response._();
 
-  factory TranscriptIssuerKeyControllerRegister201Response([
-    void updates(TranscriptIssuerKeyControllerRegister201ResponseBuilder b),
-  ]) = _$TranscriptIssuerKeyControllerRegister201Response;
+  factory TranscriptIssuerKeyControllerRegister201Response(
+          [void updates(
+              TranscriptIssuerKeyControllerRegister201ResponseBuilder b)]) =
+      _$TranscriptIssuerKeyControllerRegister201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuerKeyControllerRegister201ResponseBuilder b,
-  ) => b;
+          TranscriptIssuerKeyControllerRegister201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuerKeyControllerRegister201Response>
-  get serializer =>
-      _$TranscriptIssuerKeyControllerRegister201ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuerKeyControllerRegister201ResponseSerializer();
 }
 
 class _$TranscriptIssuerKeyControllerRegister201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TranscriptIssuerKeyControllerRegister201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyControllerRegister201Response,
-    _$TranscriptIssuerKeyControllerRegister201Response,
+    _$TranscriptIssuerKeyControllerRegister201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TranscriptIssuerKeyControllerRegister201ResponseSerializer
     TranscriptIssuerKeyControllerRegister201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

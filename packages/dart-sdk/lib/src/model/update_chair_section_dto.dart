@@ -31,9 +31,8 @@ abstract class UpdateChairSectionDto
 
   UpdateChairSectionDto._();
 
-  factory UpdateChairSectionDto([
-    void updates(UpdateChairSectionDtoBuilder b),
-  ]) = _$UpdateChairSectionDto;
+  factory UpdateChairSectionDto(
+      [void updates(UpdateChairSectionDtoBuilder b)]) = _$UpdateChairSectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateChairSectionDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$UpdateChairSectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateChairSectionDto,
-    _$UpdateChairSectionDto,
+    _$UpdateChairSectionDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$UpdateChairSectionDtoSerializer
     UpdateChairSectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

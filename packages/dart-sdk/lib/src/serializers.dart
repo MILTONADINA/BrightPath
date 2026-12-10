@@ -1121,7 +1121,10 @@ import 'package:brightpath_api/src/model/collection_rate_analytics_response_dto.
 import 'package:brightpath_api/src/model/comm_create_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_broadcast_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_message_dto.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_accept_controller_accept200_response.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_dto.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_recipient_state_dto.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_state_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_state_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_emergency_acknowledge_dto.dart';
@@ -4288,7 +4291,6 @@ import 'package:brightpath_api/src/model/tertiary_excuse_evidence_item_dto.dart'
 import 'package:brightpath_api/src/model/tertiary_excuse_evidence_view_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_excuse_outcome_view_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_feature_phone_ack_dto.dart';
-import 'package:brightpath_api/src/model/tertiary_feature_phone_check_in_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_feature_phone_controller_receive200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_file_appeal_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_graduation_attendance_version_dto.dart';
@@ -6317,7 +6319,10 @@ part 'serializers.g.dart';
   CommCreateAnnouncementDto,
   CommCreateBroadcastDto,
   CommCreateMessageDto,
+  CommDispatchAcceptControllerAccept200Response,
+  CommDispatchDto,
   CommDispatchRecipientStateDto,
+  CommDispatchResponseDto,
   CommDispatchStateControllerRead200Response,
   CommDispatchStateResponseDto,
   CommEmergencyAcknowledgeDto,
@@ -9484,7 +9489,6 @@ part 'serializers.g.dart';
   TertiaryExcuseEvidenceViewDto,
   TertiaryExcuseOutcomeViewDto,
   TertiaryFeaturePhoneAckDto,
-  TertiaryFeaturePhoneCheckInDto,
   TertiaryFeaturePhoneControllerReceive200Response,
   TertiaryFileAppealDto,
   TertiaryGraduationAttendanceVersionDto,
@@ -10403,36 +10407,33 @@ part 'serializers.g.dart';
   WorkflowOutcomeDeclarationDto,
   WorkflowUnapprovedElementDto,
 ])
-Serializers serializers =
-    (_$serializers.toBuilder()
-          ..addBuilderFactory(
-            const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
-            () => MapBuilder<String, JsonObject>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(UpsertAttendanceEntryDto)]),
-            () => ListBuilder<UpsertAttendanceEntryDto>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(CreateGradeDto)]),
-            () => ListBuilder<CreateGradeDto>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(String)]),
-            () => ListBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(CreateTimetableEntryDto)]),
-            () => ListBuilder<CreateTimetableEntryDto>(),
-          )
-          ..add(const OneOfSerializer())
-          ..add(const AnyOfSerializer())
-          ..add(const DateSerializer())
-          ..add(Iso8601DateTimeSerializer()))
-        .build();
+Serializers serializers = (_$serializers.toBuilder()
+      ..addBuilderFactory(
+        const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        () => MapBuilder<String, JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UpsertAttendanceEntryDto)]),
+        () => ListBuilder<UpsertAttendanceEntryDto>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CreateGradeDto)]),
+        () => ListBuilder<CreateGradeDto>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(String)]),
+        () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CreateTimetableEntryDto)]),
+        () => ListBuilder<CreateTimetableEntryDto>(),
+      )
+      ..add(const OneOfSerializer())
+      ..add(const AnyOfSerializer())
+      ..add(const DateSerializer())
+      ..add(Iso8601DateTimeSerializer()))
+    .build();
 
 Serializers standardSerializers =
     (serializers.toBuilder()..addPlugin(StandardJsonPlugin())).build();

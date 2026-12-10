@@ -31,9 +31,9 @@ abstract class ConductAppealDecisionView
 
   ConductAppealDecisionView._();
 
-  factory ConductAppealDecisionView([
-    void updates(ConductAppealDecisionViewBuilder b),
-  ]) = _$ConductAppealDecisionView;
+  factory ConductAppealDecisionView(
+          [void updates(ConductAppealDecisionViewBuilder b)]) =
+      _$ConductAppealDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAppealDecisionViewBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ConductAppealDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAppealDecisionView,
-    _$ConductAppealDecisionView,
+    _$ConductAppealDecisionView
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$ConductAppealDecisionViewSerializer
     ConductAppealDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

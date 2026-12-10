@@ -24,6 +24,7 @@ export type LinkClaim =
       readonly outcome: 'CLAIMED';
       readonly linkId: string;
       readonly userId: string;
+      readonly generation: number;
     }
   | {
       readonly outcome: 'REPLAYED';
@@ -233,6 +234,18 @@ export class CeremonyLinkStore {
       return { outcome: 'INVALID', linkId: row.id, reason: 'INVALIDATED' };
     if (row.expires_at.getTime() <= nowMs)
       return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
+    // A holder's overlapping retry is a conflict, never exhaustion.
+    if (row.claim_lease_until && row.claim_lease_until.getTime() > nowMs)
+      return { outcome: 'INVALID', linkId: row.id, reason: 'CONCURRENT_CLAIM' };
+    if (row.claim_attempts >= claimAttempts) {
+      await this.invalidate(
+        row.id,
+        nowMs,
+        row.claim_attempts,
+        row.claim_intent_id,
+      );
+      return { outcome: 'INVALID', linkId: row.id, reason: 'CLAIMS_EXHAUSTED' };
+    }
     // One in-flight claim: another intent may take over only after the lease.
     const linkId = row.id;
     const userId = row.user_id;
@@ -267,10 +280,9 @@ export class CeremonyLinkStore {
             consumed_at: null,
             invalidated_at: null,
             expires_at: { gt: now },
-            claim_attempts: { lt: claimAttempts },
+            claim_attempts: row.claim_attempts,
             OR: [
               { claim_intent_id: null },
-              { claim_intent_id: intentId },
               { claim_lease_until: { lte: now } },
             ],
           },
@@ -285,17 +297,14 @@ export class CeremonyLinkStore {
     if (!reserved) {
       if (siblingBlocked)
         return { outcome: 'INVALID', linkId, reason: 'CONCURRENT_CLAIM' };
-      const live = row.claim_attempts + 1 < claimAttempts;
-      if (live)
-        return {
-          outcome: 'INVALID',
-          linkId: row.id,
-          reason: 'CONCURRENT_CLAIM',
-        };
-      await this.invalidate(row.id, nowMs);
-      return { outcome: 'INVALID', linkId: row.id, reason: 'CLAIMS_EXHAUSTED' };
+      return { outcome: 'INVALID', linkId, reason: 'CONCURRENT_CLAIM' };
     }
-    return { outcome: 'CLAIMED', linkId: row.id, userId: row.user_id };
+    return {
+      outcome: 'CLAIMED',
+      linkId,
+      userId,
+      generation: row.claim_attempts + 1,
+    };
   }
 
   /** Consume exactly once; a concurrent completion loses. */
@@ -303,6 +312,7 @@ export class CeremonyLinkStore {
     linkId: string,
     intentId: string,
     nowMs: number,
+    generation: number,
   ): Promise<boolean> {
     const won = await this.cas(() =>
       this.db.bff_ceremony_links.updateMany({
@@ -311,6 +321,8 @@ export class CeremonyLinkStore {
           consumed_at: null,
           invalidated_at: null,
           claim_intent_id: intentId,
+          claim_attempts: generation,
+          claim_lease_until: { gt: new Date(nowMs) },
         },
         data: { consumed_at: new Date(nowMs), completed_intent_id: intentId },
       }),
@@ -347,27 +359,50 @@ export class CeremonyLinkStore {
   }
 
   /** Invalidate after the last permitted failed claim or an attack signal. */
-  async failClaim(linkId: string, nowMs: number): Promise<void> {
+  async failClaim(
+    linkId: string,
+    nowMs: number,
+    intentId: string,
+    generation: number,
+  ): Promise<'RELEASED' | 'SUPERSEDED' | 'UNAVAILABLE'> {
     const { claimAttempts } = this.limits;
+    try {
+      const result = await this.db.bff_ceremony_links.updateMany({
+        where: {
+          id: linkId,
+          consumed_at: null,
+          invalidated_at: null,
+          claim_intent_id: intentId,
+          claim_attempts: generation,
+          claim_lease_until: { gt: new Date(nowMs) },
+        },
+        data:
+          generation >= claimAttempts
+            ? { invalidated_at: new Date(nowMs) }
+            : { claim_lease_until: new Date(nowMs) },
+      });
+      return result.count === 1 ? 'RELEASED' : 'SUPERSEDED';
+    } catch {
+      // The attempt counter already bounds further claims.
+      return 'UNAVAILABLE';
+    }
+  }
+
+  async invalidate(
+    linkId: string,
+    nowMs: number,
+    generation?: number,
+    intentId?: string | null,
+  ): Promise<void> {
     try {
       await this.db.bff_ceremony_links.updateMany({
         where: {
           id: linkId,
           consumed_at: null,
           invalidated_at: null,
-          claim_attempts: { gte: claimAttempts },
+          claim_attempts: generation,
+          claim_intent_id: intentId,
         },
-        data: { invalidated_at: new Date(nowMs) },
-      });
-    } catch {
-      // The attempt counter already bounds further claims.
-    }
-  }
-
-  async invalidate(linkId: string, nowMs: number): Promise<void> {
-    try {
-      await this.db.bff_ceremony_links.updateMany({
-        where: { id: linkId, consumed_at: null, invalidated_at: null },
         data: { invalidated_at: new Date(nowMs) },
       });
     } catch {

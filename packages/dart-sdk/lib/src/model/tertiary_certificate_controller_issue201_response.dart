@@ -20,10 +20,8 @@ part 'tertiary_certificate_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCertificateControllerIssue201Response
     implements
-        Built<
-          TertiaryCertificateControllerIssue201Response,
-          TertiaryCertificateControllerIssue201ResponseBuilder
-        > {
+        Built<TertiaryCertificateControllerIssue201Response,
+            TertiaryCertificateControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryCertificateControllerIssue201Response
 
   TertiaryCertificateControllerIssue201Response._();
 
-  factory TertiaryCertificateControllerIssue201Response([
-    void updates(TertiaryCertificateControllerIssue201ResponseBuilder b),
-  ]) = _$TertiaryCertificateControllerIssue201Response;
+  factory TertiaryCertificateControllerIssue201Response(
+          [void updates(
+              TertiaryCertificateControllerIssue201ResponseBuilder b)]) =
+      _$TertiaryCertificateControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCertificateControllerIssue201ResponseBuilder b,
-  ) => b;
+          TertiaryCertificateControllerIssue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCertificateControllerIssue201Response>
-  get serializer => _$TertiaryCertificateControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$TertiaryCertificateControllerIssue201ResponseSerializer();
 }
 
 class _$TertiaryCertificateControllerIssue201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryCertificateControllerIssue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateControllerIssue201Response,
-    _$TertiaryCertificateControllerIssue201Response,
+    _$TertiaryCertificateControllerIssue201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryCertificateControllerIssue201ResponseSerializer
     TertiaryCertificateControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

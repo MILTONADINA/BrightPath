@@ -20,10 +20,8 @@ part 'university_research_reminder_controller_dispatch201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReminderControllerDispatch201Response
     implements
-        Built<
-          UniversityResearchReminderControllerDispatch201Response,
-          UniversityResearchReminderControllerDispatch201ResponseBuilder
-        > {
+        Built<UniversityResearchReminderControllerDispatch201Response,
+            UniversityResearchReminderControllerDispatch201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityResearchReminderControllerDispatch201Response
 
   UniversityResearchReminderControllerDispatch201Response._();
 
-  factory UniversityResearchReminderControllerDispatch201Response([
-    void updates(
-      UniversityResearchReminderControllerDispatch201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchReminderControllerDispatch201Response;
+  factory UniversityResearchReminderControllerDispatch201Response(
+      [void updates(
+          UniversityResearchReminderControllerDispatch201ResponseBuilder
+              b)]) = _$UniversityResearchReminderControllerDispatch201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchReminderControllerDispatch201ResponseBuilder b,
-  ) => b;
+          UniversityResearchReminderControllerDispatch201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchReminderControllerDispatch201Response>
-  get serializer =>
-      _$UniversityResearchReminderControllerDispatch201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchReminderControllerDispatch201ResponseSerializer();
 }
 
 class _$UniversityResearchReminderControllerDispatch201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchReminderControllerDispatch201Response
-        > {
+            UniversityResearchReminderControllerDispatch201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchReminderControllerDispatch201Response,
-    _$UniversityResearchReminderControllerDispatch201Response,
+    _$UniversityResearchReminderControllerDispatch201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityResearchReminderControllerDispatch201ResponseSerializer
     UniversityResearchReminderControllerDispatch201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityResearchReminderControllerDispatch201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchReminderControllerDispatch201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -20,10 +20,8 @@ part 'institution_model_controller_record_approval201_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelControllerRecordApproval201Response
     implements
-        Built<
-          InstitutionModelControllerRecordApproval201Response,
-          InstitutionModelControllerRecordApproval201ResponseBuilder
-        > {
+        Built<InstitutionModelControllerRecordApproval201Response,
+            InstitutionModelControllerRecordApproval201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class InstitutionModelControllerRecordApproval201Response
 
   InstitutionModelControllerRecordApproval201Response._();
 
-  factory InstitutionModelControllerRecordApproval201Response([
-    void updates(InstitutionModelControllerRecordApproval201ResponseBuilder b),
-  ]) = _$InstitutionModelControllerRecordApproval201Response;
+  factory InstitutionModelControllerRecordApproval201Response(
+          [void updates(
+              InstitutionModelControllerRecordApproval201ResponseBuilder b)]) =
+      _$InstitutionModelControllerRecordApproval201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelControllerRecordApproval201ResponseBuilder b,
-  ) => b;
+          InstitutionModelControllerRecordApproval201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelControllerRecordApproval201Response>
-  get serializer =>
-      _$InstitutionModelControllerRecordApproval201ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelControllerRecordApproval201ResponseSerializer();
 }
 
 class _$InstitutionModelControllerRecordApproval201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionModelControllerRecordApproval201Response
-        > {
+            InstitutionModelControllerRecordApproval201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionModelControllerRecordApproval201Response,
-    _$InstitutionModelControllerRecordApproval201Response,
+    _$InstitutionModelControllerRecordApproval201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$InstitutionModelControllerRecordApproval201ResponseSerializer
     InstitutionModelControllerRecordApproval201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$InstitutionModelControllerRecordApproval201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelOutcomeApprovalRecordDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelOutcomeApprovalRecordDto),
           ) as InstitutionModelOutcomeApprovalRecordDto;
           result.data.replace(valueDes);
           break;

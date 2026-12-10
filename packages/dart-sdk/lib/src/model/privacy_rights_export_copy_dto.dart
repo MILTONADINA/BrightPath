@@ -32,9 +32,9 @@ abstract class PrivacyRightsExportCopyDto
 
   PrivacyRightsExportCopyDto._();
 
-  factory PrivacyRightsExportCopyDto([
-    void updates(PrivacyRightsExportCopyDtoBuilder b),
-  ]) = _$PrivacyRightsExportCopyDto;
+  factory PrivacyRightsExportCopyDto(
+          [void updates(PrivacyRightsExportCopyDtoBuilder b)]) =
+      _$PrivacyRightsExportCopyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsExportCopyDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$PrivacyRightsExportCopyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsExportCopyDto,
-    _$PrivacyRightsExportCopyDto,
+    _$PrivacyRightsExportCopyDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$PrivacyRightsExportCopyDtoSerializer
     PrivacyRightsExportCopyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

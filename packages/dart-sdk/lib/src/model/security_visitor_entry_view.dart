@@ -87,9 +87,9 @@ abstract class SecurityVisitorEntryView
 
   SecurityVisitorEntryView._();
 
-  factory SecurityVisitorEntryView([
-    void updates(SecurityVisitorEntryViewBuilder b),
-  ]) = _$SecurityVisitorEntryView;
+  factory SecurityVisitorEntryView(
+          [void updates(SecurityVisitorEntryViewBuilder b)]) =
+      _$SecurityVisitorEntryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityVisitorEntryViewBuilder b) => b;
@@ -104,7 +104,7 @@ class _$SecurityVisitorEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityVisitorEntryView,
-    _$SecurityVisitorEntryView,
+    _$SecurityVisitorEntryView
   ];
 
   @override
@@ -215,11 +215,9 @@ class _$SecurityVisitorEntryViewSerializer
     SecurityVisitorEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

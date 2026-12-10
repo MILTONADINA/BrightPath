@@ -22,10 +22,8 @@ part 'record_boundaries_attendance_course_projection_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendanceCourseProjectionDto
     implements
-        Built<
-          RecordBoundariesAttendanceCourseProjectionDto,
-          RecordBoundariesAttendanceCourseProjectionDtoBuilder
-        > {
+        Built<RecordBoundariesAttendanceCourseProjectionDto,
+            RecordBoundariesAttendanceCourseProjectionDtoBuilder> {
   /// classes.id of the cohort
   @BuiltValueField(wireName: r'cohort_id')
   String get cohortId;
@@ -52,18 +50,20 @@ abstract class RecordBoundariesAttendanceCourseProjectionDto
 
   RecordBoundariesAttendanceCourseProjectionDto._();
 
-  factory RecordBoundariesAttendanceCourseProjectionDto([
-    void updates(RecordBoundariesAttendanceCourseProjectionDtoBuilder b),
-  ]) = _$RecordBoundariesAttendanceCourseProjectionDto;
+  factory RecordBoundariesAttendanceCourseProjectionDto(
+          [void updates(
+              RecordBoundariesAttendanceCourseProjectionDtoBuilder b)]) =
+      _$RecordBoundariesAttendanceCourseProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesAttendanceCourseProjectionDtoBuilder b,
-  ) => b;
+          RecordBoundariesAttendanceCourseProjectionDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesAttendanceCourseProjectionDto>
-  get serializer => _$RecordBoundariesAttendanceCourseProjectionDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesAttendanceCourseProjectionDtoSerializer();
 }
 
 class _$RecordBoundariesAttendanceCourseProjectionDtoSerializer
@@ -72,7 +72,7 @@ class _$RecordBoundariesAttendanceCourseProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceCourseProjectionDto,
-    _$RecordBoundariesAttendanceCourseProjectionDto,
+    _$RecordBoundariesAttendanceCourseProjectionDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$RecordBoundariesAttendanceCourseProjectionDtoSerializer
     RecordBoundariesAttendanceCourseProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +191,8 @@ class _$RecordBoundariesAttendanceCourseProjectionDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesAttendanceProjectionDto),
           ) as RecordBoundariesAttendanceProjectionDto;
           result.projection.replace(valueDes);
           break;

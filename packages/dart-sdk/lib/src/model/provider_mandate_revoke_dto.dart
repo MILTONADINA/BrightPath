@@ -22,9 +22,9 @@ abstract class ProviderMandateRevokeDto
 
   ProviderMandateRevokeDto._();
 
-  factory ProviderMandateRevokeDto([
-    void updates(ProviderMandateRevokeDtoBuilder b),
-  ]) = _$ProviderMandateRevokeDto;
+  factory ProviderMandateRevokeDto(
+          [void updates(ProviderMandateRevokeDtoBuilder b)]) =
+      _$ProviderMandateRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderMandateRevokeDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$ProviderMandateRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderMandateRevokeDto,
-    _$ProviderMandateRevokeDto,
+    _$ProviderMandateRevokeDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$ProviderMandateRevokeDtoSerializer
     ProviderMandateRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

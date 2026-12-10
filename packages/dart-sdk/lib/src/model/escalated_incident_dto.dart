@@ -42,7 +42,7 @@ class _$EscalatedIncidentDtoSerializer
   @override
   final Iterable<Type> types = const [
     EscalatedIncidentDto,
-    _$EscalatedIncidentDto,
+    _$EscalatedIncidentDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$EscalatedIncidentDtoSerializer
     EscalatedIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +98,8 @@ class _$EscalatedIncidentDtoSerializer
         case r'escalationState':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EscalatedIncidentDtoEscalationStateEnum,
-            ),
+            specifiedType:
+                const FullType(EscalatedIncidentDtoEscalationStateEnum),
           ) as EscalatedIncidentDtoEscalationStateEnum;
           result.escalationState = valueDes;
           break;

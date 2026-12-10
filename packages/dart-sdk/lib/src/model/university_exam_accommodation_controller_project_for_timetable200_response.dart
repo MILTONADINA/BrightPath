@@ -22,9 +22,8 @@ part 'university_exam_accommodation_controller_project_for_timetable200_response
 abstract class UniversityExamAccommodationControllerProjectForTimetable200Response
     implements
         Built<
-          UniversityExamAccommodationControllerProjectForTimetable200Response,
-          UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
-        > {
+            UniversityExamAccommodationControllerProjectForTimetable200Response,
+            UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,36 +38,33 @@ abstract class UniversityExamAccommodationControllerProjectForTimetable200Respon
 
   UniversityExamAccommodationControllerProjectForTimetable200Response._();
 
-  factory UniversityExamAccommodationControllerProjectForTimetable200Response([
-    void updates(
-      UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityExamAccommodationControllerProjectForTimetable200Response;
+  factory UniversityExamAccommodationControllerProjectForTimetable200Response(
+          [void updates(
+              UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
+                  b)]) =
+      _$UniversityExamAccommodationControllerProjectForTimetable200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
-    b,
-  ) => b;
+          UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamAccommodationControllerProjectForTimetable200Response
-  >
-  get serializer =>
-      _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSerializer();
+          UniversityExamAccommodationControllerProjectForTimetable200Response>
+      get serializer =>
+          _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSerializer();
 }
 
 class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamAccommodationControllerProjectForTimetable200Response
-        > {
+            UniversityExamAccommodationControllerProjectForTimetable200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamAccommodationControllerProjectForTimetable200Response,
-    _$UniversityExamAccommodationControllerProjectForTimetable200Response,
+    _$UniversityExamAccommodationControllerProjectForTimetable200Response
   ];
 
   @override
@@ -78,7 +74,7 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityExamAccommodationControllerProjectForTimetable200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -89,9 +85,8 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamAccommodationProjectionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamAccommodationProjectionView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -113,14 +108,12 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityExamAccommodationControllerProjectForTimetable200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,7 +122,7 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamAccommodationControllerProjectForTimetable200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -146,9 +139,8 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamAccommodationProjectionView),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityExamAccommodationProjectionView)]),
           ) as BuiltList<UniversityExamAccommodationProjectionView>;
           result.data.replace(valueDes);
           break;
@@ -176,7 +168,7 @@ class _$UniversityExamAccommodationControllerProjectForTimetable200ResponseSeria
 
   @override
   UniversityExamAccommodationControllerProjectForTimetable200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

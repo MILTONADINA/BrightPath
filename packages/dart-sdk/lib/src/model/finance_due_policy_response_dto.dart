@@ -66,7 +66,7 @@ abstract class FinanceDuePolicyResponseDto
 
   @BuiltValueField(wireName: r'allowed_consequences')
   BuiltList<FinanceDuePolicyResponseDtoAllowedConsequencesEnum>
-  get allowedConsequences;
+      get allowedConsequences;
   // enum allowedConsequencesEnum {  overdue_label,  reminder,  };
 
   @BuiltValueField(wireName: r'approval_reference')
@@ -78,9 +78,9 @@ abstract class FinanceDuePolicyResponseDto
 
   FinanceDuePolicyResponseDto._();
 
-  factory FinanceDuePolicyResponseDto([
-    void updates(FinanceDuePolicyResponseDtoBuilder b),
-  ]) = _$FinanceDuePolicyResponseDto;
+  factory FinanceDuePolicyResponseDto(
+          [void updates(FinanceDuePolicyResponseDtoBuilder b)]) =
+      _$FinanceDuePolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceDuePolicyResponseDtoBuilder b) => b;
@@ -95,7 +95,7 @@ class _$FinanceDuePolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDuePolicyResponseDto,
-    _$FinanceDuePolicyResponseDto,
+    _$FinanceDuePolicyResponseDto
   ];
 
   @override
@@ -176,9 +176,8 @@ class _$FinanceDuePolicyResponseDtoSerializer
     yield r'allowed_consequences';
     yield serializers.serialize(
       object.allowedConsequences,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceDuePolicyResponseDtoAllowedConsequencesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(FinanceDuePolicyResponseDtoAllowedConsequencesEnum)]),
     );
     yield r'approval_reference';
     yield serializers.serialize(
@@ -198,11 +197,9 @@ class _$FinanceDuePolicyResponseDtoSerializer
     FinanceDuePolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -248,9 +245,8 @@ class _$FinanceDuePolicyResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceDuePolicyResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceDuePolicyResponseDtoStatusEnum),
           ) as FinanceDuePolicyResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -305,9 +301,8 @@ class _$FinanceDuePolicyResponseDtoSerializer
         case r'allowed_consequences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceDuePolicyResponseDtoAllowedConsequencesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(FinanceDuePolicyResponseDtoAllowedConsequencesEnum)]),
           ) as BuiltList<FinanceDuePolicyResponseDtoAllowedConsequencesEnum>;
           result.allowedConsequences.replace(valueDes);
           break;
@@ -382,15 +377,15 @@ class FinanceDuePolicyResponseDtoAllowedConsequencesEnum extends EnumClass {
       _$financeDuePolicyResponseDtoAllowedConsequencesEnum_reminder;
 
   static Serializer<FinanceDuePolicyResponseDtoAllowedConsequencesEnum>
-  get serializer =>
-      _$financeDuePolicyResponseDtoAllowedConsequencesEnumSerializer;
+      get serializer =>
+          _$financeDuePolicyResponseDtoAllowedConsequencesEnumSerializer;
 
   const FinanceDuePolicyResponseDtoAllowedConsequencesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceDuePolicyResponseDtoAllowedConsequencesEnum>
-  get values => _$financeDuePolicyResponseDtoAllowedConsequencesEnumValues;
+      get values => _$financeDuePolicyResponseDtoAllowedConsequencesEnumValues;
   static FinanceDuePolicyResponseDtoAllowedConsequencesEnum valueOf(
-    String name,
-  ) => _$financeDuePolicyResponseDtoAllowedConsequencesEnumValueOf(name);
+          String name) =>
+      _$financeDuePolicyResponseDtoAllowedConsequencesEnumValueOf(name);
 }

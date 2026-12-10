@@ -15,19 +15,17 @@ part 'tenancy_lifecycle_slug_transition_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleSlugTransitionDto
     implements
-        Built<
-          TenancyLifecycleSlugTransitionDto,
-          TenancyLifecycleSlugTransitionDtoBuilder
-        > {
+        Built<TenancyLifecycleSlugTransitionDto,
+            TenancyLifecycleSlugTransitionDtoBuilder> {
   /// Stable client intent id (1-128 chars)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   TenancyLifecycleSlugTransitionDto._();
 
-  factory TenancyLifecycleSlugTransitionDto([
-    void updates(TenancyLifecycleSlugTransitionDtoBuilder b),
-  ]) = _$TenancyLifecycleSlugTransitionDto;
+  factory TenancyLifecycleSlugTransitionDto(
+          [void updates(TenancyLifecycleSlugTransitionDtoBuilder b)]) =
+      _$TenancyLifecycleSlugTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleSlugTransitionDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$TenancyLifecycleSlugTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleSlugTransitionDto,
-    _$TenancyLifecycleSlugTransitionDto,
+    _$TenancyLifecycleSlugTransitionDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$TenancyLifecycleSlugTransitionDtoSerializer
     TenancyLifecycleSlugTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

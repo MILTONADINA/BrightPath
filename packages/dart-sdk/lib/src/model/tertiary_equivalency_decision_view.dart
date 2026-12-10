@@ -20,10 +20,8 @@ part 'tertiary_equivalency_decision_view.g.dart';
 @BuiltValue()
 abstract class TertiaryEquivalencyDecisionView
     implements
-        Built<
-          TertiaryEquivalencyDecisionView,
-          TertiaryEquivalencyDecisionViewBuilder
-        > {
+        Built<TertiaryEquivalencyDecisionView,
+            TertiaryEquivalencyDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class TertiaryEquivalencyDecisionView
 
   TertiaryEquivalencyDecisionView._();
 
-  factory TertiaryEquivalencyDecisionView([
-    void updates(TertiaryEquivalencyDecisionViewBuilder b),
-  ]) = _$TertiaryEquivalencyDecisionView;
+  factory TertiaryEquivalencyDecisionView(
+          [void updates(TertiaryEquivalencyDecisionViewBuilder b)]) =
+      _$TertiaryEquivalencyDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEquivalencyDecisionViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryEquivalencyDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEquivalencyDecisionView,
-    _$TertiaryEquivalencyDecisionView,
+    _$TertiaryEquivalencyDecisionView
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$TertiaryEquivalencyDecisionViewSerializer
     TertiaryEquivalencyDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

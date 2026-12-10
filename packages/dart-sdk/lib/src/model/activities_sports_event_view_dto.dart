@@ -31,10 +31,8 @@ part 'activities_sports_event_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivitiesSportsEventViewDto
     implements
-        Built<
-          ActivitiesSportsEventViewDto,
-          ActivitiesSportsEventViewDtoBuilder
-        > {
+        Built<ActivitiesSportsEventViewDto,
+            ActivitiesSportsEventViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -88,9 +86,9 @@ abstract class ActivitiesSportsEventViewDto
 
   ActivitiesSportsEventViewDto._();
 
-  factory ActivitiesSportsEventViewDto([
-    void updates(ActivitiesSportsEventViewDtoBuilder b),
-  ]) = _$ActivitiesSportsEventViewDto;
+  factory ActivitiesSportsEventViewDto(
+          [void updates(ActivitiesSportsEventViewDtoBuilder b)]) =
+      _$ActivitiesSportsEventViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivitiesSportsEventViewDtoBuilder b) => b;
@@ -105,7 +103,7 @@ class _$ActivitiesSportsEventViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivitiesSportsEventViewDto,
-    _$ActivitiesSportsEventViewDto,
+    _$ActivitiesSportsEventViewDto
   ];
 
   @override
@@ -237,11 +235,9 @@ class _$ActivitiesSportsEventViewDtoSerializer
     ActivitiesSportsEventViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

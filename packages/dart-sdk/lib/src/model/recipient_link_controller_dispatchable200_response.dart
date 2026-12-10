@@ -20,10 +20,8 @@ part 'recipient_link_controller_dispatchable200_response.g.dart';
 @BuiltValue()
 abstract class RecipientLinkControllerDispatchable200Response
     implements
-        Built<
-          RecipientLinkControllerDispatchable200Response,
-          RecipientLinkControllerDispatchable200ResponseBuilder
-        > {
+        Built<RecipientLinkControllerDispatchable200Response,
+            RecipientLinkControllerDispatchable200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RecipientLinkControllerDispatchable200Response
 
   RecipientLinkControllerDispatchable200Response._();
 
-  factory RecipientLinkControllerDispatchable200Response([
-    void updates(RecipientLinkControllerDispatchable200ResponseBuilder b),
-  ]) = _$RecipientLinkControllerDispatchable200Response;
+  factory RecipientLinkControllerDispatchable200Response(
+          [void updates(
+              RecipientLinkControllerDispatchable200ResponseBuilder b)]) =
+      _$RecipientLinkControllerDispatchable200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecipientLinkControllerDispatchable200ResponseBuilder b,
-  ) => b;
+          RecipientLinkControllerDispatchable200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecipientLinkControllerDispatchable200Response>
-  get serializer =>
-      _$RecipientLinkControllerDispatchable200ResponseSerializer();
+      get serializer =>
+          _$RecipientLinkControllerDispatchable200ResponseSerializer();
 }
 
 class _$RecipientLinkControllerDispatchable200ResponseSerializer
@@ -59,7 +58,7 @@ class _$RecipientLinkControllerDispatchable200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecipientLinkControllerDispatchable200Response,
-    _$RecipientLinkControllerDispatchable200Response,
+    _$RecipientLinkControllerDispatchable200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RecipientLinkControllerDispatchable200ResponseSerializer
     RecipientLinkControllerDispatchable200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

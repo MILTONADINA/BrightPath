@@ -203,35 +203,40 @@ async function bffIssuesAt(limitsEnv: Record<string, string>, recent: number) {
   return b.links.create.mock.calls.length;
 }
 
-/** Claim attempts: the reservation predicate bound and the exhaustion edge. */
+/** Claim attempts: exercise the configured exhaustion boundary, not SQL shape. */
 async function bffClaimBound(limitsEnv: Record<string, string>) {
   const b = bffRuntime(limitsEnv);
-  b.links.findUnique.mockResolvedValue({
-    id: 'link-1',
-    user_id: USER,
-    purpose: 'RECOVERY',
-    origin: PORTAL,
-    consumed_at: null,
-    invalidated_at: null,
-    expires_at: new Date(NOW + 60_000),
-    claim_attempts: 0,
-    claim_intent_id: null,
-    completed_intent_id: null,
-  });
-  b.links.updateMany.mockResolvedValue({ count: 0 });
-  await b.runtime.recovery
-    .complete(
+  for (let attempts = 0; attempts <= 5; attempts += 1) {
+    b.links.findUnique.mockResolvedValue({
+      id: 'link-1',
+      user_id: USER,
+      purpose: 'RECOVERY',
+      origin: PORTAL,
+      consumed_at: null,
+      invalidated_at: null,
+      expires_at: new Date(NOW + 60_000),
+      claim_attempts: attempts,
+      claim_intent_id: null,
+      claim_lease_until: null,
+      completed_intent_id: null,
+    });
+    const result = await b.runtime.recovery['deps'].links.claim(
       'PASSWORD_RECOVERY',
       createCeremonyToken(),
-      'Str0ng!Passw0rd',
-      'i1',
       PORTAL,
-    )
-    .catch(() => undefined);
-  const where = b.links.updateMany.mock.calls[0][0] as {
-    where: { claim_attempts: { lt: number } };
-  };
-  return where.where.claim_attempts.lt;
+      'i1',
+      NOW,
+    );
+    if (result.outcome === 'INVALID') {
+      expect(result.reason).toBe('CLAIMS_EXHAUSTED');
+      return attempts;
+    }
+    expect(result).toMatchObject({
+      outcome: 'CLAIMED',
+      generation: attempts + 1,
+    });
+  }
+  throw new Error('Configured claim limit was not enforced');
 }
 
 /** Verification budget: [window ms, highest admitted count]. */

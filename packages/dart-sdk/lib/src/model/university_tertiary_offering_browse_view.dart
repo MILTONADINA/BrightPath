@@ -22,10 +22,8 @@ part 'university_tertiary_offering_browse_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryOfferingBrowseView
     implements
-        Built<
-          UniversityTertiaryOfferingBrowseView,
-          UniversityTertiaryOfferingBrowseViewBuilder
-        > {
+        Built<UniversityTertiaryOfferingBrowseView,
+            UniversityTertiaryOfferingBrowseViewBuilder> {
   @BuiltValueField(wireName: r'state')
   UniversityTertiaryOfferingBrowseViewStateEnum get state;
   // enum stateEnum {  rows,  empty,  };
@@ -48,9 +46,9 @@ abstract class UniversityTertiaryOfferingBrowseView
 
   UniversityTertiaryOfferingBrowseView._();
 
-  factory UniversityTertiaryOfferingBrowseView([
-    void updates(UniversityTertiaryOfferingBrowseViewBuilder b),
-  ]) = _$UniversityTertiaryOfferingBrowseView;
+  factory UniversityTertiaryOfferingBrowseView(
+          [void updates(UniversityTertiaryOfferingBrowseViewBuilder b)]) =
+      _$UniversityTertiaryOfferingBrowseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryOfferingBrowseViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$UniversityTertiaryOfferingBrowseViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryOfferingBrowseView,
-    _$UniversityTertiaryOfferingBrowseView,
+    _$UniversityTertiaryOfferingBrowseView
   ];
 
   @override
@@ -79,16 +77,14 @@ class _$UniversityTertiaryOfferingBrowseViewSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        UniversityTertiaryOfferingBrowseViewStateEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryOfferingBrowseViewStateEnum),
     );
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityTertiaryOfferingBrowseRowView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityTertiaryOfferingBrowseRowView)]),
     );
     yield r'count';
     yield serializers.serialize(
@@ -120,11 +116,9 @@ class _$UniversityTertiaryOfferingBrowseViewSerializer
     UniversityTertiaryOfferingBrowseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,18 +136,16 @@ class _$UniversityTertiaryOfferingBrowseViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryOfferingBrowseViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryOfferingBrowseViewStateEnum),
           ) as UniversityTertiaryOfferingBrowseViewStateEnum;
           result.state = valueDes;
           break;
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryOfferingBrowseRowView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityTertiaryOfferingBrowseRowView)]),
           ) as BuiltList<UniversityTertiaryOfferingBrowseRowView>;
           result.rows.replace(valueDes);
           break;
@@ -223,10 +215,11 @@ class UniversityTertiaryOfferingBrowseViewStateEnum extends EnumClass {
       _$universityTertiaryOfferingBrowseViewStateEnum_empty;
 
   static Serializer<UniversityTertiaryOfferingBrowseViewStateEnum>
-  get serializer => _$universityTertiaryOfferingBrowseViewStateEnumSerializer;
+      get serializer =>
+          _$universityTertiaryOfferingBrowseViewStateEnumSerializer;
 
   const UniversityTertiaryOfferingBrowseViewStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryOfferingBrowseViewStateEnum> get values =>
       _$universityTertiaryOfferingBrowseViewStateEnumValues;

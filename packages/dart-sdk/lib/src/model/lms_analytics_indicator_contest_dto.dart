@@ -16,10 +16,8 @@ part 'lms_analytics_indicator_contest_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsIndicatorContestDto
     implements
-        Built<
-          LmsAnalyticsIndicatorContestDto,
-          LmsAnalyticsIndicatorContestDtoBuilder
-        > {
+        Built<LmsAnalyticsIndicatorContestDto,
+            LmsAnalyticsIndicatorContestDtoBuilder> {
   /// Idempotency key for this contest
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -29,9 +27,9 @@ abstract class LmsAnalyticsIndicatorContestDto
 
   LmsAnalyticsIndicatorContestDto._();
 
-  factory LmsAnalyticsIndicatorContestDto([
-    void updates(LmsAnalyticsIndicatorContestDtoBuilder b),
-  ]) = _$LmsAnalyticsIndicatorContestDto;
+  factory LmsAnalyticsIndicatorContestDto(
+          [void updates(LmsAnalyticsIndicatorContestDtoBuilder b)]) =
+      _$LmsAnalyticsIndicatorContestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsIndicatorContestDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$LmsAnalyticsIndicatorContestDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsIndicatorContestDto,
-    _$LmsAnalyticsIndicatorContestDto,
+    _$LmsAnalyticsIndicatorContestDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$LmsAnalyticsIndicatorContestDtoSerializer
     LmsAnalyticsIndicatorContestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

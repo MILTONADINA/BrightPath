@@ -31,10 +31,8 @@ part 'university_exam_seat_plan_proposal_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamSeatPlanProposalView
     implements
-        Built<
-          UniversityExamSeatPlanProposalView,
-          UniversityExamSeatPlanProposalViewBuilder
-        > {
+        Built<UniversityExamSeatPlanProposalView,
+            UniversityExamSeatPlanProposalViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -83,9 +81,9 @@ abstract class UniversityExamSeatPlanProposalView
 
   UniversityExamSeatPlanProposalView._();
 
-  factory UniversityExamSeatPlanProposalView([
-    void updates(UniversityExamSeatPlanProposalViewBuilder b),
-  ]) = _$UniversityExamSeatPlanProposalView;
+  factory UniversityExamSeatPlanProposalView(
+          [void updates(UniversityExamSeatPlanProposalViewBuilder b)]) =
+      _$UniversityExamSeatPlanProposalView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamSeatPlanProposalViewBuilder b) => b;
@@ -100,7 +98,7 @@ class _$UniversityExamSeatPlanProposalViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSeatPlanProposalView,
-    _$UniversityExamSeatPlanProposalView,
+    _$UniversityExamSeatPlanProposalView
   ];
 
   @override
@@ -191,9 +189,8 @@ class _$UniversityExamSeatPlanProposalViewSerializer
       yield r'items';
       yield serializers.serialize(
         object.items,
-        specifiedType: const FullType(BuiltList, [
-          FullType(UniversityExamSeatPlanDraftItemView),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(UniversityExamSeatPlanDraftItemView)]),
       );
     }
   }
@@ -204,11 +201,9 @@ class _$UniversityExamSeatPlanProposalViewSerializer
     UniversityExamSeatPlanProposalView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -327,9 +322,8 @@ class _$UniversityExamSeatPlanProposalViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamSeatPlanDraftItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamSeatPlanDraftItemView)]),
           ) as BuiltList<UniversityExamSeatPlanDraftItemView>;
           result.items.replace(valueDes);
           break;

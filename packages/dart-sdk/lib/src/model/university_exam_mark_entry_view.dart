@@ -62,9 +62,9 @@ abstract class UniversityExamMarkEntryView
 
   UniversityExamMarkEntryView._();
 
-  factory UniversityExamMarkEntryView([
-    void updates(UniversityExamMarkEntryViewBuilder b),
-  ]) = _$UniversityExamMarkEntryView;
+  factory UniversityExamMarkEntryView(
+          [void updates(UniversityExamMarkEntryViewBuilder b)]) =
+      _$UniversityExamMarkEntryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamMarkEntryViewBuilder b) => b;
@@ -79,7 +79,7 @@ class _$UniversityExamMarkEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamMarkEntryView,
-    _$UniversityExamMarkEntryView,
+    _$UniversityExamMarkEntryView
   ];
 
   @override
@@ -153,11 +153,9 @@ class _$UniversityExamMarkEntryViewSerializer
     UniversityExamMarkEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -15,18 +15,16 @@ part 'boarding_student_profile_name_view.g.dart';
 @BuiltValue()
 abstract class BoardingStudentProfileNameView
     implements
-        Built<
-          BoardingStudentProfileNameView,
-          BoardingStudentProfileNameViewBuilder
-        > {
+        Built<BoardingStudentProfileNameView,
+            BoardingStudentProfileNameViewBuilder> {
   @BuiltValueField(wireName: r'full_name')
   String? get fullName;
 
   BoardingStudentProfileNameView._();
 
-  factory BoardingStudentProfileNameView([
-    void updates(BoardingStudentProfileNameViewBuilder b),
-  ]) = _$BoardingStudentProfileNameView;
+  factory BoardingStudentProfileNameView(
+          [void updates(BoardingStudentProfileNameViewBuilder b)]) =
+      _$BoardingStudentProfileNameView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingStudentProfileNameViewBuilder b) => b;
@@ -41,7 +39,7 @@ class _$BoardingStudentProfileNameViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingStudentProfileNameView,
-    _$BoardingStudentProfileNameView,
+    _$BoardingStudentProfileNameView
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$BoardingStudentProfileNameViewSerializer
     BoardingStudentProfileNameView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

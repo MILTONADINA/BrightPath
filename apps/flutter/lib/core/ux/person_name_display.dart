@@ -8,7 +8,7 @@
 //   - dense lists truncate the visible name (by grapheme cluster, so
 //     Ethiopic syllables and combining marks are never split) while the full
 //     name stays the accessible name.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const int kPersonNameMaxLength = 100;
 const int kListNameMaxChars = 32;

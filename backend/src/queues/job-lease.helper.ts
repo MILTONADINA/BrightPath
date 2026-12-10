@@ -114,12 +114,14 @@ async function assertLeaseInTx(
   tx: Db,
   jobId: string,
   token: string,
+  beforeEffect = false,
 ): Promise<void> {
   const held = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
     SELECT id FROM public.job_queue
     WHERE id = ${jobId}::uuid
       AND lease_token = ${token}::uuid
       AND status IN ('processing', 'dispatching')
+      AND (${beforeEffect} = false OR (status = 'processing' AND (effect_state IS NULL OR effect_state = 'none')))
       AND lease_expires_at > now()
     FOR UPDATE
   `);
@@ -142,7 +144,11 @@ export async function fencedJobUpdate(
   extra?: (tx: Db) => Promise<void>,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await assertLeaseInTx(tx, job.id, job.lease_token);
+    // A live lease alone is not an unused effect marker. Re-entry under the
+    // same token must not send twice after dispatching has already committed.
+    const beforeEffect =
+      data.status === 'dispatching' && data.effect_state === 'dispatched';
+    await assertLeaseInTx(tx, job.id, job.lease_token, beforeEffect);
     await tx.job_queue.update({
       where: { id: job.id },
       data: { ...data, updated_at: new Date() },

@@ -20,10 +20,8 @@ part 'activities_publications_controller_publish_media201_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesPublicationsControllerPublishMedia201Response
     implements
-        Built<
-          ActivitiesPublicationsControllerPublishMedia201Response,
-          ActivitiesPublicationsControllerPublishMedia201ResponseBuilder
-        > {
+        Built<ActivitiesPublicationsControllerPublishMedia201Response,
+            ActivitiesPublicationsControllerPublishMedia201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ActivitiesPublicationsControllerPublishMedia201Response
 
   ActivitiesPublicationsControllerPublishMedia201Response._();
 
-  factory ActivitiesPublicationsControllerPublishMedia201Response([
-    void updates(
-      ActivitiesPublicationsControllerPublishMedia201ResponseBuilder b,
-    ),
-  ]) = _$ActivitiesPublicationsControllerPublishMedia201Response;
+  factory ActivitiesPublicationsControllerPublishMedia201Response(
+      [void updates(
+          ActivitiesPublicationsControllerPublishMedia201ResponseBuilder
+              b)]) = _$ActivitiesPublicationsControllerPublishMedia201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesPublicationsControllerPublishMedia201ResponseBuilder b,
-  ) => b;
+          ActivitiesPublicationsControllerPublishMedia201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesPublicationsControllerPublishMedia201Response>
-  get serializer =>
-      _$ActivitiesPublicationsControllerPublishMedia201ResponseSerializer();
+      get serializer =>
+          _$ActivitiesPublicationsControllerPublishMedia201ResponseSerializer();
 }
 
 class _$ActivitiesPublicationsControllerPublishMedia201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesPublicationsControllerPublishMedia201Response
-        > {
+            ActivitiesPublicationsControllerPublishMedia201Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesPublicationsControllerPublishMedia201Response,
-    _$ActivitiesPublicationsControllerPublishMedia201Response,
+    _$ActivitiesPublicationsControllerPublishMedia201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ActivitiesPublicationsControllerPublishMedia201ResponseSerializer
     ActivitiesPublicationsControllerPublishMedia201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ActivitiesPublicationsControllerPublishMedia201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ActivitiesPublicationsControllerPublishMedia201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

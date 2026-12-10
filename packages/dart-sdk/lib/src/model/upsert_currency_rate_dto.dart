@@ -36,9 +36,8 @@ abstract class UpsertCurrencyRateDto
 
   UpsertCurrencyRateDto._();
 
-  factory UpsertCurrencyRateDto([
-    void updates(UpsertCurrencyRateDtoBuilder b),
-  ]) = _$UpsertCurrencyRateDto;
+  factory UpsertCurrencyRateDto(
+      [void updates(UpsertCurrencyRateDtoBuilder b)]) = _$UpsertCurrencyRateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertCurrencyRateDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$UpsertCurrencyRateDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertCurrencyRateDto,
-    _$UpsertCurrencyRateDto,
+    _$UpsertCurrencyRateDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$UpsertCurrencyRateDtoSerializer
     UpsertCurrencyRateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

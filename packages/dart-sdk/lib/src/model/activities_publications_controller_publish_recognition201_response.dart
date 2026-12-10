@@ -20,10 +20,8 @@ part 'activities_publications_controller_publish_recognition201_response.g.dart'
 @BuiltValue()
 abstract class ActivitiesPublicationsControllerPublishRecognition201Response
     implements
-        Built<
-          ActivitiesPublicationsControllerPublishRecognition201Response,
-          ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder
-        > {
+        Built<ActivitiesPublicationsControllerPublishRecognition201Response,
+            ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class ActivitiesPublicationsControllerPublishRecognition201Response
 
   ActivitiesPublicationsControllerPublishRecognition201Response._();
 
-  factory ActivitiesPublicationsControllerPublishRecognition201Response([
-    void updates(
-      ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder b,
-    ),
-  ]) = _$ActivitiesPublicationsControllerPublishRecognition201Response;
+  factory ActivitiesPublicationsControllerPublishRecognition201Response(
+          [void updates(
+              ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder
+                  b)]) =
+      _$ActivitiesPublicationsControllerPublishRecognition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder b,
-  ) => b;
+          ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ActivitiesPublicationsControllerPublishRecognition201Response
-  >
-  get serializer =>
-      _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer();
+          ActivitiesPublicationsControllerPublishRecognition201Response>
+      get serializer =>
+          _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer();
 }
 
 class _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesPublicationsControllerPublishRecognition201Response
-        > {
+            ActivitiesPublicationsControllerPublishRecognition201Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesPublicationsControllerPublishRecognition201Response,
-    _$ActivitiesPublicationsControllerPublishRecognition201Response,
+    _$ActivitiesPublicationsControllerPublishRecognition201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer
     ActivitiesPublicationsControllerPublishRecognition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ActivitiesPublicationsControllerPublishRecognition201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$ActivitiesPublicationsControllerPublishRecognition201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ActivityRecognitionPublicationViewDto,
-            ),
+            specifiedType:
+                const FullType(ActivityRecognitionPublicationViewDto),
           ) as ActivityRecognitionPublicationViewDto;
           result.data.replace(valueDes);
           break;

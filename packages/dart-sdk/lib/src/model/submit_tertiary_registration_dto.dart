@@ -26,10 +26,8 @@ part 'submit_tertiary_registration_dto.g.dart';
 @BuiltValue()
 abstract class SubmitTertiaryRegistrationDto
     implements
-        Built<
-          SubmitTertiaryRegistrationDto,
-          SubmitTertiaryRegistrationDtoBuilder
-        > {
+        Built<SubmitTertiaryRegistrationDto,
+            SubmitTertiaryRegistrationDtoBuilder> {
   /// Idempotency key for this commit intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -64,9 +62,9 @@ abstract class SubmitTertiaryRegistrationDto
 
   SubmitTertiaryRegistrationDto._();
 
-  factory SubmitTertiaryRegistrationDto([
-    void updates(SubmitTertiaryRegistrationDtoBuilder b),
-  ]) = _$SubmitTertiaryRegistrationDto;
+  factory SubmitTertiaryRegistrationDto(
+          [void updates(SubmitTertiaryRegistrationDtoBuilder b)]) =
+      _$SubmitTertiaryRegistrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubmitTertiaryRegistrationDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$SubmitTertiaryRegistrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubmitTertiaryRegistrationDto,
-    _$SubmitTertiaryRegistrationDto,
+    _$SubmitTertiaryRegistrationDto
   ];
 
   @override
@@ -136,9 +134,8 @@ class _$SubmitTertiaryRegistrationDtoSerializer
       yield r'accommodations';
       yield serializers.serialize(
         object.accommodations,
-        specifiedType: const FullType(BuiltList, [
-          FullType(TertiaryRegistrationAccommodationClaimDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(TertiaryRegistrationAccommodationClaimDto)]),
       );
     }
   }
@@ -149,11 +146,9 @@ class _$SubmitTertiaryRegistrationDtoSerializer
     SubmitTertiaryRegistrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +222,8 @@ class _$SubmitTertiaryRegistrationDtoSerializer
         case r'accommodations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationAccommodationClaimDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TertiaryRegistrationAccommodationClaimDto)]),
           ) as BuiltList<TertiaryRegistrationAccommodationClaimDto>;
           result.accommodations.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'employment_appeal_controller_record_restoration201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentAppealControllerRecordRestoration201Response
     implements
-        Built<
-          EmploymentAppealControllerRecordRestoration201Response,
-          EmploymentAppealControllerRecordRestoration201ResponseBuilder
-        > {
+        Built<EmploymentAppealControllerRecordRestoration201Response,
+            EmploymentAppealControllerRecordRestoration201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class EmploymentAppealControllerRecordRestoration201Response
 
   EmploymentAppealControllerRecordRestoration201Response._();
 
-  factory EmploymentAppealControllerRecordRestoration201Response([
-    void updates(
-      EmploymentAppealControllerRecordRestoration201ResponseBuilder b,
-    ),
-  ]) = _$EmploymentAppealControllerRecordRestoration201Response;
+  factory EmploymentAppealControllerRecordRestoration201Response(
+      [void updates(
+          EmploymentAppealControllerRecordRestoration201ResponseBuilder
+              b)]) = _$EmploymentAppealControllerRecordRestoration201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentAppealControllerRecordRestoration201ResponseBuilder b,
-  ) => b;
+          EmploymentAppealControllerRecordRestoration201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentAppealControllerRecordRestoration201Response>
-  get serializer =>
-      _$EmploymentAppealControllerRecordRestoration201ResponseSerializer();
+      get serializer =>
+          _$EmploymentAppealControllerRecordRestoration201ResponseSerializer();
 }
 
 class _$EmploymentAppealControllerRecordRestoration201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentAppealControllerRecordRestoration201Response
-        > {
+            EmploymentAppealControllerRecordRestoration201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentAppealControllerRecordRestoration201Response,
-    _$EmploymentAppealControllerRecordRestoration201Response,
+    _$EmploymentAppealControllerRecordRestoration201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$EmploymentAppealControllerRecordRestoration201ResponseSerializer
     EmploymentAppealControllerRecordRestoration201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$EmploymentAppealControllerRecordRestoration201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentAppealControllerRecordRestoration201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

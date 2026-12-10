@@ -20,10 +20,8 @@ part 'role_grants_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class RoleGrantsControllerList200Response
     implements
-        Built<
-          RoleGrantsControllerList200Response,
-          RoleGrantsControllerList200ResponseBuilder
-        > {
+        Built<RoleGrantsControllerList200Response,
+            RoleGrantsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class RoleGrantsControllerList200Response
 
   RoleGrantsControllerList200Response._();
 
-  factory RoleGrantsControllerList200Response([
-    void updates(RoleGrantsControllerList200ResponseBuilder b),
-  ]) = _$RoleGrantsControllerList200Response;
+  factory RoleGrantsControllerList200Response(
+          [void updates(RoleGrantsControllerList200ResponseBuilder b)]) =
+      _$RoleGrantsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RoleGrantsControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$RoleGrantsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RoleGrantsControllerList200Response,
-    _$RoleGrantsControllerList200Response,
+    _$RoleGrantsControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$RoleGrantsControllerList200ResponseSerializer
     RoleGrantsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'placement_result_appeal_resolve_dto.g.dart';
 @BuiltValue()
 abstract class PlacementResultAppealResolveDto
     implements
-        Built<
-          PlacementResultAppealResolveDto,
-          PlacementResultAppealResolveDtoBuilder
-        > {
+        Built<PlacementResultAppealResolveDto,
+            PlacementResultAppealResolveDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -45,9 +43,9 @@ abstract class PlacementResultAppealResolveDto
 
   PlacementResultAppealResolveDto._();
 
-  factory PlacementResultAppealResolveDto([
-    void updates(PlacementResultAppealResolveDtoBuilder b),
-  ]) = _$PlacementResultAppealResolveDto;
+  factory PlacementResultAppealResolveDto(
+          [void updates(PlacementResultAppealResolveDtoBuilder b)]) =
+      _$PlacementResultAppealResolveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementResultAppealResolveDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$PlacementResultAppealResolveDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementResultAppealResolveDto,
-    _$PlacementResultAppealResolveDto,
+    _$PlacementResultAppealResolveDto
   ];
 
   @override
@@ -86,17 +84,15 @@ class _$PlacementResultAppealResolveDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        PlacementResultAppealResolveDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(PlacementResultAppealResolveDtoDecisionEnum),
     );
     if (object.outcomeKind != null) {
       yield r'outcome_kind';
       yield serializers.serialize(
         object.outcomeKind,
         specifiedType: const FullType.nullable(
-          PlacementResultAppealResolveDtoOutcomeKindEnum,
-        ),
+            PlacementResultAppealResolveDtoOutcomeKindEnum),
       );
     }
     yield r'reason';
@@ -112,11 +108,9 @@ class _$PlacementResultAppealResolveDtoSerializer
     PlacementResultAppealResolveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +142,8 @@ class _$PlacementResultAppealResolveDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementResultAppealResolveDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementResultAppealResolveDtoDecisionEnum),
           ) as PlacementResultAppealResolveDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -158,8 +151,7 @@ class _$PlacementResultAppealResolveDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              PlacementResultAppealResolveDtoOutcomeKindEnum,
-            ),
+                PlacementResultAppealResolveDtoOutcomeKindEnum),
           ) as PlacementResultAppealResolveDtoOutcomeKindEnum?;
           if (valueDes == null) continue;
           result.outcomeKind = valueDes;
@@ -209,10 +201,10 @@ class PlacementResultAppealResolveDtoDecisionEnum extends EnumClass {
       _$placementResultAppealResolveDtoDecisionEnum_varied;
 
   static Serializer<PlacementResultAppealResolveDtoDecisionEnum>
-  get serializer => _$placementResultAppealResolveDtoDecisionEnumSerializer;
+      get serializer => _$placementResultAppealResolveDtoDecisionEnumSerializer;
 
   const PlacementResultAppealResolveDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementResultAppealResolveDtoDecisionEnum> get values =>
       _$placementResultAppealResolveDtoDecisionEnumValues;
@@ -242,10 +234,11 @@ class PlacementResultAppealResolveDtoOutcomeKindEnum extends EnumClass {
       _$placementResultAppealResolveDtoOutcomeKindEnum_terminated;
 
   static Serializer<PlacementResultAppealResolveDtoOutcomeKindEnum>
-  get serializer => _$placementResultAppealResolveDtoOutcomeKindEnumSerializer;
+      get serializer =>
+          _$placementResultAppealResolveDtoOutcomeKindEnumSerializer;
 
   const PlacementResultAppealResolveDtoOutcomeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementResultAppealResolveDtoOutcomeKindEnum> get values =>
       _$placementResultAppealResolveDtoOutcomeKindEnumValues;

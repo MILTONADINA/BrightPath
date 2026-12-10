@@ -34,9 +34,9 @@ abstract class UpdateTenantLocalizationDto
 
   UpdateTenantLocalizationDto._();
 
-  factory UpdateTenantLocalizationDto([
-    void updates(UpdateTenantLocalizationDtoBuilder b),
-  ]) = _$UpdateTenantLocalizationDto;
+  factory UpdateTenantLocalizationDto(
+          [void updates(UpdateTenantLocalizationDtoBuilder b)]) =
+      _$UpdateTenantLocalizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTenantLocalizationDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$UpdateTenantLocalizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateTenantLocalizationDto,
-    _$UpdateTenantLocalizationDto,
+    _$UpdateTenantLocalizationDto
   ];
 
   @override
@@ -80,10 +80,8 @@ class _$UpdateTenantLocalizationDtoSerializer
       yield r'settings';
       yield serializers.serialize(
         object.settings,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
   }
@@ -94,11 +92,9 @@ class _$UpdateTenantLocalizationDtoSerializer
     UpdateTenantLocalizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,10 +126,8 @@ class _$UpdateTenantLocalizationDtoSerializer
         case r'settings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.settings.replace(valueDes);
           break;

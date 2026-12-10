@@ -20,7 +20,7 @@ import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/widgets/conversation_tile.dart';
 import 'package:brightpath/features/timetable/screens/timetable_slot_card.dart';
 import 'package:brightpath/i18n/locale_activation_gate.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'native_a11y_harness.dart';

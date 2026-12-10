@@ -27,9 +27,9 @@ abstract class AppealExamRestrictionDto
 
   AppealExamRestrictionDto._();
 
-  factory AppealExamRestrictionDto([
-    void updates(AppealExamRestrictionDtoBuilder b),
-  ]) = _$AppealExamRestrictionDto;
+  factory AppealExamRestrictionDto(
+          [void updates(AppealExamRestrictionDtoBuilder b)]) =
+      _$AppealExamRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AppealExamRestrictionDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AppealExamRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AppealExamRestrictionDto,
-    _$AppealExamRestrictionDto,
+    _$AppealExamRestrictionDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$AppealExamRestrictionDtoSerializer
     AppealExamRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'conduct_offline_draft_validation_dto.g.dart';
 @BuiltValue()
 abstract class ConductOfflineDraftValidationDto
     implements
-        Built<
-          ConductOfflineDraftValidationDto,
-          ConductOfflineDraftValidationDtoBuilder
-        > {
+        Built<ConductOfflineDraftValidationDto,
+            ConductOfflineDraftValidationDtoBuilder> {
   @BuiltValueField(wireName: r'results')
   BuiltList<ConductOfflineDraftItemResultDto> get results;
 
@@ -31,9 +29,9 @@ abstract class ConductOfflineDraftValidationDto
 
   ConductOfflineDraftValidationDto._();
 
-  factory ConductOfflineDraftValidationDto([
-    void updates(ConductOfflineDraftValidationDtoBuilder b),
-  ]) = _$ConductOfflineDraftValidationDto;
+  factory ConductOfflineDraftValidationDto(
+          [void updates(ConductOfflineDraftValidationDtoBuilder b)]) =
+      _$ConductOfflineDraftValidationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOfflineDraftValidationDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ConductOfflineDraftValidationDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOfflineDraftValidationDto,
-    _$ConductOfflineDraftValidationDto,
+    _$ConductOfflineDraftValidationDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$ConductOfflineDraftValidationDtoSerializer
     yield r'results';
     yield serializers.serialize(
       object.results,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductOfflineDraftItemResultDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductOfflineDraftItemResultDto)]),
     );
     yield r'submitted';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$ConductOfflineDraftValidationDtoSerializer
     ConductOfflineDraftValidationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$ConductOfflineDraftValidationDtoSerializer
         case r'results':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductOfflineDraftItemResultDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductOfflineDraftItemResultDto)]),
           ) as BuiltList<ConductOfflineDraftItemResultDto>;
           result.results.replace(valueDes);
           break;

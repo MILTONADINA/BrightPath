@@ -89,9 +89,9 @@ abstract class AssetJourneyDisposalRowDto
 
   AssetJourneyDisposalRowDto._();
 
-  factory AssetJourneyDisposalRowDto([
-    void updates(AssetJourneyDisposalRowDtoBuilder b),
-  ]) = _$AssetJourneyDisposalRowDto;
+  factory AssetJourneyDisposalRowDto(
+          [void updates(AssetJourneyDisposalRowDtoBuilder b)]) =
+      _$AssetJourneyDisposalRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalRowDtoBuilder b) => b;
@@ -106,7 +106,7 @@ class _$AssetJourneyDisposalRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalRowDto,
-    _$AssetJourneyDisposalRowDto,
+    _$AssetJourneyDisposalRowDto
   ];
 
   @override
@@ -217,11 +217,9 @@ class _$AssetJourneyDisposalRowDtoSerializer
     AssetJourneyDisposalRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

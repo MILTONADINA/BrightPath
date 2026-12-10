@@ -18,10 +18,8 @@ part 'webhook_delivery_history_page_view.g.dart';
 @BuiltValue()
 abstract class WebhookDeliveryHistoryPageView
     implements
-        Built<
-          WebhookDeliveryHistoryPageView,
-          WebhookDeliveryHistoryPageViewBuilder
-        > {
+        Built<WebhookDeliveryHistoryPageView,
+            WebhookDeliveryHistoryPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<WebhookDeliveryHistoryRowView> get data;
 
@@ -30,9 +28,9 @@ abstract class WebhookDeliveryHistoryPageView
 
   WebhookDeliveryHistoryPageView._();
 
-  factory WebhookDeliveryHistoryPageView([
-    void updates(WebhookDeliveryHistoryPageViewBuilder b),
-  ]) = _$WebhookDeliveryHistoryPageView;
+  factory WebhookDeliveryHistoryPageView(
+          [void updates(WebhookDeliveryHistoryPageViewBuilder b)]) =
+      _$WebhookDeliveryHistoryPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookDeliveryHistoryPageViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$WebhookDeliveryHistoryPageViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookDeliveryHistoryPageView,
-    _$WebhookDeliveryHistoryPageView,
+    _$WebhookDeliveryHistoryPageView
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$WebhookDeliveryHistoryPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WebhookDeliveryHistoryRowView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WebhookDeliveryHistoryRowView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$WebhookDeliveryHistoryPageViewSerializer
     WebhookDeliveryHistoryPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$WebhookDeliveryHistoryPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WebhookDeliveryHistoryRowView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WebhookDeliveryHistoryRowView)]),
           ) as BuiltList<WebhookDeliveryHistoryRowView>;
           result.data.replace(valueDes);
           break;

@@ -35,9 +35,9 @@ abstract class LearnerBatchOptionsDto
 
   LearnerBatchOptionsDto._();
 
-  factory LearnerBatchOptionsDto([
-    void updates(LearnerBatchOptionsDtoBuilder b),
-  ]) = _$LearnerBatchOptionsDto;
+  factory LearnerBatchOptionsDto(
+          [void updates(LearnerBatchOptionsDtoBuilder b)]) =
+      _$LearnerBatchOptionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerBatchOptionsDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$LearnerBatchOptionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerBatchOptionsDto,
-    _$LearnerBatchOptionsDto,
+    _$LearnerBatchOptionsDto
   ];
 
   @override
@@ -66,16 +66,14 @@ class _$LearnerBatchOptionsDtoSerializer
     yield r'academic_years';
     yield serializers.serialize(
       object.academicYears,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerBatchAcademicYearOptionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerBatchAcademicYearOptionDto)]),
     );
     yield r'class_sections';
     yield serializers.serialize(
       object.classSections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerBatchClassSectionOptionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerBatchClassSectionOptionDto)]),
     );
     yield r'academic_years_truncated';
     yield serializers.serialize(
@@ -97,11 +95,9 @@ class _$LearnerBatchOptionsDtoSerializer
     LearnerBatchOptionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,18 +115,16 @@ class _$LearnerBatchOptionsDtoSerializer
         case r'academic_years':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerBatchAcademicYearOptionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerBatchAcademicYearOptionDto)]),
           ) as BuiltList<LearnerBatchAcademicYearOptionDto>;
           result.academicYears.replace(valueDes);
           break;
         case r'class_sections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerBatchClassSectionOptionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerBatchClassSectionOptionDto)]),
           ) as BuiltList<LearnerBatchClassSectionOptionDto>;
           result.classSections.replace(valueDes);
           break;

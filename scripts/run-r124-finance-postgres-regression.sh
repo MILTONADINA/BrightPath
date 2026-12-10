@@ -26,6 +26,9 @@ readonly PASSKEY_POSTGRES_DATABASE="brightpath_r124_passkey_inventory_proof"
 readonly NATURAL_KEY_LOCK_POSTGRES_DATABASE="brightpath_natural_key_lock_proof"
 readonly NATURAL_KEY_LOCK_JEST_TEST_FILE="src/common/natural-key-lock.postgres.integration.spec.ts"
 readonly NATURAL_KEY_LOCK_JEST_TEST_FLOOR=5
+readonly RELEASE_OWNER_POSTGRES_DATABASE="brightpath_release_owner_proof"
+readonly RELEASE_OWNER_JEST_TEST_FILE="src/release-authority/release-owner-revocation.postgres.integration.spec.ts"
+readonly RELEASE_OWNER_JEST_TEST_FLOOR=3
 # INV-CONC-039: one behavioural case registers only against the owned database.
 readonly INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"
 readonly INVITATION_REISSUE_JEST_TEST_FILE="src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts"
@@ -726,6 +729,42 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# INV-AUTHZ-110 (ADR-007 Amendment 4 rulings R1/R2): concurrent revocations
+# of the last two release owners cannot both commit, and one bound
+# release-control step-up is spent at most once, on real PostgreSQL with
+# separate connections (PGlite serializes every connection).
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$RELEASE_OWNER_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: cannot create the owned release-owner proof database"
+  exit 1
+fi
+RELEASE_OWNER_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$RELEASE_OWNER_POSTGRES_DATABASE"
+RELEASE_OWNER_JEST_OUT=$(cd backend && \
+  BP_RELEASE_OWNER_POSTGRES_URL="$RELEASE_OWNER_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$RELEASE_OWNER_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+RELEASE_OWNER_JEST_STATUS=$?
+RELEASE_OWNER_JEST_PASSES=$(printf '%s\n' "$RELEASE_OWNER_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+RELEASE_OWNER_JEST_TESTS=$(printf '%s\n' "$RELEASE_OWNER_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "release-owner revocation and bound step-up PostgreSQL proof" \
+    "$RELEASE_OWNER_JEST_STATUS" \
+    "$RELEASE_OWNER_JEST_TEST_FLOOR" \
+    "$RELEASE_OWNER_JEST_TESTS" \
+    "$RELEASE_OWNER_JEST_PASSES"; then
+  printf '%s\n' "$RELEASE_OWNER_JEST_OUT"
+  exit 1
+fi
+
 # INV-CONC-039: the invitation re-issue must run against real PostgreSQL 17
 # with the migration's microsecond updated_at, not the mocked Prisma unit spec.
 if ! docker exec "$CONTAINER_NAME" \
@@ -986,6 +1025,7 @@ echo "PASS: actual production import coordinator/store PostgreSQL proof ($IMPORT
 echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JEST_PASSES/$PASSKEY_JEST_TESTS tests, floor $PASSKEY_JEST_TEST_FLOOR)"
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
+echo "PASS: release-owner revocation and bound step-up PostgreSQL proof ($RELEASE_OWNER_JEST_PASSES/$RELEASE_OWNER_JEST_TESTS tests, floor $RELEASE_OWNER_JEST_TEST_FLOOR)"
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
 echo "PASS: ledger headroom PostgreSQL proof ($LEDGER_HEADROOM_JEST_PASSES/$LEDGER_HEADROOM_JEST_TESTS tests, floor $LEDGER_HEADROOM_JEST_TEST_FLOOR)"

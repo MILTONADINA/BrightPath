@@ -26,9 +26,9 @@ abstract class ProposeExamSeatPlanDto
 
   ProposeExamSeatPlanDto._();
 
-  factory ProposeExamSeatPlanDto([
-    void updates(ProposeExamSeatPlanDtoBuilder b),
-  ]) = _$ProposeExamSeatPlanDto;
+  factory ProposeExamSeatPlanDto(
+          [void updates(ProposeExamSeatPlanDtoBuilder b)]) =
+      _$ProposeExamSeatPlanDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProposeExamSeatPlanDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$ProposeExamSeatPlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProposeExamSeatPlanDto,
-    _$ProposeExamSeatPlanDto,
+    _$ProposeExamSeatPlanDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$ProposeExamSeatPlanDtoSerializer
     ProposeExamSeatPlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

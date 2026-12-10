@@ -60,7 +60,7 @@ class _$ReserveAllocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReserveAllocationDto,
-    _$ReserveAllocationDto,
+    _$ReserveAllocationDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$ReserveAllocationDtoSerializer
     ReserveAllocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

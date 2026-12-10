@@ -34,9 +34,9 @@ abstract class BulkImportIssueResponseDto
 
   BulkImportIssueResponseDto._();
 
-  factory BulkImportIssueResponseDto([
-    void updates(BulkImportIssueResponseDtoBuilder b),
-  ]) = _$BulkImportIssueResponseDto;
+  factory BulkImportIssueResponseDto(
+          [void updates(BulkImportIssueResponseDtoBuilder b)]) =
+      _$BulkImportIssueResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportIssueResponseDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$BulkImportIssueResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportIssueResponseDto,
-    _$BulkImportIssueResponseDto,
+    _$BulkImportIssueResponseDto
   ];
 
   @override
@@ -63,7 +63,10 @@ class _$BulkImportIssueResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'row';
-    yield serializers.serialize(object.row, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.row,
+      specifiedType: const FullType(num),
+    );
     yield r'field';
     yield serializers.serialize(
       object.field,
@@ -89,11 +92,9 @@ class _$BulkImportIssueResponseDtoSerializer
     BulkImportIssueResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

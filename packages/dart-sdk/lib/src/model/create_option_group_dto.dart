@@ -53,7 +53,7 @@ class _$CreateOptionGroupDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateOptionGroupDto,
-    _$CreateOptionGroupDto,
+    _$CreateOptionGroupDto
   ];
 
   @override
@@ -99,11 +99,9 @@ class _$CreateOptionGroupDtoSerializer
     CreateOptionGroupDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'events_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class EventsControllerList200Response
     implements
-        Built<
-          EventsControllerList200Response,
-          EventsControllerList200ResponseBuilder
-        > {
+        Built<EventsControllerList200Response,
+            EventsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class EventsControllerList200Response
 
   EventsControllerList200Response._();
 
-  factory EventsControllerList200Response([
-    void updates(EventsControllerList200ResponseBuilder b),
-  ]) = _$EventsControllerList200Response;
+  factory EventsControllerList200Response(
+          [void updates(EventsControllerList200ResponseBuilder b)]) =
+      _$EventsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EventsControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$EventsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EventsControllerList200Response,
-    _$EventsControllerList200Response,
+    _$EventsControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$EventsControllerList200ResponseSerializer
     EventsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

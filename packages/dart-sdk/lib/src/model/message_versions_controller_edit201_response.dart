@@ -20,10 +20,8 @@ part 'message_versions_controller_edit201_response.g.dart';
 @BuiltValue()
 abstract class MessageVersionsControllerEdit201Response
     implements
-        Built<
-          MessageVersionsControllerEdit201Response,
-          MessageVersionsControllerEdit201ResponseBuilder
-        > {
+        Built<MessageVersionsControllerEdit201Response,
+            MessageVersionsControllerEdit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class MessageVersionsControllerEdit201Response
 
   MessageVersionsControllerEdit201Response._();
 
-  factory MessageVersionsControllerEdit201Response([
-    void updates(MessageVersionsControllerEdit201ResponseBuilder b),
-  ]) = _$MessageVersionsControllerEdit201Response;
+  factory MessageVersionsControllerEdit201Response(
+          [void updates(MessageVersionsControllerEdit201ResponseBuilder b)]) =
+      _$MessageVersionsControllerEdit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MessageVersionsControllerEdit201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$MessageVersionsControllerEdit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     MessageVersionsControllerEdit201Response,
-    _$MessageVersionsControllerEdit201Response,
+    _$MessageVersionsControllerEdit201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$MessageVersionsControllerEdit201ResponseSerializer
     MessageVersionsControllerEdit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

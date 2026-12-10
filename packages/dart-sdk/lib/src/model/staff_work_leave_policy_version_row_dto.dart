@@ -27,10 +27,8 @@ part 'staff_work_leave_policy_version_row_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeavePolicyVersionRowDto
     implements
-        Built<
-          StaffWorkLeavePolicyVersionRowDto,
-          StaffWorkLeavePolicyVersionRowDtoBuilder
-        > {
+        Built<StaffWorkLeavePolicyVersionRowDto,
+            StaffWorkLeavePolicyVersionRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class StaffWorkLeavePolicyVersionRowDto
 
   StaffWorkLeavePolicyVersionRowDto._();
 
-  factory StaffWorkLeavePolicyVersionRowDto([
-    void updates(StaffWorkLeavePolicyVersionRowDtoBuilder b),
-  ]) = _$StaffWorkLeavePolicyVersionRowDto;
+  factory StaffWorkLeavePolicyVersionRowDto(
+          [void updates(StaffWorkLeavePolicyVersionRowDtoBuilder b)]) =
+      _$StaffWorkLeavePolicyVersionRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeavePolicyVersionRowDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$StaffWorkLeavePolicyVersionRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeavePolicyVersionRowDto,
-    _$StaffWorkLeavePolicyVersionRowDto,
+    _$StaffWorkLeavePolicyVersionRowDto
   ];
 
   @override
@@ -124,9 +122,8 @@ class _$StaffWorkLeavePolicyVersionRowDtoSerializer
     yield r'leave_types';
     yield serializers.serialize(
       object.leaveTypes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkLeaveLeaveTypeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkLeaveLeaveTypeDto)]),
     );
     yield r'source_ref';
     yield serializers.serialize(
@@ -161,11 +158,9 @@ class _$StaffWorkLeavePolicyVersionRowDtoSerializer
     StaffWorkLeavePolicyVersionRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -218,9 +213,8 @@ class _$StaffWorkLeavePolicyVersionRowDtoSerializer
         case r'leave_types':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveLeaveTypeDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveLeaveTypeDto)]),
           ) as BuiltList<WorkLeaveLeaveTypeDto>;
           result.leaveTypes.replace(valueDes);
           break;

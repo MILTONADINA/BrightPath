@@ -20,10 +20,8 @@ part 'counseling_cases_controller_reassign201_response.g.dart';
 @BuiltValue()
 abstract class CounselingCasesControllerReassign201Response
     implements
-        Built<
-          CounselingCasesControllerReassign201Response,
-          CounselingCasesControllerReassign201ResponseBuilder
-        > {
+        Built<CounselingCasesControllerReassign201Response,
+            CounselingCasesControllerReassign201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class CounselingCasesControllerReassign201Response
 
   CounselingCasesControllerReassign201Response._();
 
-  factory CounselingCasesControllerReassign201Response([
-    void updates(CounselingCasesControllerReassign201ResponseBuilder b),
-  ]) = _$CounselingCasesControllerReassign201Response;
+  factory CounselingCasesControllerReassign201Response(
+          [void updates(
+              CounselingCasesControllerReassign201ResponseBuilder b)]) =
+      _$CounselingCasesControllerReassign201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingCasesControllerReassign201ResponseBuilder b,
-  ) => b;
+          CounselingCasesControllerReassign201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingCasesControllerReassign201Response>
-  get serializer => _$CounselingCasesControllerReassign201ResponseSerializer();
+      get serializer =>
+          _$CounselingCasesControllerReassign201ResponseSerializer();
 }
 
 class _$CounselingCasesControllerReassign201ResponseSerializer
@@ -58,7 +58,7 @@ class _$CounselingCasesControllerReassign201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingCasesControllerReassign201Response,
-    _$CounselingCasesControllerReassign201Response,
+    _$CounselingCasesControllerReassign201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CounselingCasesControllerReassign201ResponseSerializer
     CounselingCasesControllerReassign201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'finance_collection_provider_reconcile_result_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderReconcileResultDto
     implements
-        Built<
-          FinanceCollectionProviderReconcileResultDto,
-          FinanceCollectionProviderReconcileResultDtoBuilder
-        > {
+        Built<FinanceCollectionProviderReconcileResultDto,
+            FinanceCollectionProviderReconcileResultDtoBuilder> {
   @BuiltValueField(wireName: r'intent')
   FinanceCollectionProviderReconcileIntentDto get intent;
 
@@ -30,9 +28,10 @@ abstract class FinanceCollectionProviderReconcileResultDto
 
   FinanceCollectionProviderReconcileResultDto._();
 
-  factory FinanceCollectionProviderReconcileResultDto([
-    void updates(FinanceCollectionProviderReconcileResultDtoBuilder b),
-  ]) = _$FinanceCollectionProviderReconcileResultDto;
+  factory FinanceCollectionProviderReconcileResultDto(
+          [void updates(
+              FinanceCollectionProviderReconcileResultDtoBuilder b)]) =
+      _$FinanceCollectionProviderReconcileResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderReconcileResultDtoBuilder b) =>
@@ -40,7 +39,8 @@ abstract class FinanceCollectionProviderReconcileResultDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceCollectionProviderReconcileResultDto>
-  get serializer => _$FinanceCollectionProviderReconcileResultDtoSerializer();
+      get serializer =>
+          _$FinanceCollectionProviderReconcileResultDtoSerializer();
 }
 
 class _$FinanceCollectionProviderReconcileResultDtoSerializer
@@ -49,7 +49,7 @@ class _$FinanceCollectionProviderReconcileResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderReconcileResultDto,
-    _$FinanceCollectionProviderReconcileResultDto,
+    _$FinanceCollectionProviderReconcileResultDto
   ];
 
   @override
@@ -63,9 +63,8 @@ class _$FinanceCollectionProviderReconcileResultDtoSerializer
     yield r'intent';
     yield serializers.serialize(
       object.intent,
-      specifiedType: const FullType(
-        FinanceCollectionProviderReconcileIntentDto,
-      ),
+      specifiedType:
+          const FullType(FinanceCollectionProviderReconcileIntentDto),
     );
     yield r'conclusive';
     yield serializers.serialize(
@@ -80,11 +79,9 @@ class _$FinanceCollectionProviderReconcileResultDtoSerializer
     FinanceCollectionProviderReconcileResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +99,8 @@ class _$FinanceCollectionProviderReconcileResultDtoSerializer
         case r'intent':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceCollectionProviderReconcileIntentDto,
-            ),
+            specifiedType:
+                const FullType(FinanceCollectionProviderReconcileIntentDto),
           ) as FinanceCollectionProviderReconcileIntentDto;
           result.intent.replace(valueDes);
           break;

@@ -90,9 +90,9 @@ abstract class InvitationRowResponseDto
 
   InvitationRowResponseDto._();
 
-  factory InvitationRowResponseDto([
-    void updates(InvitationRowResponseDtoBuilder b),
-  ]) = _$InvitationRowResponseDto;
+  factory InvitationRowResponseDto(
+          [void updates(InvitationRowResponseDtoBuilder b)]) =
+      _$InvitationRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvitationRowResponseDtoBuilder b) => b;
@@ -107,7 +107,7 @@ class _$InvitationRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InvitationRowResponseDto,
-    _$InvitationRowResponseDto,
+    _$InvitationRowResponseDto
   ];
 
   @override
@@ -230,11 +230,9 @@ class _$InvitationRowResponseDtoSerializer
     InvitationRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -41,9 +41,9 @@ abstract class ConductCustodyAppendView
 
   ConductCustodyAppendView._();
 
-  factory ConductCustodyAppendView([
-    void updates(ConductCustodyAppendViewBuilder b),
-  ]) = _$ConductCustodyAppendView;
+  factory ConductCustodyAppendView(
+          [void updates(ConductCustodyAppendViewBuilder b)]) =
+      _$ConductCustodyAppendView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCustodyAppendViewBuilder b) => b;
@@ -58,7 +58,7 @@ class _$ConductCustodyAppendViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCustodyAppendView,
-    _$ConductCustodyAppendView,
+    _$ConductCustodyAppendView
   ];
 
   @override
@@ -70,7 +70,10 @@ class _$ConductCustodyAppendViewSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'seq';
-    yield serializers.serialize(object.seq, specifiedType: const FullType(int));
+    yield serializers.serialize(
+      object.seq,
+      specifiedType: const FullType(int),
+    );
     yield r'kind';
     yield serializers.serialize(
       object.kind,
@@ -104,11 +107,9 @@ class _$ConductCustodyAppendViewSerializer
     ConductCustodyAppendView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

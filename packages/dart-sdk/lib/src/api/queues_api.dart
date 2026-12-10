@@ -42,21 +42,21 @@ class QueuesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/queues/jobs/{jobId}/result'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -90,7 +90,7 @@ class QueuesApi {
   /// Returns a [Future] containing a [Response] with a [ProviderSandboxRecordsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderSandboxRecordsControllerList200Response>>
-  providerSandboxRecordsControllerList({
+      providerSandboxRecordsControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -103,10 +103,16 @@ class QueuesApi {
     final _path = r'/api/v1/queues/provider-sandbox/records';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -115,17 +121,11 @@ class QueuesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -146,8 +146,7 @@ class QueuesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderSandboxRecordsControllerList200Response,
-              ),
+                  ProviderSandboxRecordsControllerList200Response),
             ) as ProviderSandboxRecordsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -195,10 +194,16 @@ class QueuesApi {
     final _path = r'/api/v1/queues/status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

@@ -264,7 +264,9 @@ describe('CeremonyLinkStore', () => {
           purpose: 'RECOVERY',
         }),
       );
-      await expect(t.store.complete('l1', 'intent-1', NOW)).resolves.toBe(true);
+      await expect(t.store.complete('l1', 'intent-1', NOW, 1)).resolves.toBe(
+        true,
+      );
       expect(t.links.updateMany).toHaveBeenLastCalledWith({
         where: {
           user_id: 'u1',
@@ -280,7 +282,7 @@ describe('CeremonyLinkStore', () => {
     it('a lost race retires nothing', async () => {
       const t = build();
       t.links.updateMany.mockResolvedValue({ count: 0 });
-      await expect(t.store.complete('l1', 'intent-1', NOW)).resolves.toBe(
+      await expect(t.store.complete('l1', 'intent-1', NOW, 1)).resolves.toBe(
         false,
       );
       expect(t.links.updateMany).toHaveBeenCalledTimes(1);
@@ -290,7 +292,7 @@ describe('CeremonyLinkStore', () => {
       const t = build();
       t.links.findUnique.mockRejectedValue(new Error('pg down'));
       await expect(
-        t.store.complete('l1', 'intent-1', NOW),
+        t.store.complete('l1', 'intent-1', NOW, 1),
       ).rejects.toMatchObject({
         code: 'AUTH.CEREMONY.UNAVAILABLE',
       });
@@ -383,16 +385,16 @@ describe('CeremonyLinkStore', () => {
         outcome: 'CLAIMED',
         linkId: 'l1',
         userId: 'u1',
+        generation: 1,
       });
       const arg = t.links.updateMany.mock.calls[0][0];
       expect(arg.where).toMatchObject({
         id: 'l1',
         consumed_at: null,
         invalidated_at: null,
-        claim_attempts: { lt: LIMITS.claimAttempts },
+        claim_attempts: 0,
         OR: [
           { claim_intent_id: null },
-          { claim_intent_id: 'intent-1' },
           { claim_lease_until: { lte: new Date(NOW) } },
         ],
       });
@@ -462,13 +464,13 @@ describe('CeremonyLinkStore', () => {
       },
     );
 
-    it('a lost reservation on the last attempt exhausts and invalidates the link', async () => {
+    it('a lost reservation before the last attempt conflicts without invalidating the link', async () => {
       const t = build();
       t.links.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         claim(t, { claim_attempts: LIMITS.claimAttempts - 1 }),
-      ).resolves.toMatchObject({ reason: 'CLAIMS_EXHAUSTED' });
-      expect(t.links.updateMany).toHaveBeenCalledTimes(2);
+      ).resolves.toMatchObject({ reason: 'CONCURRENT_CLAIM' });
+      expect(t.links.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it('maps a reservation failure to unavailable', async () => {
@@ -490,36 +492,42 @@ describe('CeremonyLinkStore', () => {
   describe('complete / failClaim / invalidate', () => {
     it('complete consumes only for the claiming intent and reports a lost race', async () => {
       const t = build();
-      await expect(t.store.complete('l1', 'i1', NOW)).resolves.toBe(true);
+      await expect(t.store.complete('l1', 'i1', NOW, 1)).resolves.toBe(true);
       expect(t.links.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'l1',
           consumed_at: null,
           invalidated_at: null,
           claim_intent_id: 'i1',
+          claim_attempts: 1,
+          claim_lease_until: { gt: new Date(NOW) },
         },
         data: { consumed_at: new Date(NOW), completed_intent_id: 'i1' },
       });
       t.links.updateMany.mockResolvedValue({ count: 0 });
-      await expect(t.store.complete('l1', 'i1', NOW)).resolves.toBe(false);
+      await expect(t.store.complete('l1', 'i1', NOW, 1)).resolves.toBe(false);
       t.links.updateMany.mockRejectedValue(new Error('x'));
-      await expect(t.store.complete('l1', 'i1', NOW)).rejects.toBeDefined();
+      await expect(t.store.complete('l1', 'i1', NOW, 1)).rejects.toBeDefined();
     });
 
     it('failClaim invalidates only after the attempt limit and swallows errors', async () => {
       const t = build();
-      await t.store.failClaim('l1', NOW);
+      await t.store.failClaim('l1', NOW, 'i1', LIMITS.claimAttempts);
       expect(t.links.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'l1',
           consumed_at: null,
           invalidated_at: null,
-          claim_attempts: { gte: LIMITS.claimAttempts },
+          claim_attempts: LIMITS.claimAttempts,
+          claim_intent_id: 'i1',
+          claim_lease_until: { gt: new Date(NOW) },
         },
         data: { invalidated_at: new Date(NOW) },
       });
       t.links.updateMany.mockRejectedValue(new Error('x'));
-      await expect(t.store.failClaim('l1', NOW)).resolves.toBeUndefined();
+      await expect(t.store.failClaim('l1', NOW, 'i1', 1)).resolves.toBe(
+        'UNAVAILABLE',
+      );
     });
 
     it('invalidate swallows errors', async () => {

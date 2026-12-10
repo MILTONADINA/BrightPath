@@ -26,9 +26,8 @@ abstract class UpdateScheduledJobDto
 
   UpdateScheduledJobDto._();
 
-  factory UpdateScheduledJobDto([
-    void updates(UpdateScheduledJobDtoBuilder b),
-  ]) = _$UpdateScheduledJobDto;
+  factory UpdateScheduledJobDto(
+      [void updates(UpdateScheduledJobDtoBuilder b)]) = _$UpdateScheduledJobDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateScheduledJobDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$UpdateScheduledJobDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateScheduledJobDto,
-    _$UpdateScheduledJobDto,
+    _$UpdateScheduledJobDto
   ];
 
   @override
@@ -76,11 +75,9 @@ class _$UpdateScheduledJobDtoSerializer
     UpdateScheduledJobDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

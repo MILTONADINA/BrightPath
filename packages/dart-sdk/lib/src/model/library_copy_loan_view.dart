@@ -108,7 +108,7 @@ class _$LibraryCopyLoanViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCopyLoanView,
-    _$LibraryCopyLoanView,
+    _$LibraryCopyLoanView
   ];
 
   @override
@@ -231,11 +231,9 @@ class _$LibraryCopyLoanViewSerializer
     LibraryCopyLoanView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'release_manifest_transition_view.g.dart';
 @BuiltValue()
 abstract class ReleaseManifestTransitionView
     implements
-        Built<
-          ReleaseManifestTransitionView,
-          ReleaseManifestTransitionViewBuilder
-        > {
+        Built<ReleaseManifestTransitionView,
+            ReleaseManifestTransitionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class ReleaseManifestTransitionView
 
   ReleaseManifestTransitionView._();
 
-  factory ReleaseManifestTransitionView([
-    void updates(ReleaseManifestTransitionViewBuilder b),
-  ]) = _$ReleaseManifestTransitionView;
+  factory ReleaseManifestTransitionView(
+          [void updates(ReleaseManifestTransitionViewBuilder b)]) =
+      _$ReleaseManifestTransitionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseManifestTransitionViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$ReleaseManifestTransitionViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseManifestTransitionView,
-    _$ReleaseManifestTransitionView,
+    _$ReleaseManifestTransitionView
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$ReleaseManifestTransitionViewSerializer
     ReleaseManifestTransitionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

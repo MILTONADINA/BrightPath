@@ -20,10 +20,8 @@ part 'security_incident_records_controller_read200_response.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentRecordsControllerRead200Response
     implements
-        Built<
-          SecurityIncidentRecordsControllerRead200Response,
-          SecurityIncidentRecordsControllerRead200ResponseBuilder
-        > {
+        Built<SecurityIncidentRecordsControllerRead200Response,
+            SecurityIncidentRecordsControllerRead200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SecurityIncidentRecordsControllerRead200Response
 
   SecurityIncidentRecordsControllerRead200Response._();
 
-  factory SecurityIncidentRecordsControllerRead200Response([
-    void updates(SecurityIncidentRecordsControllerRead200ResponseBuilder b),
-  ]) = _$SecurityIncidentRecordsControllerRead200Response;
+  factory SecurityIncidentRecordsControllerRead200Response(
+          [void updates(
+              SecurityIncidentRecordsControllerRead200ResponseBuilder b)]) =
+      _$SecurityIncidentRecordsControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityIncidentRecordsControllerRead200ResponseBuilder b,
-  ) => b;
+          SecurityIncidentRecordsControllerRead200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityIncidentRecordsControllerRead200Response>
-  get serializer =>
-      _$SecurityIncidentRecordsControllerRead200ResponseSerializer();
+      get serializer =>
+          _$SecurityIncidentRecordsControllerRead200ResponseSerializer();
 }
 
 class _$SecurityIncidentRecordsControllerRead200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SecurityIncidentRecordsControllerRead200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentRecordsControllerRead200Response,
-    _$SecurityIncidentRecordsControllerRead200Response,
+    _$SecurityIncidentRecordsControllerRead200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SecurityIncidentRecordsControllerRead200ResponseSerializer
     SecurityIncidentRecordsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

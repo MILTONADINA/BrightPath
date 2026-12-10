@@ -16,10 +16,8 @@ part 'tertiary_registration_accommodation_claim_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationAccommodationClaimDto
     implements
-        Built<
-          TertiaryRegistrationAccommodationClaimDto,
-          TertiaryRegistrationAccommodationClaimDtoBuilder
-        > {
+        Built<TertiaryRegistrationAccommodationClaimDto,
+            TertiaryRegistrationAccommodationClaimDtoBuilder> {
   /// Requested offering the claim applies to
   @BuiltValueField(wireName: r'offering_id')
   String get offeringId;
@@ -30,9 +28,9 @@ abstract class TertiaryRegistrationAccommodationClaimDto
 
   TertiaryRegistrationAccommodationClaimDto._();
 
-  factory TertiaryRegistrationAccommodationClaimDto([
-    void updates(TertiaryRegistrationAccommodationClaimDtoBuilder b),
-  ]) = _$TertiaryRegistrationAccommodationClaimDto;
+  factory TertiaryRegistrationAccommodationClaimDto(
+          [void updates(TertiaryRegistrationAccommodationClaimDtoBuilder b)]) =
+      _$TertiaryRegistrationAccommodationClaimDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationAccommodationClaimDtoBuilder b) =>
@@ -48,7 +46,7 @@ class _$TertiaryRegistrationAccommodationClaimDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationAccommodationClaimDto,
-    _$TertiaryRegistrationAccommodationClaimDto,
+    _$TertiaryRegistrationAccommodationClaimDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$TertiaryRegistrationAccommodationClaimDtoSerializer
     TertiaryRegistrationAccommodationClaimDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

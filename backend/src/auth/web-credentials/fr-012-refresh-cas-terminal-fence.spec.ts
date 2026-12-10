@@ -247,7 +247,7 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     expect(claim).toBeGreaterThan(-1);
     expect(exchange).toBeGreaterThan(claim);
     expect(order.indexOf('bff_finish_refresh')).toBeGreaterThan(exchange);
-    expect(provider.refresh).toHaveBeenCalledWith('consumable-refresh');
+    expect(provider.refresh).toHaveBeenCalledWith('consumable-refresh', USER);
   });
 
   it('a lost CAS (row no longer ACTIVE) never reaches the provider', async () => {

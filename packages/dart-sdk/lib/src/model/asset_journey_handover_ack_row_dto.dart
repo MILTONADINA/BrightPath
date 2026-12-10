@@ -22,10 +22,8 @@ part 'asset_journey_handover_ack_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyHandoverAckRowDto
     implements
-        Built<
-          AssetJourneyHandoverAckRowDto,
-          AssetJourneyHandoverAckRowDtoBuilder
-        > {
+        Built<AssetJourneyHandoverAckRowDto,
+            AssetJourneyHandoverAckRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class AssetJourneyHandoverAckRowDto
 
   AssetJourneyHandoverAckRowDto._();
 
-  factory AssetJourneyHandoverAckRowDto([
-    void updates(AssetJourneyHandoverAckRowDtoBuilder b),
-  ]) = _$AssetJourneyHandoverAckRowDto;
+  factory AssetJourneyHandoverAckRowDto(
+          [void updates(AssetJourneyHandoverAckRowDtoBuilder b)]) =
+      _$AssetJourneyHandoverAckRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyHandoverAckRowDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AssetJourneyHandoverAckRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyHandoverAckRowDto,
-    _$AssetJourneyHandoverAckRowDto,
+    _$AssetJourneyHandoverAckRowDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$AssetJourneyHandoverAckRowDtoSerializer
     AssetJourneyHandoverAckRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

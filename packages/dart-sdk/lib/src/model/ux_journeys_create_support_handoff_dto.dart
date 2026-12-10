@@ -20,10 +20,8 @@ part 'ux_journeys_create_support_handoff_dto.g.dart';
 @BuiltValue()
 abstract class UxJourneysCreateSupportHandoffDto
     implements
-        Built<
-          UxJourneysCreateSupportHandoffDto,
-          UxJourneysCreateSupportHandoffDtoBuilder
-        > {
+        Built<UxJourneysCreateSupportHandoffDto,
+            UxJourneysCreateSupportHandoffDtoBuilder> {
   /// Client intent id (idempotency)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class UxJourneysCreateSupportHandoffDto
 
   UxJourneysCreateSupportHandoffDto._();
 
-  factory UxJourneysCreateSupportHandoffDto([
-    void updates(UxJourneysCreateSupportHandoffDtoBuilder b),
-  ]) = _$UxJourneysCreateSupportHandoffDto;
+  factory UxJourneysCreateSupportHandoffDto(
+          [void updates(UxJourneysCreateSupportHandoffDtoBuilder b)]) =
+      _$UxJourneysCreateSupportHandoffDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysCreateSupportHandoffDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$UxJourneysCreateSupportHandoffDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysCreateSupportHandoffDto,
-    _$UxJourneysCreateSupportHandoffDto,
+    _$UxJourneysCreateSupportHandoffDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$UxJourneysCreateSupportHandoffDtoSerializer
     yield r'subject_kind';
     yield serializers.serialize(
       object.subjectKind,
-      specifiedType: const FullType(
-        UxJourneysCreateSupportHandoffDtoSubjectKindEnum,
-      ),
+      specifiedType:
+          const FullType(UxJourneysCreateSupportHandoffDtoSubjectKindEnum),
     );
     yield r'subject_ref';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$UxJourneysCreateSupportHandoffDtoSerializer
     UxJourneysCreateSupportHandoffDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +140,7 @@ class _$UxJourneysCreateSupportHandoffDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UxJourneysCreateSupportHandoffDtoSubjectKindEnum,
-            ),
+                UxJourneysCreateSupportHandoffDtoSubjectKindEnum),
           ) as UxJourneysCreateSupportHandoffDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
@@ -199,7 +193,7 @@ class UxJourneysCreateSupportHandoffDtoSubjectKindEnum extends EnumClass {
       _$uxJourneysCreateSupportHandoffDtoSubjectKindEnum_paymentQuery;
   @BuiltValueEnumConst(wireName: r'attendance_query')
   static const UxJourneysCreateSupportHandoffDtoSubjectKindEnum
-  attendanceQuery =
+      attendanceQuery =
       _$uxJourneysCreateSupportHandoffDtoSubjectKindEnum_attendanceQuery;
   @BuiltValueEnumConst(wireName: r'grade_query')
   static const UxJourneysCreateSupportHandoffDtoSubjectKindEnum gradeQuery =
@@ -209,22 +203,22 @@ class UxJourneysCreateSupportHandoffDtoSubjectKindEnum extends EnumClass {
       _$uxJourneysCreateSupportHandoffDtoSubjectKindEnum_accountAccess;
   @BuiltValueEnumConst(wireName: r'record_correction_request')
   static const UxJourneysCreateSupportHandoffDtoSubjectKindEnum
-  recordCorrectionRequest =
+      recordCorrectionRequest =
       _$uxJourneysCreateSupportHandoffDtoSubjectKindEnum_recordCorrectionRequest;
   @BuiltValueEnumConst(wireName: r'other')
   static const UxJourneysCreateSupportHandoffDtoSubjectKindEnum other =
       _$uxJourneysCreateSupportHandoffDtoSubjectKindEnum_other;
 
   static Serializer<UxJourneysCreateSupportHandoffDtoSubjectKindEnum>
-  get serializer =>
-      _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumSerializer;
+      get serializer =>
+          _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumSerializer;
 
   const UxJourneysCreateSupportHandoffDtoSubjectKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UxJourneysCreateSupportHandoffDtoSubjectKindEnum>
-  get values => _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumValues;
+      get values => _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumValues;
   static UxJourneysCreateSupportHandoffDtoSubjectKindEnum valueOf(
-    String name,
-  ) => _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumValueOf(name);
+          String name) =>
+      _$uxJourneysCreateSupportHandoffDtoSubjectKindEnumValueOf(name);
 }

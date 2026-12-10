@@ -19,10 +19,8 @@ part 'record_boundary_calendar_validation_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCalendarValidationDto
     implements
-        Built<
-          RecordBoundaryCalendarValidationDto,
-          RecordBoundaryCalendarValidationDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarValidationDto,
+            RecordBoundaryCalendarValidationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class RecordBoundaryCalendarValidationDto
 
   RecordBoundaryCalendarValidationDto._();
 
-  factory RecordBoundaryCalendarValidationDto([
-    void updates(RecordBoundaryCalendarValidationDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarValidationDto;
+  factory RecordBoundaryCalendarValidationDto(
+          [void updates(RecordBoundaryCalendarValidationDtoBuilder b)]) =
+      _$RecordBoundaryCalendarValidationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarValidationDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$RecordBoundaryCalendarValidationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarValidationDto,
-    _$RecordBoundaryCalendarValidationDto,
+    _$RecordBoundaryCalendarValidationDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$RecordBoundaryCalendarValidationDtoSerializer
     yield r'errors';
     yield serializers.serialize(
       object.errors,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryCalendarDraftErrorDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryCalendarDraftErrorDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$RecordBoundaryCalendarValidationDtoSerializer
     RecordBoundaryCalendarValidationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$RecordBoundaryCalendarValidationDtoSerializer
         case r'errors':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCalendarDraftErrorDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryCalendarDraftErrorDto)]),
           ) as BuiltList<RecordBoundaryCalendarDraftErrorDto>;
           result.errors.replace(valueDes);
           break;

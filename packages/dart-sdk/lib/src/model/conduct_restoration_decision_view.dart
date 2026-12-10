@@ -18,10 +18,8 @@ part 'conduct_restoration_decision_view.g.dart';
 @BuiltValue()
 abstract class ConductRestorationDecisionView
     implements
-        Built<
-          ConductRestorationDecisionView,
-          ConductRestorationDecisionViewBuilder
-        > {
+        Built<ConductRestorationDecisionView,
+            ConductRestorationDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class ConductRestorationDecisionView
 
   ConductRestorationDecisionView._();
 
-  factory ConductRestorationDecisionView([
-    void updates(ConductRestorationDecisionViewBuilder b),
-  ]) = _$ConductRestorationDecisionView;
+  factory ConductRestorationDecisionView(
+          [void updates(ConductRestorationDecisionViewBuilder b)]) =
+      _$ConductRestorationDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductRestorationDecisionViewBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ConductRestorationDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductRestorationDecisionView,
-    _$ConductRestorationDecisionView,
+    _$ConductRestorationDecisionView
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$ConductRestorationDecisionViewSerializer
     ConductRestorationDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$ConductRestorationDecisionViewSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductRestorationDecisionViewOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ConductRestorationDecisionViewOutcomeEnum),
           ) as ConductRestorationDecisionViewOutcomeEnum;
           result.outcome = valueDes;
           break;

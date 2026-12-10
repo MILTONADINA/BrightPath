@@ -23,10 +23,8 @@ part 'clinical_medication_order_list_item_dto.g.dart';
 @BuiltValue()
 abstract class ClinicalMedicationOrderListItemDto
     implements
-        Built<
-          ClinicalMedicationOrderListItemDto,
-          ClinicalMedicationOrderListItemDtoBuilder
-        > {
+        Built<ClinicalMedicationOrderListItemDto,
+            ClinicalMedicationOrderListItemDtoBuilder> {
   @BuiltValueField(wireName: r'schema_version')
   ClinicalMedicationOrderListItemDtoSchemaVersionEnum get schemaVersion;
   // enum schemaVersionEnum {  1,  };
@@ -54,9 +52,9 @@ abstract class ClinicalMedicationOrderListItemDto
 
   ClinicalMedicationOrderListItemDto._();
 
-  factory ClinicalMedicationOrderListItemDto([
-    void updates(ClinicalMedicationOrderListItemDtoBuilder b),
-  ]) = _$ClinicalMedicationOrderListItemDto;
+  factory ClinicalMedicationOrderListItemDto(
+          [void updates(ClinicalMedicationOrderListItemDtoBuilder b)]) =
+      _$ClinicalMedicationOrderListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalMedicationOrderListItemDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationOrderListItemDto,
-    _$ClinicalMedicationOrderListItemDto,
+    _$ClinicalMedicationOrderListItemDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
     yield r'schema_version';
     yield serializers.serialize(
       object.schemaVersion,
-      specifiedType: const FullType(
-        ClinicalMedicationOrderListItemDtoSchemaVersionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalMedicationOrderListItemDtoSchemaVersionEnum),
     );
     yield r'id';
     yield serializers.serialize(
@@ -112,18 +109,16 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
     yield r'projection';
     yield serializers.serialize(
       object.projection,
-      specifiedType: const FullType(
-        ClinicalMedicationOrderListItemDtoProjectionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalMedicationOrderListItemDtoProjectionEnum),
     );
     yield r'clinical';
     yield object.clinical == null
         ? null
         : serializers.serialize(
             object.clinical,
-            specifiedType: const FullType.nullable(
-              ClinicalMedicationOrderContentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(ClinicalMedicationOrderContentDto),
           );
   }
 
@@ -133,11 +128,9 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
     ClinicalMedicationOrderListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,8 +149,7 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ClinicalMedicationOrderListItemDtoSchemaVersionEnum,
-            ),
+                ClinicalMedicationOrderListItemDtoSchemaVersionEnum),
           ) as ClinicalMedicationOrderListItemDtoSchemaVersionEnum;
           result.schemaVersion = valueDes;
           break;
@@ -193,17 +185,15 @@ class _$ClinicalMedicationOrderListItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ClinicalMedicationOrderListItemDtoProjectionEnum,
-            ),
+                ClinicalMedicationOrderListItemDtoProjectionEnum),
           ) as ClinicalMedicationOrderListItemDtoProjectionEnum;
           result.projection = valueDes;
           break;
         case r'clinical':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ClinicalMedicationOrderContentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(ClinicalMedicationOrderContentDto),
           ) as ClinicalMedicationOrderContentDto?;
           if (valueDes == null) continue;
           result.clinical.replace(valueDes);
@@ -243,17 +233,17 @@ class ClinicalMedicationOrderListItemDtoSchemaVersionEnum extends EnumClass {
       _$clinicalMedicationOrderListItemDtoSchemaVersionEnum_n1;
 
   static Serializer<ClinicalMedicationOrderListItemDtoSchemaVersionEnum>
-  get serializer =>
-      _$clinicalMedicationOrderListItemDtoSchemaVersionEnumSerializer;
+      get serializer =>
+          _$clinicalMedicationOrderListItemDtoSchemaVersionEnumSerializer;
 
   const ClinicalMedicationOrderListItemDtoSchemaVersionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalMedicationOrderListItemDtoSchemaVersionEnum>
-  get values => _$clinicalMedicationOrderListItemDtoSchemaVersionEnumValues;
+      get values => _$clinicalMedicationOrderListItemDtoSchemaVersionEnumValues;
   static ClinicalMedicationOrderListItemDtoSchemaVersionEnum valueOf(
-    String name,
-  ) => _$clinicalMedicationOrderListItemDtoSchemaVersionEnumValueOf(name);
+          String name) =>
+      _$clinicalMedicationOrderListItemDtoSchemaVersionEnumValueOf(name);
 }
 
 class ClinicalMedicationOrderListItemDtoProjectionEnum extends EnumClass {
@@ -265,15 +255,15 @@ class ClinicalMedicationOrderListItemDtoProjectionEnum extends EnumClass {
       _$clinicalMedicationOrderListItemDtoProjectionEnum_general;
 
   static Serializer<ClinicalMedicationOrderListItemDtoProjectionEnum>
-  get serializer =>
-      _$clinicalMedicationOrderListItemDtoProjectionEnumSerializer;
+      get serializer =>
+          _$clinicalMedicationOrderListItemDtoProjectionEnumSerializer;
 
   const ClinicalMedicationOrderListItemDtoProjectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalMedicationOrderListItemDtoProjectionEnum>
-  get values => _$clinicalMedicationOrderListItemDtoProjectionEnumValues;
+      get values => _$clinicalMedicationOrderListItemDtoProjectionEnumValues;
   static ClinicalMedicationOrderListItemDtoProjectionEnum valueOf(
-    String name,
-  ) => _$clinicalMedicationOrderListItemDtoProjectionEnumValueOf(name);
+          String name) =>
+      _$clinicalMedicationOrderListItemDtoProjectionEnumValueOf(name);
 }

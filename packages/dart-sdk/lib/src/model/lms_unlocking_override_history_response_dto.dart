@@ -19,10 +19,8 @@ part 'lms_unlocking_override_history_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingOverrideHistoryResponseDto
     implements
-        Built<
-          LmsUnlockingOverrideHistoryResponseDto,
-          LmsUnlockingOverrideHistoryResponseDtoBuilder
-        > {
+        Built<LmsUnlockingOverrideHistoryResponseDto,
+            LmsUnlockingOverrideHistoryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<LmsUnlockingOverrideRecordResponseDto> get items;
 
@@ -32,9 +30,9 @@ abstract class LmsUnlockingOverrideHistoryResponseDto
 
   LmsUnlockingOverrideHistoryResponseDto._();
 
-  factory LmsUnlockingOverrideHistoryResponseDto([
-    void updates(LmsUnlockingOverrideHistoryResponseDtoBuilder b),
-  ]) = _$LmsUnlockingOverrideHistoryResponseDto;
+  factory LmsUnlockingOverrideHistoryResponseDto(
+          [void updates(LmsUnlockingOverrideHistoryResponseDtoBuilder b)]) =
+      _$LmsUnlockingOverrideHistoryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingOverrideHistoryResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$LmsUnlockingOverrideHistoryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingOverrideHistoryResponseDto,
-    _$LmsUnlockingOverrideHistoryResponseDto,
+    _$LmsUnlockingOverrideHistoryResponseDto
   ];
 
   @override
@@ -63,18 +61,16 @@ class _$LmsUnlockingOverrideHistoryResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsUnlockingOverrideRecordResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsUnlockingOverrideRecordResponseDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(
-              LmsUnlockingOverrideCursorResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsUnlockingOverrideCursorResponseDto),
           );
   }
 
@@ -84,11 +80,9 @@ class _$LmsUnlockingOverrideHistoryResponseDtoSerializer
     LmsUnlockingOverrideHistoryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,18 +100,16 @@ class _$LmsUnlockingOverrideHistoryResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsUnlockingOverrideRecordResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsUnlockingOverrideRecordResponseDto)]),
           ) as BuiltList<LmsUnlockingOverrideRecordResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LmsUnlockingOverrideCursorResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsUnlockingOverrideCursorResponseDto),
           ) as LmsUnlockingOverrideCursorResponseDto?;
           if (valueDes == null) continue;
           result.nextCursor.replace(valueDes);

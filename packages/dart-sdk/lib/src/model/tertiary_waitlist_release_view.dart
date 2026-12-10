@@ -31,9 +31,9 @@ abstract class TertiaryWaitlistReleaseView
 
   TertiaryWaitlistReleaseView._();
 
-  factory TertiaryWaitlistReleaseView([
-    void updates(TertiaryWaitlistReleaseViewBuilder b),
-  ]) = _$TertiaryWaitlistReleaseView;
+  factory TertiaryWaitlistReleaseView(
+          [void updates(TertiaryWaitlistReleaseViewBuilder b)]) =
+      _$TertiaryWaitlistReleaseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistReleaseViewBuilder b) => b;
@@ -48,7 +48,7 @@ class _$TertiaryWaitlistReleaseViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistReleaseView,
-    _$TertiaryWaitlistReleaseView,
+    _$TertiaryWaitlistReleaseView
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$TertiaryWaitlistReleaseViewSerializer
     TertiaryWaitlistReleaseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

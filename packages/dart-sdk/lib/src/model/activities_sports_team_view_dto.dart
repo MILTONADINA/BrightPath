@@ -57,9 +57,9 @@ abstract class ActivitiesSportsTeamViewDto
 
   ActivitiesSportsTeamViewDto._();
 
-  factory ActivitiesSportsTeamViewDto([
-    void updates(ActivitiesSportsTeamViewDtoBuilder b),
-  ]) = _$ActivitiesSportsTeamViewDto;
+  factory ActivitiesSportsTeamViewDto(
+          [void updates(ActivitiesSportsTeamViewDtoBuilder b)]) =
+      _$ActivitiesSportsTeamViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivitiesSportsTeamViewDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$ActivitiesSportsTeamViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivitiesSportsTeamViewDto,
-    _$ActivitiesSportsTeamViewDto,
+    _$ActivitiesSportsTeamViewDto
   ];
 
   @override
@@ -155,11 +155,9 @@ class _$ActivitiesSportsTeamViewDtoSerializer
     ActivitiesSportsTeamViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

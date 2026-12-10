@@ -54,9 +54,8 @@ class _$IctServicePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IctServiceRecordResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IctServiceRecordResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -71,11 +70,9 @@ class _$IctServicePageDtoSerializer
     IctServicePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -93,9 +90,8 @@ class _$IctServicePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctServiceRecordResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IctServiceRecordResponseDto)]),
           ) as BuiltList<IctServiceRecordResponseDto>;
           result.data.replace(valueDes);
           break;

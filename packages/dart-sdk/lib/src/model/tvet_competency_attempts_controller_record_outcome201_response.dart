@@ -20,10 +20,8 @@ part 'tvet_competency_attempts_controller_record_outcome201_response.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAttemptsControllerRecordOutcome201Response
     implements
-        Built<
-          TvetCompetencyAttemptsControllerRecordOutcome201Response,
-          TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder
-        > {
+        Built<TvetCompetencyAttemptsControllerRecordOutcome201Response,
+            TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TvetCompetencyAttemptsControllerRecordOutcome201Response
 
   TvetCompetencyAttemptsControllerRecordOutcome201Response._();
 
-  factory TvetCompetencyAttemptsControllerRecordOutcome201Response([
-    void updates(
-      TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder b,
-    ),
-  ]) = _$TvetCompetencyAttemptsControllerRecordOutcome201Response;
+  factory TvetCompetencyAttemptsControllerRecordOutcome201Response(
+      [void updates(
+          TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder
+              b)]) = _$TvetCompetencyAttemptsControllerRecordOutcome201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder b,
-  ) => b;
+          TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCompetencyAttemptsControllerRecordOutcome201Response>
-  get serializer =>
-      _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer();
+      get serializer =>
+          _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer();
 }
 
 class _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyAttemptsControllerRecordOutcome201Response
-        > {
+            TvetCompetencyAttemptsControllerRecordOutcome201Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAttemptsControllerRecordOutcome201Response,
-    _$TvetCompetencyAttemptsControllerRecordOutcome201Response,
+    _$TvetCompetencyAttemptsControllerRecordOutcome201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer
     TvetCompetencyAttemptsControllerRecordOutcome201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

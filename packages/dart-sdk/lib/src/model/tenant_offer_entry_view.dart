@@ -41,7 +41,7 @@ class _$TenantOfferEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     TenantOfferEntryView,
-    _$TenantOfferEntryView,
+    _$TenantOfferEntryView
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$TenantOfferEntryViewSerializer
     TenantOfferEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

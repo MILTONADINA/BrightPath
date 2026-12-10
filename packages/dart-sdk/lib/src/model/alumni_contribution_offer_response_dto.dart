@@ -22,10 +22,8 @@ part 'alumni_contribution_offer_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionOfferResponseDto
     implements
-        Built<
-          AlumniContributionOfferResponseDto,
-          AlumniContributionOfferResponseDtoBuilder
-        > {
+        Built<AlumniContributionOfferResponseDto,
+            AlumniContributionOfferResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class AlumniContributionOfferResponseDto
 
   AlumniContributionOfferResponseDto._();
 
-  factory AlumniContributionOfferResponseDto([
-    void updates(AlumniContributionOfferResponseDtoBuilder b),
-  ]) = _$AlumniContributionOfferResponseDto;
+  factory AlumniContributionOfferResponseDto(
+          [void updates(AlumniContributionOfferResponseDtoBuilder b)]) =
+      _$AlumniContributionOfferResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionOfferResponseDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AlumniContributionOfferResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionOfferResponseDto,
-    _$AlumniContributionOfferResponseDto,
+    _$AlumniContributionOfferResponseDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$AlumniContributionOfferResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniContributionOfferResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionOfferResponseDtoStateEnum),
     );
     yield r'settled';
     yield serializers.serialize(
@@ -113,15 +110,13 @@ class _$AlumniContributionOfferResponseDtoSerializer
         : serializers.serialize(
             object.monetaryAmount,
             specifiedType: const FullType.nullable(
-              AlumniContributionOfferResponseDtoMonetaryAmountEnum,
-            ),
+                AlumniContributionOfferResponseDtoMonetaryAmountEnum),
           );
     yield r'tax_treatment';
     yield serializers.serialize(
       object.taxTreatment,
-      specifiedType: const FullType(
-        AlumniContributionOfferResponseDtoTaxTreatmentEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionOfferResponseDtoTaxTreatmentEnum),
     );
   }
 
@@ -131,11 +126,9 @@ class _$AlumniContributionOfferResponseDtoSerializer
     AlumniContributionOfferResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +153,8 @@ class _$AlumniContributionOfferResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionOfferResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionOfferResponseDtoStateEnum),
           ) as AlumniContributionOfferResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -191,8 +183,7 @@ class _$AlumniContributionOfferResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniContributionOfferResponseDtoMonetaryAmountEnum,
-            ),
+                AlumniContributionOfferResponseDtoMonetaryAmountEnum),
           ) as AlumniContributionOfferResponseDtoMonetaryAmountEnum?;
           if (valueDes == null) continue;
           result.monetaryAmount = valueDes;
@@ -201,8 +192,7 @@ class _$AlumniContributionOfferResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionOfferResponseDtoTaxTreatmentEnum,
-            ),
+                AlumniContributionOfferResponseDtoTaxTreatmentEnum),
           ) as AlumniContributionOfferResponseDtoTaxTreatmentEnum;
           result.taxTreatment = valueDes;
           break;
@@ -241,10 +231,10 @@ class AlumniContributionOfferResponseDtoStateEnum extends EnumClass {
       _$alumniContributionOfferResponseDtoStateEnum_OFFERED;
 
   static Serializer<AlumniContributionOfferResponseDtoStateEnum>
-  get serializer => _$alumniContributionOfferResponseDtoStateEnumSerializer;
+      get serializer => _$alumniContributionOfferResponseDtoStateEnumSerializer;
 
   const AlumniContributionOfferResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionOfferResponseDtoStateEnum> get values =>
       _$alumniContributionOfferResponseDtoStateEnumValues;
@@ -254,35 +244,36 @@ class AlumniContributionOfferResponseDtoStateEnum extends EnumClass {
 
 class AlumniContributionOfferResponseDtoMonetaryAmountEnum extends EnumClass {
   static Serializer<AlumniContributionOfferResponseDtoMonetaryAmountEnum>
-  get serializer =>
-      _$alumniContributionOfferResponseDtoMonetaryAmountEnumSerializer;
+      get serializer =>
+          _$alumniContributionOfferResponseDtoMonetaryAmountEnumSerializer;
 
   const AlumniContributionOfferResponseDtoMonetaryAmountEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionOfferResponseDtoMonetaryAmountEnum>
-  get values => _$alumniContributionOfferResponseDtoMonetaryAmountEnumValues;
+      get values =>
+          _$alumniContributionOfferResponseDtoMonetaryAmountEnumValues;
   static AlumniContributionOfferResponseDtoMonetaryAmountEnum valueOf(
-    String name,
-  ) => _$alumniContributionOfferResponseDtoMonetaryAmountEnumValueOf(name);
+          String name) =>
+      _$alumniContributionOfferResponseDtoMonetaryAmountEnumValueOf(name);
 }
 
 class AlumniContributionOfferResponseDtoTaxTreatmentEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'not_determined')
   static const AlumniContributionOfferResponseDtoTaxTreatmentEnum
-  notDetermined =
+      notDetermined =
       _$alumniContributionOfferResponseDtoTaxTreatmentEnum_notDetermined;
 
   static Serializer<AlumniContributionOfferResponseDtoTaxTreatmentEnum>
-  get serializer =>
-      _$alumniContributionOfferResponseDtoTaxTreatmentEnumSerializer;
+      get serializer =>
+          _$alumniContributionOfferResponseDtoTaxTreatmentEnumSerializer;
 
   const AlumniContributionOfferResponseDtoTaxTreatmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionOfferResponseDtoTaxTreatmentEnum>
-  get values => _$alumniContributionOfferResponseDtoTaxTreatmentEnumValues;
+      get values => _$alumniContributionOfferResponseDtoTaxTreatmentEnumValues;
   static AlumniContributionOfferResponseDtoTaxTreatmentEnum valueOf(
-    String name,
-  ) => _$alumniContributionOfferResponseDtoTaxTreatmentEnumValueOf(name);
+          String name) =>
+      _$alumniContributionOfferResponseDtoTaxTreatmentEnumValueOf(name);
 }

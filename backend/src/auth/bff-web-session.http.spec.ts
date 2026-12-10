@@ -44,6 +44,11 @@ import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service'
 import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
 import { throttlerTiers } from '../common/guards/throttler-tiers.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
+import { AuthorityGenerationGuard } from '../tenancy-lifecycle/authority-generation.guard';
+import { AuthorityGenerationService } from '../tenancy-lifecycle/authority-generation.service';
+import { MfaPolicyGuard } from './mfa-policy.guard';
+import { BffMfaChallengeController } from './web-ceremonies/bff-mfa-challenge.controller';
+import { WEB_CEREMONIES_RUNTIME } from './web-ceremonies/web-ceremonies.runtime';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -89,6 +94,17 @@ class BoundaryController {
 
 /** Test double for the durable store: same state machine, in memory. */
 class FakeStore {
+  readonly authority = new Map<
+    string,
+    {
+      authority_tenant_generation: bigint | null;
+      authority_principal_generation: bigint | null;
+    }
+  >();
+  authorityAtCreation = () => ({
+    authority_tenant_generation: 0n,
+    authority_principal_generation: 0n,
+  });
   readonly rows = new Map<
     string,
     {
@@ -116,6 +132,7 @@ class FakeStore {
     absoluteExpiresAt: Date,
   ) {
     const binding = { ...scope, sessionId: randomUUID(), generation: 0 };
+    this.authority.set(binding.sessionId, this.authorityAtCreation());
     const { handle } = this.crypto.createHandle();
     this.rows.set(handle, {
       state: 'ACTIVE',
@@ -253,6 +270,8 @@ function prismaDouble() {
     access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn() },
+    authority_generations: { findMany: jest.fn().mockResolvedValue([]) },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_mfa: { findFirst: jest.fn() },
     // FR-014: the request snapshot also reads live role rows, leaf school and
     // the public user of the authenticated subject.
@@ -299,10 +318,15 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     /** INV-SEC-080: keep the real durable password-login budget guard. */
     realLoginBudget = false,
     intakeGate = true,
+    extraControllers: NonNullable<ModuleMetadata['controllers']> = [],
   ) {
     const builder = Test.createTestingModule({
       imports: [PassportModule, ...imports],
-      controllers: [BffWebSessionController, BoundaryController],
+      controllers: [
+        BffWebSessionController,
+        BoundaryController,
+        ...extraControllers,
+      ],
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
@@ -476,6 +500,221 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     Cookie: cookie,
     'X-BP-CSRF': csrf,
     ...extra,
+  });
+
+  describe('INV-SEC-166 session-bound authority freshness', () => {
+    async function generationRuntime() {
+      let tenantGeneration = 0n;
+      let principalGeneration = 0n;
+      let authorityUnavailable = false;
+      store.authorityAtCreation = () => ({
+        authority_tenant_generation: tenantGeneration,
+        authority_principal_generation: principalGeneration,
+      });
+      prisma.authority_generations.findMany.mockImplementation(async () => [
+        {
+          subject_kind: 'tenant',
+          subject_id: tenantId,
+          generation: tenantGeneration,
+        },
+        {
+          subject_kind: 'principal',
+          subject_id: userId,
+          generation: principalGeneration,
+        },
+      ]);
+      prisma.$queryRaw.mockImplementation(
+        async (sql: { sql: string; values: unknown[] }) => {
+          if (sql.sql.includes('INSERT INTO public.authority_generations')) {
+            if (sql.values[1] === 'tenant')
+              return [{ generation: ++tenantGeneration }];
+            return [{ generation: ++principalGeneration }];
+          }
+          if (sql.sql.includes('authority_tenant_generation')) {
+            if (authorityUnavailable)
+              throw new Error('session authority unavailable');
+            const stamp = store.authority.get(String(sql.values[0]));
+            return stamp ? [stamp] : [];
+          }
+          return [{ id: userId }];
+        },
+      );
+      const factors = jest.fn(async () => [{ factor_ref: randomUUID() }]);
+      const start = () =>
+        build(
+          liveRuntime(),
+          [
+            AuthorityGenerationService,
+            { provide: APP_GUARD, useClass: MfaPolicyGuard },
+            { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
+            {
+              provide: WEB_CEREMONIES_RUNTIME,
+              useValue: {
+                context: { policy, store, crypto },
+                mfa: { factors },
+              },
+            },
+          ],
+          [],
+          false,
+          true,
+          [BffMfaChallengeController],
+        );
+      await start();
+      const service = app.get(AuthorityGenerationService);
+      const change = async (tenantWide = false) => {
+        // The fixture changes the live role rows and executes the real monotonic
+        // generation writer; generation is not a timestamp or a session rotation.
+        prisma.user_roles.findMany.mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+        ]);
+        prisma.$transaction.mockImplementation(
+          async (body: (tx: typeof prisma) => Promise<unknown>) => body(prisma),
+        );
+        await prisma.$transaction((tx: typeof prisma) =>
+          service.bump(tx, {
+            tenantId,
+            principalId: tenantWide ? null : userId,
+            reason: tenantWide ? 'SUBSCRIPTION' : 'ROLE',
+            actorUserId: userId,
+          }),
+        );
+      };
+      return {
+        change,
+        factors,
+        failAuthorityRead: () => {
+          authorityUnavailable = true;
+        },
+        restart: async () => {
+          await app.close();
+          await start();
+        },
+      };
+    }
+
+    it.each([false, true])(
+      'accepts a fresh sign-in after the last authority change (tenant-wide=%s), including its FIRST factor discovery and authorized read',
+      async (tenantWide) => {
+        const { change, factors } = await generationRuntime();
+        const old = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(200);
+        await change(tenantWide);
+        const fresh = await login();
+        expect(fresh.handle).not.toBe(old.handle);
+        const found = await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200);
+        expect(found.body).toHaveLength(1);
+        await request(app.getHttpServer())
+          .get('/bff-fixture/principal')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200)
+          .expect({ userId, tenantId });
+        expect(factors).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it.each([false, true])(
+      'keeps the pre-change session refused on every retry, even after fresh sign-in (tenant-wide=%s)',
+      async (tenantWide) => {
+        const { change, factors } = await generationRuntime();
+        const old = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(200);
+        await change(tenantWide);
+        for (const path of [
+          '/auth/web-session/mfa/factors',
+          '/bff-fixture/principal',
+        ]) {
+          const denied = await request(app.getHttpServer())
+            .get(path)
+            .set(cookieHeaders(old.cookie, old.body.csrfToken))
+            .expect(403);
+          expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+        }
+        const fresh = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200);
+        const denied = await request(app.getHttpServer())
+          .get('/bff-fixture/principal')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(403);
+        expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+        expect(factors).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('refuses the old session on a cold instance and after refresh while a fresh session works', async () => {
+      const { change, restart } = await generationRuntime();
+      const old = await login();
+      await change();
+      await restart();
+      const denied = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(old.cookie, old.body.csrfToken))
+        .expect(403);
+      expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      const refreshed = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(cookieHeaders(old.cookie, old.body.csrfToken))
+        .expect(200);
+      const rotated = setCookies(refreshed)[0].split(';')[0];
+      const stillDenied = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(rotated, refreshed.body.csrfToken))
+        .expect(403);
+      expect(stillDenied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      const fresh = await login();
+      await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(200);
+    });
+
+    it('fails closed for legacy or missing session stamps and unavailable authority storage', async () => {
+      const { factors, failAuthorityRead } = await generationRuntime();
+      const fresh = await login();
+      const id = [...store.authority.keys()][0];
+      for (const stamp of [
+        {
+          authority_tenant_generation: null,
+          authority_principal_generation: null,
+        },
+        {
+          authority_tenant_generation: 0n,
+          authority_principal_generation: null,
+        },
+      ]) {
+        store.authority.set(id, stamp);
+        const denied = await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(403);
+        expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      }
+      store.authority.delete(id);
+      const missing = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(403);
+      expect(missing.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      failAuthorityRead();
+      const unavailable = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(503);
+      expect(unavailable.body.code).toBe('AUTHORITY.GENERATION.UNAVAILABLE');
+      expect(factors).not.toHaveBeenCalled();
+    });
   });
 
   describe('switch on', () => {

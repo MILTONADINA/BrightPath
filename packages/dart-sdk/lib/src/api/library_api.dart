@@ -84,7 +84,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryAllocationReservationsControllerReserve201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryAllocationReservationsControllerReserve201Response>>
-  libraryAllocationReservationsControllerCancel({
+      libraryAllocationReservationsControllerCancel({
     required String id,
     required CancelAllocationDto cancelAllocationDto,
     CancelToken? cancelToken,
@@ -96,21 +96,21 @@ class LibraryApi {
   }) async {
     final _path = r'/api/v1/library/allocation-reservations/{id}/cancel'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -122,13 +122,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(CancelAllocationDto);
-      _bodyData = _serializers.serialize(
-        cancelAllocationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(cancelAllocationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -153,8 +154,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryAllocationReservationsControllerReserve201Response,
-              ),
+                  LibraryAllocationReservationsControllerReserve201Response),
             ) as LibraryAllocationReservationsControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -193,11 +193,11 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryAllocationReservationsControllerPublishPolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<LibraryAllocationReservationsControllerPublishPolicy201Response>
-  >
-  libraryAllocationReservationsControllerPublishPolicy({
+          Response<
+              LibraryAllocationReservationsControllerPublishPolicy201Response>>
+      libraryAllocationReservationsControllerPublishPolicy({
     required LibraryReservationPolicyPublishDto
-    libraryReservationPolicyPublishDto,
+        libraryReservationPolicyPublishDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -208,10 +208,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/allocation-reservations/policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -223,13 +229,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(LibraryReservationPolicyPublishDto);
-      _bodyData = _serializers.serialize(
-        libraryReservationPolicyPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(libraryReservationPolicyPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -246,7 +253,7 @@ class LibraryApi {
     );
 
     LibraryAllocationReservationsControllerPublishPolicy201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -255,8 +262,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryAllocationReservationsControllerPublishPolicy201Response,
-              ),
+                  LibraryAllocationReservationsControllerPublishPolicy201Response),
             ) as LibraryAllocationReservationsControllerPublishPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -269,8 +275,7 @@ class LibraryApi {
     }
 
     return Response<
-      LibraryAllocationReservationsControllerPublishPolicy201Response
-    >(
+        LibraryAllocationReservationsControllerPublishPolicy201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -297,7 +302,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryAllocationReservationsControllerReserve201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryAllocationReservationsControllerReserve201Response>>
-  libraryAllocationReservationsControllerReserve({
+      libraryAllocationReservationsControllerReserve({
     required ReserveAllocationDto reserveAllocationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -309,10 +314,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/allocation-reservations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -324,13 +335,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(ReserveAllocationDto);
-      _bodyData = _serializers.serialize(
-        reserveAllocationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(reserveAllocationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -355,8 +367,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryAllocationReservationsControllerReserve201Response,
-              ),
+                  LibraryAllocationReservationsControllerReserve201Response),
             ) as LibraryAllocationReservationsControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -405,10 +416,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/borrow';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -450,17 +467,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/reservations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -504,10 +525,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/reservations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -519,13 +546,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(CreateReservationDto);
-      _bodyData = _serializers.serialize(
-        createReservationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createReservationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -576,10 +604,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/borrowings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -589,28 +623,16 @@ class LibraryApi {
     final _queryParameters = <String, dynamic>{
       if (borrowerId != null)
         r'borrowerId': encodeQueryParameter(
-          _serializers,
-          borrowerId,
-          const FullType(String),
-        ),
+            _serializers, borrowerId, const FullType(String)),
       if (bookId != null)
-        r'bookId': encodeQueryParameter(
-          _serializers,
-          bookId,
-          const FullType(String),
-        ),
+        r'bookId':
+            encodeQueryParameter(_serializers, bookId, const FullType(String)),
       if (borrowerType != null)
         r'borrowerType': encodeQueryParameter(
-          _serializers,
-          borrowerType,
-          const FullType(String),
-        ),
+            _serializers, borrowerType, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -651,10 +673,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/reservations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -664,10 +692,7 @@ class LibraryApi {
     final _queryParameters = <String, dynamic>{
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -698,7 +723,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCirculationControllerReturnBook201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCirculationControllerReturnBook201Response>>
-  libraryCirculationControllerReturnBook({
+      libraryCirculationControllerReturnBook({
     required String borrowingId,
     ReturnBookDto? returnBookDto,
     CancelToken? cancelToken,
@@ -709,21 +734,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/return/{borrowingId}'.replaceAll(
-      '{'
-      r'borrowingId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        borrowingId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'borrowingId' '}',
+        encodeQueryParameter(_serializers, borrowingId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -740,7 +765,10 @@ class LibraryApi {
           : _serializers.serialize(returnBookDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -765,8 +793,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCirculationControllerReturnBook201Response,
-              ),
+                  LibraryCirculationControllerReturnBook201Response),
             ) as LibraryCirculationControllerReturnBook201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -816,10 +843,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/books';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -834,7 +867,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(createBookDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -877,17 +913,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/books/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -935,10 +975,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/books';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -948,22 +994,13 @@ class LibraryApi {
     final _queryParameters = <String, dynamic>{
       if (category != null)
         r'category': encodeQueryParameter(
-          _serializers,
-          category,
-          const FullType(String),
-        ),
+            _serializers, category, const FullType(String)),
       if (available != null)
         r'available': encodeQueryParameter(
-          _serializers,
-          available,
-          const FullType(String),
-        ),
+            _serializers, available, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1002,17 +1039,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/books/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1044,7 +1085,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryControllerGetStats200Response>>
-  libraryControllerGetStats({
+      libraryControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1055,10 +1096,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1081,9 +1128,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryControllerGetStats200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryControllerGetStats200Response),
             ) as LibraryControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1133,17 +1179,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/books/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1158,7 +1208,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(updateBookDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1195,7 +1248,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCopiesControllerListCopies200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCopiesControllerListCopies200Response>>
-  libraryCopiesControllerListCopies({
+      libraryCopiesControllerListCopies({
     num? limit = 25,
     String? cursor,
     String? titleId,
@@ -1210,10 +1263,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/copies';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1222,29 +1281,17 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (titleId != null)
-        r'title_id': encodeQueryParameter(
-          _serializers,
-          titleId,
-          const FullType(String),
-        ),
+        r'title_id':
+            encodeQueryParameter(_serializers, titleId, const FullType(String)),
       if (copyIdentifier != null)
         r'copy_identifier': encodeQueryParameter(
-          _serializers,
-          copyIdentifier,
-          const FullType(String),
-        ),
+            _serializers, copyIdentifier, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1264,9 +1311,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryCopiesControllerListCopies200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryCopiesControllerListCopies200Response),
             ) as LibraryCopiesControllerListCopies200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1305,7 +1351,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCopiesControllerRegisterCopy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCopiesControllerRegisterCopy201Response>>
-  libraryCopiesControllerRegisterCopy({
+      libraryCopiesControllerRegisterCopy({
     required RegisterLibraryCopyDto registerLibraryCopyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1317,10 +1363,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/copies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1332,13 +1384,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(RegisterLibraryCopyDto);
-      _bodyData = _serializers.serialize(
-        registerLibraryCopyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(registerLibraryCopyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1363,8 +1416,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCopiesControllerRegisterCopy201Response,
-              ),
+                  LibraryCopiesControllerRegisterCopy201Response),
             ) as LibraryCopiesControllerRegisterCopy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1404,7 +1456,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCopiesControllerRegisterCopy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCopiesControllerRegisterCopy201Response>>
-  libraryCopiesControllerRetireCopy({
+      libraryCopiesControllerRetireCopy({
     required String id,
     required RetireLibraryCopyDto retireLibraryCopyDto,
     CancelToken? cancelToken,
@@ -1415,17 +1467,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/copies/{id}/retire'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1437,13 +1493,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(RetireLibraryCopyDto);
-      _bodyData = _serializers.serialize(
-        retireLibraryCopyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(retireLibraryCopyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1468,8 +1525,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCopiesControllerRegisterCopy201Response,
-              ),
+                  LibraryCopiesControllerRegisterCopy201Response),
             ) as LibraryCopiesControllerRegisterCopy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1508,7 +1564,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCopyLoansControllerCommitCopyLoan201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCopyLoansControllerCommitCopyLoan201Response>>
-  libraryCopyLoansControllerCommitCopyLoan({
+      libraryCopyLoansControllerCommitCopyLoan({
     required CommitCopyLoanDto commitCopyLoanDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1520,10 +1576,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/loans';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1535,13 +1597,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(CommitCopyLoanDto);
-      _bodyData = _serializers.serialize(
-        commitCopyLoanDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(commitCopyLoanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1566,8 +1629,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCopyLoansControllerCommitCopyLoan201Response,
-              ),
+                  LibraryCopyLoansControllerCommitCopyLoan201Response),
             ) as LibraryCopyLoansControllerCommitCopyLoan201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1610,7 +1672,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCustodyReadsControllerAllocations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCustodyReadsControllerAllocations200Response>>
-  libraryCustodyReadsControllerAllocations({
+      libraryCustodyReadsControllerAllocations({
     num? limit = 25,
     String? cursor,
     String? status,
@@ -1626,10 +1688,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/reservations/allocations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1638,35 +1706,20 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (copyId != null)
-        r'copy_id': encodeQueryParameter(
-          _serializers,
-          copyId,
-          const FullType(String),
-        ),
+        r'copy_id':
+            encodeQueryParameter(_serializers, copyId, const FullType(String)),
       if (licenceId != null)
         r'licence_id': encodeQueryParameter(
-          _serializers,
-          licenceId,
-          const FullType(String),
-        ),
+            _serializers, licenceId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1687,8 +1740,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCustodyReadsControllerAllocations200Response,
-              ),
+                  LibraryCustodyReadsControllerAllocations200Response),
             ) as LibraryCustodyReadsControllerAllocations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1729,7 +1781,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCustodyReadsControllerCopyCustody200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCustodyReadsControllerCopyCustody200Response>>
-  libraryCustodyReadsControllerCopyCustody({
+      libraryCustodyReadsControllerCopyCustody({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -1741,17 +1793,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/copies/{id}/custody'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1760,17 +1816,11 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1791,8 +1841,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCustodyReadsControllerCopyCustody200Response,
-              ),
+                  LibraryCustodyReadsControllerCopyCustody200Response),
             ) as LibraryCustodyReadsControllerCopyCustody200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1834,7 +1883,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCustodyReadsControllerDeskLoans200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCustodyReadsControllerDeskLoans200Response>>
-  libraryCustodyReadsControllerDeskLoans({
+      libraryCustodyReadsControllerDeskLoans({
     num? limit = 25,
     String? cursor,
     String? copyId,
@@ -1849,10 +1898,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/loans';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1861,23 +1916,14 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (copyId != null)
-        r'copy_id': encodeQueryParameter(
-          _serializers,
-          copyId,
-          const FullType(String),
-        ),
+        r'copy_id':
+            encodeQueryParameter(_serializers, copyId, const FullType(String)),
       if (open != null)
         r'open': encodeQueryParameter(_serializers, open, const FullType(bool)),
     };
@@ -1900,8 +1946,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCustodyReadsControllerDeskLoans200Response,
-              ),
+                  LibraryCustodyReadsControllerDeskLoans200Response),
             ) as LibraryCustodyReadsControllerDeskLoans200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1940,7 +1985,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCustodyReadsControllerLoss200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCustodyReadsControllerLoss200Response>>
-  libraryCustodyReadsControllerLoss({
+      libraryCustodyReadsControllerLoss({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1950,17 +1995,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/losses/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1983,9 +2032,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryCustodyReadsControllerLoss200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryCustodyReadsControllerLoss200Response),
             ) as LibraryCustodyReadsControllerLoss200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2026,7 +2074,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryCustodyReadsControllerLosses200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryCustodyReadsControllerLosses200Response>>
-  libraryCustodyReadsControllerLosses({
+      libraryCustodyReadsControllerLosses({
     num? limit = 25,
     String? cursor,
     String? copyId,
@@ -2040,10 +2088,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/losses';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2052,23 +2106,14 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (copyId != null)
-        r'copy_id': encodeQueryParameter(
-          _serializers,
-          copyId,
-          const FullType(String),
-        ),
+        r'copy_id':
+            encodeQueryParameter(_serializers, copyId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2089,8 +2134,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryCustodyReadsControllerLosses200Response,
-              ),
+                  LibraryCustodyReadsControllerLosses200Response),
             ) as LibraryCustodyReadsControllerLosses200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2129,7 +2173,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerAssess201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineAppealsControllerAssess201Response>>
-  libraryFineAppealsControllerAssess({
+      libraryFineAppealsControllerAssess({
     required AssessFineDto assessFineDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2141,10 +2185,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/fines';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2159,7 +2209,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(assessFineDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2183,9 +2236,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryFineAppealsControllerAssess201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryFineAppealsControllerAssess201Response),
             ) as LibraryFineAppealsControllerAssess201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2225,7 +2277,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineAppealsControllerFileAppeal201Response>>
-  libraryFineAppealsControllerDecideAppeal({
+      libraryFineAppealsControllerDecideAppeal({
     required String id,
     required DecideFineAppealDto decideFineAppealDto,
     CancelToken? cancelToken,
@@ -2236,17 +2288,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/fine-appeals/{id}/decision'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2258,13 +2314,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(DecideFineAppealDto);
-      _bodyData = _serializers.serialize(
-        decideFineAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(decideFineAppealDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2289,8 +2346,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryFineAppealsControllerFileAppeal201Response,
-              ),
+                  LibraryFineAppealsControllerFileAppeal201Response),
             ) as LibraryFineAppealsControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2330,7 +2386,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineAppealsControllerFileAppeal201Response>>
-  libraryFineAppealsControllerFileAppeal({
+      libraryFineAppealsControllerFileAppeal({
     required String id,
     required FileFineAppealDto fileFineAppealDto,
     CancelToken? cancelToken,
@@ -2341,17 +2397,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/fines/{id}/appeals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2363,13 +2423,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(FileFineAppealDto);
-      _bodyData = _serializers.serialize(
-        fileFineAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(fileFineAppealDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2394,8 +2455,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryFineAppealsControllerFileAppeal201Response,
-              ),
+                  LibraryFineAppealsControllerFileAppeal201Response),
             ) as LibraryFineAppealsControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2434,7 +2494,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerPublishPolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineAppealsControllerPublishPolicy201Response>>
-  libraryFineAppealsControllerPublishPolicy({
+      libraryFineAppealsControllerPublishPolicy({
     required PublishFinePolicyDto publishFinePolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2446,10 +2506,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/fine-policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2461,13 +2527,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(PublishFinePolicyDto);
-      _bodyData = _serializers.serialize(
-        publishFinePolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(publishFinePolicyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2492,8 +2559,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryFineAppealsControllerPublishPolicy201Response,
-              ),
+                  LibraryFineAppealsControllerPublishPolicy201Response),
             ) as LibraryFineAppealsControllerPublishPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2534,7 +2600,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineReadsControllerAppeals200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineReadsControllerAppeals200Response>>
-  libraryFineReadsControllerAppeals({
+      libraryFineReadsControllerAppeals({
     num? limit = 25,
     String? cursor,
     String? status,
@@ -2548,10 +2614,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/fine-appeals';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2560,23 +2632,14 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2596,9 +2659,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryFineReadsControllerAppeals200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryFineReadsControllerAppeals200Response),
             ) as LibraryFineReadsControllerAppeals200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2638,7 +2700,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFineReadsControllerObligations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFineReadsControllerObligations200Response>>
-  libraryFineReadsControllerObligations({
+      libraryFineReadsControllerObligations({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -2651,10 +2713,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/fines/obligations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2663,17 +2731,11 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2694,8 +2756,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryFineReadsControllerObligations200Response,
-              ),
+                  LibraryFineReadsControllerObligations200Response),
             ) as LibraryFineReadsControllerObligations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2735,7 +2796,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryFinesControllerFindFines200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryFinesControllerFindFines200Response>>
-  libraryFinesControllerFindFines({
+      libraryFinesControllerFindFines({
     String? studentId,
     String? status,
     CancelToken? cancelToken,
@@ -2748,10 +2809,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/fines';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2761,16 +2828,10 @@ class LibraryApi {
     final _queryParameters = <String, dynamic>{
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2790,9 +2851,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryFinesControllerFindFines200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryFinesControllerFindFines200Response),
             ) as LibraryFinesControllerFindFines200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2832,7 +2892,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLicenceSeatsControllerGrantSeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLicenceSeatsControllerGrantSeat201Response>>
-  libraryLicenceSeatsControllerGrantSeat({
+      libraryLicenceSeatsControllerGrantSeat({
     required String id,
     required GrantLicenceSeatDto grantLicenceSeatDto,
     CancelToken? cancelToken,
@@ -2843,17 +2903,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/licences/{id}/seats'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2865,13 +2929,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(GrantLicenceSeatDto);
-      _bodyData = _serializers.serialize(
-        grantLicenceSeatDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(grantLicenceSeatDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2896,8 +2961,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryLicenceSeatsControllerGrantSeat201Response,
-              ),
+                  LibraryLicenceSeatsControllerGrantSeat201Response),
             ) as LibraryLicenceSeatsControllerGrantSeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2937,7 +3001,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLicenceSeatsControllerGrantSeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLicenceSeatsControllerGrantSeat201Response>>
-  libraryLicenceSeatsControllerReleaseSeat({
+      libraryLicenceSeatsControllerReleaseSeat({
     required String seatId,
     required ReleaseLicenceSeatDto releaseLicenceSeatDto,
     CancelToken? cancelToken,
@@ -2948,21 +3012,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/licences/seats/{seatId}/release'.replaceAll(
-      '{'
-      r'seatId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        seatId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'seatId' '}',
+        encodeQueryParameter(_serializers, seatId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2974,13 +3038,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(ReleaseLicenceSeatDto);
-      _bodyData = _serializers.serialize(
-        releaseLicenceSeatDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(releaseLicenceSeatDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3005,8 +3070,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryLicenceSeatsControllerGrantSeat201Response,
-              ),
+                  LibraryLicenceSeatsControllerGrantSeat201Response),
             ) as LibraryLicenceSeatsControllerGrantSeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3046,7 +3110,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLicencesControllerRegisterLicence201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLicencesControllerRegisterLicence201Response>>
-  libraryLicencesControllerChangeLicence({
+      libraryLicencesControllerChangeLicence({
     required String id,
     required ChangeLibraryLicenceDto changeLibraryLicenceDto,
     CancelToken? cancelToken,
@@ -3057,17 +3121,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/licences/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3079,13 +3147,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(ChangeLibraryLicenceDto);
-      _bodyData = _serializers.serialize(
-        changeLibraryLicenceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(changeLibraryLicenceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3110,8 +3179,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryLicencesControllerRegisterLicence201Response,
-              ),
+                  LibraryLicencesControllerRegisterLicence201Response),
             ) as LibraryLicencesControllerRegisterLicence201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3151,7 +3219,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLicencesControllerListLicences200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLicencesControllerListLicences200Response>>
-  libraryLicencesControllerListLicences({
+      libraryLicencesControllerListLicences({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -3164,10 +3232,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/licences';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3176,17 +3250,11 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3207,8 +3275,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryLicencesControllerListLicences200Response,
-              ),
+                  LibraryLicencesControllerListLicences200Response),
             ) as LibraryLicencesControllerListLicences200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3247,7 +3314,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLicencesControllerRegisterLicence201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLicencesControllerRegisterLicence201Response>>
-  libraryLicencesControllerRegisterLicence({
+      libraryLicencesControllerRegisterLicence({
     required RegisterLibraryLicenceDto registerLibraryLicenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3259,10 +3326,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/licences';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3274,13 +3347,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(RegisterLibraryLicenceDto);
-      _bodyData = _serializers.serialize(
-        registerLibraryLicenceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(registerLibraryLicenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3305,8 +3379,7 @@ class LibraryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LibraryLicencesControllerRegisterLicence201Response,
-              ),
+                  LibraryLicencesControllerRegisterLicence201Response),
             ) as LibraryLicencesControllerRegisterLicence201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3346,7 +3419,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLossesControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLossesControllerRecord201Response>>
-  libraryLossesControllerCorrect({
+      libraryLossesControllerCorrect({
     required String id,
     required CorrectLossDto correctLossDto,
     CancelToken? cancelToken,
@@ -3357,17 +3430,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/losses/{id}/corrections'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3382,7 +3459,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(correctLossDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3406,9 +3486,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryLossesControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryLossesControllerRecord201Response),
             ) as LibraryLossesControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3447,7 +3526,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLossesControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLossesControllerRecord201Response>>
-  libraryLossesControllerRecord({
+      libraryLossesControllerRecord({
     required RecordLossDto recordLossDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3459,10 +3538,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/losses';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3477,7 +3562,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(recordLossDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3501,9 +3589,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryLossesControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryLossesControllerRecord201Response),
             ) as LibraryLossesControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3543,7 +3630,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryLossesControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryLossesControllerRecord201Response>>
-  libraryLossesControllerReview({
+      libraryLossesControllerReview({
     required String id,
     required ReviewLossDto reviewLossDto,
     CancelToken? cancelToken,
@@ -3554,17 +3641,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/losses/{id}/review'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3579,7 +3670,10 @@ class LibraryApi {
       _bodyData = _serializers.serialize(reviewLossDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3603,9 +3697,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryLossesControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryLossesControllerRecord201Response),
             ) as LibraryLossesControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3655,10 +3748,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/resources';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3670,13 +3769,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(CreateSharedResourceDto);
-      _bodyData = _serializers.serialize(
-        createSharedResourceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createSharedResourceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3721,10 +3821,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/resources/permissions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3736,13 +3842,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(GrantResourcePermissionDto);
-      _bodyData = _serializers.serialize(
-        grantResourcePermissionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(grantResourcePermissionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3789,10 +3896,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/resources';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3802,16 +3915,10 @@ class LibraryApi {
     final _queryParameters = <String, dynamic>{
       if (resourceType != null)
         r'resource_type': encodeQueryParameter(
-          _serializers,
-          resourceType,
-          const FullType(String),
-        ),
+            _serializers, resourceType, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3852,21 +3959,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/resources/{resourceId}/usage'.replaceAll(
-      '{'
-      r'resourceId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        resourceId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'resourceId' '}',
+        encodeQueryParameter(_serializers, resourceId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3878,13 +3985,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(LogResourceUsageDto);
-      _bodyData = _serializers.serialize(
-        logResourceUsageDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(logResourceUsageDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3927,21 +4035,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/resources/{resourceId}/publish'.replaceAll(
-      '{'
-      r'resourceId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        resourceId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'resourceId' '}',
+        encodeQueryParameter(_serializers, resourceId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3983,21 +4091,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/borrowings/student/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4030,7 +4138,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerCreateTitle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryTitlesControllerCreateTitle201Response>>
-  libraryTitlesControllerCreateTitle({
+      libraryTitlesControllerCreateTitle({
     required CreateLibraryTitleDto createLibraryTitleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4042,10 +4150,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/titles';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4057,13 +4171,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(CreateLibraryTitleDto);
-      _bodyData = _serializers.serialize(
-        createLibraryTitleDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createLibraryTitleDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4087,9 +4202,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryTitlesControllerCreateTitle201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryTitlesControllerCreateTitle201Response),
             ) as LibraryTitlesControllerCreateTitle201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4128,7 +4242,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerGetTitle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryTitlesControllerGetTitle200Response>>
-  libraryTitlesControllerGetTitle({
+      libraryTitlesControllerGetTitle({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4138,17 +4252,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/titles/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4171,9 +4289,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryTitlesControllerGetTitle200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryTitlesControllerGetTitle200Response),
             ) as LibraryTitlesControllerGetTitle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4213,7 +4330,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerListTitles200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryTitlesControllerListTitles200Response>>
-  libraryTitlesControllerListTitles({
+      libraryTitlesControllerListTitles({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -4226,10 +4343,16 @@ class LibraryApi {
     final _path = r'/api/v1/library/titles';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4238,17 +4361,11 @@ class LibraryApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4268,9 +4385,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryTitlesControllerListTitles200Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryTitlesControllerListTitles200Response),
             ) as LibraryTitlesControllerListTitles200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4310,7 +4426,7 @@ class LibraryApi {
   /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerCreateTitle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LibraryTitlesControllerCreateTitle201Response>>
-  libraryTitlesControllerUpdateTitle({
+      libraryTitlesControllerUpdateTitle({
     required String id,
     required UpdateLibraryTitleDto updateLibraryTitleDto,
     CancelToken? cancelToken,
@@ -4321,17 +4437,21 @@ class LibraryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/library/titles/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4343,13 +4463,14 @@ class LibraryApi {
 
     try {
       const _type = FullType(UpdateLibraryTitleDto);
-      _bodyData = _serializers.serialize(
-        updateLibraryTitleDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateLibraryTitleDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4373,9 +4494,8 @@ class LibraryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LibraryTitlesControllerCreateTitle201Response,
-              ),
+              specifiedType:
+                  const FullType(LibraryTitlesControllerCreateTitle201Response),
             ) as LibraryTitlesControllerCreateTitle201Response;
     } catch (error, stackTrace) {
       throw DioException(

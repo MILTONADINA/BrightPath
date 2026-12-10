@@ -45,10 +45,16 @@ class StorageApi {
     final _path = r'/api/v1/storage/signed-url';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,13 +66,14 @@ class StorageApi {
 
     try {
       const _type = FullType(CreateSignedUrlDto);
-      _bodyData = _serializers.serialize(
-        createSignedUrlDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createSignedUrlDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -121,10 +128,16 @@ class StorageApi {
     final _path = r'/api/v1/storage/download';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -134,40 +147,22 @@ class StorageApi {
     final _queryParameters = <String, dynamic>{
       if (reservationId != null)
         r'reservationId': encodeQueryParameter(
-          _serializers,
-          reservationId,
-          const FullType(String),
-        ),
+            _serializers, reservationId, const FullType(String)),
       if (sharedResourceId != null)
         r'sharedResourceId': encodeQueryParameter(
-          _serializers,
-          sharedResourceId,
-          const FullType(String),
-        ),
+            _serializers, sharedResourceId, const FullType(String)),
       if (fileIndex != null)
-        r'fileIndex': encodeQueryParameter(
-          _serializers,
-          fileIndex,
-          const FullType(num),
-        ),
+        r'fileIndex':
+            encodeQueryParameter(_serializers, fileIndex, const FullType(num)),
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (bucket != null)
-        r'bucket': encodeQueryParameter(
-          _serializers,
-          bucket,
-          const FullType(String),
-        ),
+        r'bucket':
+            encodeQueryParameter(_serializers, bucket, const FullType(String)),
       if (path != null)
-        r'path': encodeQueryParameter(
-          _serializers,
-          path,
-          const FullType(String),
-        ),
+        r'path':
+            encodeQueryParameter(_serializers, path, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -207,10 +202,16 @@ class StorageApi {
     final _path = r'/api/v1/storage/upload';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

@@ -48,7 +48,14 @@ export async function assertPublicDestination(
   resolver: WebhookResolver,
 ): Promise<void> {
   const parsed = vetDestinationUrl(url);
-  const decision = parsed.ok ? await resolveAndVet(url, resolver, false) : null;
+  const decision = parsed.ok
+    ? await resolveAndVet(
+        url,
+        resolver,
+        false,
+        Date.now() + WEBHOOK_ATTEMPT_TIMEOUT_MS,
+      )
+    : null;
   if (!decision || !decision.allow) {
     throw new DomainException(
       ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC,
@@ -74,7 +81,13 @@ export async function runVerificationCeremony(input: {
   post: PinnedPost;
   now: Date;
 }): Promise<{ verified: boolean; reasonClass: string }> {
-  const decision = await resolveAndVet(input.url, input.resolver, false);
+  const deadlineAt = Date.now() + WEBHOOK_ATTEMPT_TIMEOUT_MS;
+  const decision = await resolveAndVet(
+    input.url,
+    input.resolver,
+    false,
+    deadlineAt,
+  );
   if (!decision.allow) return { verified: false, reasonClass: decision.reason };
   const eventId = `verify_${input.subscriptionId}`;
   const timestamp = Math.floor(input.now.getTime() / 1000);
@@ -92,6 +105,7 @@ export async function runVerificationCeremony(input: {
     headers: buildSignedHeaders(eventId, timestamp, body, [input.secret]),
     body,
     timeoutMs: WEBHOOK_ATTEMPT_TIMEOUT_MS,
+    deadlineAt,
     captureBodyBytes: CHALLENGE_ECHO_BYTES,
   });
   if (result.kind !== 'response')

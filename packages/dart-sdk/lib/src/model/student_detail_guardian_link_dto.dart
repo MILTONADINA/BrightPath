@@ -19,10 +19,8 @@ part 'student_detail_guardian_link_dto.g.dart';
 @BuiltValue()
 abstract class StudentDetailGuardianLinkDto
     implements
-        Built<
-          StudentDetailGuardianLinkDto,
-          StudentDetailGuardianLinkDtoBuilder
-        > {
+        Built<StudentDetailGuardianLinkDto,
+            StudentDetailGuardianLinkDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,9 +35,9 @@ abstract class StudentDetailGuardianLinkDto
 
   StudentDetailGuardianLinkDto._();
 
-  factory StudentDetailGuardianLinkDto([
-    void updates(StudentDetailGuardianLinkDtoBuilder b),
-  ]) = _$StudentDetailGuardianLinkDto;
+  factory StudentDetailGuardianLinkDto(
+          [void updates(StudentDetailGuardianLinkDtoBuilder b)]) =
+      _$StudentDetailGuardianLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentDetailGuardianLinkDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$StudentDetailGuardianLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentDetailGuardianLinkDto,
-    _$StudentDetailGuardianLinkDto,
+    _$StudentDetailGuardianLinkDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$StudentDetailGuardianLinkDtoSerializer
     StudentDetailGuardianLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

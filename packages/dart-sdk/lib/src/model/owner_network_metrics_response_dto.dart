@@ -19,10 +19,8 @@ part 'owner_network_metrics_response_dto.g.dart';
 @BuiltValue()
 abstract class OwnerNetworkMetricsResponseDto
     implements
-        Built<
-          OwnerNetworkMetricsResponseDto,
-          OwnerNetworkMetricsResponseDtoBuilder
-        > {
+        Built<OwnerNetworkMetricsResponseDto,
+            OwnerNetworkMetricsResponseDtoBuilder> {
   /// Dimensionless whole-percent attendance rate
   @BuiltValueField(wireName: r'attendance_rate')
   num get attendanceRate;
@@ -42,9 +40,9 @@ abstract class OwnerNetworkMetricsResponseDto
 
   OwnerNetworkMetricsResponseDto._();
 
-  factory OwnerNetworkMetricsResponseDto([
-    void updates(OwnerNetworkMetricsResponseDtoBuilder b),
-  ]) = _$OwnerNetworkMetricsResponseDto;
+  factory OwnerNetworkMetricsResponseDto(
+          [void updates(OwnerNetworkMetricsResponseDtoBuilder b)]) =
+      _$OwnerNetworkMetricsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerNetworkMetricsResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$OwnerNetworkMetricsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerNetworkMetricsResponseDto,
-    _$OwnerNetworkMetricsResponseDto,
+    _$OwnerNetworkMetricsResponseDto
   ];
 
   @override
@@ -103,11 +101,9 @@ class _$OwnerNetworkMetricsResponseDtoSerializer
     OwnerNetworkMetricsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

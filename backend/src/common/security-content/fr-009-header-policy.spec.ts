@@ -21,6 +21,7 @@ const GOOD_CSP =
   `connect-src 'self' ${API}; img-src 'self' data: blob:; font-src 'self'; ` +
   "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
 const GOOD_HEADERS = {
+  'Cross-Origin-Embedder-Policy': 'credentialless',
   'Content-Security-Policy': GOOD_CSP,
   'Strict-Transport-Security': 'max-age=86400; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
@@ -224,6 +225,7 @@ describe('FR-009 / FR-010 / FR-012 header policy evaluator', () => {
       reasons(
         page({
           'Content-Security-Policy': csp,
+          'Cross-Origin-Embedder-Policy': 'credentialless',
           'Strict-Transport-Security': 'max-age=1',
           'Cache-Control': 'no-store',
           'Referrer-Policy': 'unsafe-url',
@@ -303,5 +305,73 @@ describe('FR-009 / FR-010 / FR-012 header policy evaluator', () => {
     expect(compareEnvironmentHeaderSets(prod, page(GOOD_HEADERS))).toEqual({
       outcome: 'pass',
     });
+  });
+
+  it.each([undefined, '', '  '])(
+    'T03 COEP absence is environment_drift without a nonblank receipt: %p',
+    (receipt) => {
+      const withCoep = page(GOOD_HEADERS);
+      const missing = page({
+        ...GOOD_HEADERS,
+        'Cross-Origin-Embedder-Policy': undefined,
+      });
+      expect(compareEnvironmentHeaderSets(withCoep, missing, receipt)).toEqual({
+        outcome: 'fail',
+        violations: [
+          {
+            header: 'cross-origin-embedder-policy',
+            reason: 'environment_drift',
+          },
+        ],
+      });
+      expect(compareEnvironmentHeaderSets(missing, withCoep, receipt)).toEqual({
+        outcome: 'fail',
+        violations: [
+          {
+            header: 'cross-origin-embedder-policy',
+            reason: 'environment_drift',
+          },
+        ],
+      });
+      expect(
+        compareEnvironmentHeaderSets(
+          withCoep,
+          missing,
+          'APPROVED-SCOPED-EXCEPTION',
+        ),
+      ).toEqual({ outcome: 'pass' });
+    },
+  );
+
+  it.each([
+    'success',
+    'client_error',
+    'server_error',
+    'static_asset',
+    'service_worker',
+  ] as const)(
+    'T03 static portal %s requires the reviewed credentialless policy',
+    (kind) => {
+      expect(reasons(page(GOOD_HEADERS, { kind }))).toEqual([]);
+      for (const value of [undefined, 'unsafe-none', 'require-corp']) {
+        expect(
+          reasons(
+            page(
+              { ...GOOD_HEADERS, 'Cross-Origin-Embedder-Policy': value },
+              { kind },
+            ),
+          ),
+        ).toContain('cross-origin-embedder-policy:portal_policy_mismatch');
+      }
+    },
+  );
+
+  it('T03 preserves JSON API non-applicability without imposing static portal COEP', () => {
+    expect(
+      reasons(
+        page({ ...GOOD_HEADERS, 'Cross-Origin-Embedder-Policy': undefined }),
+        { ...PORTAL_POLICY, surface: 'api', requireCsp: false },
+      ),
+    ).toEqual([]);
   });
 });

@@ -22,10 +22,8 @@ part 'conduct_decision_support_proposal_view.g.dart';
 @BuiltValue()
 abstract class ConductDecisionSupportProposalView
     implements
-        Built<
-          ConductDecisionSupportProposalView,
-          ConductDecisionSupportProposalViewBuilder
-        > {
+        Built<ConductDecisionSupportProposalView,
+            ConductDecisionSupportProposalViewBuilder> {
   @BuiltValueField(wireName: r'kind')
   ConductDecisionSupportProposalViewKindEnum get kind;
   // enum kindEnum {  decision_support,  };
@@ -54,9 +52,9 @@ abstract class ConductDecisionSupportProposalView
 
   ConductDecisionSupportProposalView._();
 
-  factory ConductDecisionSupportProposalView([
-    void updates(ConductDecisionSupportProposalViewBuilder b),
-  ]) = _$ConductDecisionSupportProposalView;
+  factory ConductDecisionSupportProposalView(
+          [void updates(ConductDecisionSupportProposalViewBuilder b)]) =
+      _$ConductDecisionSupportProposalView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductDecisionSupportProposalViewBuilder b) => b;
@@ -71,7 +69,7 @@ class _$ConductDecisionSupportProposalViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductDecisionSupportProposalView,
-    _$ConductDecisionSupportProposalView,
+    _$ConductDecisionSupportProposalView
   ];
 
   @override
@@ -117,9 +115,8 @@ class _$ConductDecisionSupportProposalViewSerializer
     yield r'visibleTo';
     yield serializers.serialize(
       object.visibleTo,
-      specifiedType: const FullType(
-        ConductDecisionSupportProposalViewVisibleToEnum,
-      ),
+      specifiedType:
+          const FullType(ConductDecisionSupportProposalViewVisibleToEnum),
     );
   }
 
@@ -129,11 +126,9 @@ class _$ConductDecisionSupportProposalViewSerializer
     ConductDecisionSupportProposalView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +146,8 @@ class _$ConductDecisionSupportProposalViewSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductDecisionSupportProposalViewKindEnum,
-            ),
+            specifiedType:
+                const FullType(ConductDecisionSupportProposalViewKindEnum),
           ) as ConductDecisionSupportProposalViewKindEnum;
           result.kind = valueDes;
           break;
@@ -196,9 +190,8 @@ class _$ConductDecisionSupportProposalViewSerializer
         case r'visibleTo':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductDecisionSupportProposalViewVisibleToEnum,
-            ),
+            specifiedType:
+                const FullType(ConductDecisionSupportProposalViewVisibleToEnum),
           ) as ConductDecisionSupportProposalViewVisibleToEnum;
           result.visibleTo = valueDes;
           break;
@@ -237,7 +230,7 @@ class ConductDecisionSupportProposalViewKindEnum extends EnumClass {
       _$conductDecisionSupportProposalViewKindEnum_decisionSupport;
 
   static Serializer<ConductDecisionSupportProposalViewKindEnum>
-  get serializer => _$conductDecisionSupportProposalViewKindEnumSerializer;
+      get serializer => _$conductDecisionSupportProposalViewKindEnumSerializer;
 
   const ConductDecisionSupportProposalViewKindEnum._(String name) : super(name);
 
@@ -250,14 +243,15 @@ class ConductDecisionSupportProposalViewKindEnum extends EnumClass {
 class ConductDecisionSupportProposalViewVisibleToEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'entitled_reviewers')
   static const ConductDecisionSupportProposalViewVisibleToEnum
-  entitledReviewers =
+      entitledReviewers =
       _$conductDecisionSupportProposalViewVisibleToEnum_entitledReviewers;
 
   static Serializer<ConductDecisionSupportProposalViewVisibleToEnum>
-  get serializer => _$conductDecisionSupportProposalViewVisibleToEnumSerializer;
+      get serializer =>
+          _$conductDecisionSupportProposalViewVisibleToEnumSerializer;
 
   const ConductDecisionSupportProposalViewVisibleToEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductDecisionSupportProposalViewVisibleToEnum> get values =>
       _$conductDecisionSupportProposalViewVisibleToEnumValues;

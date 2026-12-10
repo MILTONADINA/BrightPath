@@ -28,9 +28,9 @@ abstract class ResolveEmploymentAppealDto
 
   ResolveEmploymentAppealDto._();
 
-  factory ResolveEmploymentAppealDto([
-    void updates(ResolveEmploymentAppealDtoBuilder b),
-  ]) = _$ResolveEmploymentAppealDto;
+  factory ResolveEmploymentAppealDto(
+          [void updates(ResolveEmploymentAppealDtoBuilder b)]) =
+      _$ResolveEmploymentAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResolveEmploymentAppealDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$ResolveEmploymentAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResolveEmploymentAppealDto,
-    _$ResolveEmploymentAppealDto,
+    _$ResolveEmploymentAppealDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$ResolveEmploymentAppealDtoSerializer
     ResolveEmploymentAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +101,8 @@ class _$ResolveEmploymentAppealDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ResolveEmploymentAppealDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ResolveEmploymentAppealDtoOutcomeEnum),
           ) as ResolveEmploymentAppealDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

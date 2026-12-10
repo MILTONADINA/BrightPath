@@ -20,10 +20,8 @@ part 'admissions_evidence_item_controller_reserve201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceItemControllerReserve201Response
     implements
-        Built<
-          AdmissionsEvidenceItemControllerReserve201Response,
-          AdmissionsEvidenceItemControllerReserve201ResponseBuilder
-        > {
+        Built<AdmissionsEvidenceItemControllerReserve201Response,
+            AdmissionsEvidenceItemControllerReserve201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AdmissionsEvidenceItemControllerReserve201Response
 
   AdmissionsEvidenceItemControllerReserve201Response._();
 
-  factory AdmissionsEvidenceItemControllerReserve201Response([
-    void updates(AdmissionsEvidenceItemControllerReserve201ResponseBuilder b),
-  ]) = _$AdmissionsEvidenceItemControllerReserve201Response;
+  factory AdmissionsEvidenceItemControllerReserve201Response(
+          [void updates(
+              AdmissionsEvidenceItemControllerReserve201ResponseBuilder b)]) =
+      _$AdmissionsEvidenceItemControllerReserve201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsEvidenceItemControllerReserve201ResponseBuilder b,
-  ) => b;
+          AdmissionsEvidenceItemControllerReserve201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsEvidenceItemControllerReserve201Response>
-  get serializer =>
-      _$AdmissionsEvidenceItemControllerReserve201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsEvidenceItemControllerReserve201ResponseSerializer();
 }
 
 class _$AdmissionsEvidenceItemControllerReserve201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsEvidenceItemControllerReserve201Response
-        > {
+            AdmissionsEvidenceItemControllerReserve201Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceItemControllerReserve201Response,
-    _$AdmissionsEvidenceItemControllerReserve201Response,
+    _$AdmissionsEvidenceItemControllerReserve201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AdmissionsEvidenceItemControllerReserve201ResponseSerializer
     AdmissionsEvidenceItemControllerReserve201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

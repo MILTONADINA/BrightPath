@@ -73,6 +73,20 @@ export const NATIVE_CUSTODY_UNSCOPED_CONTRACTS: readonly ReviewedClosedCatalogue
     },
   ];
 
+/** Store-only tenant custody, explicitly ruled by the CTO in the leaf archive assignment. */
+export const LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    'batch_operations_unscoped_legacy',
+    'exam_timetable_slots_unscoped_legacy',
+  ].map((table) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: 'docs/architecture/LEAF_SCOPE_LEGACY_ARCHIVES.md',
+    reviewedBy:
+      'CTO — explicit store-only authorization in leaf archive assignment',
+    reviewedOn: '2026-12-09',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -132,6 +146,7 @@ export function reviewModelScope(
       ...reviewed,
       ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS,
       ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
+      ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

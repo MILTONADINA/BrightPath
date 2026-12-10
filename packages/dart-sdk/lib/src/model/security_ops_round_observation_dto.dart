@@ -20,10 +20,8 @@ part 'security_ops_round_observation_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsRoundObservationDto
     implements
-        Built<
-          SecurityOpsRoundObservationDto,
-          SecurityOpsRoundObservationDtoBuilder
-        > {
+        Built<SecurityOpsRoundObservationDto,
+            SecurityOpsRoundObservationDtoBuilder> {
   /// Client id; the intent_id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -46,9 +44,9 @@ abstract class SecurityOpsRoundObservationDto
 
   SecurityOpsRoundObservationDto._();
 
-  factory SecurityOpsRoundObservationDto([
-    void updates(SecurityOpsRoundObservationDtoBuilder b),
-  ]) = _$SecurityOpsRoundObservationDto;
+  factory SecurityOpsRoundObservationDto(
+          [void updates(SecurityOpsRoundObservationDtoBuilder b)]) =
+      _$SecurityOpsRoundObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsRoundObservationDtoBuilder b) =>
@@ -64,7 +62,7 @@ class _$SecurityOpsRoundObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsRoundObservationDto,
-    _$SecurityOpsRoundObservationDto,
+    _$SecurityOpsRoundObservationDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$SecurityOpsRoundObservationDtoSerializer
     SecurityOpsRoundObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +156,8 @@ class _$SecurityOpsRoundObservationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityOpsRoundObservationDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityOpsRoundObservationDtoStatusEnum),
           ) as SecurityOpsRoundObservationDtoStatusEnum;
           result.status = valueDes;
           break;

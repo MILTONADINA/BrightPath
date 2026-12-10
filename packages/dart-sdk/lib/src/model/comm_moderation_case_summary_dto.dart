@@ -20,10 +20,8 @@ part 'comm_moderation_case_summary_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationCaseSummaryDto
     implements
-        Built<
-          CommModerationCaseSummaryDto,
-          CommModerationCaseSummaryDtoBuilder
-        > {
+        Built<CommModerationCaseSummaryDto,
+            CommModerationCaseSummaryDtoBuilder> {
   /// Case reference
   @BuiltValueField(wireName: r'report_id')
   String get reportId;
@@ -47,9 +45,9 @@ abstract class CommModerationCaseSummaryDto
 
   CommModerationCaseSummaryDto._();
 
-  factory CommModerationCaseSummaryDto([
-    void updates(CommModerationCaseSummaryDtoBuilder b),
-  ]) = _$CommModerationCaseSummaryDto;
+  factory CommModerationCaseSummaryDto(
+          [void updates(CommModerationCaseSummaryDtoBuilder b)]) =
+      _$CommModerationCaseSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationCaseSummaryDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$CommModerationCaseSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationCaseSummaryDto,
-    _$CommModerationCaseSummaryDto,
+    _$CommModerationCaseSummaryDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$CommModerationCaseSummaryDtoSerializer
     CommModerationCaseSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -33,9 +33,9 @@ abstract class PrivacyIdCursorPageMetaView
 
   PrivacyIdCursorPageMetaView._();
 
-  factory PrivacyIdCursorPageMetaView([
-    void updates(PrivacyIdCursorPageMetaViewBuilder b),
-  ]) = _$PrivacyIdCursorPageMetaView;
+  factory PrivacyIdCursorPageMetaView(
+          [void updates(PrivacyIdCursorPageMetaViewBuilder b)]) =
+      _$PrivacyIdCursorPageMetaView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIdCursorPageMetaViewBuilder b) => b;
@@ -50,7 +50,7 @@ class _$PrivacyIdCursorPageMetaViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIdCursorPageMetaView,
-    _$PrivacyIdCursorPageMetaView,
+    _$PrivacyIdCursorPageMetaView
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$PrivacyIdCursorPageMetaViewSerializer
     PrivacyIdCursorPageMetaView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

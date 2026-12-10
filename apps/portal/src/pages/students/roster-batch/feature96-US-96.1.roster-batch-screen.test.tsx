@@ -8,7 +8,11 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
+import type {
+  LearnerBatchItem,
+  LearnerBatchSummary,
+  RosterOptions,
+} from '@/lib/api/learner-batches';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -109,6 +113,14 @@ function renderPage() {
 }
 
 const PASTE = [1, 2, 3, 4, 5].map((n) => `LN-${n}\tAmina\tLearner ${n}\t7A\tenrolled`).join('\n');
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
 
 describe('feature96 US-96.1 roster batch screen', () => {
   beforeEach(() => {
@@ -322,12 +334,52 @@ describe('feature96 US-96.1 roster batch screen', () => {
   );
 
   it('says nothing was saved while offline and sends nothing', async () => {
+    const options: RosterOptions = await api.fetchRosterOptions.getMockImplementation()?.();
+    const schoolOptions = deferred<RosterOptions>();
+    const periodOptions = deferred<RosterOptions>();
+    api.fetchRosterOptions
+      .mockReturnValueOnce(schoolOptions.promise)
+      .mockReturnValueOnce(periodOptions.promise);
     net.online = false;
-    renderPage();
+    const { container } = renderPage();
     expect(await screen.findByText('You are offline - nothing was saved')).toBeInTheDocument();
+
+    // Stage one: the offline banner does not make the school options ready.
+    expect(api.fetchRosterOptions).toHaveBeenNthCalledWith(1, 'org-1', undefined);
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Paste rows')).not.toBeInTheDocument();
+    expect(api.createLearnerBatch).not.toHaveBeenCalled();
+    await act(async () => {
+      schoolOptions.resolve(options);
+      await schoolOptions.promise;
+    });
+
+    // Stage two: school choices are only placeholders for the current period.
+    // Hold its response pending and prove that entering a row is not possible.
+    await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('combobox', { name: 'Academic period' })).toHaveTextContent('2026');
+    expect(screen.getByLabelText('Paste rows')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add pasted rows' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add a row' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a row' }));
+    expect(screen.queryByLabelText('Learner number 1')).not.toBeInTheDocument();
+    expect(api.createLearnerBatch).not.toHaveBeenCalled();
+
+    // This barrier observes the current-period request AND completes its
+    // controlled response. Moving it below the enabled-grid check must fail.
+    const finishOptionsReadiness = async () => {
+      await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledWith('org-1', 'year-1'));
+      await act(async () => {
+        periodOptions.resolve(options);
+        await periodOptions.promise;
+      });
+    };
+    await finishOptionsReadiness();
     await waitFor(() => expect(screen.getByLabelText('Paste rows')).toBeEnabled());
     fireEvent.change(await screen.findByLabelText('Paste rows'), { target: { value: PASTE } });
+    expect(screen.getByRole('button', { name: 'Add pasted rows' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    expect(screen.getByLabelText('Learner number 5')).toHaveValue('LN-5');
     expect(screen.getByRole('button', { name: 'Validate' })).toBeDisabled();
     expect(api.createLearnerBatch).not.toHaveBeenCalled();
   });

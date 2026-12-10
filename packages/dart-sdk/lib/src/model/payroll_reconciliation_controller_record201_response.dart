@@ -20,10 +20,8 @@ part 'payroll_reconciliation_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class PayrollReconciliationControllerRecord201Response
     implements
-        Built<
-          PayrollReconciliationControllerRecord201Response,
-          PayrollReconciliationControllerRecord201ResponseBuilder
-        > {
+        Built<PayrollReconciliationControllerRecord201Response,
+            PayrollReconciliationControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PayrollReconciliationControllerRecord201Response
 
   PayrollReconciliationControllerRecord201Response._();
 
-  factory PayrollReconciliationControllerRecord201Response([
-    void updates(PayrollReconciliationControllerRecord201ResponseBuilder b),
-  ]) = _$PayrollReconciliationControllerRecord201Response;
+  factory PayrollReconciliationControllerRecord201Response(
+          [void updates(
+              PayrollReconciliationControllerRecord201ResponseBuilder b)]) =
+      _$PayrollReconciliationControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollReconciliationControllerRecord201ResponseBuilder b,
-  ) => b;
+          PayrollReconciliationControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollReconciliationControllerRecord201Response>
-  get serializer =>
-      _$PayrollReconciliationControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$PayrollReconciliationControllerRecord201ResponseSerializer();
 }
 
 class _$PayrollReconciliationControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PayrollReconciliationControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollReconciliationControllerRecord201Response,
-    _$PayrollReconciliationControllerRecord201Response,
+    _$PayrollReconciliationControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PayrollReconciliationControllerRecord201ResponseSerializer
     PayrollReconciliationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$PayrollReconciliationControllerRecord201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollReconciliationResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollReconciliationResponseDto),
           ) as StaffPayrollReconciliationResponseDto;
           result.data.replace(valueDes);
           break;

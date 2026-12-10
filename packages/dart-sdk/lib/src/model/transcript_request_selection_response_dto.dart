@@ -24,10 +24,8 @@ part 'transcript_request_selection_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRequestSelectionResponseDto
     implements
-        Built<
-          TranscriptRequestSelectionResponseDto,
-          TranscriptRequestSelectionResponseDtoBuilder
-        > {
+        Built<TranscriptRequestSelectionResponseDto,
+            TranscriptRequestSelectionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -58,9 +56,9 @@ abstract class TranscriptRequestSelectionResponseDto
 
   TranscriptRequestSelectionResponseDto._();
 
-  factory TranscriptRequestSelectionResponseDto([
-    void updates(TranscriptRequestSelectionResponseDtoBuilder b),
-  ]) = _$TranscriptRequestSelectionResponseDto;
+  factory TranscriptRequestSelectionResponseDto(
+          [void updates(TranscriptRequestSelectionResponseDtoBuilder b)]) =
+      _$TranscriptRequestSelectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRequestSelectionResponseDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$TranscriptRequestSelectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRequestSelectionResponseDto,
-    _$TranscriptRequestSelectionResponseDto,
+    _$TranscriptRequestSelectionResponseDto
   ];
 
   @override
@@ -120,8 +118,7 @@ class _$TranscriptRequestSelectionResponseDtoSerializer
     yield serializers.serialize(
       object.transcriptType,
       specifiedType: const FullType(
-        TranscriptRequestSelectionResponseDtoTranscriptTypeEnum,
-      ),
+          TranscriptRequestSelectionResponseDtoTranscriptTypeEnum),
     );
     yield r'selected_by';
     yield serializers.serialize(
@@ -141,11 +138,9 @@ class _$TranscriptRequestSelectionResponseDtoSerializer
     TranscriptRequestSelectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,8 +201,7 @@ class _$TranscriptRequestSelectionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptRequestSelectionResponseDtoTranscriptTypeEnum,
-            ),
+                TranscriptRequestSelectionResponseDtoTranscriptTypeEnum),
           ) as TranscriptRequestSelectionResponseDtoTranscriptTypeEnum;
           result.transcriptType = valueDes;
           break;
@@ -258,22 +252,24 @@ class TranscriptRequestSelectionResponseDtoTranscriptTypeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'official')
   static const TranscriptRequestSelectionResponseDtoTranscriptTypeEnum
-  official = _$transcriptRequestSelectionResponseDtoTranscriptTypeEnum_official;
+      official =
+      _$transcriptRequestSelectionResponseDtoTranscriptTypeEnum_official;
   @BuiltValueEnumConst(wireName: r'unofficial')
   static const TranscriptRequestSelectionResponseDtoTranscriptTypeEnum
-  unofficial =
+      unofficial =
       _$transcriptRequestSelectionResponseDtoTranscriptTypeEnum_unofficial;
 
   static Serializer<TranscriptRequestSelectionResponseDtoTranscriptTypeEnum>
-  get serializer =>
-      _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumSerializer;
+      get serializer =>
+          _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumSerializer;
 
   const TranscriptRequestSelectionResponseDtoTranscriptTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptRequestSelectionResponseDtoTranscriptTypeEnum>
-  get values => _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumValues;
+      get values =>
+          _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumValues;
   static TranscriptRequestSelectionResponseDtoTranscriptTypeEnum valueOf(
-    String name,
-  ) => _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumValueOf(name);
+          String name) =>
+      _$transcriptRequestSelectionResponseDtoTranscriptTypeEnumValueOf(name);
 }

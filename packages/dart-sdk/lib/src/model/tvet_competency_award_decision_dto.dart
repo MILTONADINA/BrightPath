@@ -22,10 +22,8 @@ part 'tvet_competency_award_decision_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAwardDecisionDto
     implements
-        Built<
-          TvetCompetencyAwardDecisionDto,
-          TvetCompetencyAwardDecisionDtoBuilder
-        > {
+        Built<TvetCompetencyAwardDecisionDto,
+            TvetCompetencyAwardDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -51,9 +49,9 @@ abstract class TvetCompetencyAwardDecisionDto
 
   TvetCompetencyAwardDecisionDto._();
 
-  factory TvetCompetencyAwardDecisionDto([
-    void updates(TvetCompetencyAwardDecisionDtoBuilder b),
-  ]) = _$TvetCompetencyAwardDecisionDto;
+  factory TvetCompetencyAwardDecisionDto(
+          [void updates(TvetCompetencyAwardDecisionDtoBuilder b)]) =
+      _$TvetCompetencyAwardDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyAwardDecisionDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$TvetCompetencyAwardDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAwardDecisionDto,
-    _$TvetCompetencyAwardDecisionDto,
+    _$TvetCompetencyAwardDecisionDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$TvetCompetencyAwardDecisionDtoSerializer
     TvetCompetencyAwardDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,9 +170,8 @@ class _$TvetCompetencyAwardDecisionDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyAwardDecisionDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyAwardDecisionDtoDecisionEnum),
           ) as TvetCompetencyAwardDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -239,7 +234,7 @@ class TvetCompetencyAwardDecisionDtoDecisionEnum extends EnumClass {
       _$tvetCompetencyAwardDecisionDtoDecisionEnum_correct;
 
   static Serializer<TvetCompetencyAwardDecisionDtoDecisionEnum>
-  get serializer => _$tvetCompetencyAwardDecisionDtoDecisionEnumSerializer;
+      get serializer => _$tvetCompetencyAwardDecisionDtoDecisionEnumSerializer;
 
   const TvetCompetencyAwardDecisionDtoDecisionEnum._(String name) : super(name);
 

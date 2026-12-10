@@ -20,10 +20,8 @@ part 'tertiary_attendance_notices_controller_excuse_evidence200_response.g.dart'
 @BuiltValue()
 abstract class TertiaryAttendanceNoticesControllerExcuseEvidence200Response
     implements
-        Built<
-          TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
-          TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder
-        > {
+        Built<TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
+            TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceNoticesControllerExcuseEvidence200Response
 
   TertiaryAttendanceNoticesControllerExcuseEvidence200Response._();
 
-  factory TertiaryAttendanceNoticesControllerExcuseEvidence200Response([
-    void updates(
-      TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceNoticesControllerExcuseEvidence200Response;
+  factory TertiaryAttendanceNoticesControllerExcuseEvidence200Response(
+          [void updates(
+              TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceNoticesControllerExcuseEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceNoticesControllerExcuseEvidence200Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseSerializer();
+          TertiaryAttendanceNoticesControllerExcuseEvidence200Response>
+      get serializer =>
+          _$TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseSerializer();
 }
 
 class _$TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceNoticesControllerExcuseEvidence200Response
-        > {
+            TertiaryAttendanceNoticesControllerExcuseEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
-    _$TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
+    _$TertiaryAttendanceNoticesControllerExcuseEvidence200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseSerializer
     TertiaryAttendanceNoticesControllerExcuseEvidence200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceNoticesControllerExcuseEvidence200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

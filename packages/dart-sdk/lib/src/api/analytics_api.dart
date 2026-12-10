@@ -73,10 +73,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/activity-feed';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -85,29 +91,17 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (offset != null)
-        r'offset': encodeQueryParameter(
-          _serializers,
-          offset,
-          const FullType(num),
-        ),
+        r'offset':
+            encodeQueryParameter(_serializers, offset, const FullType(num)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (category != null)
         r'category': encodeQueryParameter(
-          _serializers,
-          category,
-          const FullType(String),
-        ),
+            _serializers, category, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -146,10 +140,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/charts/attendance-breakdown';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -195,10 +195,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/charts/course-performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -207,17 +213,11 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (subjectId != null)
         r'subjectId': encodeQueryParameter(
-          _serializers,
-          subjectId,
-          const FullType(String),
-        ),
+            _serializers, subjectId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -258,10 +258,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/charts/enrollment';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -269,11 +275,8 @@ class AnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'months': encodeQueryParameter(
-        _serializers,
-        months,
-        const FullType(String),
-      ),
+      r'months':
+          encodeQueryParameter(_serializers, months, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -316,10 +319,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/charts/grade-distribution';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -328,17 +337,11 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (subjectId != null)
         r'subjectId': encodeQueryParameter(
-          _serializers,
-          subjectId,
-          const FullType(String),
-        ),
+            _serializers, subjectId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -381,10 +384,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/charts/student-performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -393,17 +402,11 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (subjectId != null)
         r'subjectId': encodeQueryParameter(
-          _serializers,
-          subjectId,
-          const FullType(String),
-        ),
+            _serializers, subjectId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -433,7 +436,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsCollectionPolicyControllerConfigure201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsCollectionPolicyControllerConfigure201Response>>
-  analyticsCollectionPolicyControllerConfigure({
+      analyticsCollectionPolicyControllerConfigure({
     required ConfigureCollectionPolicyDto configureCollectionPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -445,10 +448,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/participation/collection-policy/versions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -460,13 +469,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(ConfigureCollectionPolicyDto);
-      _bodyData = _serializers.serialize(
-        configureCollectionPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(configureCollectionPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -491,8 +501,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsCollectionPolicyControllerConfigure201Response,
-              ),
+                  AnalyticsCollectionPolicyControllerConfigure201Response),
             ) as AnalyticsCollectionPolicyControllerConfigure201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -531,7 +540,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsCollectionPolicyControllerConfigure201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsCollectionPolicyControllerConfigure201Response>>
-  analyticsCollectionPolicyControllerWithdraw({
+      analyticsCollectionPolicyControllerWithdraw({
     required WithdrawCollectionPolicyDto withdrawCollectionPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -544,10 +553,16 @@ class AnalyticsApi {
         r'/api/v1/analytics/participation/collection-policy/withdrawals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -559,13 +574,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(WithdrawCollectionPolicyDto);
-      _bodyData = _serializers.serialize(
-        withdrawCollectionPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(withdrawCollectionPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -590,8 +606,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsCollectionPolicyControllerConfigure201Response,
-              ),
+                  AnalyticsCollectionPolicyControllerConfigure201Response),
             ) as AnalyticsCollectionPolicyControllerConfigure201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -641,10 +656,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/academic/performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -652,11 +673,8 @@ class AnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -697,10 +715,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/attendance/trends';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -737,7 +761,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetDashboardStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsControllerGetDashboardStats200Response>>
-  analyticsControllerGetDashboardStats({
+      analyticsControllerGetDashboardStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -748,10 +772,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/dashboard/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -775,8 +805,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsControllerGetDashboardStats200Response,
-              ),
+                  AnalyticsControllerGetDashboardStats200Response),
             ) as AnalyticsControllerGetDashboardStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -815,7 +844,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetFinancialTrends200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsControllerGetFinancialTrends200Response>>
-  analyticsControllerGetFinancialTrends({
+      analyticsControllerGetFinancialTrends({
     required num months,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -827,10 +856,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/finance/trends';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -838,11 +873,8 @@ class AnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'months': encodeQueryParameter(
-        _serializers,
-        months,
-        const FullType(num),
-      ),
+      r'months':
+          encodeQueryParameter(_serializers, months, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -863,8 +895,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsControllerGetFinancialTrends200Response,
-              ),
+                  AnalyticsControllerGetFinancialTrends200Response),
             ) as AnalyticsControllerGetFinancialTrends200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -902,7 +933,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetInsights200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsControllerGetInsights200Response>>
-  analyticsControllerGetInsights({
+      analyticsControllerGetInsights({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -913,10 +944,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/insights';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -939,9 +976,8 @@ class AnalyticsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AnalyticsControllerGetInsights200Response,
-              ),
+              specifiedType:
+                  const FullType(AnalyticsControllerGetInsights200Response),
             ) as AnalyticsControllerGetInsights200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -979,7 +1015,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsControllerRefreshInsights201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsControllerRefreshInsights201Response>>
-  analyticsControllerRefreshInsights({
+      analyticsControllerRefreshInsights({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -990,10 +1026,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/insights/refresh';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1016,9 +1058,8 @@ class AnalyticsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AnalyticsControllerRefreshInsights201Response,
-              ),
+              specifiedType:
+                  const FullType(AnalyticsControllerRefreshInsights201Response),
             ) as AnalyticsControllerRefreshInsights201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1066,10 +1107,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/engagement/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1111,10 +1158,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/attendance/by-class';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1156,10 +1209,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/attendance/summary';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1201,10 +1260,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/class-comparisons';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1236,9 +1301,9 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response>
-  >
-  analyticsEngagementControllerGetRevenueByPaymentMethod({
+          Response<
+              AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response>>
+      analyticsEngagementControllerGetRevenueByPaymentMethod({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1249,10 +1314,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/finance/revenue-by-method';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1268,7 +1339,7 @@ class AnalyticsApi {
     );
 
     AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1277,8 +1348,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
-              ),
+                  AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response),
             ) as AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1291,8 +1361,7 @@ class AnalyticsApi {
     }
 
     return Response<
-      AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
-    >(
+        AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1328,10 +1397,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/academic/top-performers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1375,10 +1450,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/onboarding/events';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1390,13 +1471,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(TrackOnboardingEventDto);
-      _bodyData = _serializers.serialize(
-        trackOnboardingEventDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(trackOnboardingEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1429,9 +1511,9 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response>
-  >
-  analyticsGradeLevelsControllerGetGradeLevelOverview({
+          Response<
+              AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response>>
+      analyticsGradeLevelsControllerGetGradeLevelOverview({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1442,10 +1524,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/grade-levels/overview';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1461,7 +1549,7 @@ class AnalyticsApi {
     );
 
     AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1470,8 +1558,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
-              ),
+                  AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response),
             ) as AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1484,8 +1571,7 @@ class AnalyticsApi {
     }
 
     return Response<
-      AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
-    >(
+        AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1521,10 +1607,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/usage/realtime';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1566,10 +1658,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/validation-rules';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1611,10 +1709,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/onboarding/funnel';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1658,10 +1762,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/signups/recent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1709,10 +1819,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/school/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1754,10 +1870,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/student/enrollment-stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1801,10 +1923,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/validation-rules';
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1816,13 +1944,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(UpdateValidationRulesDto);
-      _bodyData = _serializers.serialize(
-        updateValidationRulesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateValidationRulesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1867,10 +1996,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/onboarding/state';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1882,13 +2017,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(CreateOnboardingStateDto);
-      _bodyData = _serializers.serialize(
-        createOnboardingStateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createOnboardingStateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1931,10 +2067,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/onboarding/incomplete';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1976,10 +2118,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/onboarding/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2011,7 +2159,7 @@ class AnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  analyticsPlatformMetricsControllerFetchPerformanceMetrics({
+      analyticsPlatformMetricsControllerFetchPerformanceMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2022,10 +2170,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/performance/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2057,7 +2211,7 @@ class AnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  analyticsPlatformMetricsControllerFetchSystemHealthMetrics({
+      analyticsPlatformMetricsControllerFetchSystemHealthMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2068,10 +2222,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/system/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2115,10 +2275,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/network/analytics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2127,10 +2293,7 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organizationId': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2169,17 +2332,21 @@ class AnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/kcse/{year}'.replaceAll(
-      '{'
-      r'year'
-      '}',
-      encodeQueryParameter(_serializers, year, const FullType(num)).toString(),
-    );
+        '{' r'year' '}',
+        encodeQueryParameter(_serializers, year, const FullType(num))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2212,7 +2379,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [ParticipationContestsControllerRaise201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ParticipationContestsControllerRaise201Response>>
-  participationContestsControllerRaise({
+      participationContestsControllerRaise({
     required RaiseParticipationContestDto raiseParticipationContestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2224,10 +2391,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/participation/contests';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2239,13 +2412,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(RaiseParticipationContestDto);
-      _bodyData = _serializers.serialize(
-        raiseParticipationContestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(raiseParticipationContestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2270,8 +2444,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ParticipationContestsControllerRaise201Response,
-              ),
+                  ParticipationContestsControllerRaise201Response),
             ) as ParticipationContestsControllerRaise201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2311,7 +2484,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [ParticipationContestsControllerReview200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ParticipationContestsControllerReview200Response>>
-  participationContestsControllerReview({
+      participationContestsControllerReview({
     required String contestId,
     required ReviewParticipationContestDto reviewParticipationContestDto,
     CancelToken? cancelToken,
@@ -2323,21 +2496,22 @@ class AnalyticsApi {
   }) async {
     final _path = r'/api/v1/analytics/participation/contests/{contestId}/review'
         .replaceAll(
-          '{'
-          r'contestId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            contestId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'contestId' '}',
+            encodeQueryParameter(
+                    _serializers, contestId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2349,13 +2523,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(ReviewParticipationContestDto);
-      _bodyData = _serializers.serialize(
-        reviewParticipationContestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(reviewParticipationContestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2380,8 +2555,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ParticipationContestsControllerReview200Response,
-              ),
+                  ParticipationContestsControllerReview200Response),
             ) as ParticipationContestsControllerReview200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2421,7 +2595,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [ParticipationIndicatorContestsControllerRaise201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ParticipationIndicatorContestsControllerRaise201Response>>
-  participationIndicatorContestsControllerRaise({
+      participationIndicatorContestsControllerRaise({
     required String valueId,
     required LmsAnalyticsIndicatorContestDto lmsAnalyticsIndicatorContestDto,
     CancelToken? cancelToken,
@@ -2434,21 +2608,22 @@ class AnalyticsApi {
     final _path =
         r'/api/v1/analytics/participation/indicators/{valueId}/contests'
             .replaceAll(
-              '{'
-              r'valueId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                valueId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'valueId' '}',
+                encodeQueryParameter(
+                        _serializers, valueId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2460,13 +2635,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(LmsAnalyticsIndicatorContestDto);
-      _bodyData = _serializers.serialize(
-        lmsAnalyticsIndicatorContestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAnalyticsIndicatorContestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2491,8 +2667,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ParticipationIndicatorContestsControllerRaise201Response,
-              ),
+                  ParticipationIndicatorContestsControllerRaise201Response),
             ) as ParticipationIndicatorContestsControllerRaise201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2537,7 +2712,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [ParticipationIndicatorsControllerReadIndicators200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ParticipationIndicatorsControllerReadIndicators200Response>>
-  participationIndicatorsControllerReadIndicators({
+      participationIndicatorsControllerReadIndicators({
     required String classId,
     required String definitionId,
     required DateTime from,
@@ -2555,10 +2730,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/participation/indicators';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2566,40 +2747,22 @@ class AnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
+      r'classId':
+          encodeQueryParameter(_serializers, classId, const FullType(String)),
       r'definitionId': encodeQueryParameter(
-        _serializers,
-        definitionId,
-        const FullType(String),
-      ),
-      r'from': encodeQueryParameter(
-        _serializers,
-        from,
-        const FullType(DateTime),
-      ),
+          _serializers, definitionId, const FullType(String)),
+      r'from':
+          encodeQueryParameter(_serializers, from, const FullType(DateTime)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(DateTime)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (fields != null)
-        r'fields': encodeQueryParameter(
-          _serializers,
-          fields,
-          const FullType(String),
-        ),
+        r'fields':
+            encodeQueryParameter(_serializers, fields, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2620,8 +2783,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ParticipationIndicatorsControllerReadIndicators200Response,
-              ),
+                  ParticipationIndicatorsControllerReadIndicators200Response),
             ) as ParticipationIndicatorsControllerReadIndicators200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2661,7 +2823,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [SupportCuesControllerGenerateFromValue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportCuesControllerGenerateFromValue201Response>>
-  supportCuesControllerGenerateFromValue({
+      supportCuesControllerGenerateFromValue({
     required String valueId,
     required GenerateSupportCueDto generateSupportCueDto,
     CancelToken? cancelToken,
@@ -2674,21 +2836,22 @@ class AnalyticsApi {
     final _path =
         r'/api/v1/analytics/support-cues/indicator-values/{valueId}/cues'
             .replaceAll(
-              '{'
-              r'valueId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                valueId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'valueId' '}',
+                encodeQueryParameter(
+                        _serializers, valueId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2700,13 +2863,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(GenerateSupportCueDto);
-      _bodyData = _serializers.serialize(
-        generateSupportCueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(generateSupportCueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2731,8 +2895,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SupportCuesControllerGenerateFromValue201Response,
-              ),
+                  SupportCuesControllerGenerateFromValue201Response),
             ) as SupportCuesControllerGenerateFromValue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2773,7 +2936,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerListQueue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportCuesReviewControllerListQueue200Response>>
-  supportCuesReviewControllerListQueue({
+      supportCuesReviewControllerListQueue({
     required String organizationId,
     num? limit = 50,
     String? cursor,
@@ -2787,10 +2950,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/support-cues';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2799,22 +2968,13 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2835,8 +2995,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SupportCuesReviewControllerListQueue200Response,
-              ),
+                  SupportCuesReviewControllerListQueue200Response),
             ) as SupportCuesReviewControllerListQueue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2876,7 +3035,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerReviewCue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportCuesReviewControllerReviewCue200Response>>
-  supportCuesReviewControllerReviewCue({
+      supportCuesReviewControllerReviewCue({
     required String cueId,
     required ReviewSupportCueDto reviewSupportCueDto,
     CancelToken? cancelToken,
@@ -2887,21 +3046,21 @@ class AnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/support-cues/{cueId}/review'.replaceAll(
-      '{'
-      r'cueId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        cueId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'cueId' '}',
+        encodeQueryParameter(_serializers, cueId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2913,13 +3072,14 @@ class AnalyticsApi {
 
     try {
       const _type = FullType(ReviewSupportCueDto);
-      _bodyData = _serializers.serialize(
-        reviewSupportCueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(reviewSupportCueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2944,8 +3104,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SupportCuesReviewControllerReviewCue200Response,
-              ),
+                  SupportCuesReviewControllerReviewCue200Response),
             ) as SupportCuesReviewControllerReviewCue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2986,7 +3145,7 @@ class AnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerListQueue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportCuesReviewControllerListQueue200Response>>
-  supportCuesReviewControllerReviewQueue({
+      supportCuesReviewControllerReviewQueue({
     required String organizationId,
     num? limit = 50,
     String? cursor,
@@ -3000,10 +3159,16 @@ class AnalyticsApi {
     final _path = r'/api/v1/analytics/support-cues/review-queue';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3012,22 +3177,13 @@ class AnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3048,8 +3204,7 @@ class AnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SupportCuesReviewControllerListQueue200Response,
-              ),
+                  SupportCuesReviewControllerListQueue200Response),
             ) as SupportCuesReviewControllerListQueue200Response;
     } catch (error, stackTrace) {
       throw DioException(

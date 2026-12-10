@@ -16,10 +16,8 @@ part 'work_leave_reconcile_emergency_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveReconcileEmergencyDto
     implements
-        Built<
-          WorkLeaveReconcileEmergencyDto,
-          WorkLeaveReconcileEmergencyDtoBuilder
-        > {
+        Built<WorkLeaveReconcileEmergencyDto,
+            WorkLeaveReconcileEmergencyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -28,9 +26,9 @@ abstract class WorkLeaveReconcileEmergencyDto
 
   WorkLeaveReconcileEmergencyDto._();
 
-  factory WorkLeaveReconcileEmergencyDto([
-    void updates(WorkLeaveReconcileEmergencyDtoBuilder b),
-  ]) = _$WorkLeaveReconcileEmergencyDto;
+  factory WorkLeaveReconcileEmergencyDto(
+          [void updates(WorkLeaveReconcileEmergencyDtoBuilder b)]) =
+      _$WorkLeaveReconcileEmergencyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveReconcileEmergencyDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$WorkLeaveReconcileEmergencyDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveReconcileEmergencyDto,
-    _$WorkLeaveReconcileEmergencyDto,
+    _$WorkLeaveReconcileEmergencyDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$WorkLeaveReconcileEmergencyDtoSerializer
     WorkLeaveReconcileEmergencyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

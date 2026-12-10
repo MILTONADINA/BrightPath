@@ -41,9 +41,8 @@ abstract class CreatePreviewCheckDto
 
   CreatePreviewCheckDto._();
 
-  factory CreatePreviewCheckDto([
-    void updates(CreatePreviewCheckDtoBuilder b),
-  ]) = _$CreatePreviewCheckDto;
+  factory CreatePreviewCheckDto(
+      [void updates(CreatePreviewCheckDtoBuilder b)]) = _$CreatePreviewCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePreviewCheckDtoBuilder b) => b;
@@ -58,7 +57,7 @@ class _$CreatePreviewCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePreviewCheckDto,
-    _$CreatePreviewCheckDto,
+    _$CreatePreviewCheckDto
   ];
 
   @override
@@ -104,11 +103,9 @@ class _$CreatePreviewCheckDtoSerializer
     CreatePreviewCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

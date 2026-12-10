@@ -1,0 +1,92 @@
+/**
+ * ADR-007 Amendment 4 OD-RUNTIME-1 (INV-AUTHZ-044): the production ceremony
+ * runtime wires the release-owner lookup into BOTH the elevation ceremony and
+ * the use-time verifier, and that lookup answers from the live
+ * platform_release_owner grant read, never from the operator grant.
+ */
+import { createWebCeremoniesRuntime } from './web-ceremonies.runtime';
+import { createBffWebSessionRuntime } from '../bff-web-session.runtime';
+import { loadBffConfig } from '../bff-config.helper';
+import {
+  NOW,
+  OPERATOR,
+  grantStoreFake,
+  grantPrisma,
+  seedGrant,
+  seedOperator,
+} from '../role-grants/role-grants.spec-helper';
+
+const key = (byte: number) => Buffer.alloc(32, byte).toString('base64url');
+const ENV = {
+  BFF_WEB_SESSION_ENABLED: 'true',
+  BFF_CEREMONIES_ENABLED: 'true',
+  BFF_PORTAL_ORIGIN: 'https://portal.example.test',
+  BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+  BFF_SESSION_KEYS: 'v1',
+  BFF_HANDLE_KEY_V1: key(1),
+  BFF_ENCRYPTION_KEY_V1: key(2),
+  BFF_IDLE_TIMEOUT_SECONDS: '1800',
+  BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+  SUPABASE_URL: 'https://provider.example.test',
+  SUPABASE_ANON_KEY: 'unit-test-placeholder',
+};
+
+type Lookup = (userId: string, nowMs: number) => Promise<boolean>;
+
+function wired(db: ReturnType<typeof grantStoreFake>) {
+  const prisma = grantPrisma(db);
+  const bff = createBffWebSessionRuntime(loadBffConfig(ENV), ENV, prisma, {
+    validateProviderAccessToken: jest.fn(),
+  });
+  const runtime = createWebCeremoniesRuntime(ENV, bff, prisma);
+  if (!runtime) throw new Error('runtime not built');
+  const deps = (o: unknown) =>
+    (o as { deps: { releaseOwner?: Lookup; platformOperator?: Lookup } }).deps;
+  return {
+    ceremony: deps(runtime.elevation),
+    verifier: deps(runtime.purposeElevation),
+  };
+}
+
+describe('release-control runtime wiring (ADR-007 Amendment 4)', () => {
+  it('both the ceremony and the verifier get a release-owner lookup', () => {
+    const w = wired(grantStoreFake());
+    expect(typeof w.ceremony.releaseOwner).toBe('function');
+    expect(typeof w.verifier.releaseOwner).toBe('function');
+  });
+
+  it('a live operator WITHOUT the release-owner grant is not a release owner', async () => {
+    const db = grantStoreFake();
+    seedOperator(db);
+    const w = wired(db);
+    expect(await w.verifier.platformOperator?.(OPERATOR, NOW.getTime())).toBe(
+      true,
+    );
+    expect(await w.ceremony.releaseOwner?.(OPERATOR, NOW.getTime())).toBe(
+      false,
+    );
+    expect(await w.verifier.releaseOwner?.(OPERATOR, NOW.getTime())).toBe(
+      false,
+    );
+  });
+
+  it('a live release-owner grant is honoured; a revoked one is not', async () => {
+    const db = grantStoreFake();
+    seedOperator(db);
+    const owner = seedGrant(db, {
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_release_owner',
+      principal_id: OPERATOR,
+      granted_by: '00000000-0000-0000-0000-000000000000',
+    });
+    const w = wired(db);
+    expect(await w.verifier.releaseOwner?.(OPERATOR, NOW.getTime())).toBe(true);
+    expect(await w.ceremony.releaseOwner?.(OPERATOR, NOW.getTime())).toBe(true);
+    owner.status = 'REVOKED';
+    expect(await w.verifier.releaseOwner?.(OPERATOR, NOW.getTime())).toBe(
+      false,
+    );
+  });
+});

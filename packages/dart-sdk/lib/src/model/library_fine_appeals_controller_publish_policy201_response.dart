@@ -20,10 +20,8 @@ part 'library_fine_appeals_controller_publish_policy201_response.g.dart';
 @BuiltValue()
 abstract class LibraryFineAppealsControllerPublishPolicy201Response
     implements
-        Built<
-          LibraryFineAppealsControllerPublishPolicy201Response,
-          LibraryFineAppealsControllerPublishPolicy201ResponseBuilder
-        > {
+        Built<LibraryFineAppealsControllerPublishPolicy201Response,
+            LibraryFineAppealsControllerPublishPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LibraryFineAppealsControllerPublishPolicy201Response
 
   LibraryFineAppealsControllerPublishPolicy201Response._();
 
-  factory LibraryFineAppealsControllerPublishPolicy201Response([
-    void updates(LibraryFineAppealsControllerPublishPolicy201ResponseBuilder b),
-  ]) = _$LibraryFineAppealsControllerPublishPolicy201Response;
+  factory LibraryFineAppealsControllerPublishPolicy201Response(
+          [void updates(
+              LibraryFineAppealsControllerPublishPolicy201ResponseBuilder b)]) =
+      _$LibraryFineAppealsControllerPublishPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryFineAppealsControllerPublishPolicy201ResponseBuilder b,
-  ) => b;
+          LibraryFineAppealsControllerPublishPolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFineAppealsControllerPublishPolicy201Response>
-  get serializer =>
-      _$LibraryFineAppealsControllerPublishPolicy201ResponseSerializer();
+      get serializer =>
+          _$LibraryFineAppealsControllerPublishPolicy201ResponseSerializer();
 }
 
 class _$LibraryFineAppealsControllerPublishPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryFineAppealsControllerPublishPolicy201Response
-        > {
+            LibraryFineAppealsControllerPublishPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealsControllerPublishPolicy201Response,
-    _$LibraryFineAppealsControllerPublishPolicy201Response,
+    _$LibraryFineAppealsControllerPublishPolicy201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LibraryFineAppealsControllerPublishPolicy201ResponseSerializer
     LibraryFineAppealsControllerPublishPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

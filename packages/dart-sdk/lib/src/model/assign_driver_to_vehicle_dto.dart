@@ -22,9 +22,9 @@ abstract class AssignDriverToVehicleDto
 
   AssignDriverToVehicleDto._();
 
-  factory AssignDriverToVehicleDto([
-    void updates(AssignDriverToVehicleDtoBuilder b),
-  ]) = _$AssignDriverToVehicleDto;
+  factory AssignDriverToVehicleDto(
+          [void updates(AssignDriverToVehicleDtoBuilder b)]) =
+      _$AssignDriverToVehicleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignDriverToVehicleDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$AssignDriverToVehicleDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignDriverToVehicleDto,
-    _$AssignDriverToVehicleDto,
+    _$AssignDriverToVehicleDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$AssignDriverToVehicleDtoSerializer
     AssignDriverToVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

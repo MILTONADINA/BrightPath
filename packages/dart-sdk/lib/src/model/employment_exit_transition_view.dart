@@ -29,10 +29,8 @@ part 'employment_exit_transition_view.g.dart';
 @BuiltValue()
 abstract class EmploymentExitTransitionView
     implements
-        Built<
-          EmploymentExitTransitionView,
-          EmploymentExitTransitionViewBuilder
-        > {
+        Built<EmploymentExitTransitionView,
+            EmploymentExitTransitionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -80,9 +78,9 @@ abstract class EmploymentExitTransitionView
 
   EmploymentExitTransitionView._();
 
-  factory EmploymentExitTransitionView([
-    void updates(EmploymentExitTransitionViewBuilder b),
-  ]) = _$EmploymentExitTransitionView;
+  factory EmploymentExitTransitionView(
+          [void updates(EmploymentExitTransitionViewBuilder b)]) =
+      _$EmploymentExitTransitionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentExitTransitionViewBuilder b) => b;
@@ -97,7 +95,7 @@ class _$EmploymentExitTransitionViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentExitTransitionView,
-    _$EmploymentExitTransitionView,
+    _$EmploymentExitTransitionView
   ];
 
   @override
@@ -201,11 +199,9 @@ class _$EmploymentExitTransitionViewSerializer
     EmploymentExitTransitionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

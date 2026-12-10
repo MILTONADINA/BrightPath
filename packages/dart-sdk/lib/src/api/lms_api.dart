@@ -74,7 +74,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerDecide200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentAuditControllerDecide200Response>>
-  lmsAssignmentAuditControllerDecide({
+      lmsAssignmentAuditControllerDecide({
     required String id,
     required String factId,
     required LmsAssignmentModelConsequenceDto lmsAssignmentModelConsequenceDto,
@@ -87,31 +87,25 @@ class LMSApi {
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/lateness/{factId}/consequence'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'factId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            factId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'factId' '}',
+            encodeQueryParameter(_serializers, factId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -123,13 +117,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelConsequenceDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelConsequenceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelConsequenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -153,9 +148,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentAuditControllerDecide200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsAssignmentAuditControllerDecide200Response),
             ) as LmsAssignmentAuditControllerDecide200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -196,7 +190,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerLateness200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentAuditControllerLateness200Response>>
-  lmsAssignmentAuditControllerLateness({
+      lmsAssignmentAuditControllerLateness({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -208,17 +202,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/lateness'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -227,17 +225,11 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -258,8 +250,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentAuditControllerLateness200Response,
-              ),
+                  LmsAssignmentAuditControllerLateness200Response),
             ) as LmsAssignmentAuditControllerLateness200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -301,7 +292,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentAuditControllerVersions200Response>>
-  lmsAssignmentAuditControllerVersions({
+      lmsAssignmentAuditControllerVersions({
     required String id,
     required String attemptId,
     num? limit = 25,
@@ -315,31 +306,26 @@ class LMSApi {
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/attempts/{attemptId}/versions'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'attemptId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attemptId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attemptId' '}',
+            encodeQueryParameter(
+                    _serializers, attemptId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -348,17 +334,11 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -379,8 +359,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentAuditControllerVersions200Response,
-              ),
+                  LmsAssignmentAuditControllerVersions200Response),
             ) as LmsAssignmentAuditControllerVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -420,7 +399,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentModelControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentModelControllerPublish200Response>>
-  lmsAssignmentModelControllerExtend({
+      lmsAssignmentModelControllerExtend({
     required String id,
     required LmsAssignmentModelExtensionDto lmsAssignmentModelExtensionDto,
     CancelToken? cancelToken,
@@ -431,17 +410,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/extensions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -453,13 +436,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelExtensionDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelExtensionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelExtensionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -484,8 +468,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentModelControllerPublish200Response,
-              ),
+                  LmsAssignmentModelControllerPublish200Response),
             ) as LmsAssignmentModelControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -525,7 +508,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentModelControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentModelControllerPublish200Response>>
-  lmsAssignmentModelControllerPublish({
+      lmsAssignmentModelControllerPublish({
     required String id,
     required LmsAssignmentModelPublishDto lmsAssignmentModelPublishDto,
     CancelToken? cancelToken,
@@ -536,17 +519,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -558,13 +545,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelPublishDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -589,8 +577,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentModelControllerPublish200Response,
-              ),
+                  LmsAssignmentModelControllerPublish200Response),
             ) as LmsAssignmentModelControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -640,10 +627,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/assignments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -655,13 +648,14 @@ class LMSApi {
 
     try {
       const _type = FullType(CreateLmsAssignmentDto);
-      _bodyData = _serializers.serialize(
-        createLmsAssignmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createLmsAssignmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -704,17 +698,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/my-submission'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -758,17 +756,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -780,13 +782,14 @@ class LMSApi {
 
     try {
       const _type = FullType(UpdateLmsAssignmentDto);
-      _bodyData = _serializers.serialize(
-        updateLmsAssignmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateLmsAssignmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -819,7 +822,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsContentConfigControllerCapabilities200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsContentConfigControllerCapabilities200Response>>
-  lmsContentConfigControllerCapabilities({
+      lmsContentConfigControllerCapabilities({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -830,10 +833,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/capabilities';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -857,8 +866,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsContentConfigControllerCapabilities200Response,
-              ),
+                  LmsContentConfigControllerCapabilities200Response),
             ) as LmsContentConfigControllerCapabilities200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -897,9 +905,9 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsContentConfigControllerValidateExternalResource200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<LmsContentConfigControllerValidateExternalResource200Response>
-  >
-  lmsContentConfigControllerValidateExternalResource({
+          Response<
+              LmsContentConfigControllerValidateExternalResource200Response>>
+      lmsContentConfigControllerValidateExternalResource({
     required LmsExternalResourceValidateDto lmsExternalResourceValidateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -911,10 +919,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/external-resources/validate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -926,13 +940,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsExternalResourceValidateDto);
-      _bodyData = _serializers.serialize(
-        lmsExternalResourceValidateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsExternalResourceValidateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -949,7 +964,7 @@ class LMSApi {
     );
 
     LmsContentConfigControllerValidateExternalResource200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -958,8 +973,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsContentConfigControllerValidateExternalResource200Response,
-              ),
+                  LmsContentConfigControllerValidateExternalResource200Response),
             ) as LmsContentConfigControllerValidateExternalResource200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -972,8 +986,7 @@ class LMSApi {
     }
 
     return Response<
-      LmsContentConfigControllerValidateExternalResource200Response
-    >(
+        LmsContentConfigControllerValidateExternalResource200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1000,7 +1013,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsContentControllerCurrentPolicy200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsContentControllerCurrentPolicy200Response>>
-  lmsContentControllerCurrentPolicy({
+      lmsContentControllerCurrentPolicy({
     required String organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1012,10 +1025,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/content/policy';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1024,10 +1043,7 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1047,9 +1063,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsContentControllerCurrentPolicy200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsContentControllerCurrentPolicy200Response),
             ) as LmsContentControllerCurrentPolicy200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1090,7 +1105,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsContentControllerCurrentPolicy200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsContentControllerCurrentPolicy200Response>>
-  lmsContentControllerSignPolicy({
+      lmsContentControllerSignPolicy({
     required String idempotencyKey,
     required String idempotencyKey2,
     required LmsContentPolicySignDto lmsContentPolicySignDto,
@@ -1111,7 +1126,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1123,13 +1142,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsContentPolicySignDto);
-      _bodyData = _serializers.serialize(
-        lmsContentPolicySignDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsContentPolicySignDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1153,9 +1173,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsContentControllerCurrentPolicy200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsContentControllerCurrentPolicy200Response),
             ) as LmsContentControllerCurrentPolicy200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1193,7 +1212,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsContentControllerSourceRules200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsContentControllerSourceRules200Response>>
-  lmsContentControllerSourceRules({
+      lmsContentControllerSourceRules({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1204,10 +1223,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/content/source-rules';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1230,9 +1255,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsContentControllerSourceRules200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsContentControllerSourceRules200Response),
             ) as LmsContentControllerSourceRules200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1273,7 +1297,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsControllerGetMaterialsDetailed200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsControllerGetMaterialsDetailed200Response>>
-  lmsControllerGetMaterialsDetailed({
+      lmsControllerGetMaterialsDetailed({
     String? classId,
     num? limit = 100,
     String? after,
@@ -1287,10 +1311,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/materials/detailed';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1299,23 +1329,14 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1335,9 +1356,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsControllerGetMaterialsDetailed200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsControllerGetMaterialsDetailed200Response),
             ) as LmsControllerGetMaterialsDetailed200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1377,7 +1397,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumLifecycleControllerCreate({
+      lmsForumLifecycleControllerCreate({
     required LmsForumCreateDto lmsForumCreateDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -1396,7 +1416,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1408,13 +1432,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumCreateDto);
-      _bodyData = _serializers.serialize(
-        lmsForumCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1438,9 +1463,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1480,7 +1504,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerList200Response>>
-  lmsForumLifecycleControllerList({
+      lmsForumLifecycleControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1493,10 +1517,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/forums';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1505,17 +1535,11 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1535,9 +1559,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerList200Response),
             ) as LmsForumLifecycleControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1578,7 +1601,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumLifecycleControllerPublish({
+      lmsForumLifecycleControllerPublish({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -1590,15 +1613,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/publish'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1607,7 +1624,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1619,13 +1640,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1649,9 +1671,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1692,7 +1713,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumLifecycleControllerReview({
+      lmsForumLifecycleControllerReview({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -1704,15 +1725,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/review'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1721,7 +1736,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1733,13 +1752,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1763,9 +1783,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1806,7 +1825,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumModerationControllerClose({
+      lmsForumModerationControllerClose({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -1818,15 +1837,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/close'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1835,7 +1848,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1847,13 +1864,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1877,9 +1895,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1920,7 +1937,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumModerationControllerCorrect({
+      lmsForumModerationControllerCorrect({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -1932,15 +1949,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/correct'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1949,7 +1960,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1961,13 +1976,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1991,9 +2007,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2034,7 +2049,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumModerationControllerSupersede({
+      lmsForumModerationControllerSupersede({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -2046,15 +2061,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/supersede'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2063,7 +2072,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2075,13 +2088,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2105,9 +2119,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2148,7 +2161,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumLifecycleControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumLifecycleControllerCreate201Response>>
-  lmsForumModerationControllerSuspend({
+      lmsForumModerationControllerSuspend({
     required String forumId,
     required LmsForumTransitionDto lmsForumTransitionDto,
     String? idempotencyKey,
@@ -2160,15 +2173,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/suspend'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2177,7 +2184,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2189,13 +2200,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTransitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2219,9 +2231,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumLifecycleControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumLifecycleControllerCreate201Response),
             ) as LmsForumLifecycleControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2262,7 +2273,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateReply201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateReply201Response>>
-  lmsForumReplyControllerEndorse({
+      lmsForumReplyControllerEndorse({
     required String replyId,
     required LmsForumEndorseDto lmsForumEndorseDto,
     String? idempotencyKey,
@@ -2274,15 +2285,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/replies/{replyId}/endorse'.replaceAll(
-      '{'
-      r'replyId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        replyId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'replyId' '}',
+        encodeQueryParameter(_serializers, replyId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2291,7 +2296,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2303,13 +2312,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumEndorseDto);
-      _bodyData = _serializers.serialize(
-        lmsForumEndorseDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumEndorseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2333,9 +2343,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateReply201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateReply201Response),
             ) as LmsForumTopicControllerCreateReply201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2376,7 +2385,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateReply201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateReply201Response>>
-  lmsForumReplyControllerRevokeEndorsement({
+      lmsForumReplyControllerRevokeEndorsement({
     required String replyId,
     required LmsForumEndorseDto lmsForumEndorseDto,
     String? idempotencyKey,
@@ -2388,15 +2397,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/replies/{replyId}/endorse/revoke'.replaceAll(
-      '{'
-      r'replyId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        replyId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'replyId' '}',
+        encodeQueryParameter(_serializers, replyId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2405,7 +2408,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2417,13 +2424,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumEndorseDto);
-      _bodyData = _serializers.serialize(
-        lmsForumEndorseDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumEndorseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2447,9 +2455,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateReply201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateReply201Response),
             ) as LmsForumTopicControllerCreateReply201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2490,7 +2497,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateReply201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateReply201Response>>
-  lmsForumTopicControllerCreateReply({
+      lmsForumTopicControllerCreateReply({
     required String topicId,
     required LmsForumReplyCreateDto lmsForumReplyCreateDto,
     String? idempotencyKey,
@@ -2502,15 +2509,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/topics/{topicId}/replies'.replaceAll(
-      '{'
-      r'topicId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        topicId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'topicId' '}',
+        encodeQueryParameter(_serializers, topicId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2519,7 +2520,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2531,13 +2536,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumReplyCreateDto);
-      _bodyData = _serializers.serialize(
-        lmsForumReplyCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumReplyCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2561,9 +2567,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateReply201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateReply201Response),
             ) as LmsForumTopicControllerCreateReply201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2604,7 +2609,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateTopic201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateTopic201Response>>
-  lmsForumTopicControllerCreateTopic({
+      lmsForumTopicControllerCreateTopic({
     required String forumId,
     required LmsForumTopicCreateDto lmsForumTopicCreateDto,
     String? idempotencyKey,
@@ -2616,15 +2621,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/topics'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2633,7 +2632,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2645,13 +2648,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumTopicCreateDto);
-      _bodyData = _serializers.serialize(
-        lmsForumTopicCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsForumTopicCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2675,9 +2679,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateTopic201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateTopic201Response),
             ) as LmsForumTopicControllerCreateTopic201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2718,7 +2721,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerReadTopic200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerReadTopic200Response>>
-  lmsForumTopicControllerReadTopic({
+      lmsForumTopicControllerReadTopic({
     required String topicId,
     num? limit = 25,
     String? cursor,
@@ -2730,21 +2733,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/topics/{topicId}'.replaceAll(
-      '{'
-      r'topicId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        topicId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'topicId' '}',
+        encodeQueryParameter(_serializers, topicId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2753,17 +2756,11 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2783,9 +2780,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerReadTopic200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerReadTopic200Response),
             ) as LmsForumTopicControllerReadTopic200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2826,10 +2822,10 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateTopic201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateTopic201Response>>
-  lmsForumTopicModerationControllerPin({
+      lmsForumTopicModerationControllerPin({
     required String topicId,
     required LmsForumContributionTransitionDto
-    lmsForumContributionTransitionDto,
+        lmsForumContributionTransitionDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2839,15 +2835,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/topics/{topicId}/pin'.replaceAll(
-      '{'
-      r'topicId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        topicId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'topicId' '}',
+        encodeQueryParameter(_serializers, topicId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2856,7 +2846,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2868,13 +2862,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumContributionTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumContributionTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsForumContributionTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2898,9 +2893,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateTopic201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateTopic201Response),
             ) as LmsForumTopicControllerCreateTopic201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2941,10 +2935,10 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateTopic201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateTopic201Response>>
-  lmsForumTopicModerationControllerUnlock({
+      lmsForumTopicModerationControllerUnlock({
     required String topicId,
     required LmsForumContributionTransitionDto
-    lmsForumContributionTransitionDto,
+        lmsForumContributionTransitionDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2954,15 +2948,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/topics/{topicId}/unlock'.replaceAll(
-      '{'
-      r'topicId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        topicId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'topicId' '}',
+        encodeQueryParameter(_serializers, topicId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2971,7 +2959,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2983,13 +2975,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumContributionTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumContributionTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsForumContributionTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3013,9 +3006,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateTopic201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateTopic201Response),
             ) as LmsForumTopicControllerCreateTopic201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3056,10 +3048,10 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumTopicControllerCreateTopic201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumTopicControllerCreateTopic201Response>>
-  lmsForumTopicModerationControllerUnpin({
+      lmsForumTopicModerationControllerUnpin({
     required String topicId,
     required LmsForumContributionTransitionDto
-    lmsForumContributionTransitionDto,
+        lmsForumContributionTransitionDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3069,15 +3061,9 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/topics/{topicId}/unpin'.replaceAll(
-      '{'
-      r'topicId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        topicId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'topicId' '}',
+        encodeQueryParameter(_serializers, topicId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -3086,7 +3072,11 @@ class LMSApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3098,13 +3088,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsForumContributionTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsForumContributionTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsForumContributionTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3128,9 +3119,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumTopicControllerCreateTopic201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumTopicControllerCreateTopic201Response),
             ) as LmsForumTopicControllerCreateTopic201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3170,7 +3160,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsForumsControllerCreatePost201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsForumsControllerCreatePost201Response>>
-  lmsForumsControllerCreatePost({
+      lmsForumsControllerCreatePost({
     required String forumId,
     required LmsDiscussionLegacyPostDto lmsDiscussionLegacyPostDto,
     CancelToken? cancelToken,
@@ -3181,21 +3171,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/forums/{forumId}/posts'.replaceAll(
-      '{'
-      r'forumId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        forumId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'forumId' '}',
+        encodeQueryParameter(_serializers, forumId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3207,13 +3197,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsDiscussionLegacyPostDto);
-      _bodyData = _serializers.serialize(
-        lmsDiscussionLegacyPostDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsDiscussionLegacyPostDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3237,9 +3228,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsForumsControllerCreatePost201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsForumsControllerCreatePost201Response),
             ) as LmsForumsControllerCreatePost201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3278,7 +3268,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialContentControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialContentControllerRead200Response>>
-  lmsMaterialContentControllerRead({
+      lmsMaterialContentControllerRead({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3288,17 +3278,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/content'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3321,9 +3315,8 @@ class LMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsMaterialContentControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsMaterialContentControllerRead200Response),
             ) as LmsMaterialContentControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3364,7 +3357,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialContentControllerVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialContentControllerVersions200Response>>
-  lmsMaterialContentControllerVersions({
+      lmsMaterialContentControllerVersions({
     required String id,
     num? limit = 25,
     num? after,
@@ -3376,17 +3369,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3395,17 +3392,11 @@ class LMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(num),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3426,8 +3417,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsMaterialContentControllerVersions200Response,
-              ),
+                  LmsMaterialContentControllerVersions200Response),
             ) as LmsMaterialContentControllerVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3467,7 +3457,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialsWriteControllerEditDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialsWriteControllerEditDraft200Response>>
-  lmsMaterialPublicationControllerPublish({
+      lmsMaterialPublicationControllerPublish({
     required String id,
     required LmsMaterialTransitionDto lmsMaterialTransitionDto,
     CancelToken? cancelToken,
@@ -3478,17 +3468,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3500,13 +3494,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsMaterialTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsMaterialTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsMaterialTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3531,8 +3526,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsMaterialsWriteControllerEditDraft200Response,
-              ),
+                  LmsMaterialsWriteControllerEditDraft200Response),
             ) as LmsMaterialsWriteControllerEditDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3572,7 +3566,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialsWriteControllerEditDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialsWriteControllerEditDraft200Response>>
-  lmsMaterialPublicationControllerReview({
+      lmsMaterialPublicationControllerReview({
     required String id,
     required LmsMaterialTransitionDto lmsMaterialTransitionDto,
     CancelToken? cancelToken,
@@ -3583,17 +3577,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/review'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3605,13 +3603,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsMaterialTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsMaterialTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsMaterialTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3636,8 +3635,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsMaterialsWriteControllerEditDraft200Response,
-              ),
+                  LmsMaterialsWriteControllerEditDraft200Response),
             ) as LmsMaterialsWriteControllerEditDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3677,7 +3675,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialsWriteControllerEditDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialsWriteControllerEditDraft200Response>>
-  lmsMaterialPublicationControllerWithdraw({
+      lmsMaterialPublicationControllerWithdraw({
     required String id,
     required LmsMaterialTransitionDto lmsMaterialTransitionDto,
     CancelToken? cancelToken,
@@ -3688,17 +3686,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3710,13 +3712,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsMaterialTransitionDto);
-      _bodyData = _serializers.serialize(
-        lmsMaterialTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsMaterialTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3741,8 +3744,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsMaterialsWriteControllerEditDraft200Response,
-              ),
+                  LmsMaterialsWriteControllerEditDraft200Response),
             ) as LmsMaterialsWriteControllerEditDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3790,17 +3792,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3842,17 +3848,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/file'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3896,10 +3906,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/materials';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3911,13 +3927,14 @@ class LMSApi {
 
     try {
       const _type = FullType(CreateCourseMaterialDto);
-      _bodyData = _serializers.serialize(
-        createCourseMaterialDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createCourseMaterialDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3962,10 +3979,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/materials/upload';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3976,10 +3999,15 @@ class LMSApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = FormData.fromMap(<String, dynamic>{r'file': file});
+      _bodyData = FormData.fromMap(<String, dynamic>{
+        r'file': file,
+      });
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4014,7 +4042,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsMaterialsWriteControllerEditDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsMaterialsWriteControllerEditDraft200Response>>
-  lmsMaterialsWriteControllerEditDraft({
+      lmsMaterialsWriteControllerEditDraft({
     required String id,
     required LmsMaterialDraftEditDto lmsMaterialDraftEditDto,
     CancelToken? cancelToken,
@@ -4025,17 +4053,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4047,13 +4079,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsMaterialDraftEditDto);
-      _bodyData = _serializers.serialize(
-        lmsMaterialDraftEditDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsMaterialDraftEditDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4078,8 +4111,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsMaterialsWriteControllerEditDraft200Response,
-              ),
+                  LmsMaterialsWriteControllerEditDraft200Response),
             ) as LmsMaterialsWriteControllerEditDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4127,17 +4159,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{id}/download'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4185,10 +4221,16 @@ class LMSApi {
     final _path = r'/api/v1/lms/materials';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4198,22 +4240,13 @@ class LMSApi {
     final _queryParameters = <String, dynamic>{
       if (courseId != null)
         r'courseId': encodeQueryParameter(
-          _serializers,
-          courseId,
-          const FullType(String),
-        ),
+            _serializers, courseId, const FullType(String)),
       if (subjectId != null)
         r'subjectId': encodeQueryParameter(
-          _serializers,
-          subjectId,
-          const FullType(String),
-        ),
+            _serializers, subjectId, const FullType(String)),
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4254,21 +4287,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/progress/student/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4278,10 +4311,7 @@ class LMSApi {
     final _queryParameters = <String, dynamic>{
       if (courseId != null)
         r'courseId': encodeQueryParameter(
-          _serializers,
-          courseId,
-          const FullType(String),
-        ),
+            _serializers, courseId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4312,7 +4342,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsSubmissionsControllerCreateAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsSubmissionsControllerCreateAttempt201Response>>
-  lmsSubmissionsControllerCreateAttempt({
+      lmsSubmissionsControllerCreateAttempt({
     required String id,
     required LmsAssignmentModelAttemptDto lmsAssignmentModelAttemptDto,
     CancelToken? cancelToken,
@@ -4323,17 +4353,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/attempts'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4345,13 +4379,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelAttemptDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelAttemptDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelAttemptDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4376,8 +4411,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsSubmissionsControllerCreateAttempt201Response,
-              ),
+                  LmsSubmissionsControllerCreateAttempt201Response),
             ) as LmsSubmissionsControllerCreateAttempt201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4427,17 +4461,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/submit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4449,13 +4487,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelSubmitDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelSubmitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelSubmitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4491,7 +4530,7 @@ class LMSApi {
   /// Returns a [Future] containing a [Response] with a [LmsSubmissionsControllerCreateAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsSubmissionsControllerCreateAttempt201Response>>
-  lmsSubmissionsControllerWithdraw({
+      lmsSubmissionsControllerWithdraw({
     required String id,
     required String attemptId,
     required LmsAssignmentModelWithdrawDto lmsAssignmentModelWithdrawDto,
@@ -4504,31 +4543,26 @@ class LMSApi {
   }) async {
     final _path = r'/api/v1/lms/assignments/{id}/attempts/{attemptId}/withdraw'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'attemptId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attemptId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attemptId' '}',
+            encodeQueryParameter(
+                    _serializers, attemptId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4540,13 +4574,14 @@ class LMSApi {
 
     try {
       const _type = FullType(LmsAssignmentModelWithdrawDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentModelWithdrawDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentModelWithdrawDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4571,8 +4606,7 @@ class LMSApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsSubmissionsControllerCreateAttempt201Response,
-              ),
+                  LmsSubmissionsControllerCreateAttempt201Response),
             ) as LmsSubmissionsControllerCreateAttempt201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4622,21 +4656,21 @@ class LMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{materialId}/progress'.replaceAll(
-      '{'
-      r'materialId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        materialId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'materialId' '}',
+        encodeQueryParameter(_serializers, materialId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4648,13 +4682,14 @@ class LMSApi {
 
     try {
       const _type = FullType(TrackMaterialProgressDto);
-      _bodyData = _serializers.serialize(
-        trackMaterialProgressDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(trackMaterialProgressDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

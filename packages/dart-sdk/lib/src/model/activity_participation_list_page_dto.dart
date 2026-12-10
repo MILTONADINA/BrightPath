@@ -19,10 +19,8 @@ part 'activity_participation_list_page_dto.g.dart';
 @BuiltValue()
 abstract class ActivityParticipationListPageDto
     implements
-        Built<
-          ActivityParticipationListPageDto,
-          ActivityParticipationListPageDtoBuilder
-        > {
+        Built<ActivityParticipationListPageDto,
+            ActivityParticipationListPageDtoBuilder> {
   @BuiltValueField(wireName: r'has_more')
   bool get hasMore;
 
@@ -34,9 +32,9 @@ abstract class ActivityParticipationListPageDto
 
   ActivityParticipationListPageDto._();
 
-  factory ActivityParticipationListPageDto([
-    void updates(ActivityParticipationListPageDtoBuilder b),
-  ]) = _$ActivityParticipationListPageDto;
+  factory ActivityParticipationListPageDto(
+          [void updates(ActivityParticipationListPageDtoBuilder b)]) =
+      _$ActivityParticipationListPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityParticipationListPageDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ActivityParticipationListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityParticipationListPageDto,
-    _$ActivityParticipationListPageDto,
+    _$ActivityParticipationListPageDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$ActivityParticipationListPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ActivityParticipationListItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ActivityParticipationListItemDto)]),
     );
   }
 
@@ -89,11 +86,9 @@ class _$ActivityParticipationListPageDtoSerializer
     ActivityParticipationListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +121,8 @@ class _$ActivityParticipationListPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ActivityParticipationListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ActivityParticipationListItemDto)]),
           ) as BuiltList<ActivityParticipationListItemDto>;
           result.data.replace(valueDes);
           break;

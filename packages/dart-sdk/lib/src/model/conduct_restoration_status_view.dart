@@ -20,10 +20,8 @@ part 'conduct_restoration_status_view.g.dart';
 @BuiltValue()
 abstract class ConductRestorationStatusView
     implements
-        Built<
-          ConductRestorationStatusView,
-          ConductRestorationStatusViewBuilder
-        > {
+        Built<ConductRestorationStatusView,
+            ConductRestorationStatusViewBuilder> {
   @BuiltValueField(wireName: r'appeal_id')
   String get appealId;
 
@@ -38,9 +36,9 @@ abstract class ConductRestorationStatusView
 
   ConductRestorationStatusView._();
 
-  factory ConductRestorationStatusView([
-    void updates(ConductRestorationStatusViewBuilder b),
-  ]) = _$ConductRestorationStatusView;
+  factory ConductRestorationStatusView(
+          [void updates(ConductRestorationStatusViewBuilder b)]) =
+      _$ConductRestorationStatusView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductRestorationStatusViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ConductRestorationStatusViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductRestorationStatusView,
-    _$ConductRestorationStatusView,
+    _$ConductRestorationStatusView
   ];
 
   @override
@@ -76,18 +74,16 @@ class _$ConductRestorationStatusViewSerializer
         ? null
         : serializers.serialize(
             object.decision,
-            specifiedType: const FullType.nullable(
-              ConductRestorationDecisionView,
-            ),
+            specifiedType:
+                const FullType.nullable(ConductRestorationDecisionView),
           );
     yield r'restoration';
     yield object.restoration == null
         ? null
         : serializers.serialize(
             object.restoration,
-            specifiedType: const FullType.nullable(
-              ConductRestorationRecordedView,
-            ),
+            specifiedType:
+                const FullType.nullable(ConductRestorationRecordedView),
           );
     yield r'restoration_pending';
     yield serializers.serialize(
@@ -102,11 +98,9 @@ class _$ConductRestorationStatusViewSerializer
     ConductRestorationStatusView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +125,8 @@ class _$ConductRestorationStatusViewSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ConductRestorationDecisionView,
-            ),
+            specifiedType:
+                const FullType.nullable(ConductRestorationDecisionView),
           ) as ConductRestorationDecisionView?;
           if (valueDes == null) continue;
           result.decision.replace(valueDes);
@@ -141,9 +134,8 @@ class _$ConductRestorationStatusViewSerializer
         case r'restoration':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ConductRestorationRecordedView,
-            ),
+            specifiedType:
+                const FullType.nullable(ConductRestorationRecordedView),
           ) as ConductRestorationRecordedView?;
           if (valueDes == null) continue;
           result.restoration.replace(valueDes);

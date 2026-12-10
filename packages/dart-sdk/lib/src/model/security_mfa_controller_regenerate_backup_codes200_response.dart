@@ -20,10 +20,8 @@ part 'security_mfa_controller_regenerate_backup_codes200_response.g.dart';
 @BuiltValue()
 abstract class SecurityMfaControllerRegenerateBackupCodes200Response
     implements
-        Built<
-          SecurityMfaControllerRegenerateBackupCodes200Response,
-          SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder
-        > {
+        Built<SecurityMfaControllerRegenerateBackupCodes200Response,
+            SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SecurityMfaControllerRegenerateBackupCodes200Response
 
   SecurityMfaControllerRegenerateBackupCodes200Response._();
 
-  factory SecurityMfaControllerRegenerateBackupCodes200Response([
-    void updates(
-      SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder b,
-    ),
-  ]) = _$SecurityMfaControllerRegenerateBackupCodes200Response;
+  factory SecurityMfaControllerRegenerateBackupCodes200Response(
+      [void updates(
+          SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder
+              b)]) = _$SecurityMfaControllerRegenerateBackupCodes200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder b,
-  ) => b;
+          SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityMfaControllerRegenerateBackupCodes200Response>
-  get serializer =>
-      _$SecurityMfaControllerRegenerateBackupCodes200ResponseSerializer();
+      get serializer =>
+          _$SecurityMfaControllerRegenerateBackupCodes200ResponseSerializer();
 }
 
 class _$SecurityMfaControllerRegenerateBackupCodes200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityMfaControllerRegenerateBackupCodes200Response
-        > {
+            SecurityMfaControllerRegenerateBackupCodes200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityMfaControllerRegenerateBackupCodes200Response,
-    _$SecurityMfaControllerRegenerateBackupCodes200Response,
+    _$SecurityMfaControllerRegenerateBackupCodes200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SecurityMfaControllerRegenerateBackupCodes200ResponseSerializer
     SecurityMfaControllerRegenerateBackupCodes200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SecurityMfaControllerRegenerateBackupCodes200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityMfaControllerRegenerateBackupCodes200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

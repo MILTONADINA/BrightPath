@@ -45,9 +45,9 @@ abstract class BoardingWelfareEventView
 
   BoardingWelfareEventView._();
 
-  factory BoardingWelfareEventView([
-    void updates(BoardingWelfareEventViewBuilder b),
-  ]) = _$BoardingWelfareEventView;
+  factory BoardingWelfareEventView(
+          [void updates(BoardingWelfareEventViewBuilder b)]) =
+      _$BoardingWelfareEventView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingWelfareEventViewBuilder b) => b;
@@ -62,7 +62,7 @@ class _$BoardingWelfareEventViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingWelfareEventView,
-    _$BoardingWelfareEventView,
+    _$BoardingWelfareEventView
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$BoardingWelfareEventViewSerializer
     BoardingWelfareEventView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

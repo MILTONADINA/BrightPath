@@ -24,10 +24,8 @@ part 'staff_work_leave_assessment_appeal_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveAssessmentAppealResponseDto
     implements
-        Built<
-          StaffWorkLeaveAssessmentAppealResponseDto,
-          StaffWorkLeaveAssessmentAppealResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveAssessmentAppealResponseDto,
+            StaffWorkLeaveAssessmentAppealResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class StaffWorkLeaveAssessmentAppealResponseDto
 
   StaffWorkLeaveAssessmentAppealResponseDto._();
 
-  factory StaffWorkLeaveAssessmentAppealResponseDto([
-    void updates(StaffWorkLeaveAssessmentAppealResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveAssessmentAppealResponseDto;
+  factory StaffWorkLeaveAssessmentAppealResponseDto(
+          [void updates(StaffWorkLeaveAssessmentAppealResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveAssessmentAppealResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveAssessmentAppealResponseDtoBuilder b) =>
@@ -78,7 +76,7 @@ class _$StaffWorkLeaveAssessmentAppealResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveAssessmentAppealResponseDto,
-    _$StaffWorkLeaveAssessmentAppealResponseDto,
+    _$StaffWorkLeaveAssessmentAppealResponseDto
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$StaffWorkLeaveAssessmentAppealResponseDtoSerializer
     StaffWorkLeaveAssessmentAppealResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

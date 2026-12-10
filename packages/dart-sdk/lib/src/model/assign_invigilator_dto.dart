@@ -57,7 +57,7 @@ class _$AssignInvigilatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignInvigilatorDto,
-    _$AssignInvigilatorDto,
+    _$AssignInvigilatorDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$AssignInvigilatorDtoSerializer
     AssignInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

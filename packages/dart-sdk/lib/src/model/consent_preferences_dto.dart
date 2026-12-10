@@ -66,9 +66,8 @@ abstract class ConsentPreferencesDto
 
   ConsentPreferencesDto._();
 
-  factory ConsentPreferencesDto([
-    void updates(ConsentPreferencesDtoBuilder b),
-  ]) = _$ConsentPreferencesDto;
+  factory ConsentPreferencesDto(
+      [void updates(ConsentPreferencesDtoBuilder b)]) = _$ConsentPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConsentPreferencesDtoBuilder b) => b;
@@ -83,7 +82,7 @@ class _$ConsentPreferencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConsentPreferencesDto,
-    _$ConsentPreferencesDto,
+    _$ConsentPreferencesDto
   ];
 
   @override
@@ -172,11 +171,9 @@ class _$ConsentPreferencesDtoSerializer
     ConsentPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

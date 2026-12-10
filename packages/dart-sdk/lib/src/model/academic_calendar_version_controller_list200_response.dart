@@ -20,10 +20,8 @@ part 'academic_calendar_version_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AcademicCalendarVersionControllerList200Response
     implements
-        Built<
-          AcademicCalendarVersionControllerList200Response,
-          AcademicCalendarVersionControllerList200ResponseBuilder
-        > {
+        Built<AcademicCalendarVersionControllerList200Response,
+            AcademicCalendarVersionControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicCalendarVersionControllerList200Response
 
   AcademicCalendarVersionControllerList200Response._();
 
-  factory AcademicCalendarVersionControllerList200Response([
-    void updates(AcademicCalendarVersionControllerList200ResponseBuilder b),
-  ]) = _$AcademicCalendarVersionControllerList200Response;
+  factory AcademicCalendarVersionControllerList200Response(
+          [void updates(
+              AcademicCalendarVersionControllerList200ResponseBuilder b)]) =
+      _$AcademicCalendarVersionControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCalendarVersionControllerList200ResponseBuilder b,
-  ) => b;
+          AcademicCalendarVersionControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCalendarVersionControllerList200Response>
-  get serializer =>
-      _$AcademicCalendarVersionControllerList200ResponseSerializer();
+      get serializer =>
+          _$AcademicCalendarVersionControllerList200ResponseSerializer();
 }
 
 class _$AcademicCalendarVersionControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicCalendarVersionControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCalendarVersionControllerList200Response,
-    _$AcademicCalendarVersionControllerList200Response,
+    _$AcademicCalendarVersionControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicCalendarVersionControllerList200ResponseSerializer
     AcademicCalendarVersionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

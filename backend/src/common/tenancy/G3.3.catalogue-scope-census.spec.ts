@@ -43,8 +43,10 @@ import { RoleGrantsController } from '../../auth/role-grants/role-grants.control
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
+import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
+import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -74,10 +76,15 @@ type Decider =
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
+  // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
+  | 'TimetableCapabilityGuard'
   // In-handler current-grant reads (no route-level capability guard):
   | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
-  | 'LegacyRefundDelegation'; // LEGACY_REFUND_CAPABILITY grant-store source
+  | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+// Merged-tree measurement: the original 89 tenant routes plus one dispatch
+// and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   AcademicHandlerAdmission: 2,
   FinanceAdjustmentsAdmissionGuard: 29,
@@ -86,8 +93,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 28,
+  CommDispatchCapabilityGuard: 1,
+  TimetableCapabilityGuard: 13,
 };
-const CATALOGUED_TENANT_ROUTES = 89;
+const CATALOGUED_TENANT_ROUTES = 103;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -105,11 +114,15 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'FinanceAdjustmentsAdmissionGuard';
   if (guards.includes(LocalePolicyCapabilityGuard))
     return 'LocalePolicyCapabilityGuard';
+  if (guards.includes(TimetableCapabilityGuard))
+    return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
+  if (guards.includes(CommDispatchCapabilityGuard))
+    return 'CommDispatchCapabilityGuard';
   return 'NONE';
 }
 

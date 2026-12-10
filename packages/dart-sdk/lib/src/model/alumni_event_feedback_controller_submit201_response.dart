@@ -20,10 +20,8 @@ part 'alumni_event_feedback_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventFeedbackControllerSubmit201Response
     implements
-        Built<
-          AlumniEventFeedbackControllerSubmit201Response,
-          AlumniEventFeedbackControllerSubmit201ResponseBuilder
-        > {
+        Built<AlumniEventFeedbackControllerSubmit201Response,
+            AlumniEventFeedbackControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniEventFeedbackControllerSubmit201Response
 
   AlumniEventFeedbackControllerSubmit201Response._();
 
-  factory AlumniEventFeedbackControllerSubmit201Response([
-    void updates(AlumniEventFeedbackControllerSubmit201ResponseBuilder b),
-  ]) = _$AlumniEventFeedbackControllerSubmit201Response;
+  factory AlumniEventFeedbackControllerSubmit201Response(
+          [void updates(
+              AlumniEventFeedbackControllerSubmit201ResponseBuilder b)]) =
+      _$AlumniEventFeedbackControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventFeedbackControllerSubmit201ResponseBuilder b,
-  ) => b;
+          AlumniEventFeedbackControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventFeedbackControllerSubmit201Response>
-  get serializer =>
-      _$AlumniEventFeedbackControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventFeedbackControllerSubmit201ResponseSerializer();
 }
 
 class _$AlumniEventFeedbackControllerSubmit201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniEventFeedbackControllerSubmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventFeedbackControllerSubmit201Response,
-    _$AlumniEventFeedbackControllerSubmit201Response,
+    _$AlumniEventFeedbackControllerSubmit201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniEventFeedbackControllerSubmit201ResponseSerializer
     AlumniEventFeedbackControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AlumniEventFeedbackControllerSubmit201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventOpsFeedbackReceiptResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventOpsFeedbackReceiptResponseDto),
           ) as AlumniEventOpsFeedbackReceiptResponseDto;
           result.data.replace(valueDes);
           break;

@@ -25,10 +25,8 @@ part 'tertiary_graduation_clearance_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationClearanceDto
     implements
-        Built<
-          TertiaryGraduationClearanceDto,
-          TertiaryGraduationClearanceDtoBuilder
-        > {
+        Built<TertiaryGraduationClearanceDto,
+            TertiaryGraduationClearanceDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class TertiaryGraduationClearanceDto
 
   TertiaryGraduationClearanceDto._();
 
-  factory TertiaryGraduationClearanceDto([
-    void updates(TertiaryGraduationClearanceDtoBuilder b),
-  ]) = _$TertiaryGraduationClearanceDto;
+  factory TertiaryGraduationClearanceDto(
+          [void updates(TertiaryGraduationClearanceDtoBuilder b)]) =
+      _$TertiaryGraduationClearanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationClearanceDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TertiaryGraduationClearanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationClearanceDto,
-    _$TertiaryGraduationClearanceDto,
+    _$TertiaryGraduationClearanceDto
   ];
 
   @override
@@ -137,9 +135,8 @@ class _$TertiaryGraduationClearanceDtoSerializer
         ? null
         : serializers.serialize(
             object.restriction,
-            specifiedType: const FullType.nullable(
-              TertiaryGraduationRestrictionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryGraduationRestrictionDto),
           );
   }
 
@@ -149,11 +146,9 @@ class _$TertiaryGraduationClearanceDtoSerializer
     TertiaryGraduationClearanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,18 +180,16 @@ class _$TertiaryGraduationClearanceDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationClearanceDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationClearanceDtoKindEnum),
           ) as TertiaryGraduationClearanceDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationClearanceDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationClearanceDtoStatusEnum),
           ) as TertiaryGraduationClearanceDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -233,9 +226,8 @@ class _$TertiaryGraduationClearanceDtoSerializer
         case r'restriction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryGraduationRestrictionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryGraduationRestrictionDto),
           ) as TertiaryGraduationRestrictionDto?;
           if (valueDes == null) continue;
           result.restriction.replace(valueDes);

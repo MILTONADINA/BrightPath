@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3297183b04ff6052c99b332db1579bc0921ed26ba29a5641712c3a49a883a3e3",
-  "count": 3317,
+  "digest": "sha256:584830a80165a27cbcfba7353307f7183db6b0a382d759aad9588a5f77152c87",
+  "count": 3318,
   "unclassified_count": 67,
   "operations": [
     {
@@ -28922,6 +28922,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-broadcasts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/dispatches",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/dispatches",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommDispatchCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/outbox/comm-dispatch-accept.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/communication/evidence-holds",

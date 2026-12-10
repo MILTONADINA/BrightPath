@@ -22,10 +22,8 @@ part 'university_tertiary_academic_period_write_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryAcademicPeriodWriteView
     implements
-        Built<
-          UniversityTertiaryAcademicPeriodWriteView,
-          UniversityTertiaryAcademicPeriodWriteViewBuilder
-        > {
+        Built<UniversityTertiaryAcademicPeriodWriteView,
+            UniversityTertiaryAcademicPeriodWriteViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryAcademicPeriodWriteViewStatusEnum get status;
   // enum statusEnum {  applied,  replayed,  };
@@ -48,9 +46,9 @@ abstract class UniversityTertiaryAcademicPeriodWriteView
 
   UniversityTertiaryAcademicPeriodWriteView._();
 
-  factory UniversityTertiaryAcademicPeriodWriteView([
-    void updates(UniversityTertiaryAcademicPeriodWriteViewBuilder b),
-  ]) = _$UniversityTertiaryAcademicPeriodWriteView;
+  factory UniversityTertiaryAcademicPeriodWriteView(
+          [void updates(UniversityTertiaryAcademicPeriodWriteViewBuilder b)]) =
+      _$UniversityTertiaryAcademicPeriodWriteView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryAcademicPeriodWriteViewBuilder b) =>
@@ -66,7 +64,7 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryAcademicPeriodWriteView,
-    _$UniversityTertiaryAcademicPeriodWriteView,
+    _$UniversityTertiaryAcademicPeriodWriteView
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryAcademicPeriodWriteViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryAcademicPeriodWriteViewStatusEnum),
     );
     yield r'period_key';
     yield serializers.serialize(
@@ -102,9 +99,8 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
     yield r'model';
     yield serializers.serialize(
       object.model,
-      specifiedType: const FullType(
-        UniversityTertiaryAcademicPeriodWriteViewModelEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryAcademicPeriodWriteViewModelEnum),
     );
     yield r'calendar';
     yield serializers.serialize(
@@ -119,11 +115,9 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
     UniversityTertiaryAcademicPeriodWriteView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,8 +136,7 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryAcademicPeriodWriteViewStatusEnum,
-            ),
+                UniversityTertiaryAcademicPeriodWriteViewStatusEnum),
           ) as UniversityTertiaryAcademicPeriodWriteViewStatusEnum;
           result.status = valueDes;
           break;
@@ -172,17 +165,15 @@ class _$UniversityTertiaryAcademicPeriodWriteViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryAcademicPeriodWriteViewModelEnum,
-            ),
+                UniversityTertiaryAcademicPeriodWriteViewModelEnum),
           ) as UniversityTertiaryAcademicPeriodWriteViewModelEnum;
           result.model = valueDes;
           break;
         case r'calendar':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryCalendarPublicationView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryCalendarPublicationView),
           ) as UniversityTertiaryCalendarPublicationView;
           result.calendar.replace(valueDes);
           break;
@@ -224,17 +215,17 @@ class UniversityTertiaryAcademicPeriodWriteViewStatusEnum extends EnumClass {
       _$universityTertiaryAcademicPeriodWriteViewStatusEnum_replayed;
 
   static Serializer<UniversityTertiaryAcademicPeriodWriteViewStatusEnum>
-  get serializer =>
-      _$universityTertiaryAcademicPeriodWriteViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryAcademicPeriodWriteViewStatusEnumSerializer;
 
   const UniversityTertiaryAcademicPeriodWriteViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryAcademicPeriodWriteViewStatusEnum>
-  get values => _$universityTertiaryAcademicPeriodWriteViewStatusEnumValues;
+      get values => _$universityTertiaryAcademicPeriodWriteViewStatusEnumValues;
   static UniversityTertiaryAcademicPeriodWriteViewStatusEnum valueOf(
-    String name,
-  ) => _$universityTertiaryAcademicPeriodWriteViewStatusEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryAcademicPeriodWriteViewStatusEnumValueOf(name);
 }
 
 class UniversityTertiaryAcademicPeriodWriteViewModelEnum extends EnumClass {
@@ -252,15 +243,15 @@ class UniversityTertiaryAcademicPeriodWriteViewModelEnum extends EnumClass {
       _$universityTertiaryAcademicPeriodWriteViewModelEnum_other;
 
   static Serializer<UniversityTertiaryAcademicPeriodWriteViewModelEnum>
-  get serializer =>
-      _$universityTertiaryAcademicPeriodWriteViewModelEnumSerializer;
+      get serializer =>
+          _$universityTertiaryAcademicPeriodWriteViewModelEnumSerializer;
 
   const UniversityTertiaryAcademicPeriodWriteViewModelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryAcademicPeriodWriteViewModelEnum>
-  get values => _$universityTertiaryAcademicPeriodWriteViewModelEnumValues;
+      get values => _$universityTertiaryAcademicPeriodWriteViewModelEnumValues;
   static UniversityTertiaryAcademicPeriodWriteViewModelEnum valueOf(
-    String name,
-  ) => _$universityTertiaryAcademicPeriodWriteViewModelEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryAcademicPeriodWriteViewModelEnumValueOf(name);
 }

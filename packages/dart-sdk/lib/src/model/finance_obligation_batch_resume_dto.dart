@@ -15,19 +15,17 @@ part 'finance_obligation_batch_resume_dto.g.dart';
 @BuiltValue()
 abstract class FinanceObligationBatchResumeDto
     implements
-        Built<
-          FinanceObligationBatchResumeDto,
-          FinanceObligationBatchResumeDtoBuilder
-        > {
+        Built<FinanceObligationBatchResumeDto,
+            FinanceObligationBatchResumeDtoBuilder> {
   /// Client intent id of this resume
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   FinanceObligationBatchResumeDto._();
 
-  factory FinanceObligationBatchResumeDto([
-    void updates(FinanceObligationBatchResumeDtoBuilder b),
-  ]) = _$FinanceObligationBatchResumeDto;
+  factory FinanceObligationBatchResumeDto(
+          [void updates(FinanceObligationBatchResumeDtoBuilder b)]) =
+      _$FinanceObligationBatchResumeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceObligationBatchResumeDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$FinanceObligationBatchResumeDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationBatchResumeDto,
-    _$FinanceObligationBatchResumeDto,
+    _$FinanceObligationBatchResumeDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$FinanceObligationBatchResumeDtoSerializer
     FinanceObligationBatchResumeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

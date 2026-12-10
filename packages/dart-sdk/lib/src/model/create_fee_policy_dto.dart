@@ -166,11 +166,9 @@ class _$CreateFeePolicyDtoSerializer
     CreateFeePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -211,9 +209,8 @@ class _$CreateFeePolicyDtoSerializer
         case r'due_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CreateFeePolicyDtoDueRuleEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(CreateFeePolicyDtoDueRuleEnum),
           ) as CreateFeePolicyDtoDueRuleEnum?;
           if (valueDes == null) continue;
           result.dueRule = valueDes;

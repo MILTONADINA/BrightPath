@@ -98,11 +98,9 @@ class _$RouteDraftDtoSerializer implements PrimitiveSerializer<RouteDraftDto> {
     RouteDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +132,8 @@ class _$RouteDraftDtoSerializer implements PrimitiveSerializer<RouteDraftDto> {
         case r'stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MinimumStopDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(MinimumStopDto)]),
           ) as BuiltList<MinimumStopDto>;
           result.stops.replace(valueDes);
           break;

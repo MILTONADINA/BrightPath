@@ -25,9 +25,9 @@ abstract class DiagnosticsKillSwitchView
 
   DiagnosticsKillSwitchView._();
 
-  factory DiagnosticsKillSwitchView([
-    void updates(DiagnosticsKillSwitchViewBuilder b),
-  ]) = _$DiagnosticsKillSwitchView;
+  factory DiagnosticsKillSwitchView(
+          [void updates(DiagnosticsKillSwitchViewBuilder b)]) =
+      _$DiagnosticsKillSwitchView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DiagnosticsKillSwitchViewBuilder b) => b;
@@ -42,7 +42,7 @@ class _$DiagnosticsKillSwitchViewSerializer
   @override
   final Iterable<Type> types = const [
     DiagnosticsKillSwitchView,
-    _$DiagnosticsKillSwitchView,
+    _$DiagnosticsKillSwitchView
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$DiagnosticsKillSwitchViewSerializer
     DiagnosticsKillSwitchView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -38,9 +38,9 @@ abstract class BrightPathResponseMeta
 
   BrightPathResponseMeta._();
 
-  factory BrightPathResponseMeta([
-    void updates(BrightPathResponseMetaBuilder b),
-  ]) = _$BrightPathResponseMeta;
+  factory BrightPathResponseMeta(
+          [void updates(BrightPathResponseMetaBuilder b)]) =
+      _$BrightPathResponseMeta;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BrightPathResponseMetaBuilder b) => b;
@@ -55,7 +55,7 @@ class _$BrightPathResponseMetaSerializer
   @override
   final Iterable<Type> types = const [
     BrightPathResponseMeta,
-    _$BrightPathResponseMeta,
+    _$BrightPathResponseMeta
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$BrightPathResponseMetaSerializer
     BrightPathResponseMeta object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

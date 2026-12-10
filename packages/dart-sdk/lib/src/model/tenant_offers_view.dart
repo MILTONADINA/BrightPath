@@ -61,9 +61,8 @@ class _$TenantOffersViewSerializer
       yield r'offers';
       yield serializers.serialize(
         object.offers,
-        specifiedType: const FullType(BuiltList, [
-          FullType(TenantOfferEntryView),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(TenantOfferEntryView)]),
       );
     }
   }
@@ -74,11 +73,9 @@ class _$TenantOffersViewSerializer
     TenantOffersView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +100,8 @@ class _$TenantOffersViewSerializer
         case r'offers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenantOfferEntryView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TenantOfferEntryView)]),
           ) as BuiltList<TenantOfferEntryView>;
           result.offers.replace(valueDes);
           break;

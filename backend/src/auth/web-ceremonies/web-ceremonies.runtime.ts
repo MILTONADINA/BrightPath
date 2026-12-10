@@ -32,7 +32,10 @@ import {
 } from './ceremony-signals.helper';
 import { ElevationProofCeremony } from './elevation-proof.helper';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { livePlatformRoleGrants } from '../role-grants/role-grant.resolver';
+import {
+  livePlatformRoleGrants,
+  liveReleaseOwnerGrantRead,
+} from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
@@ -47,6 +50,7 @@ import {
 import { SessionCreationGate } from './session-creation.gate';
 import { PostgresThrottlerStorage } from '../../cache/postgres-throttler.storage';
 import { liftUnfamiliarCeilingForUser } from '../../common/session-custody/login-ceiling-lift.helper';
+import { providerInternalTransport } from '../provider-internal-transport.helper';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
 export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
@@ -109,12 +113,14 @@ export function createWebCeremoniesRuntime(
           custody,
           validator,
           { serviceRoleKey, mail: mailer },
+          providerInternalTransport(env),
         )
       : new GoTrueMfaProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
           custody,
           validator,
+          providerInternalTransport(env),
         );
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
@@ -126,6 +132,14 @@ export function createWebCeremoniesRuntime(
         now: new Date(nowMs),
       })
     ).length > 0;
+  // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
+  const releaseOwner = async (userId: string, nowMs: number) =>
+    (
+      await liveReleaseOwnerGrantRead(prisma, {
+        principalId: userId,
+        now: new Date(nowMs),
+      })
+    ).rows.length > 0;
   const bindings = new MfaBindingStore(prisma);
   // FR-013: link and budget values come from configuration; invalid = null,
   // and both stores then refuse every operation (fail closed).
@@ -178,12 +192,14 @@ export function createWebCeremoniesRuntime(
       elevations,
       signals,
       platformOperator,
+      releaseOwner,
       platformAudit: (fact) => writeControlAudit(prisma, fact),
     }),
     purposeElevation: new PurposeElevationVerifier({
       bindings,
       elevations,
       platformOperator,
+      releaseOwner,
     }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),

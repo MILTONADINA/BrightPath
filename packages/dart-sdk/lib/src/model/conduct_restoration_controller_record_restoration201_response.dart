@@ -20,10 +20,8 @@ part 'conduct_restoration_controller_record_restoration201_response.g.dart';
 @BuiltValue()
 abstract class ConductRestorationControllerRecordRestoration201Response
     implements
-        Built<
-          ConductRestorationControllerRecordRestoration201Response,
-          ConductRestorationControllerRecordRestoration201ResponseBuilder
-        > {
+        Built<ConductRestorationControllerRecordRestoration201Response,
+            ConductRestorationControllerRecordRestoration201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ConductRestorationControllerRecordRestoration201Response
 
   ConductRestorationControllerRecordRestoration201Response._();
 
-  factory ConductRestorationControllerRecordRestoration201Response([
-    void updates(
-      ConductRestorationControllerRecordRestoration201ResponseBuilder b,
-    ),
-  ]) = _$ConductRestorationControllerRecordRestoration201Response;
+  factory ConductRestorationControllerRecordRestoration201Response(
+      [void updates(
+          ConductRestorationControllerRecordRestoration201ResponseBuilder
+              b)]) = _$ConductRestorationControllerRecordRestoration201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductRestorationControllerRecordRestoration201ResponseBuilder b,
-  ) => b;
+          ConductRestorationControllerRecordRestoration201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductRestorationControllerRecordRestoration201Response>
-  get serializer =>
-      _$ConductRestorationControllerRecordRestoration201ResponseSerializer();
+      get serializer =>
+          _$ConductRestorationControllerRecordRestoration201ResponseSerializer();
 }
 
 class _$ConductRestorationControllerRecordRestoration201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductRestorationControllerRecordRestoration201Response
-        > {
+            ConductRestorationControllerRecordRestoration201Response> {
   @override
   final Iterable<Type> types = const [
     ConductRestorationControllerRecordRestoration201Response,
-    _$ConductRestorationControllerRecordRestoration201Response,
+    _$ConductRestorationControllerRecordRestoration201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ConductRestorationControllerRecordRestoration201ResponseSerializer
     ConductRestorationControllerRecordRestoration201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ConductRestorationControllerRecordRestoration201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductRestorationControllerRecordRestoration201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

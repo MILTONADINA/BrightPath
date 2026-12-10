@@ -46,10 +46,16 @@ class RubricsApi {
     final _path = r'/api/v1/rubrics';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -64,7 +70,10 @@ class RubricsApi {
       _bodyData = _serializers.serialize(createRubricDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -107,17 +116,21 @@ class RubricsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/rubrics/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -161,10 +174,16 @@ class RubricsApi {
     final _path = r'/api/v1/rubrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -174,10 +193,7 @@ class RubricsApi {
     final _queryParameters = <String, dynamic>{
       if (activeOnly != null)
         r'activeOnly': encodeQueryParameter(
-          _serializers,
-          activeOnly,
-          const FullType(bool),
-        ),
+            _serializers, activeOnly, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -216,17 +232,21 @@ class RubricsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/rubrics/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -270,17 +290,21 @@ class RubricsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/rubrics/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -295,7 +319,10 @@ class RubricsApi {
       _bodyData = _serializers.serialize(updateRubricDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -339,21 +366,22 @@ class RubricsApi {
   }) async {
     final _path = r'/api/v1/rubrics/submissions/{submissionId}/calculate'
         .replaceAll(
-          '{'
-          r'submissionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            submissionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'submissionId' '}',
+            encodeQueryParameter(
+                    _serializers, submissionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,21 +424,22 @@ class RubricsApi {
   }) async {
     final _path = r'/api/v1/rubrics/submissions/{submissionId}/scores'
         .replaceAll(
-          '{'
-          r'submissionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            submissionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'submissionId' '}',
+            encodeQueryParameter(
+                    _serializers, submissionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -455,21 +484,22 @@ class RubricsApi {
   }) async {
     final _path = r'/api/v1/rubrics/submissions/{submissionId}/scores'
         .replaceAll(
-          '{'
-          r'submissionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            submissionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'submissionId' '}',
+            encodeQueryParameter(
+                    _serializers, submissionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -481,13 +511,14 @@ class RubricsApi {
 
     try {
       const _type = FullType(SaveRubricScoreDto);
-      _bodyData = _serializers.serialize(
-        saveRubricScoreDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saveRubricScoreDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

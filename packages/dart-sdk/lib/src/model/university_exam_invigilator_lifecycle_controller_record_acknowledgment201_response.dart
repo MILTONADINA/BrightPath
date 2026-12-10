@@ -21,9 +21,8 @@ part 'university_exam_invigilator_lifecycle_controller_record_acknowledgment201_
 abstract class UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
     implements
         Built<
-          UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
-          UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
-        > {
+            UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
+            UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,37 +37,33 @@ abstract class UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment2
 
   UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response._();
 
-  factory UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response([
-    void updates(
-      UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
-      b,
-    ),
-  ]) =
+  factory UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response(
+          [void updates(
+              UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
+                  b)]) =
       _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
-    b,
-  ) => b;
+          UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
-  >
-  get serializer =>
-      _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseSerializer();
+          UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response>
+      get serializer =>
+          _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseSerializer();
 }
 
 class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
-        > {
+            UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
-    _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
+    _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
   ];
 
   @override
@@ -78,7 +73,7 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -89,9 +84,8 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        UniversityExamInvigilatorAcknowledgmentView,
-      ),
+      specifiedType:
+          const FullType(UniversityExamInvigilatorAcknowledgmentView),
     );
     if (object.message != null) {
       yield r'message';
@@ -113,14 +107,12 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
   Object serialize(
     Serializers serializers,
     UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,7 +121,7 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -146,9 +138,8 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamInvigilatorAcknowledgmentView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamInvigilatorAcknowledgmentView),
           ) as UniversityExamInvigilatorAcknowledgmentView;
           result.data.replace(valueDes);
           break;
@@ -176,7 +167,7 @@ class _$UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Respo
 
   @override
   UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

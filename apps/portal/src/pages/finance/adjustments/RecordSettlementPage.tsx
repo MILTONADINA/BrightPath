@@ -12,10 +12,18 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
+import { hasTypedInput } from '@/components/unsaved-input/typed-input';
 import { recordManualSettlement } from '@/lib/api/financial/finance-adjustments/client';
-import { offlineFailure, type FinanceAdjustmentsFailure } from '@/lib/api/financial/finance-adjustments/errors';
+import {
+  offlineFailure,
+  type FinanceAdjustmentsFailure,
+} from '@/lib/api/financial/finance-adjustments/errors';
 import { IntentLedger } from '@/lib/api/financial/finance-adjustments/intent';
-import type { RecordSettlementInput, SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
+import type {
+  RecordSettlementInput,
+  SettlementRecord,
+} from '@/lib/api/financial/finance-adjustments/types';
 import { AdjustmentsPageShell, FailureNotice, LoadingState } from './components/AdjustmentsStatus';
 import { SettlementFormFields } from './components/SettlementFormFields';
 import { SettlementConfirmation, SettlementResult } from './components/SettlementReview';
@@ -40,6 +48,7 @@ export default function RecordSettlementPage() {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<FinanceAdjustmentsFailure | null>(null);
   const [record, setRecord] = useState<SettlementRecord | null>(null);
+  useUnsavedInputGuard(step !== 'done' && hasTypedInput(values), JSON.stringify(values));
 
   const onChange = (field: SettlementField, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -98,9 +107,9 @@ export default function RecordSettlementPage() {
       {failure ? <FailureNotice failure={failure} /> : null}
       {step !== 'done' ? (
         <Alert severity="info" data-testid="settlement-unsaved-notice" sx={{ my: 2 }}>
-          Not recorded yet: these details are only on this page. Closing or reloading this tab, or losing this
-          device, loses them. If that happens while recording, entering the same reference again is refused when it
-          was already recorded.
+          Not recorded yet: these details are only on this page. Closing or reloading this tab, or
+          losing this device, loses them. If that happens while recording, entering the same
+          reference again is refused when it was already recorded.
         </Alert>
       ) : null}
       {step === 'edit' ? (
@@ -111,24 +120,43 @@ export default function RecordSettlementPage() {
               {`${errorCount} ${errorCount === 1 ? 'field needs' : 'fields need'} attention. Each one is marked below.`}
             </Alert>
           ) : null}
-          <SettlementFormFields values={values} errors={errors} onChange={onChange} disabled={false} />
+          <SettlementFormFields
+            values={values}
+            errors={errors}
+            onChange={onChange}
+            disabled={false}
+          />
           <Button type="submit" variant="contained" sx={{ mt: 2 }}>
             Check details
           </Button>
         </Box>
       ) : null}
       {step === 'confirm' && input ? (
-        <Box component="form" noValidate onSubmit={(event) => { void post(event); }} aria-label="Confirm settlement">
+        <Box
+          component="form"
+          noValidate
+          onSubmit={(event) => {
+            void post(event);
+          }}
+          aria-label="Confirm settlement"
+        >
           <SettlementConfirmation input={input} />
           {pending ? (
             <LoadingState label="Recording the settlement. Not recorded until the server confirms it. Do not close this page." />
           ) : null}
           <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
-            <Button type="button" variant="outlined" onClick={() => setStep('edit')} disabled={pending}>
+            <Button
+              type="button"
+              variant="outlined"
+              onClick={() => setStep('edit')}
+              disabled={pending}
+            >
               Back to edit
             </Button>
             <Button type="submit" variant="contained" disabled={pending || !online}>
-              {failure?.kind === 'indeterminate' ? 'Try again with the same details' : 'Record settlement'}
+              {failure?.kind === 'indeterminate'
+                ? 'Try again with the same details'
+                : 'Record settlement'}
             </Button>
           </Stack>
         </Box>

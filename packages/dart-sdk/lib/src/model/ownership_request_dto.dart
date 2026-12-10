@@ -51,7 +51,7 @@ class _$OwnershipRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnershipRequestDto,
-    _$OwnershipRequestDto,
+    _$OwnershipRequestDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$OwnershipRequestDtoSerializer
     OwnershipRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

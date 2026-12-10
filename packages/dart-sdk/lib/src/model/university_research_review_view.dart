@@ -22,10 +22,8 @@ part 'university_research_review_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReviewView
     implements
-        Built<
-          UniversityResearchReviewView,
-          UniversityResearchReviewViewBuilder
-        > {
+        Built<UniversityResearchReviewView,
+            UniversityResearchReviewViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -49,9 +47,9 @@ abstract class UniversityResearchReviewView
 
   UniversityResearchReviewView._();
 
-  factory UniversityResearchReviewView([
-    void updates(UniversityResearchReviewViewBuilder b),
-  ]) = _$UniversityResearchReviewView;
+  factory UniversityResearchReviewView(
+          [void updates(UniversityResearchReviewViewBuilder b)]) =
+      _$UniversityResearchReviewView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchReviewViewBuilder b) => b;
@@ -66,7 +64,7 @@ class _$UniversityResearchReviewViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewView,
-    _$UniversityResearchReviewView,
+    _$UniversityResearchReviewView
   ];
 
   @override
@@ -120,11 +118,9 @@ class _$UniversityResearchReviewViewSerializer
     UniversityResearchReviewView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

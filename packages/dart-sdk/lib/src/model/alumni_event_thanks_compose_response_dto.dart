@@ -20,10 +20,8 @@ part 'alumni_event_thanks_compose_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventThanksComposeResponseDto
     implements
-        Built<
-          AlumniEventThanksComposeResponseDto,
-          AlumniEventThanksComposeResponseDtoBuilder
-        > {
+        Built<AlumniEventThanksComposeResponseDto,
+            AlumniEventThanksComposeResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class AlumniEventThanksComposeResponseDto
 
   AlumniEventThanksComposeResponseDto._();
 
-  factory AlumniEventThanksComposeResponseDto([
-    void updates(AlumniEventThanksComposeResponseDtoBuilder b),
-  ]) = _$AlumniEventThanksComposeResponseDto;
+  factory AlumniEventThanksComposeResponseDto(
+          [void updates(AlumniEventThanksComposeResponseDtoBuilder b)]) =
+      _$AlumniEventThanksComposeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventThanksComposeResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$AlumniEventThanksComposeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventThanksComposeResponseDto,
-    _$AlumniEventThanksComposeResponseDto,
+    _$AlumniEventThanksComposeResponseDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$AlumniEventThanksComposeResponseDtoSerializer
     AlumniEventThanksComposeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

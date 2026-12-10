@@ -2,6 +2,8 @@ import type {
   CommDispatchOutcome,
   CommDispatchRecipientStateDto,
 } from '../dto/comm-outbox.dto';
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
 import {
   OUTBOX_ACCEPTED,
   OUTBOX_FAILED,
@@ -17,7 +19,8 @@ import {
  *   report from a provider that supports them can set; otherwise null
  * - pushed and read_acknowledged are null for SMS: the channel has no push wake and no
  *   acknowledgement source, and neither is ever derived from provider state
- * The body, address, provider reference, account and cost never leave this function.
+ * The body, address, provider reference and account never leave this function.
+ * Verified recipient-operation cost leaves only as exact minor-unit text and currency.
  */
 
 export const DELIVERY_DELIVERED = 'delivered';
@@ -32,6 +35,44 @@ export interface DispatchStateRow {
   suppression_reason: string | null;
   not_before: Date | null;
   updated_at: Date;
+  recipient_operation_id?: string | null;
+}
+
+/** Legacy and reference queues share the same scoped, bounded state read. */
+export function readDispatchStateRows(
+  prisma: Pick<PrismaService, 'comm_outbox'>,
+  tenantId: string,
+  organizationId: string,
+  dispatchRef: string,
+  limit: number,
+  offset: number,
+) {
+  return prisma.comm_outbox.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      batch_intent_id: dispatchRef,
+    },
+    select: {
+      id: true,
+      recipient_relationship_id: true,
+      recipient_operation_id: true,
+      channel: true,
+      state: true,
+      delivery_state: true,
+      suppression_reason: true,
+      not_before: true,
+      updated_at: true,
+    },
+    orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+    skip: offset,
+    take: limit + 1,
+  });
+}
+
+interface OperationCost {
+  cost_minor: Prisma.Decimal | null;
+  currency: string | null;
 }
 
 export function dispatchOutcome(row: {
@@ -57,8 +98,15 @@ export function dispatchOutcome(row: {
 
 export function toDispatchRecipientState(
   row: DispatchStateRow,
+  cost: OperationCost | null = null,
 ): CommDispatchRecipientStateDto {
   const accepted = row.state === OUTBOX_ACCEPTED;
+  const minor = cost?.cost_minor ?? null;
+  const currency = cost?.currency ?? null;
+  const verified = minor !== null && currency !== null;
+  if (verified && (!minor.isInteger() || minor.isNegative())) {
+    throw new Error('COMM_OPERATION_COST_NOT_EXACT_MINOR_UNITS');
+  }
   return {
     operation_ref: row.id,
     recipient_relationship_id: row.recipient_relationship_id,
@@ -76,5 +124,7 @@ export function toDispatchRecipientState(
     reason: row.suppression_reason,
     not_before: row.not_before,
     updated_at: row.updated_at,
+    cost_minor: verified ? minor.toFixed(0) : null,
+    currency: verified ? currency : null,
   };
 }

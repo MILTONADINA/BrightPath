@@ -3,12 +3,21 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Test } from '@nestjs/testing';
+import {
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { GdprDataService } from './gdpr-data.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
+import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
+import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
+import { emptyErasureCounts } from './gdpr-membership-release.helper';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
 
 // Finding C1 of docs/evidence/gdpr-clinical-erasure-verification-20261128.md:
 // a second POST /gdpr/data-erasure on the same approved case must tell the same
@@ -325,6 +334,8 @@ describe('erasure of a learner with restricted clinical history: run twice, then
   const ids: Record<string, string> = {};
   let service: GdprErasureService;
   let exporter: GdprDataService;
+  let proofPrisma: PrismaService;
+  let originalOutcomeBytes: string;
   const actor = () => ({
     actorUserId: ids.admin,
     organizationScope: { tenantWide: true, organizationIds: [] },
@@ -495,12 +506,14 @@ describe('erasure of a learner with restricted clinical history: run twice, then
     }).compile();
     service = moduleRef.get(GdprErasureService);
     exporter = moduleRef.get(GdprDataService);
+    proofPrisma = moduleRef.get(PrismaService);
   });
 
   afterAll(async () => db.close());
 
   it('run twice: the outcome and the completion audit row are the same both times, and the restricted count is not zero', async () => {
     const first = await erase();
+    originalOutcomeBytes = JSON.stringify(first);
     expect(first.message).toBe(
       'Data erasure completed with exceptions: some records were retained, ' +
         'and clinical history was kept under restriction, not deleted',
@@ -520,6 +533,19 @@ describe('erasure of a learner with restricted clinical history: run twice, then
     );
     expect(await restrictedVisits()).toBe(1);
 
+    // The first erasure intentionally removes live tenant membership. A
+    // replay must use the authorized case, never re-seed that membership.
+    expect(
+      await db.query('SELECT tenant_id FROM public.profiles WHERE id = $1', [
+        ids.subject,
+      ]),
+    ).toEqual([{ tenant_id: null }]);
+    expect(
+      await db.query(
+        'SELECT id FROM public.user_roles WHERE user_id = $1 AND tenant_id = $2',
+        [ids.subject, ids.tenant],
+      ),
+    ).toEqual([]);
     const second = await erase();
     expect(second).toEqual(first);
     expect(second.restricted[0].records).toBe(1);
@@ -546,6 +572,16 @@ describe('erasure of a learner with restricted clinical history: run twice, then
       },
     ]);
     const body = JSON.stringify(exported);
+    expect(exported.data).toMatchObject({
+      profile: null,
+      enrollments: [],
+      grades: [],
+      attendance: [],
+      medicalRecords: [],
+      notifications: [],
+      consents: [],
+      parentalConsents: [],
+    });
     expect(body).not.toContain(ids.guarded);
     expect(body).not.toContain('"complaint"');
     const [audit] = await db.query(
@@ -554,5 +590,598 @@ describe('erasure of a learner with restricted clinical history: run twice, then
       [ids.tenant],
     );
     expect(audit.description).toContain('restricted clinical_history(1)');
+  });
+
+  it('a recorded outcome grants no replay or export across tenant, subject or school boundaries', async () => {
+    // Another school of the same tenant must not learn that the case or the subject exists:
+    // its refusal is the same 404 and message a caller gets for a subject that never existed.
+    const before = await auditRows();
+    const schoolActor = {
+      actorUserId: ids.admin,
+      organizationScope: { tenantWide: false, organizationIds: [randomUUID()] },
+    };
+    await expect(
+      service.requestDataErasure(
+        ids.subject,
+        null,
+        ids.tenant,
+        schoolActor,
+        ids.case,
+      ),
+    ).rejects.toMatchObject({
+      status: 404,
+      message: 'User not found in this tenant',
+    });
+    await expect(
+      service.requestDataErasure(
+        ids.admin,
+        null,
+        ids.tenant,
+        actor(),
+        ids.case,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      exporter.requestDataExport(ids.subject, 'json', ids.tenant, schoolActor),
+    ).rejects.toMatchObject({
+      status: 404,
+      message: 'User not found in this tenant',
+    });
+    await expect(
+      exporter.requestDataExport(ids.admin, 'json', ids.tenant, {
+        actorUserId: ids.subject,
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      exporter.requestDataExport(ids.subject, 'json', randomUUID(), actor()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await auditRows()).toEqual(before);
+  });
+
+  describe('scoped erasure replay and receipt export preserve outcomes without revealing erased subjects', () => {
+    const schoolActor = (schoolId: string): GdprActorContext => ({
+      actorUserId: ids.admin,
+      organizationScope: { tenantWide: false, organizationIds: [schoolId] },
+    });
+    const replay = (
+      subject = ids.subject,
+      caseId = ids.case,
+      tenant = ids.tenant,
+      caller: GdprActorContext | undefined = actor(),
+    ) => service.requestDataErasure(subject, null, tenant, caller, caseId);
+    const receipt = (
+      subject = ids.subject,
+      tenant = ids.tenant,
+      caller: GdprActorContext | undefined = actor(),
+    ) => exporter.requestDataExport(subject, 'json', tenant, caller);
+    const allAudits = () =>
+      db.query('SELECT * FROM public.security_audit_events ORDER BY id');
+
+    async function noEffects(run: () => Promise<void>) {
+      const before = await allAudits();
+      const spy = jest.spyOn(db, 'run');
+      try {
+        await run();
+        expect(await allAudits()).toEqual(before);
+        const writes = spy.mock.calls
+          .map(([, sql]) => sql)
+          .filter((sql) => !/^\s*(SELECT|BEGIN|COMMIT|ROLLBACK)\b/i.test(sql));
+        expect(writes).toEqual([]);
+      } finally {
+        spy.mockRestore();
+      }
+    }
+
+    async function refusal(run: () => Promise<unknown>, includeBody = false) {
+      try {
+        await run();
+      } catch (error) {
+        expect(error).toBeInstanceOf(HttpException);
+        if (!(error instanceof HttpException)) throw error;
+        return {
+          status: error.getStatus(),
+          message: error.message,
+          ...(includeBody ? { body: error.getResponse() } : {}),
+        };
+      }
+      throw new Error('The adversarial request was unexpectedly admitted');
+    }
+
+    async function absentSubjectCase(decision = 'GRANTED') {
+      const subject = randomUUID();
+      const caseId = randomUUID();
+      await fill('auth.users', {
+        id: subject,
+        email: `${subject}@example.test`,
+      });
+      await fill('rights_cases', {
+        id: caseId,
+        tenant_id: ids.tenant,
+        organization_id: ids.school,
+        case_type: 'ERASURE',
+        status: 'FULFILLING',
+        decision,
+        requester_authority: 'SUBJECT',
+        intake_channel: 'SCHOOL_OFFICE',
+        dedupe_key: rightsCaseDedupeKey(ids.tenant, subject, 'ERASURE'),
+        subject_digest: HEX,
+        subject_ref: subject,
+      });
+      return { subject, caseId };
+    }
+
+    async function completion(
+      subject: string,
+      metadata: unknown,
+      event = 'data_erasure_completed',
+    ) {
+      await fill('security_audit_events', {
+        tenant_id: ids.tenant,
+        user_id: subject,
+        event_type: event,
+        severity: 'high',
+        description: 'Independent malformed-completion fixture',
+        metadata: JSON.stringify(metadata),
+        resolved: true,
+      });
+    }
+
+    it('a real tenant-B administrator cannot replay tenant-A case/subject or export its receipt', async () => {
+      const tenantB = randomUUID();
+      const adminB = randomUUID();
+      await fill('tenants', {
+        id: tenantB,
+        slug: `b-${tenantB}`,
+        timezone: 'Africa/Nairobi',
+      });
+      await fill('auth.users', {
+        id: adminB,
+        email: `${adminB}@example.test`,
+      });
+      await fill('user_roles', {
+        user_id: adminB,
+        tenant_id: tenantB,
+        organization_id: null,
+        role: 'admin',
+      });
+      const caller = {
+        actorUserId: adminB,
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      };
+      await noEffects(async () => {
+        for (const run of [
+          () => replay(ids.subject, ids.case, tenantB, caller),
+          () => receipt(ids.subject, tenantB, caller),
+        ]) {
+          expect(await refusal(run)).toEqual({
+            status: 404,
+            message: 'User not found in this tenant',
+          });
+        }
+      });
+      ids.foreignTenant = tenantB;
+      process.stdout.write(
+        'B69-01 PASS: foreign tenant replay/export = 404; zero writes\n',
+      );
+    });
+
+    it('a sibling-school administrator cannot replay or export a completed school-A case', async () => {
+      const sibling = randomUUID();
+      await db.run('exec', 'BEGIN');
+      try {
+        await fill('organizations', {
+          id: sibling,
+          tenant_id: ids.tenant,
+          type: 'school',
+        });
+        await fill('schools', {
+          tenant_id: ids.tenant,
+          organization_id: sibling,
+          name: 'Independent sibling-school fixture',
+        });
+        await db.run('exec', 'COMMIT');
+      } catch (error) {
+        await db.run('exec', 'ROLLBACK');
+        throw error;
+      }
+      await fill('user_roles', {
+        user_id: ids.admin,
+        tenant_id: ids.tenant,
+        organization_id: sibling,
+        role: 'admin',
+      });
+      const caller = schoolActor(sibling);
+      ids.siblingSchool = sibling;
+      await noEffects(async () => {
+        for (const run of [
+          () => replay(ids.subject, ids.case, ids.tenant, caller),
+          () => receipt(ids.subject, ids.tenant, caller),
+        ]) {
+          expect(await refusal(run)).toEqual({
+            status: 404,
+            message: 'User not found in this tenant',
+          });
+        }
+      });
+      process.stdout.write(
+        'B69-02 PASS: sibling-school replay/export = 404; zero writes\n',
+      );
+    });
+
+    it('mismatched subject, different approved/unapproved case, and completion for another subject all refuse', async () => {
+      const differentSubject = await absentSubjectCase();
+      const differentCase = await absentSubjectCase();
+      const unapprovedCase = await absentSubjectCase('DENIED');
+      // Distinct dedupe keys let a synthetic second case name this same subject;
+      // approval alone is insufficient without its own completion.
+      await db.query(
+        'UPDATE public.rights_cases SET subject_ref = $1 WHERE id = ANY($2)',
+        [ids.subject, [differentCase.caseId, unapprovedCase.caseId]],
+      );
+      const another = await absentSubjectCase();
+      await completion(differentSubject.subject, {
+        rights_case_id: another.caseId,
+        erasure_counts: emptyErasureCounts(),
+      });
+      await noEffects(async () => {
+        for (const [subject, caseId] of [
+          [differentSubject.subject, ids.case],
+          [ids.subject, differentCase.caseId],
+          [ids.subject, unapprovedCase.caseId],
+          [another.subject, another.caseId],
+        ]) {
+          expect(await refusal(() => replay(subject, caseId))).toEqual({
+            status: 404,
+            message: 'User not found in this tenant',
+          });
+        }
+        expect(await refusal(() => receipt(differentSubject.subject))).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+      });
+      // Even a matching audit cannot override an unapproved case.
+      const denied = await absentSubjectCase('DENIED');
+      await completion(denied.subject, {
+        rights_case_id: denied.caseId,
+        erasure_counts: emptyErasureCounts(),
+      });
+      await noEffects(async () => {
+        expect(
+          await refusal(() => replay(denied.subject, denied.caseId)),
+        ).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+        expect(await refusal(() => receipt(denied.subject))).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+      });
+      process.stdout.write(
+        'B69-03 PASS: four tuple mismatches = 404; matching unapproved completion replay/export = 404; zero request writes\n',
+      );
+    });
+
+    it('a never-erased absent tenant subject remains not-found with no effects', async () => {
+      const { subject, caseId } = await absentSubjectCase();
+      await noEffects(async () => {
+        expect(await refusal(() => replay(subject, caseId))).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+        expect(await refusal(() => receipt(subject))).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+      });
+      process.stdout.write(
+        'B69-04 PASS: never-erased absent subject replay/export = 404; zero writes\n',
+      );
+    });
+
+    it.each([
+      'wrong event',
+      'missing case id',
+      'non-object metadata',
+      'array metadata',
+      'unparseable counts',
+    ])(
+      'malformed completion (%s) grants neither replay nor receipt',
+      async (variant) => {
+        const { subject, caseId } = await absentSubjectCase();
+        const counts = emptyErasureCounts();
+        const metadata =
+          variant === 'missing case id'
+            ? { erasure_counts: counts }
+            : variant === 'non-object metadata'
+              ? 'not-an-object'
+              : variant === 'array metadata'
+                ? [{ rights_case_id: caseId, erasure_counts: counts }]
+                : {
+                    rights_case_id: caseId,
+                    erasure_counts:
+                      variant === 'unparseable counts'
+                        ? { ...counts, studentsAnonymized: '1' }
+                        : counts,
+                  };
+        await completion(
+          subject,
+          metadata,
+          variant === 'wrong event' ? 'data_export_completed' : undefined,
+        );
+        await noEffects(async () => {
+          if (variant === 'unparseable counts') {
+            await expect(replay(subject, caseId)).rejects.toThrow(
+              'The recorded erasure outcome is unreadable',
+            );
+            await expect(receipt(subject)).rejects.toThrow(
+              'The recorded erasure outcome is unreadable',
+            );
+          } else {
+            expect((await refusal(() => replay(subject, caseId))).status).toBe(
+              404,
+            );
+            expect((await refusal(() => receipt(subject))).status).toBe(404);
+          }
+        });
+        process.stdout.write(
+          `B69-05 PASS: ${variant}; replay/export refused; zero writes\n`,
+        );
+      },
+    );
+
+    it('authorized replay is byte-identical to the recorded outcome and executes no new writes', async () => {
+      const [record] = await db.query(
+        `SELECT metadata FROM public.security_audit_events
+          WHERE tenant_id = $1 AND user_id = $2 AND event_type = 'data_erasure_completed'
+            AND metadata ->> 'rights_case_id' = $3`,
+        [ids.tenant, ids.subject, ids.case],
+      );
+      const metadata = record.metadata as {
+        erasure_counts: ReturnType<typeof emptyErasureCounts>;
+      };
+      await noEffects(async () => {
+        const result = await replay(
+          ids.subject,
+          ids.case,
+          ids.tenant,
+          schoolActor(ids.school),
+        );
+        expect(result.counts).toEqual(metadata.erasure_counts);
+        expect(JSON.stringify(result)).toBe(originalOutcomeBytes);
+        expect(JSON.stringify(await erase())).toBe(JSON.stringify(result));
+      });
+      process.stdout.write(
+        'B69-06 PASS: replay bytes equal recorded outcome; zero deletion/anonymisation/audit writes\n',
+      );
+    });
+
+    it('receipt-only export reads no business data, hides other subjects, and writes exactly one tenant-scoped audit', async () => {
+      const before = await allAudits();
+      const spy = jest.spyOn(db, 'run');
+      let exported: Awaited<ReturnType<typeof receipt>>;
+      try {
+        exported = await receipt(
+          ids.subject,
+          ids.tenant,
+          schoolActor(ids.school),
+        );
+        expect(exported.data).toMatchObject({
+          profile: null,
+          enrollments: [],
+          grades: [],
+          attendance: [],
+          medicalRecords: [],
+          notifications: [],
+          consents: [],
+          parentalConsents: [],
+        });
+        const sql = spy.mock.calls.map(([, statement]) => statement);
+        expect(sql.filter((s) => /^INSERT /i.test(s))).toHaveLength(1);
+        expect(
+          sql.some((s) =>
+            /FROM public\.(student_enrollments|grades|attendance_entries|student_medical_records|notifications|tenant_settings|parental_consents)\b/.test(
+              s,
+            ),
+          ),
+        ).toBe(false);
+      } finally {
+        spy.mockRestore();
+      }
+      const after = await allAudits();
+      const added = after.filter(
+        (row) => !before.some((old) => old.id === row.id),
+      );
+      expect(added).toHaveLength(1);
+      expect(added[0]).toMatchObject({
+        tenant_id: ids.tenant,
+        user_id: ids.subject,
+        event_type: 'data_export_completed',
+      });
+      // An unrelated subject's completed case/large restricted count must not
+      // alter this receipt, even inside this tenant and school.
+      const other = await absentSubjectCase();
+      await completion(other.subject, {
+        rights_case_id: other.caseId,
+        erasure_counts: {
+          ...emptyErasureCounts(),
+          clinicVisitsRestricted: 987,
+        },
+      });
+      const withOther = await receipt(
+        ids.subject,
+        ids.tenant,
+        schoolActor(ids.school),
+      );
+      expect({ ...withOther.data, exportedAt: null }).toEqual({
+        ...exported.data,
+        exportedAt: null,
+      });
+      expect(JSON.stringify(withOther)).not.toContain(other.subject);
+      expect(JSON.stringify(withOther)).not.toContain(other.caseId);
+      process.stdout.write(
+        'B69-07 PASS: business data empty/null; unrelated subject does not change receipt; one tenant/subject-scoped export audit per call\n',
+      );
+    });
+
+    it('missing scope refuses; tenant-wide and omitted actors retain their pre-existing scope semantics', async () => {
+      const noScope = { actorUserId: ids.admin };
+      await noEffects(async () => {
+        expect(
+          await refusal(() =>
+            replay(ids.subject, ids.case, ids.tenant, noScope),
+          ),
+        ).toEqual({
+          status: 404,
+          message: 'User not found in this tenant',
+        });
+        // An actor with no organisation scope is refused before any subject is looked up, so the
+        // answer cannot depend on whether the subject exists: the same 403 for an erased subject
+        // and for one that never existed.
+        const scopeRequired = {
+          status: 403,
+          message: 'GDPR subject organization scope is required',
+        };
+        expect(
+          await refusal(() => receipt(ids.subject, ids.tenant, noScope)),
+        ).toEqual(scopeRequired);
+        expect(
+          await refusal(() => receipt(randomUUID(), ids.tenant, noScope)),
+        ).toEqual(scopeRequired);
+        await expect(
+          assertApprovedErasureCase(
+            proofPrisma,
+            ids.tenant,
+            ids.subject,
+            ids.case,
+            noScope,
+          ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        for (const caller of [undefined, actor()]) {
+          // The unchanged old guard rejects removed membership. The new path
+          // admits the exact recorded replay only, not fresh erasure effects.
+          await expect(
+            assertGdprErasureAuthority(
+              proofPrisma,
+              ids.subject,
+              ids.tenant,
+              caller,
+            ),
+          ).rejects.toBeInstanceOf(NotFoundException);
+          await expect(
+            assertApprovedErasureCase(
+              proofPrisma,
+              ids.tenant,
+              ids.subject,
+              ids.case,
+              caller,
+            ),
+          ).resolves.toBeUndefined();
+          const result = await service.requestDataErasure(
+            ids.subject,
+            null,
+            ids.tenant,
+            caller,
+            ids.case,
+          );
+          expect(result.success).toBe(true);
+        }
+      });
+      const scopeLess = await exporter.requestDataExport(
+        ids.subject,
+        'json',
+        ids.tenant,
+      );
+      const tenantWide = await receipt();
+      expect(scopeLess.data.profile).toBeNull();
+      expect(tenantWide.data.profile).toBeNull();
+      // Undefined actor is the pre-existing self-export path, not receipt-only.
+      const lastAudits = await db.query(
+        `SELECT description FROM public.security_audit_events
+          WHERE tenant_id = $1 AND user_id = $2 AND event_type = 'data_export_completed'`,
+        [ids.tenant, ids.subject],
+      );
+      expect(
+        lastAudits.some((row) =>
+          String(row.description).startsWith('User data export completed'),
+        ),
+      ).toBe(true);
+      expect(
+        lastAudits.some((row) =>
+          String(row.description).startsWith(
+            'Erased subject restriction receipt',
+          ),
+        ),
+      ).toBe(true);
+      process.stdout.write(
+        'B69-08 PASS: actor without organizationScope = 404; undefined/tenant-wide exact replay succeeds read-only; undefined export uses old ordinary path, tenant-wide uses receipt-only\n',
+      );
+    });
+
+    it('never-existed, wrong-tenant, wrong-school and unapproved-case replay/export refusals are indistinguishable', async () => {
+      const sibling = schoolActor(ids.siblingSchool);
+      const denied = await absentSubjectCase('DENIED');
+      await completion(denied.subject, {
+        rights_case_id: denied.caseId,
+        erasure_counts: emptyErasureCounts(),
+      });
+      await noEffects(async () => {
+        for (const operation of ['replay', 'export']) {
+          process.stdout.write(
+            `Checking indistinguishable ${operation} refusals\n`,
+          );
+          const call = (
+            subject: string,
+            tenant: string,
+            caller: GdprActorContext,
+            caseId = ids.case,
+          ) =>
+            operation === 'replay'
+              ? replay(subject, caseId, tenant, caller)
+              : receipt(subject, tenant, caller);
+          const never = await refusal(
+            () => call(randomUUID(), ids.tenant, sibling),
+            true,
+          );
+          const foreign = await refusal(
+            () => call(ids.subject, ids.foreignTenant, sibling),
+            true,
+          );
+          const wrongSchool = await refusal(
+            () => call(ids.subject, ids.tenant, sibling),
+            true,
+          );
+          const unapproved = await refusal(
+            () => call(denied.subject, ids.tenant, actor(), denied.caseId),
+            true,
+          );
+          expect(never).toEqual(foreign);
+          expect(never).toEqual({
+            status: 404,
+            message: 'User not found in this tenant',
+            body: {
+              statusCode: 404,
+              message: 'User not found in this tenant',
+              error: 'Not Found',
+            },
+          });
+          expect(wrongSchool).toEqual(never);
+          expect(unapproved).toEqual(never);
+          await expect(
+            assertGdprErasureAuthority(
+              proofPrisma,
+              ids.subject,
+              ids.tenant,
+              sibling,
+            ),
+          ).rejects.toBeInstanceOf(NotFoundException);
+        }
+      });
+      process.stdout.write(
+        'B69-09 PASS: never-existed/wrong-tenant/wrong-school/unapproved-case replay/export = identical 404 status, message and body; zero writes\n',
+      );
+    });
   });
 });

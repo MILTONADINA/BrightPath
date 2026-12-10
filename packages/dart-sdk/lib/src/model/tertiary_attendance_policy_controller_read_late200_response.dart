@@ -20,10 +20,8 @@ part 'tertiary_attendance_policy_controller_read_late200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendancePolicyControllerReadLate200Response
     implements
-        Built<
-          TertiaryAttendancePolicyControllerReadLate200Response,
-          TertiaryAttendancePolicyControllerReadLate200ResponseBuilder
-        > {
+        Built<TertiaryAttendancePolicyControllerReadLate200Response,
+            TertiaryAttendancePolicyControllerReadLate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryAttendancePolicyControllerReadLate200Response
 
   TertiaryAttendancePolicyControllerReadLate200Response._();
 
-  factory TertiaryAttendancePolicyControllerReadLate200Response([
-    void updates(
-      TertiaryAttendancePolicyControllerReadLate200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendancePolicyControllerReadLate200Response;
+  factory TertiaryAttendancePolicyControllerReadLate200Response(
+      [void updates(
+          TertiaryAttendancePolicyControllerReadLate200ResponseBuilder
+              b)]) = _$TertiaryAttendancePolicyControllerReadLate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendancePolicyControllerReadLate200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendancePolicyControllerReadLate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendancePolicyControllerReadLate200Response>
-  get serializer =>
-      _$TertiaryAttendancePolicyControllerReadLate200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendancePolicyControllerReadLate200ResponseSerializer();
 }
 
 class _$TertiaryAttendancePolicyControllerReadLate200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendancePolicyControllerReadLate200Response
-        > {
+            TertiaryAttendancePolicyControllerReadLate200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendancePolicyControllerReadLate200Response,
-    _$TertiaryAttendancePolicyControllerReadLate200Response,
+    _$TertiaryAttendancePolicyControllerReadLate200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryAttendancePolicyControllerReadLate200ResponseSerializer
     TertiaryAttendancePolicyControllerReadLate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryAttendancePolicyControllerReadLate200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendancePolicyControllerReadLate200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

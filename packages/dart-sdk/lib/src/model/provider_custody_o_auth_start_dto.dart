@@ -15,19 +15,17 @@ part 'provider_custody_o_auth_start_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyOAuthStartDto
     implements
-        Built<
-          ProviderCustodyOAuthStartDto,
-          ProviderCustodyOAuthStartDtoBuilder
-        > {
+        Built<ProviderCustodyOAuthStartDto,
+            ProviderCustodyOAuthStartDtoBuilder> {
   /// Provider account reference named in the current provider decision; a callback for any other account is refused.
   @BuiltValueField(wireName: r'account_ref')
   String get accountRef;
 
   ProviderCustodyOAuthStartDto._();
 
-  factory ProviderCustodyOAuthStartDto([
-    void updates(ProviderCustodyOAuthStartDtoBuilder b),
-  ]) = _$ProviderCustodyOAuthStartDto;
+  factory ProviderCustodyOAuthStartDto(
+          [void updates(ProviderCustodyOAuthStartDtoBuilder b)]) =
+      _$ProviderCustodyOAuthStartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyOAuthStartDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$ProviderCustodyOAuthStartDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyOAuthStartDto,
-    _$ProviderCustodyOAuthStartDto,
+    _$ProviderCustodyOAuthStartDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$ProviderCustodyOAuthStartDtoSerializer
     ProviderCustodyOAuthStartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

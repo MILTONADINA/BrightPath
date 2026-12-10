@@ -126,6 +126,9 @@ describe('security content headers acceptance', () => {
       'referrer-policy': 'no-referrer',
       'permissions-policy': 'camera=()',
       'cache-control': 'no-store',
+      // T03: the portal host requires credentialless COEP on every response
+      // kind; the API surface's policy is deliberately different.
+      'cross-origin-embedder-policy': 'credentialless',
     };
     const targets = [
       { kind: 'success' as const, url: 'https://p/', sensitive: true },
@@ -156,6 +159,17 @@ describe('security content headers acceptance', () => {
       new Date(0),
     );
     expect(pass.outcome).toBe('pass');
+    const missingCoepHeaders: Record<string, string> = { ...good };
+    delete missingCoepHeaders['cross-origin-embedder-policy'];
+    const missingCoep = await captureResponsePolicy(
+      plan,
+      async (u) => ({
+        status: status(u),
+        headers: missingCoepHeaders,
+      }),
+      new Date(0),
+    );
+    expect(missingCoep.outcome).toBe('fail');
     const broad = await captureResponsePolicy(
       plan,
       async (u) => ({

@@ -48,6 +48,7 @@ import { IntegrationsManagementController } from '../integrations/integrations-m
 import { IntegrationsManagementService } from '../integrations/integrations-management.service';
 import { issueBrowserBinding } from '../integrations/provider-custody-cookie.helper';
 import { FilesService } from '../files/files.service';
+import { FileCategory } from '../files/dto';
 import { FilesStorageService } from '../files/files-storage.service';
 import { FileLifecycleService } from '../files/file-lifecycle.service';
 import { FilesController } from '../files/files.controller';
@@ -265,8 +266,11 @@ function decisionsHarness(rows: Array<Record<string, any>>) {
 
 function filesHarness() {
   const PATH = 'tenant-1/document/2026/report.pdf';
+  // INV-STORAGE-031: lifecycle proofs start with bytes matching the reservation,
+  // including the PDF signature; provider metadata alone is not sufficient.
+  const bytes = '%PDF-1.7\napproved-bytes';
   const objects = new Map<string, { bytes: string; etag: string }>([
-    [PATH, { bytes: 'approved-bytes', etag: 'etag-1' }],
+    [PATH, { bytes, etag: 'etag-1' }],
   ]);
   const records = new Map<string, Record<string, any>>();
   const bucket = {
@@ -345,6 +349,8 @@ function filesHarness() {
         id: 'intent-1',
         file_name: 'report.pdf',
         category: 'document',
+        mime_type: 'application/pdf',
+        size_bytes: BigInt(Buffer.byteLength(bytes)),
         path: PATH,
         organization_id: null,
       }),
@@ -366,12 +372,12 @@ function filesHarness() {
   const lifecycle = new FileLifecycleService(prisma, supabase, scanner);
   const confirm = () =>
     files.confirmUpload(
-      { path: PATH, category: 'document' as any },
+      { path: PATH, category: FileCategory.DOCUMENT },
       'tenant-1',
       'user-1',
       'report.pdf',
       'application/pdf',
-      14,
+      Buffer.byteLength(bytes),
     );
   return { PATH, objects, records, bucket, scanner, files, lifecycle, confirm };
 }

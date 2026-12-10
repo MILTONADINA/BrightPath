@@ -19,10 +19,8 @@ part 'classify_registration_coverage_dto.g.dart';
 @BuiltValue()
 abstract class ClassifyRegistrationCoverageDto
     implements
-        Built<
-          ClassifyRegistrationCoverageDto,
-          ClassifyRegistrationCoverageDtoBuilder
-        > {
+        Built<ClassifyRegistrationCoverageDto,
+            ClassifyRegistrationCoverageDtoBuilder> {
   /// Families whose own approval has been granted
   @BuiltValueField(wireName: r'approved')
   BuiltList<ClassifyRegistrationCoverageDtoApprovedEnum> get approved;
@@ -38,9 +36,9 @@ abstract class ClassifyRegistrationCoverageDto
 
   ClassifyRegistrationCoverageDto._();
 
-  factory ClassifyRegistrationCoverageDto([
-    void updates(ClassifyRegistrationCoverageDtoBuilder b),
-  ]) = _$ClassifyRegistrationCoverageDto;
+  factory ClassifyRegistrationCoverageDto(
+          [void updates(ClassifyRegistrationCoverageDtoBuilder b)]) =
+      _$ClassifyRegistrationCoverageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClassifyRegistrationCoverageDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ClassifyRegistrationCoverageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClassifyRegistrationCoverageDto,
-    _$ClassifyRegistrationCoverageDto,
+    _$ClassifyRegistrationCoverageDto
   ];
 
   @override
@@ -69,16 +67,14 @@ class _$ClassifyRegistrationCoverageDtoSerializer
     yield r'approved';
     yield serializers.serialize(
       object.approved,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClassifyRegistrationCoverageDtoApprovedEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ClassifyRegistrationCoverageDtoApprovedEnum)]),
     );
     yield r'claims';
     yield serializers.serialize(
       object.claims,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClassifyRegistrationCoverageDtoClaimsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ClassifyRegistrationCoverageDtoClaimsEnum)]),
     );
     yield r'mappings';
     yield serializers.serialize(
@@ -93,11 +89,9 @@ class _$ClassifyRegistrationCoverageDtoSerializer
     ClassifyRegistrationCoverageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,18 +109,16 @@ class _$ClassifyRegistrationCoverageDtoSerializer
         case r'approved':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClassifyRegistrationCoverageDtoApprovedEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ClassifyRegistrationCoverageDtoApprovedEnum)]),
           ) as BuiltList<ClassifyRegistrationCoverageDtoApprovedEnum>;
           result.approved.replace(valueDes);
           break;
         case r'claims':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClassifyRegistrationCoverageDtoClaimsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ClassifyRegistrationCoverageDtoClaimsEnum)]),
           ) as BuiltList<ClassifyRegistrationCoverageDtoClaimsEnum>;
           result.claims.replace(valueDes);
           break;
@@ -184,10 +176,10 @@ class ClassifyRegistrationCoverageDtoApprovedEnum extends EnumClass {
       _$classifyRegistrationCoverageDtoApprovedEnum_examination;
 
   static Serializer<ClassifyRegistrationCoverageDtoApprovedEnum>
-  get serializer => _$classifyRegistrationCoverageDtoApprovedEnumSerializer;
+      get serializer => _$classifyRegistrationCoverageDtoApprovedEnumSerializer;
 
   const ClassifyRegistrationCoverageDtoApprovedEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClassifyRegistrationCoverageDtoApprovedEnum> get values =>
       _$classifyRegistrationCoverageDtoApprovedEnumValues;

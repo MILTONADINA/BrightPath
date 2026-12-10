@@ -26,9 +26,9 @@ abstract class WebCeremonyMfaVerifyDto
 
   WebCeremonyMfaVerifyDto._();
 
-  factory WebCeremonyMfaVerifyDto([
-    void updates(WebCeremonyMfaVerifyDtoBuilder b),
-  ]) = _$WebCeremonyMfaVerifyDto;
+  factory WebCeremonyMfaVerifyDto(
+          [void updates(WebCeremonyMfaVerifyDtoBuilder b)]) =
+      _$WebCeremonyMfaVerifyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaVerifyDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$WebCeremonyMfaVerifyDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaVerifyDto,
-    _$WebCeremonyMfaVerifyDto,
+    _$WebCeremonyMfaVerifyDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$WebCeremonyMfaVerifyDtoSerializer
     WebCeremonyMfaVerifyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

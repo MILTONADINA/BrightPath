@@ -17,10 +17,8 @@ part 'api_dto_errors_integration_status_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsIntegrationStatusDto
     implements
-        Built<
-          ApiDtoErrorsIntegrationStatusDto,
-          ApiDtoErrorsIntegrationStatusDtoBuilder
-        > {
+        Built<ApiDtoErrorsIntegrationStatusDto,
+            ApiDtoErrorsIntegrationStatusDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -32,9 +30,9 @@ abstract class ApiDtoErrorsIntegrationStatusDto
 
   ApiDtoErrorsIntegrationStatusDto._();
 
-  factory ApiDtoErrorsIntegrationStatusDto([
-    void updates(ApiDtoErrorsIntegrationStatusDtoBuilder b),
-  ]) = _$ApiDtoErrorsIntegrationStatusDto;
+  factory ApiDtoErrorsIntegrationStatusDto(
+          [void updates(ApiDtoErrorsIntegrationStatusDtoBuilder b)]) =
+      _$ApiDtoErrorsIntegrationStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsIntegrationStatusDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ApiDtoErrorsIntegrationStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsIntegrationStatusDto,
-    _$ApiDtoErrorsIntegrationStatusDto,
+    _$ApiDtoErrorsIntegrationStatusDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$ApiDtoErrorsIntegrationStatusDtoSerializer
     ApiDtoErrorsIntegrationStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

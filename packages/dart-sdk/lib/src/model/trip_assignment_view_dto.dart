@@ -34,9 +34,8 @@ abstract class TripAssignmentViewDto
 
   TripAssignmentViewDto._();
 
-  factory TripAssignmentViewDto([
-    void updates(TripAssignmentViewDtoBuilder b),
-  ]) = _$TripAssignmentViewDto;
+  factory TripAssignmentViewDto(
+      [void updates(TripAssignmentViewDtoBuilder b)]) = _$TripAssignmentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TripAssignmentViewDtoBuilder b) => b;
@@ -51,7 +50,7 @@ class _$TripAssignmentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TripAssignmentViewDto,
-    _$TripAssignmentViewDto,
+    _$TripAssignmentViewDto
   ];
 
   @override
@@ -90,11 +89,9 @@ class _$TripAssignmentViewDtoSerializer
     TripAssignmentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

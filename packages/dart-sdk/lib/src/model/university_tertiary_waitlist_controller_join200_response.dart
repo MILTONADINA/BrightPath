@@ -20,10 +20,8 @@ part 'university_tertiary_waitlist_controller_join200_response.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryWaitlistControllerJoin200Response
     implements
-        Built<
-          UniversityTertiaryWaitlistControllerJoin200Response,
-          UniversityTertiaryWaitlistControllerJoin200ResponseBuilder
-        > {
+        Built<UniversityTertiaryWaitlistControllerJoin200Response,
+            UniversityTertiaryWaitlistControllerJoin200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class UniversityTertiaryWaitlistControllerJoin200Response
 
   UniversityTertiaryWaitlistControllerJoin200Response._();
 
-  factory UniversityTertiaryWaitlistControllerJoin200Response([
-    void updates(UniversityTertiaryWaitlistControllerJoin200ResponseBuilder b),
-  ]) = _$UniversityTertiaryWaitlistControllerJoin200Response;
+  factory UniversityTertiaryWaitlistControllerJoin200Response(
+          [void updates(
+              UniversityTertiaryWaitlistControllerJoin200ResponseBuilder b)]) =
+      _$UniversityTertiaryWaitlistControllerJoin200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityTertiaryWaitlistControllerJoin200ResponseBuilder b,
-  ) => b;
+          UniversityTertiaryWaitlistControllerJoin200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryWaitlistControllerJoin200Response>
-  get serializer =>
-      _$UniversityTertiaryWaitlistControllerJoin200ResponseSerializer();
+      get serializer =>
+          _$UniversityTertiaryWaitlistControllerJoin200ResponseSerializer();
 }
 
 class _$UniversityTertiaryWaitlistControllerJoin200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityTertiaryWaitlistControllerJoin200Response
-        > {
+            UniversityTertiaryWaitlistControllerJoin200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryWaitlistControllerJoin200Response,
-    _$UniversityTertiaryWaitlistControllerJoin200Response,
+    _$UniversityTertiaryWaitlistControllerJoin200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$UniversityTertiaryWaitlistControllerJoin200ResponseSerializer
     UniversityTertiaryWaitlistControllerJoin200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

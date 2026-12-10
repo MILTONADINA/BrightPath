@@ -70,9 +70,9 @@ abstract class SaasLifecycleStandingDto
 
   SaasLifecycleStandingDto._();
 
-  factory SaasLifecycleStandingDto([
-    void updates(SaasLifecycleStandingDtoBuilder b),
-  ]) = _$SaasLifecycleStandingDto;
+  factory SaasLifecycleStandingDto(
+          [void updates(SaasLifecycleStandingDtoBuilder b)]) =
+      _$SaasLifecycleStandingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleStandingDtoBuilder b) => b;
@@ -87,7 +87,7 @@ class _$SaasLifecycleStandingDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleStandingDto,
-    _$SaasLifecycleStandingDto,
+    _$SaasLifecycleStandingDto
   ];
 
   @override
@@ -149,27 +149,24 @@ class _$SaasLifecycleStandingDtoSerializer
     yield r'notices';
     yield serializers.serialize(
       object.notices,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SaasLifecycleStandingNoticeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SaasLifecycleStandingNoticeDto)]),
     );
     yield r'payment';
     yield object.payment == null
         ? null
         : serializers.serialize(
             object.payment,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleStandingPaymentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleStandingPaymentDto),
           );
     yield r'cancellation';
     yield object.cancellation == null
         ? null
         : serializers.serialize(
             object.cancellation,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleStandingCancellationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleStandingCancellationDto),
           );
     yield r'admitted_operations';
     yield serializers.serialize(
@@ -184,11 +181,9 @@ class _$SaasLifecycleStandingDtoSerializer
     SaasLifecycleStandingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -266,18 +261,16 @@ class _$SaasLifecycleStandingDtoSerializer
         case r'notices':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleStandingNoticeDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SaasLifecycleStandingNoticeDto)]),
           ) as BuiltList<SaasLifecycleStandingNoticeDto>;
           result.notices.replace(valueDes);
           break;
         case r'payment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleStandingPaymentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleStandingPaymentDto),
           ) as SaasLifecycleStandingPaymentDto?;
           if (valueDes == null) continue;
           result.payment.replace(valueDes);
@@ -285,9 +278,8 @@ class _$SaasLifecycleStandingDtoSerializer
         case r'cancellation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleStandingCancellationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleStandingCancellationDto),
           ) as SaasLifecycleStandingCancellationDto?;
           if (valueDes == null) continue;
           result.cancellation.replace(valueDes);

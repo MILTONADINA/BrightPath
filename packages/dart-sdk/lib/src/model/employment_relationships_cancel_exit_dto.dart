@@ -16,10 +16,8 @@ part 'employment_relationships_cancel_exit_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsCancelExitDto
     implements
-        Built<
-          EmploymentRelationshipsCancelExitDto,
-          EmploymentRelationshipsCancelExitDtoBuilder
-        > {
+        Built<EmploymentRelationshipsCancelExitDto,
+            EmploymentRelationshipsCancelExitDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -28,9 +26,9 @@ abstract class EmploymentRelationshipsCancelExitDto
 
   EmploymentRelationshipsCancelExitDto._();
 
-  factory EmploymentRelationshipsCancelExitDto([
-    void updates(EmploymentRelationshipsCancelExitDtoBuilder b),
-  ]) = _$EmploymentRelationshipsCancelExitDto;
+  factory EmploymentRelationshipsCancelExitDto(
+          [void updates(EmploymentRelationshipsCancelExitDtoBuilder b)]) =
+      _$EmploymentRelationshipsCancelExitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsCancelExitDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$EmploymentRelationshipsCancelExitDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsCancelExitDto,
-    _$EmploymentRelationshipsCancelExitDto,
+    _$EmploymentRelationshipsCancelExitDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$EmploymentRelationshipsCancelExitDtoSerializer
     EmploymentRelationshipsCancelExitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

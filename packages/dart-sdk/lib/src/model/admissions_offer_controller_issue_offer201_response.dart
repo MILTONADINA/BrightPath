@@ -20,10 +20,8 @@ part 'admissions_offer_controller_issue_offer201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsOfferControllerIssueOffer201Response
     implements
-        Built<
-          AdmissionsOfferControllerIssueOffer201Response,
-          AdmissionsOfferControllerIssueOffer201ResponseBuilder
-        > {
+        Built<AdmissionsOfferControllerIssueOffer201Response,
+            AdmissionsOfferControllerIssueOffer201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsOfferControllerIssueOffer201Response
 
   AdmissionsOfferControllerIssueOffer201Response._();
 
-  factory AdmissionsOfferControllerIssueOffer201Response([
-    void updates(AdmissionsOfferControllerIssueOffer201ResponseBuilder b),
-  ]) = _$AdmissionsOfferControllerIssueOffer201Response;
+  factory AdmissionsOfferControllerIssueOffer201Response(
+          [void updates(
+              AdmissionsOfferControllerIssueOffer201ResponseBuilder b)]) =
+      _$AdmissionsOfferControllerIssueOffer201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsOfferControllerIssueOffer201ResponseBuilder b,
-  ) => b;
+          AdmissionsOfferControllerIssueOffer201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsOfferControllerIssueOffer201Response>
-  get serializer =>
-      _$AdmissionsOfferControllerIssueOffer201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsOfferControllerIssueOffer201ResponseSerializer();
 }
 
 class _$AdmissionsOfferControllerIssueOffer201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsOfferControllerIssueOffer201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsOfferControllerIssueOffer201Response,
-    _$AdmissionsOfferControllerIssueOffer201Response,
+    _$AdmissionsOfferControllerIssueOffer201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsOfferControllerIssueOffer201ResponseSerializer
     AdmissionsOfferControllerIssueOffer201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

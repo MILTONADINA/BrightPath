@@ -20,10 +20,8 @@ part 'tertiary_attendance_evidence_controller_submit_nfc_batch201_response.g.dar
 @BuiltValue()
 abstract class TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
     implements
-        Built<
-          TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response,
-          TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response,
+            TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
 
   TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response._();
 
-  factory TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response([
-    void updates(
-      TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response;
+  factory TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response(
+          [void updates(
+              TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseSerializer();
+          TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response>
+      get serializer =>
+          _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
-        > {
+            TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response,
-    _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response,
+    _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseSerializer
     TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceEvidenceControllerSubmitNfcBatch201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

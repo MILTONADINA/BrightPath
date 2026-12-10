@@ -371,7 +371,6 @@ function jsWriterTargets(path, source) {
   }
 
   const targets = [];
-  const mutatingFunctions = new Map();
   const functionStack = [];
   const visit = (node) => {
     let functionName = null;

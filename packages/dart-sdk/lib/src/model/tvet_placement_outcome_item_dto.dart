@@ -64,9 +64,9 @@ abstract class TvetPlacementOutcomeItemDto
 
   TvetPlacementOutcomeItemDto._();
 
-  factory TvetPlacementOutcomeItemDto([
-    void updates(TvetPlacementOutcomeItemDtoBuilder b),
-  ]) = _$TvetPlacementOutcomeItemDto;
+  factory TvetPlacementOutcomeItemDto(
+          [void updates(TvetPlacementOutcomeItemDtoBuilder b)]) =
+      _$TvetPlacementOutcomeItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementOutcomeItemDtoBuilder b) => b;
@@ -81,7 +81,7 @@ class _$TvetPlacementOutcomeItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementOutcomeItemDto,
-    _$TvetPlacementOutcomeItemDto,
+    _$TvetPlacementOutcomeItemDto
   ];
 
   @override
@@ -120,9 +120,8 @@ class _$TvetPlacementOutcomeItemDtoSerializer
     yield r'evidence_refs';
     yield serializers.serialize(
       object.evidenceRefs,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementOutcomeEvidenceRefDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetPlacementOutcomeEvidenceRefDto)]),
     );
     yield r'schema_version';
     yield object.schemaVersion == null
@@ -161,11 +160,9 @@ class _$TvetPlacementOutcomeItemDtoSerializer
     TvetPlacementOutcomeItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +194,8 @@ class _$TvetPlacementOutcomeItemDtoSerializer
         case r'outcome_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementOutcomeItemDtoOutcomeKindEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementOutcomeItemDtoOutcomeKindEnum),
           ) as TvetPlacementOutcomeItemDtoOutcomeKindEnum;
           result.outcomeKind = valueDes;
           break;
@@ -220,9 +216,8 @@ class _$TvetPlacementOutcomeItemDtoSerializer
         case r'evidence_refs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementOutcomeEvidenceRefDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementOutcomeEvidenceRefDto)]),
           ) as BuiltList<TvetPlacementOutcomeEvidenceRefDto>;
           result.evidenceRefs.replace(valueDes);
           break;
@@ -307,7 +302,7 @@ class TvetPlacementOutcomeItemDtoOutcomeKindEnum extends EnumClass {
       _$tvetPlacementOutcomeItemDtoOutcomeKindEnum_terminated;
 
   static Serializer<TvetPlacementOutcomeItemDtoOutcomeKindEnum>
-  get serializer => _$tvetPlacementOutcomeItemDtoOutcomeKindEnumSerializer;
+      get serializer => _$tvetPlacementOutcomeItemDtoOutcomeKindEnumSerializer;
 
   const TvetPlacementOutcomeItemDtoOutcomeKindEnum._(String name) : super(name);
 

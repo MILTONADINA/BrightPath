@@ -40,9 +40,8 @@ abstract class LmsQuizKeyReadViewDto
 
   LmsQuizKeyReadViewDto._();
 
-  factory LmsQuizKeyReadViewDto([
-    void updates(LmsQuizKeyReadViewDtoBuilder b),
-  ]) = _$LmsQuizKeyReadViewDto;
+  factory LmsQuizKeyReadViewDto(
+      [void updates(LmsQuizKeyReadViewDtoBuilder b)]) = _$LmsQuizKeyReadViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizKeyReadViewDtoBuilder b) => b;
@@ -57,7 +56,7 @@ class _$LmsQuizKeyReadViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizKeyReadViewDto,
-    _$LmsQuizKeyReadViewDto,
+    _$LmsQuizKeyReadViewDto
   ];
 
   @override
@@ -81,10 +80,8 @@ class _$LmsQuizKeyReadViewDtoSerializer
     yield r'key_payload';
     yield serializers.serialize(
       object.keyPayload,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'rubric_ref';
     yield object.rubricRef == null
@@ -106,11 +103,9 @@ class _$LmsQuizKeyReadViewDtoSerializer
     LmsQuizKeyReadViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,10 +137,8 @@ class _$LmsQuizKeyReadViewDtoSerializer
         case r'key_payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.keyPayload.replace(valueDes);
           break;

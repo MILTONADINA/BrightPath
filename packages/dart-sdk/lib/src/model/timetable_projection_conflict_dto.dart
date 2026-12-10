@@ -18,10 +18,8 @@ part 'timetable_projection_conflict_dto.g.dart';
 @BuiltValue()
 abstract class TimetableProjectionConflictDto
     implements
-        Built<
-          TimetableProjectionConflictDto,
-          TimetableProjectionConflictDtoBuilder
-        > {
+        Built<TimetableProjectionConflictDto,
+            TimetableProjectionConflictDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   TimetableProjectionConflictDtoKindEnum get kind;
   // enum kindEnum {  allocation_policy,  policy_version,  section_version,  };
@@ -36,9 +34,9 @@ abstract class TimetableProjectionConflictDto
 
   TimetableProjectionConflictDto._();
 
-  factory TimetableProjectionConflictDto([
-    void updates(TimetableProjectionConflictDtoBuilder b),
-  ]) = _$TimetableProjectionConflictDto;
+  factory TimetableProjectionConflictDto(
+          [void updates(TimetableProjectionConflictDtoBuilder b)]) =
+      _$TimetableProjectionConflictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableProjectionConflictDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TimetableProjectionConflictDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableProjectionConflictDto,
-    _$TimetableProjectionConflictDto,
+    _$TimetableProjectionConflictDto
   ];
 
   @override
@@ -91,11 +89,9 @@ class _$TimetableProjectionConflictDtoSerializer
     TimetableProjectionConflictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,9 +109,8 @@ class _$TimetableProjectionConflictDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableProjectionConflictDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableProjectionConflictDtoKindEnum),
           ) as TimetableProjectionConflictDtoKindEnum;
           result.kind = valueDes;
           break;

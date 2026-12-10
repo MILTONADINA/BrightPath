@@ -80,7 +80,7 @@ class _$GradesWorkflowRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesWorkflowRowDto,
-    _$GradesWorkflowRowDto,
+    _$GradesWorkflowRowDto
   ];
 
   @override
@@ -167,11 +167,9 @@ class _$GradesWorkflowRowDtoSerializer
     GradesWorkflowRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

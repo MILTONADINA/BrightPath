@@ -22,10 +22,8 @@ part 'lms_discussion_transition_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionTransitionViewDto
     implements
-        Built<
-          LmsDiscussionTransitionViewDto,
-          LmsDiscussionTransitionViewDtoBuilder
-        > {
+        Built<LmsDiscussionTransitionViewDto,
+            LmsDiscussionTransitionViewDtoBuilder> {
   @BuiltValueField(wireName: r'transition_id')
   String get transitionId;
 
@@ -51,9 +49,9 @@ abstract class LmsDiscussionTransitionViewDto
 
   LmsDiscussionTransitionViewDto._();
 
-  factory LmsDiscussionTransitionViewDto([
-    void updates(LmsDiscussionTransitionViewDtoBuilder b),
-  ]) = _$LmsDiscussionTransitionViewDto;
+  factory LmsDiscussionTransitionViewDto(
+          [void updates(LmsDiscussionTransitionViewDtoBuilder b)]) =
+      _$LmsDiscussionTransitionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionTransitionViewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$LmsDiscussionTransitionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionTransitionViewDto,
-    _$LmsDiscussionTransitionViewDto,
+    _$LmsDiscussionTransitionViewDto
   ];
 
   @override
@@ -87,16 +85,14 @@ class _$LmsDiscussionTransitionViewDtoSerializer
     yield r'operation';
     yield serializers.serialize(
       object.operation,
-      specifiedType: const FullType(
-        LmsDiscussionTransitionViewDtoOperationEnum,
-      ),
+      specifiedType:
+          const FullType(LmsDiscussionTransitionViewDtoOperationEnum),
     );
     yield r'object_kind';
     yield serializers.serialize(
       object.objectKind,
-      specifiedType: const FullType(
-        LmsDiscussionTransitionViewDtoObjectKindEnum,
-      ),
+      specifiedType:
+          const FullType(LmsDiscussionTransitionViewDtoObjectKindEnum),
     );
     yield r'object_id';
     yield serializers.serialize(
@@ -126,11 +122,9 @@ class _$LmsDiscussionTransitionViewDtoSerializer
     LmsDiscussionTransitionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,18 +149,16 @@ class _$LmsDiscussionTransitionViewDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsDiscussionTransitionViewDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(LmsDiscussionTransitionViewDtoOperationEnum),
           ) as LmsDiscussionTransitionViewDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'object_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsDiscussionTransitionViewDtoObjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsDiscussionTransitionViewDtoObjectKindEnum),
           ) as LmsDiscussionTransitionViewDtoObjectKindEnum;
           result.objectKind = valueDes;
           break;
@@ -269,10 +261,10 @@ class LmsDiscussionTransitionViewDtoOperationEnum extends EnumClass {
       _$lmsDiscussionTransitionViewDtoOperationEnum_endorse;
 
   static Serializer<LmsDiscussionTransitionViewDtoOperationEnum>
-  get serializer => _$lmsDiscussionTransitionViewDtoOperationEnumSerializer;
+      get serializer => _$lmsDiscussionTransitionViewDtoOperationEnumSerializer;
 
   const LmsDiscussionTransitionViewDtoOperationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsDiscussionTransitionViewDtoOperationEnum> get values =>
       _$lmsDiscussionTransitionViewDtoOperationEnumValues;
@@ -292,10 +284,11 @@ class LmsDiscussionTransitionViewDtoObjectKindEnum extends EnumClass {
       _$lmsDiscussionTransitionViewDtoObjectKindEnum_participant;
 
   static Serializer<LmsDiscussionTransitionViewDtoObjectKindEnum>
-  get serializer => _$lmsDiscussionTransitionViewDtoObjectKindEnumSerializer;
+      get serializer =>
+          _$lmsDiscussionTransitionViewDtoObjectKindEnumSerializer;
 
   const LmsDiscussionTransitionViewDtoObjectKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsDiscussionTransitionViewDtoObjectKindEnum> get values =>
       _$lmsDiscussionTransitionViewDtoObjectKindEnumValues;

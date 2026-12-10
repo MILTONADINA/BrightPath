@@ -36,9 +36,9 @@ abstract class SyncDatasetPreloadPageDto
 
   SyncDatasetPreloadPageDto._();
 
-  factory SyncDatasetPreloadPageDto([
-    void updates(SyncDatasetPreloadPageDtoBuilder b),
-  ]) = _$SyncDatasetPreloadPageDto;
+  factory SyncDatasetPreloadPageDto(
+          [void updates(SyncDatasetPreloadPageDtoBuilder b)]) =
+      _$SyncDatasetPreloadPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncDatasetPreloadPageDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$SyncDatasetPreloadPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetPreloadPageDto,
-    _$SyncDatasetPreloadPageDto,
+    _$SyncDatasetPreloadPageDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$SyncDatasetPreloadPageDtoSerializer
     SyncDatasetPreloadPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

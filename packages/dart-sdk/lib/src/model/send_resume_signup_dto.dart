@@ -37,7 +37,7 @@ class _$SendResumeSignupDtoSerializer
   @override
   final Iterable<Type> types = const [
     SendResumeSignupDto,
-    _$SendResumeSignupDto,
+    _$SendResumeSignupDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$SendResumeSignupDtoSerializer
     SendResumeSignupDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'finance_adjustments_prepare_approval_policy_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsPrepareApprovalPolicyDto
     implements
-        Built<
-          FinanceAdjustmentsPrepareApprovalPolicyDto,
-          FinanceAdjustmentsPrepareApprovalPolicyDtoBuilder
-        > {
+        Built<FinanceAdjustmentsPrepareApprovalPolicyDto,
+            FinanceAdjustmentsPrepareApprovalPolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -48,9 +46,9 @@ abstract class FinanceAdjustmentsPrepareApprovalPolicyDto
 
   FinanceAdjustmentsPrepareApprovalPolicyDto._();
 
-  factory FinanceAdjustmentsPrepareApprovalPolicyDto([
-    void updates(FinanceAdjustmentsPrepareApprovalPolicyDtoBuilder b),
-  ]) = _$FinanceAdjustmentsPrepareApprovalPolicyDto;
+  factory FinanceAdjustmentsPrepareApprovalPolicyDto(
+          [void updates(FinanceAdjustmentsPrepareApprovalPolicyDtoBuilder b)]) =
+      _$FinanceAdjustmentsPrepareApprovalPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsPrepareApprovalPolicyDtoBuilder b) =>
@@ -58,7 +56,8 @@ abstract class FinanceAdjustmentsPrepareApprovalPolicyDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAdjustmentsPrepareApprovalPolicyDto>
-  get serializer => _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer();
+      get serializer =>
+          _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer();
 }
 
 class _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer
@@ -66,7 +65,7 @@ class _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsPrepareApprovalPolicyDto,
-    _$FinanceAdjustmentsPrepareApprovalPolicyDto,
+    _$FinanceAdjustmentsPrepareApprovalPolicyDto
   ];
 
   @override
@@ -86,8 +85,7 @@ class _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer
     yield serializers.serialize(
       object.currency,
       specifiedType: const FullType(
-        FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum,
-      ),
+          FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum),
     );
     yield r'single_approver_limit';
     yield serializers.serialize(
@@ -117,11 +115,9 @@ class _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer
     FinanceAdjustmentsPrepareApprovalPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,8 +143,7 @@ class _$FinanceAdjustmentsPrepareApprovalPolicyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum,
-            ),
+                FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum),
           ) as FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum;
           result.currency = valueDes;
           break;
@@ -347,15 +342,16 @@ class FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum extends EnumClass {
       _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum_ZWG;
 
   static Serializer<FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum>
-  get serializer =>
-      _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumSerializer;
 
   const FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum>
-  get values => _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumValues;
+      get values =>
+          _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumValues;
   static FinanceAdjustmentsPrepareApprovalPolicyDtoCurrencyEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsPrepareApprovalPolicyDtoCurrencyEnumValueOf(name);
 }

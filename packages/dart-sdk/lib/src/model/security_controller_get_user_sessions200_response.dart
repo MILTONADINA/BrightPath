@@ -20,10 +20,8 @@ part 'security_controller_get_user_sessions200_response.g.dart';
 @BuiltValue()
 abstract class SecurityControllerGetUserSessions200Response
     implements
-        Built<
-          SecurityControllerGetUserSessions200Response,
-          SecurityControllerGetUserSessions200ResponseBuilder
-        > {
+        Built<SecurityControllerGetUserSessions200Response,
+            SecurityControllerGetUserSessions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class SecurityControllerGetUserSessions200Response
 
   SecurityControllerGetUserSessions200Response._();
 
-  factory SecurityControllerGetUserSessions200Response([
-    void updates(SecurityControllerGetUserSessions200ResponseBuilder b),
-  ]) = _$SecurityControllerGetUserSessions200Response;
+  factory SecurityControllerGetUserSessions200Response(
+          [void updates(
+              SecurityControllerGetUserSessions200ResponseBuilder b)]) =
+      _$SecurityControllerGetUserSessions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityControllerGetUserSessions200ResponseBuilder b,
-  ) => b;
+          SecurityControllerGetUserSessions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityControllerGetUserSessions200Response>
-  get serializer => _$SecurityControllerGetUserSessions200ResponseSerializer();
+      get serializer =>
+          _$SecurityControllerGetUserSessions200ResponseSerializer();
 }
 
 class _$SecurityControllerGetUserSessions200ResponseSerializer
@@ -58,7 +58,7 @@ class _$SecurityControllerGetUserSessions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityControllerGetUserSessions200Response,
-    _$SecurityControllerGetUserSessions200Response,
+    _$SecurityControllerGetUserSessions200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$SecurityControllerGetUserSessions200ResponseSerializer
     SecurityControllerGetUserSessions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

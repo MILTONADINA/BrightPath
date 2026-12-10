@@ -20,10 +20,8 @@ part 'academic_calendar_version_controller_validation200_response.g.dart';
 @BuiltValue()
 abstract class AcademicCalendarVersionControllerValidation200Response
     implements
-        Built<
-          AcademicCalendarVersionControllerValidation200Response,
-          AcademicCalendarVersionControllerValidation200ResponseBuilder
-        > {
+        Built<AcademicCalendarVersionControllerValidation200Response,
+            AcademicCalendarVersionControllerValidation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicCalendarVersionControllerValidation200Response
 
   AcademicCalendarVersionControllerValidation200Response._();
 
-  factory AcademicCalendarVersionControllerValidation200Response([
-    void updates(
-      AcademicCalendarVersionControllerValidation200ResponseBuilder b,
-    ),
-  ]) = _$AcademicCalendarVersionControllerValidation200Response;
+  factory AcademicCalendarVersionControllerValidation200Response(
+      [void updates(
+          AcademicCalendarVersionControllerValidation200ResponseBuilder
+              b)]) = _$AcademicCalendarVersionControllerValidation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCalendarVersionControllerValidation200ResponseBuilder b,
-  ) => b;
+          AcademicCalendarVersionControllerValidation200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCalendarVersionControllerValidation200Response>
-  get serializer =>
-      _$AcademicCalendarVersionControllerValidation200ResponseSerializer();
+      get serializer =>
+          _$AcademicCalendarVersionControllerValidation200ResponseSerializer();
 }
 
 class _$AcademicCalendarVersionControllerValidation200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicCalendarVersionControllerValidation200Response
-        > {
+            AcademicCalendarVersionControllerValidation200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicCalendarVersionControllerValidation200Response,
-    _$AcademicCalendarVersionControllerValidation200Response,
+    _$AcademicCalendarVersionControllerValidation200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicCalendarVersionControllerValidation200ResponseSerializer
     AcademicCalendarVersionControllerValidation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicCalendarVersionControllerValidation200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicCalendarVersionControllerValidation200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

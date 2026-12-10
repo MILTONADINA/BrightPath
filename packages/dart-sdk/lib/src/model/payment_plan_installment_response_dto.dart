@@ -22,10 +22,8 @@ part 'payment_plan_installment_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentPlanInstallmentResponseDto
     implements
-        Built<
-          PaymentPlanInstallmentResponseDto,
-          PaymentPlanInstallmentResponseDtoBuilder
-        > {
+        Built<PaymentPlanInstallmentResponseDto,
+            PaymentPlanInstallmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class PaymentPlanInstallmentResponseDto
 
   PaymentPlanInstallmentResponseDto._();
 
-  factory PaymentPlanInstallmentResponseDto([
-    void updates(PaymentPlanInstallmentResponseDtoBuilder b),
-  ]) = _$PaymentPlanInstallmentResponseDto;
+  factory PaymentPlanInstallmentResponseDto(
+          [void updates(PaymentPlanInstallmentResponseDtoBuilder b)]) =
+      _$PaymentPlanInstallmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentPlanInstallmentResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentPlanInstallmentResponseDto,
-    _$PaymentPlanInstallmentResponseDto,
+    _$PaymentPlanInstallmentResponseDto
   ];
 
   @override
@@ -98,9 +96,8 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        PaymentPlanInstallmentResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(PaymentPlanInstallmentResponseDtoStatusEnum),
     );
     yield r'paid_date';
     yield object.paidDate == null
@@ -117,11 +114,9 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
     PaymentPlanInstallmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +162,8 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PaymentPlanInstallmentResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PaymentPlanInstallmentResponseDtoStatusEnum),
           ) as PaymentPlanInstallmentResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -222,10 +216,10 @@ class PaymentPlanInstallmentResponseDtoStatusEnum extends EnumClass {
       _$paymentPlanInstallmentResponseDtoStatusEnum_overdue;
 
   static Serializer<PaymentPlanInstallmentResponseDtoStatusEnum>
-  get serializer => _$paymentPlanInstallmentResponseDtoStatusEnumSerializer;
+      get serializer => _$paymentPlanInstallmentResponseDtoStatusEnumSerializer;
 
   const PaymentPlanInstallmentResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PaymentPlanInstallmentResponseDtoStatusEnum> get values =>
       _$paymentPlanInstallmentResponseDtoStatusEnumValues;

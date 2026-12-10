@@ -69,7 +69,7 @@ class _$PayrollRunCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunCreateDto,
-    _$PayrollRunCreateDto,
+    _$PayrollRunCreateDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$PayrollRunCreateDtoSerializer
     PayrollRunCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -192,18 +190,16 @@ class _$PayrollRunCreateDtoSerializer
         case r'members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollMemberDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PayrollMemberDto)]),
           ) as BuiltList<PayrollMemberDto>;
           result.members.replace(valueDes);
           break;
         case r'grants':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollGrantDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PayrollGrantDto)]),
           ) as BuiltList<PayrollGrantDto>;
           result.grants.replace(valueDes);
           break;

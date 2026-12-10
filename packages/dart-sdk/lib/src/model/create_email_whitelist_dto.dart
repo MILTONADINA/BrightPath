@@ -41,9 +41,9 @@ abstract class CreateEmailWhitelistDto
 
   CreateEmailWhitelistDto._();
 
-  factory CreateEmailWhitelistDto([
-    void updates(CreateEmailWhitelistDtoBuilder b),
-  ]) = _$CreateEmailWhitelistDto;
+  factory CreateEmailWhitelistDto(
+          [void updates(CreateEmailWhitelistDtoBuilder b)]) =
+      _$CreateEmailWhitelistDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmailWhitelistDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$CreateEmailWhitelistDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmailWhitelistDto,
-    _$CreateEmailWhitelistDto,
+    _$CreateEmailWhitelistDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$CreateEmailWhitelistDtoSerializer
     CreateEmailWhitelistDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

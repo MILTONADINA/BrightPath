@@ -21,9 +21,9 @@ abstract class AttendanceSessionStatusDto
 
   AttendanceSessionStatusDto._();
 
-  factory AttendanceSessionStatusDto([
-    void updates(AttendanceSessionStatusDtoBuilder b),
-  ]) = _$AttendanceSessionStatusDto;
+  factory AttendanceSessionStatusDto(
+          [void updates(AttendanceSessionStatusDtoBuilder b)]) =
+      _$AttendanceSessionStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceSessionStatusDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$AttendanceSessionStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceSessionStatusDto,
-    _$AttendanceSessionStatusDto,
+    _$AttendanceSessionStatusDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$AttendanceSessionStatusDtoSerializer
     AttendanceSessionStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

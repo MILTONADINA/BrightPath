@@ -36,9 +36,8 @@ abstract class VerifyVerificationDto
 
   VerifyVerificationDto._();
 
-  factory VerifyVerificationDto([
-    void updates(VerifyVerificationDtoBuilder b),
-  ]) = _$VerifyVerificationDto;
+  factory VerifyVerificationDto(
+      [void updates(VerifyVerificationDtoBuilder b)]) = _$VerifyVerificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VerifyVerificationDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$VerifyVerificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyVerificationDto,
-    _$VerifyVerificationDto,
+    _$VerifyVerificationDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$VerifyVerificationDtoSerializer
     VerifyVerificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

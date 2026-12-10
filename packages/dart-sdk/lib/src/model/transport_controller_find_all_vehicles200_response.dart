@@ -21,10 +21,8 @@ part 'transport_controller_find_all_vehicles200_response.g.dart';
 @BuiltValue()
 abstract class TransportControllerFindAllVehicles200Response
     implements
-        Built<
-          TransportControllerFindAllVehicles200Response,
-          TransportControllerFindAllVehicles200ResponseBuilder
-        > {
+        Built<TransportControllerFindAllVehicles200Response,
+            TransportControllerFindAllVehicles200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class TransportControllerFindAllVehicles200Response
 
   TransportControllerFindAllVehicles200Response._();
 
-  factory TransportControllerFindAllVehicles200Response([
-    void updates(TransportControllerFindAllVehicles200ResponseBuilder b),
-  ]) = _$TransportControllerFindAllVehicles200Response;
+  factory TransportControllerFindAllVehicles200Response(
+          [void updates(
+              TransportControllerFindAllVehicles200ResponseBuilder b)]) =
+      _$TransportControllerFindAllVehicles200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportControllerFindAllVehicles200ResponseBuilder b,
-  ) => b;
+          TransportControllerFindAllVehicles200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportControllerFindAllVehicles200Response>
-  get serializer => _$TransportControllerFindAllVehicles200ResponseSerializer();
+      get serializer =>
+          _$TransportControllerFindAllVehicles200ResponseSerializer();
 }
 
 class _$TransportControllerFindAllVehicles200ResponseSerializer
@@ -59,7 +59,7 @@ class _$TransportControllerFindAllVehicles200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportControllerFindAllVehicles200Response,
-    _$TransportControllerFindAllVehicles200Response,
+    _$TransportControllerFindAllVehicles200Response
   ];
 
   @override
@@ -78,9 +78,8 @@ class _$TransportControllerFindAllVehicles200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportVehicleListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportVehicleListItemDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +103,9 @@ class _$TransportControllerFindAllVehicles200ResponseSerializer
     TransportControllerFindAllVehicles200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +130,8 @@ class _$TransportControllerFindAllVehicles200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportVehicleListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TransportVehicleListItemDto)]),
           ) as BuiltList<TransportVehicleListItemDto>;
           result.data.replace(valueDes);
           break;

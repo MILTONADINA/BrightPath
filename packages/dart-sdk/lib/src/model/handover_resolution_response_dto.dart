@@ -19,10 +19,8 @@ part 'handover_resolution_response_dto.g.dart';
 @BuiltValue()
 abstract class HandoverResolutionResponseDto
     implements
-        Built<
-          HandoverResolutionResponseDto,
-          HandoverResolutionResponseDtoBuilder
-        > {
+        Built<HandoverResolutionResponseDto,
+            HandoverResolutionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'event')
   CustodyEventDto get event;
 
@@ -35,9 +33,9 @@ abstract class HandoverResolutionResponseDto
 
   HandoverResolutionResponseDto._();
 
-  factory HandoverResolutionResponseDto([
-    void updates(HandoverResolutionResponseDtoBuilder b),
-  ]) = _$HandoverResolutionResponseDto;
+  factory HandoverResolutionResponseDto(
+          [void updates(HandoverResolutionResponseDtoBuilder b)]) =
+      _$HandoverResolutionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(HandoverResolutionResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$HandoverResolutionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     HandoverResolutionResponseDto,
-    _$HandoverResolutionResponseDto,
+    _$HandoverResolutionResponseDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$HandoverResolutionResponseDtoSerializer
     HandoverResolutionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +111,8 @@ class _$HandoverResolutionResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              HandoverResolutionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(HandoverResolutionResponseDtoStateEnum),
           ) as HandoverResolutionResponseDtoStateEnum;
           result.state = valueDes;
           break;

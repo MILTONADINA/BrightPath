@@ -20,10 +20,8 @@ part 'comm_moderation_remedy_result_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationRemedyResultDto
     implements
-        Built<
-          CommModerationRemedyResultDto,
-          CommModerationRemedyResultDtoBuilder
-        > {
+        Built<CommModerationRemedyResultDto,
+            CommModerationRemedyResultDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   CommModerationRemedyResultDtoKindEnum get kind;
   // enum kindEnum {  participant_access,  message_visibility,  file_access,  recipient_relationship,  message_version,  };
@@ -44,9 +42,9 @@ abstract class CommModerationRemedyResultDto
 
   CommModerationRemedyResultDto._();
 
-  factory CommModerationRemedyResultDto([
-    void updates(CommModerationRemedyResultDtoBuilder b),
-  ]) = _$CommModerationRemedyResultDto;
+  factory CommModerationRemedyResultDto(
+          [void updates(CommModerationRemedyResultDtoBuilder b)]) =
+      _$CommModerationRemedyResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRemedyResultDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$CommModerationRemedyResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRemedyResultDto,
-    _$CommModerationRemedyResultDto,
+    _$CommModerationRemedyResultDto
   ];
 
   @override
@@ -88,8 +86,7 @@ class _$CommModerationRemedyResultDtoSerializer
         : serializers.serialize(
             object.purpose,
             specifiedType: const FullType.nullable(
-              CommModerationRemedyResultDtoPurposeEnum,
-            ),
+                CommModerationRemedyResultDtoPurposeEnum),
           );
     yield r'result';
     yield serializers.serialize(
@@ -109,11 +106,9 @@ class _$CommModerationRemedyResultDtoSerializer
     CommModerationRemedyResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +126,8 @@ class _$CommModerationRemedyResultDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommModerationRemedyResultDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(CommModerationRemedyResultDtoKindEnum),
           ) as CommModerationRemedyResultDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -148,8 +142,7 @@ class _$CommModerationRemedyResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              CommModerationRemedyResultDtoPurposeEnum,
-            ),
+                CommModerationRemedyResultDtoPurposeEnum),
           ) as CommModerationRemedyResultDtoPurposeEnum?;
           if (valueDes == null) continue;
           result.purpose = valueDes;
@@ -157,9 +150,8 @@ class _$CommModerationRemedyResultDtoSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommModerationRemedyResultDtoResultEnum,
-            ),
+            specifiedType:
+                const FullType(CommModerationRemedyResultDtoResultEnum),
           ) as CommModerationRemedyResultDtoResultEnum;
           result.result = valueDes;
           break;
@@ -258,14 +250,14 @@ class CommModerationRemedyResultDtoResultEnum extends EnumClass {
       _$commModerationRemedyResultDtoResultEnum_restored;
   @BuiltValueEnumConst(wireName: r'not_restored_access_revoked')
   static const CommModerationRemedyResultDtoResultEnum
-  notRestoredAccessRevoked =
+      notRestoredAccessRevoked =
       _$commModerationRemedyResultDtoResultEnum_notRestoredAccessRevoked;
   @BuiltValueEnumConst(wireName: r'not_restored_not_in_case')
   static const CommModerationRemedyResultDtoResultEnum notRestoredNotInCase =
       _$commModerationRemedyResultDtoResultEnum_notRestoredNotInCase;
   @BuiltValueEnumConst(wireName: r'not_restored_version_not_named')
   static const CommModerationRemedyResultDtoResultEnum
-  notRestoredVersionNotNamed =
+      notRestoredVersionNotNamed =
       _$commModerationRemedyResultDtoResultEnum_notRestoredVersionNotNamed;
 
   static Serializer<CommModerationRemedyResultDtoResultEnum> get serializer =>

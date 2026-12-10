@@ -36,9 +36,9 @@ abstract class OpenConfiguredSessionDto
 
   OpenConfiguredSessionDto._();
 
-  factory OpenConfiguredSessionDto([
-    void updates(OpenConfiguredSessionDtoBuilder b),
-  ]) = _$OpenConfiguredSessionDto;
+  factory OpenConfiguredSessionDto(
+          [void updates(OpenConfiguredSessionDtoBuilder b)]) =
+      _$OpenConfiguredSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpenConfiguredSessionDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$OpenConfiguredSessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     OpenConfiguredSessionDto,
-    _$OpenConfiguredSessionDto,
+    _$OpenConfiguredSessionDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$OpenConfiguredSessionDtoSerializer
     OpenConfiguredSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

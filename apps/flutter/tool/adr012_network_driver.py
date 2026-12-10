@@ -20,7 +20,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-FLUTTER = "/Users/milto/development/flutter-3.44.2/bin/flutter"
+FLUTTER = "flutter"
 HERE = Path(__file__).resolve().parents[1]
 KILL_MARKER = "ADR012-DEVICE d2-rotate-kill provider rotated; SIGKILL before persist"
 

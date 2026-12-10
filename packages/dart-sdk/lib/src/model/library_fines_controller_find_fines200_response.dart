@@ -21,10 +21,8 @@ part 'library_fines_controller_find_fines200_response.g.dart';
 @BuiltValue()
 abstract class LibraryFinesControllerFindFines200Response
     implements
-        Built<
-          LibraryFinesControllerFindFines200Response,
-          LibraryFinesControllerFindFines200ResponseBuilder
-        > {
+        Built<LibraryFinesControllerFindFines200Response,
+            LibraryFinesControllerFindFines200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class LibraryFinesControllerFindFines200Response
 
   LibraryFinesControllerFindFines200Response._();
 
-  factory LibraryFinesControllerFindFines200Response([
-    void updates(LibraryFinesControllerFindFines200ResponseBuilder b),
-  ]) = _$LibraryFinesControllerFindFines200Response;
+  factory LibraryFinesControllerFindFines200Response(
+          [void updates(LibraryFinesControllerFindFines200ResponseBuilder b)]) =
+      _$LibraryFinesControllerFindFines200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFinesControllerFindFines200ResponseBuilder b) =>
@@ -49,7 +47,8 @@ abstract class LibraryFinesControllerFindFines200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFinesControllerFindFines200Response>
-  get serializer => _$LibraryFinesControllerFindFines200ResponseSerializer();
+      get serializer =>
+          _$LibraryFinesControllerFindFines200ResponseSerializer();
 }
 
 class _$LibraryFinesControllerFindFines200ResponseSerializer
@@ -57,7 +56,7 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFinesControllerFindFines200Response,
-    _$LibraryFinesControllerFindFines200Response,
+    _$LibraryFinesControllerFindFines200Response
   ];
 
   @override
@@ -76,9 +75,8 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryFineResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryFineResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,11 +100,9 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
     LibraryFinesControllerFindFines200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +127,8 @@ class _$LibraryFinesControllerFindFines200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryFineResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryFineResponseDto)]),
           ) as BuiltList<LibraryFineResponseDto>;
           result.data.replace(valueDes);
           break;

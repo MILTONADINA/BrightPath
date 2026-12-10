@@ -1,0 +1,22 @@
+{
+  "scope": "Enumeration singleton-wiring follow-up",
+  "source_inputs": {
+    "backend/src/app.module.ts": "sha256:0e80ace24e169afadbc0587f5ea90fc010c3b18ec654acdc801d1ad652c22504",
+    "backend/src/common/common.module.ts": "sha256:825c38c20984a37b84af9588c7b1d139097699bb9db2e2331b530e09375c37a6",
+    "backend/src/common/security-signals/enumeration-signal.interceptor.ts": "sha256:c8dd3559f9629232030461aa0429e18c285ddd927989300ebe5ed2cfebe83dc2",
+    "backend/src/common/security-signals/enumeration-signal.spec.ts": "sha256:4dc59ab680a138c1219825a0de49019a301039e2de0945986f239e5d9881c284"
+  },
+  "change": "Select both alias and class providers so the production singleton mutation is exercised rather than omitted; assert one handler miss charges exactly once.",
+  "mutation": {
+    "command": "npx jest --runTestsByPath src/common/security-signals/enumeration-signal.spec.ts --maxWorkers=2",
+    "expected_exit_code": 1,
+    "evidence_log_line": "MUTATION_ENUM_USECLASS_EXIT=1",
+    "failure_line": "Tests:       6 failed, 7 passed, 13 total"
+  },
+  "restored": {
+    "command": "npx jest --runTestsByPath src/common/security-signals/enumeration-signal.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "evidence_log_line": "ENUMERATION_FINAL_EXIT=0",
+    "test_line": "Tests:       13 passed, 13 total"
+  }
+}

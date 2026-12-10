@@ -17,10 +17,8 @@ part 'alumni_event_model_accommodation_basis_item_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelAccommodationBasisItemResponseDto
     implements
-        Built<
-          AlumniEventModelAccommodationBasisItemResponseDto,
-          AlumniEventModelAccommodationBasisItemResponseDtoBuilder
-        > {
+        Built<AlumniEventModelAccommodationBasisItemResponseDto,
+            AlumniEventModelAccommodationBasisItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,19 +31,20 @@ abstract class AlumniEventModelAccommodationBasisItemResponseDto
 
   AlumniEventModelAccommodationBasisItemResponseDto._();
 
-  factory AlumniEventModelAccommodationBasisItemResponseDto([
-    void updates(AlumniEventModelAccommodationBasisItemResponseDtoBuilder b),
-  ]) = _$AlumniEventModelAccommodationBasisItemResponseDto;
+  factory AlumniEventModelAccommodationBasisItemResponseDto(
+          [void updates(
+              AlumniEventModelAccommodationBasisItemResponseDtoBuilder b)]) =
+      _$AlumniEventModelAccommodationBasisItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventModelAccommodationBasisItemResponseDtoBuilder b,
-  ) => b;
+          AlumniEventModelAccommodationBasisItemResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventModelAccommodationBasisItemResponseDto>
-  get serializer =>
-      _$AlumniEventModelAccommodationBasisItemResponseDtoSerializer();
+      get serializer =>
+          _$AlumniEventModelAccommodationBasisItemResponseDtoSerializer();
 }
 
 class _$AlumniEventModelAccommodationBasisItemResponseDtoSerializer
@@ -54,7 +53,7 @@ class _$AlumniEventModelAccommodationBasisItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelAccommodationBasisItemResponseDto,
-    _$AlumniEventModelAccommodationBasisItemResponseDto,
+    _$AlumniEventModelAccommodationBasisItemResponseDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$AlumniEventModelAccommodationBasisItemResponseDtoSerializer
     AlumniEventModelAccommodationBasisItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'admissions_evidence_upload_capability_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceUploadCapabilityDto
     implements
-        Built<
-          AdmissionsEvidenceUploadCapabilityDto,
-          AdmissionsEvidenceUploadCapabilityDtoBuilder
-        > {
+        Built<AdmissionsEvidenceUploadCapabilityDto,
+            AdmissionsEvidenceUploadCapabilityDtoBuilder> {
   /// Signed upload URL for exactly this item
   @BuiltValueField(wireName: r'upload_url')
   String get uploadUrl;
@@ -30,9 +28,9 @@ abstract class AdmissionsEvidenceUploadCapabilityDto
 
   AdmissionsEvidenceUploadCapabilityDto._();
 
-  factory AdmissionsEvidenceUploadCapabilityDto([
-    void updates(AdmissionsEvidenceUploadCapabilityDtoBuilder b),
-  ]) = _$AdmissionsEvidenceUploadCapabilityDto;
+  factory AdmissionsEvidenceUploadCapabilityDto(
+          [void updates(AdmissionsEvidenceUploadCapabilityDtoBuilder b)]) =
+      _$AdmissionsEvidenceUploadCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsEvidenceUploadCapabilityDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AdmissionsEvidenceUploadCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceUploadCapabilityDto,
-    _$AdmissionsEvidenceUploadCapabilityDto,
+    _$AdmissionsEvidenceUploadCapabilityDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AdmissionsEvidenceUploadCapabilityDtoSerializer
     AdmissionsEvidenceUploadCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

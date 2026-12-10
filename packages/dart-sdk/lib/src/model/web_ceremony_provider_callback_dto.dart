@@ -19,10 +19,8 @@ part 'web_ceremony_provider_callback_dto.g.dart';
 @BuiltValue()
 abstract class WebCeremonyProviderCallbackDto
     implements
-        Built<
-          WebCeremonyProviderCallbackDto,
-          WebCeremonyProviderCallbackDtoBuilder
-        > {
+        Built<WebCeremonyProviderCallbackDto,
+            WebCeremonyProviderCallbackDtoBuilder> {
   @BuiltValueField(wireName: r'ceremony')
   WebCeremonyProviderCallbackDtoCeremonyEnum get ceremony;
   // enum ceremonyEnum {  OAUTH,  PASSKEY,  MAGIC_LINK,  OTP,  };
@@ -38,9 +36,9 @@ abstract class WebCeremonyProviderCallbackDto
 
   WebCeremonyProviderCallbackDto._();
 
-  factory WebCeremonyProviderCallbackDto([
-    void updates(WebCeremonyProviderCallbackDtoBuilder b),
-  ]) = _$WebCeremonyProviderCallbackDto;
+  factory WebCeremonyProviderCallbackDto(
+          [void updates(WebCeremonyProviderCallbackDtoBuilder b)]) =
+      _$WebCeremonyProviderCallbackDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyProviderCallbackDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WebCeremonyProviderCallbackDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyProviderCallbackDto,
-    _$WebCeremonyProviderCallbackDto,
+    _$WebCeremonyProviderCallbackDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$WebCeremonyProviderCallbackDtoSerializer
     WebCeremonyProviderCallbackDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +112,8 @@ class _$WebCeremonyProviderCallbackDtoSerializer
         case r'ceremony':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyProviderCallbackDtoCeremonyEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyProviderCallbackDtoCeremonyEnum),
           ) as WebCeremonyProviderCallbackDtoCeremonyEnum;
           result.ceremony = valueDes;
           break;
@@ -187,7 +182,7 @@ class WebCeremonyProviderCallbackDtoCeremonyEnum extends EnumClass {
       _$webCeremonyProviderCallbackDtoCeremonyEnum_OTP;
 
   static Serializer<WebCeremonyProviderCallbackDtoCeremonyEnum>
-  get serializer => _$webCeremonyProviderCallbackDtoCeremonyEnumSerializer;
+      get serializer => _$webCeremonyProviderCallbackDtoCeremonyEnumSerializer;
 
   const WebCeremonyProviderCallbackDtoCeremonyEnum._(String name) : super(name);
 

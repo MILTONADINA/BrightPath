@@ -66,9 +66,9 @@ abstract class TimetableVersionSlotDto
 
   TimetableVersionSlotDto._();
 
-  factory TimetableVersionSlotDto([
-    void updates(TimetableVersionSlotDtoBuilder b),
-  ]) = _$TimetableVersionSlotDto;
+  factory TimetableVersionSlotDto(
+          [void updates(TimetableVersionSlotDtoBuilder b)]) =
+      _$TimetableVersionSlotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionSlotDtoBuilder b) => b;
@@ -83,7 +83,7 @@ class _$TimetableVersionSlotDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionSlotDto,
-    _$TimetableVersionSlotDto,
+    _$TimetableVersionSlotDto
   ];
 
   @override
@@ -170,11 +170,9 @@ class _$TimetableVersionSlotDtoSerializer
     TimetableVersionSlotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

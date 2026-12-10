@@ -18,10 +18,8 @@ part 'transcript_retrieval_access_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalAccessResponseDto
     implements
-        Built<
-          TranscriptRetrievalAccessResponseDto,
-          TranscriptRetrievalAccessResponseDtoBuilder
-        > {
+        Built<TranscriptRetrievalAccessResponseDto,
+            TranscriptRetrievalAccessResponseDtoBuilder> {
   @BuiltValueField(wireName: r'request_id')
   String get requestId;
 
@@ -35,9 +33,9 @@ abstract class TranscriptRetrievalAccessResponseDto
 
   TranscriptRetrievalAccessResponseDto._();
 
-  factory TranscriptRetrievalAccessResponseDto([
-    void updates(TranscriptRetrievalAccessResponseDtoBuilder b),
-  ]) = _$TranscriptRetrievalAccessResponseDto;
+  factory TranscriptRetrievalAccessResponseDto(
+          [void updates(TranscriptRetrievalAccessResponseDtoBuilder b)]) =
+      _$TranscriptRetrievalAccessResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRetrievalAccessResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalAccessResponseDto,
-    _$TranscriptRetrievalAccessResponseDto,
+    _$TranscriptRetrievalAccessResponseDto
   ];
 
   @override
@@ -71,16 +69,14 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
     yield r'access';
     yield serializers.serialize(
       object.access,
-      specifiedType: const FullType(
-        TranscriptRetrievalAccessResponseDtoAccessEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptRetrievalAccessResponseDtoAccessEnum),
     );
     yield r'fee_status';
     yield serializers.serialize(
       object.feeStatus,
-      specifiedType: const FullType(
-        TranscriptRetrievalAccessResponseDtoFeeStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptRetrievalAccessResponseDtoFeeStatusEnum),
     );
   }
 
@@ -90,11 +86,9 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
     TranscriptRetrievalAccessResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,9 +113,8 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
         case r'access':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptRetrievalAccessResponseDtoAccessEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptRetrievalAccessResponseDtoAccessEnum),
           ) as TranscriptRetrievalAccessResponseDtoAccessEnum;
           result.access = valueDes;
           break;
@@ -129,8 +122,7 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptRetrievalAccessResponseDtoFeeStatusEnum,
-            ),
+                TranscriptRetrievalAccessResponseDtoFeeStatusEnum),
           ) as TranscriptRetrievalAccessResponseDtoFeeStatusEnum;
           result.feeStatus = valueDes;
           break;
@@ -172,10 +164,11 @@ class TranscriptRetrievalAccessResponseDtoAccessEnum extends EnumClass {
       _$transcriptRetrievalAccessResponseDtoAccessEnum_held;
 
   static Serializer<TranscriptRetrievalAccessResponseDtoAccessEnum>
-  get serializer => _$transcriptRetrievalAccessResponseDtoAccessEnumSerializer;
+      get serializer =>
+          _$transcriptRetrievalAccessResponseDtoAccessEnumSerializer;
 
   const TranscriptRetrievalAccessResponseDtoAccessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptRetrievalAccessResponseDtoAccessEnum> get values =>
       _$transcriptRetrievalAccessResponseDtoAccessEnumValues;
@@ -192,15 +185,15 @@ class TranscriptRetrievalAccessResponseDtoFeeStatusEnum extends EnumClass {
       _$transcriptRetrievalAccessResponseDtoFeeStatusEnum_settled;
 
   static Serializer<TranscriptRetrievalAccessResponseDtoFeeStatusEnum>
-  get serializer =>
-      _$transcriptRetrievalAccessResponseDtoFeeStatusEnumSerializer;
+      get serializer =>
+          _$transcriptRetrievalAccessResponseDtoFeeStatusEnumSerializer;
 
   const TranscriptRetrievalAccessResponseDtoFeeStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptRetrievalAccessResponseDtoFeeStatusEnum>
-  get values => _$transcriptRetrievalAccessResponseDtoFeeStatusEnumValues;
+      get values => _$transcriptRetrievalAccessResponseDtoFeeStatusEnumValues;
   static TranscriptRetrievalAccessResponseDtoFeeStatusEnum valueOf(
-    String name,
-  ) => _$transcriptRetrievalAccessResponseDtoFeeStatusEnumValueOf(name);
+          String name) =>
+      _$transcriptRetrievalAccessResponseDtoFeeStatusEnumValueOf(name);
 }

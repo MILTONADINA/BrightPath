@@ -20,10 +20,8 @@ part 'university_research_calendar_controller_record_policy201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchCalendarControllerRecordPolicy201Response
     implements
-        Built<
-          UniversityResearchCalendarControllerRecordPolicy201Response,
-          UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder
-        > {
+        Built<UniversityResearchCalendarControllerRecordPolicy201Response,
+            UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class UniversityResearchCalendarControllerRecordPolicy201Response
 
   UniversityResearchCalendarControllerRecordPolicy201Response._();
 
-  factory UniversityResearchCalendarControllerRecordPolicy201Response([
-    void updates(
-      UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchCalendarControllerRecordPolicy201Response;
+  factory UniversityResearchCalendarControllerRecordPolicy201Response(
+          [void updates(
+              UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchCalendarControllerRecordPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder b,
-  ) => b;
+          UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchCalendarControllerRecordPolicy201Response>
-  get serializer =>
-      _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer();
 }
 
 class _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchCalendarControllerRecordPolicy201Response
-        > {
+            UniversityResearchCalendarControllerRecordPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchCalendarControllerRecordPolicy201Response,
-    _$UniversityResearchCalendarControllerRecordPolicy201Response,
+    _$UniversityResearchCalendarControllerRecordPolicy201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer
     UniversityResearchCalendarControllerRecordPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchCalendarControllerRecordPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$UniversityResearchCalendarControllerRecordPolicy201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchSchoolTimePolicyView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchSchoolTimePolicyView),
           ) as UniversityResearchSchoolTimePolicyView;
           result.data.replace(valueDes);
           break;

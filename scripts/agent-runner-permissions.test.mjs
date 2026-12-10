@@ -32,6 +32,23 @@ function expectGuard(document, guard, sourceRoot = root) {
   );
 }
 
+function expectRehashedSourceGuard(path, mutate, guard) {
+  const dir = copySources();
+  const document = inventory();
+  const original = readFileSync(join(dir, path), 'utf8');
+  const hostile = mutate(original);
+  assert.notEqual(hostile, original, path);
+  writeFileSync(join(dir, path), hostile);
+  document.sources.find((source) => source.path === path).sha256 = createHash('sha256')
+    .update(hostile)
+    .digest('hex');
+  assert.equal(
+    checkInventory(dir, document).some((error) => error.startsWith('provenance:')),
+    false
+  );
+  expectGuard(document, guard, dir);
+}
+
 test('reviewed repository inventory is current, without claiming launch approval', () => {
   assert.deepEqual(checkInventory(root, inventory()), []);
   const result = spawnSync(process.execPath, ['scripts/check-agent-runner-permissions.mjs'], {
@@ -84,10 +101,9 @@ test('mcp guard rejects undeclared destinations and unpinned-package approval', 
   const dir = copySources();
   const changed = inventory();
   const path = '.codex/config.toml';
-  const malformed = readFileSync(join(dir, path), 'utf8').replace(
-    'https://mcp.supabase.com/mcp',
-    'https://mcp.supa base.com/mcp'
-  );
+  const original = readFileSync(join(dir, path), 'utf8');
+  const malformed = original.replace('@upstash/context7-mcp@4.9.6', '@upstash/context7-mcp@4.9.6 ');
+  assert.notEqual(malformed, original);
   writeFileSync(join(dir, path), malformed);
   changed.sources.find((source) => source.path === path).sha256 = createHash('sha256')
     .update(malformed)
@@ -102,7 +118,9 @@ test('rehashed malicious source declarations still fail semantic tool and MCP gu
     const original = readFileSync(join(dir, path), 'utf8');
     const hostile = path.endsWith('.md')
       ? original.replace('tools: Read, Grep, Glob, Bash', 'tools: *')
-      : original.replace('https://mcp.supabase.com/mcp', fixture.mcpUrl);
+      : path.endsWith('.json')
+        ? original.replace('"command": "npx"', `"url": "${fixture.mcpUrl}", "command": "npx"`)
+        : `${original}url = "${fixture.mcpUrl}"\n`;
     assert.notEqual(original, hostile);
     writeFileSync(join(dir, path), hostile);
     document.sources.find((source) => source.path === path).sha256 = createHash('sha256')
@@ -113,6 +131,93 @@ test('rehashed malicious source declarations still fail semantic tool and MCP gu
       false
     );
     expectGuard(document, path.endsWith('.md') ? 'tools' : 'mcp', dir);
+  }
+});
+
+for (const path of ['.mcp.json', '.codex/config.toml']) {
+  test(`mcp guard rejects a re-added supabase or other second server in ${path}`, () => {
+    for (const name of ['supabase', 'unreviewed']) {
+      expectRehashedSourceGuard(
+        path,
+        (original) => {
+          if (path.endsWith('.json')) {
+            const declaration = JSON.parse(original);
+            declaration.mcpServers[name] = { type: 'http', url: fixture.mcpUrl };
+            return JSON.stringify(declaration);
+          }
+          return `${original}\n[mcp_servers.${name}]\nurl = "${fixture.mcpUrl}"\n`;
+        },
+        'mcp'
+      );
+    }
+  });
+
+  for (const spec of ['@upstash/context7-mcp', '@upstash/context7-mcp@4.9.7']) {
+    test(`mcp guard rejects unreviewed package ${spec} in ${path}`, () => {
+      expectRehashedSourceGuard(
+        path,
+        (original) => original.replace('@upstash/context7-mcp@4.9.6', spec),
+        'mcp'
+      );
+    });
+  }
+}
+
+for (const replacement of ['absolute path', 'different script']) {
+  test(`hooks guard rejects every rehashed hook command changed to a ${replacement}`, () => {
+    const path = '.codex/hooks.json';
+    const declaration = JSON.parse(readFileSync(join(root, path), 'utf8'));
+    const hooks = Object.values(declaration.hooks).flatMap((groups) =>
+      groups.flatMap((group) => group.hooks)
+    );
+    assert.equal(hooks.length, 7);
+    for (const hook of hooks) {
+      expectRehashedSourceGuard(
+        path,
+        (original) =>
+          original.replace(
+            hook.command,
+            replacement === 'absolute path'
+              ? hook.command.replace('./.codex/', '/Users/milto/Projects/BrightPath/.codex/')
+              : 'node ./.codex/hooks/unreviewed.mjs'
+          ),
+        'hooks'
+      );
+    }
+  });
+}
+
+test('hooks guard rejects rehashed event, matcher, type, timeout and hook-set changes', () => {
+  for (const mutate of [
+    (declaration) => {
+      declaration.hooks.SessionStart = declaration.hooks.PreToolUse;
+      delete declaration.hooks.PreToolUse;
+    },
+    (declaration) => {
+      declaration.hooks.PreToolUse[0].matcher = '*';
+    },
+    (declaration) => {
+      declaration.hooks.PreToolUse[0].hooks[0].type = 'prompt';
+    },
+    (declaration) => {
+      declaration.hooks.PostToolUse[0].hooks[2].timeout = 1;
+    },
+    (declaration) => {
+      declaration.hooks.PreToolUse[0].hooks.pop();
+    },
+    (declaration) => {
+      declaration.hooks.PreToolUse[0].hooks.push({ type: 'command', command: 'node hostile.mjs' });
+    },
+  ]) {
+    expectRehashedSourceGuard(
+      '.codex/hooks.json',
+      (original) => {
+        const declaration = JSON.parse(original);
+        mutate(declaration);
+        return JSON.stringify(declaration);
+      },
+      'hooks'
+    );
   }
 });
 

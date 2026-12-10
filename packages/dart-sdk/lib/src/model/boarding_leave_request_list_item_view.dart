@@ -48,10 +48,8 @@ part 'boarding_leave_request_list_item_view.g.dart';
 @BuiltValue()
 abstract class BoardingLeaveRequestListItemView
     implements
-        Built<
-          BoardingLeaveRequestListItemView,
-          BoardingLeaveRequestListItemViewBuilder
-        > {
+        Built<BoardingLeaveRequestListItemView,
+            BoardingLeaveRequestListItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -153,9 +151,9 @@ abstract class BoardingLeaveRequestListItemView
 
   BoardingLeaveRequestListItemView._();
 
-  factory BoardingLeaveRequestListItemView([
-    void updates(BoardingLeaveRequestListItemViewBuilder b),
-  ]) = _$BoardingLeaveRequestListItemView;
+  factory BoardingLeaveRequestListItemView(
+          [void updates(BoardingLeaveRequestListItemViewBuilder b)]) =
+      _$BoardingLeaveRequestListItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingLeaveRequestListItemViewBuilder b) => b;
@@ -170,7 +168,7 @@ class _$BoardingLeaveRequestListItemViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingLeaveRequestListItemView,
-    _$BoardingLeaveRequestListItemView,
+    _$BoardingLeaveRequestListItemView
   ];
 
   @override
@@ -400,11 +398,9 @@ class _$BoardingLeaveRequestListItemViewSerializer
     BoardingLeaveRequestListItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

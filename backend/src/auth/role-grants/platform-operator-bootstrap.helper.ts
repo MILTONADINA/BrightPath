@@ -11,6 +11,7 @@ import {
   type PlatformGrantTx,
 } from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
+import { writeBootstrapReleaseOwner } from './release-owner-grant.helper';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -18,7 +19,8 @@ import type { Prisma } from '@prisma/client';
  * role itself is never issued through the API ... it is a bootstrap fact").
  * Neither OWNER-GRANT-001 nor OWNER-IDENTITY-001 names the ceremony, so this is
  * the conservative interim (NEEDS OWNER): a local/ops CLI only, never an HTTP
- * route. It writes ONE PLATFORM grant and its control-plane audit fact in one
+ * route. It writes ONE PLATFORM operator grant, the first release-owner grant
+ * (ADR-007 Amendment 4) and their control-plane audit facts in one
  * transaction under the platform-grant advisory lock. Any historical operator
  * grant or bootstrap audit permanently closes this ceremony, including after
  * revocation or profile disable (INV-AUTHZ-090). A second operator is granted
@@ -139,6 +141,14 @@ export async function bootstrapFirstPlatformOperator(
       outcome_code: 'BOOTSTRAPPED',
       actor_id: null,
       details: { channel: 'local_cli', reason_digest: sha256(input.reason) },
+    });
+    // ADR-007 Amendment 4 OD-RUNTIME-2: the first operator is also the first
+    // release owner, in this transaction and under this lock (INV-AUTHZ-090).
+    await writeBootstrapReleaseOwner(tx, {
+      principalId: input.principalId,
+      grantedBy: BOOTSTRAP_GRANTOR,
+      reason: input.reason,
+      now,
     });
     return {
       ok: true,

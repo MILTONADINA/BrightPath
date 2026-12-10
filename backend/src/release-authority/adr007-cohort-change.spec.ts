@@ -715,7 +715,11 @@ describe('ADR007 D-CP-8 cohort change', () => {
         svc: new ReleaseAuthorityControlService(
           { admitArtifact: none, admitProfile: none },
           { transition: none, lookupIntent: none },
-          { session: async () => s, context: async () => ctx },
+          {
+            session: async () => s,
+            context: async () => ctx,
+            consume: async () => true,
+          },
           effects,
         ),
       };
@@ -729,6 +733,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
       membership(A),
       ctx,
       'operator-1',
+      expect.any(Function),
     );
     for (const bad of [
       session({ idempotency_key: 'other' }),

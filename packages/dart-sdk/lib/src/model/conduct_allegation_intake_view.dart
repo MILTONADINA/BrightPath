@@ -37,9 +37,9 @@ abstract class ConductAllegationIntakeView
 
   ConductAllegationIntakeView._();
 
-  factory ConductAllegationIntakeView([
-    void updates(ConductAllegationIntakeViewBuilder b),
-  ]) = _$ConductAllegationIntakeView;
+  factory ConductAllegationIntakeView(
+          [void updates(ConductAllegationIntakeViewBuilder b)]) =
+      _$ConductAllegationIntakeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAllegationIntakeViewBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ConductAllegationIntakeViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAllegationIntakeView,
-    _$ConductAllegationIntakeView,
+    _$ConductAllegationIntakeView
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$ConductAllegationIntakeViewSerializer
     ConductAllegationIntakeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

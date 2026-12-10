@@ -27,10 +27,8 @@ part 'staff_work_leave_payroll_time_input_row_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeavePayrollTimeInputRowDto
     implements
-        Built<
-          StaffWorkLeavePayrollTimeInputRowDto,
-          StaffWorkLeavePayrollTimeInputRowDtoBuilder
-        > {
+        Built<StaffWorkLeavePayrollTimeInputRowDto,
+            StaffWorkLeavePayrollTimeInputRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -72,9 +70,9 @@ abstract class StaffWorkLeavePayrollTimeInputRowDto
 
   StaffWorkLeavePayrollTimeInputRowDto._();
 
-  factory StaffWorkLeavePayrollTimeInputRowDto([
-    void updates(StaffWorkLeavePayrollTimeInputRowDtoBuilder b),
-  ]) = _$StaffWorkLeavePayrollTimeInputRowDto;
+  factory StaffWorkLeavePayrollTimeInputRowDto(
+          [void updates(StaffWorkLeavePayrollTimeInputRowDtoBuilder b)]) =
+      _$StaffWorkLeavePayrollTimeInputRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeavePayrollTimeInputRowDtoBuilder b) => b;
@@ -89,7 +87,7 @@ class _$StaffWorkLeavePayrollTimeInputRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeavePayrollTimeInputRowDto,
-    _$StaffWorkLeavePayrollTimeInputRowDto,
+    _$StaffWorkLeavePayrollTimeInputRowDto
   ];
 
   @override
@@ -179,11 +177,9 @@ class _$StaffWorkLeavePayrollTimeInputRowDtoSerializer
     StaffWorkLeavePayrollTimeInputRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

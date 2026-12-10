@@ -19,10 +19,8 @@ part 'durable_process_file_reservation_response_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessFileReservationResponseDto
     implements
-        Built<
-          DurableProcessFileReservationResponseDto,
-          DurableProcessFileReservationResponseDtoBuilder
-        > {
+        Built<DurableProcessFileReservationResponseDto,
+            DurableProcessFileReservationResponseDtoBuilder> {
   /// Opaque, non-authorizing reservation reference (may be persisted)
   @BuiltValueField(wireName: r'reservation_ref')
   String get reservationRef;
@@ -40,9 +38,9 @@ abstract class DurableProcessFileReservationResponseDto
 
   DurableProcessFileReservationResponseDto._();
 
-  factory DurableProcessFileReservationResponseDto([
-    void updates(DurableProcessFileReservationResponseDtoBuilder b),
-  ]) = _$DurableProcessFileReservationResponseDto;
+  factory DurableProcessFileReservationResponseDto(
+          [void updates(DurableProcessFileReservationResponseDtoBuilder b)]) =
+      _$DurableProcessFileReservationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessFileReservationResponseDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$DurableProcessFileReservationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessFileReservationResponseDto,
-    _$DurableProcessFileReservationResponseDto,
+    _$DurableProcessFileReservationResponseDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$DurableProcessFileReservationResponseDtoSerializer
     DurableProcessFileReservationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

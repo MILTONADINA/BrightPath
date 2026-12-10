@@ -29,10 +29,8 @@ part 'university_exam_invigilator_transition_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamInvigilatorTransitionView
     implements
-        Built<
-          UniversityExamInvigilatorTransitionView,
-          UniversityExamInvigilatorTransitionViewBuilder
-        > {
+        Built<UniversityExamInvigilatorTransitionView,
+            UniversityExamInvigilatorTransitionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -80,9 +78,9 @@ abstract class UniversityExamInvigilatorTransitionView
 
   UniversityExamInvigilatorTransitionView._();
 
-  factory UniversityExamInvigilatorTransitionView([
-    void updates(UniversityExamInvigilatorTransitionViewBuilder b),
-  ]) = _$UniversityExamInvigilatorTransitionView;
+  factory UniversityExamInvigilatorTransitionView(
+          [void updates(UniversityExamInvigilatorTransitionViewBuilder b)]) =
+      _$UniversityExamInvigilatorTransitionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamInvigilatorTransitionViewBuilder b) => b;
@@ -97,7 +95,7 @@ class _$UniversityExamInvigilatorTransitionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorTransitionView,
-    _$UniversityExamInvigilatorTransitionView,
+    _$UniversityExamInvigilatorTransitionView
   ];
 
   @override
@@ -191,11 +189,9 @@ class _$UniversityExamInvigilatorTransitionViewSerializer
     UniversityExamInvigilatorTransitionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

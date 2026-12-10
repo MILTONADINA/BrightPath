@@ -27,10 +27,8 @@ part 'cohort_profiles_locale_admission_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesLocaleAdmissionDto
     implements
-        Built<
-          CohortProfilesLocaleAdmissionDto,
-          CohortProfilesLocaleAdmissionDtoBuilder
-        > {
+        Built<CohortProfilesLocaleAdmissionDto,
+            CohortProfilesLocaleAdmissionDtoBuilder> {
   /// Stable intent id; a replay with a different body is refused
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -74,9 +72,9 @@ abstract class CohortProfilesLocaleAdmissionDto
 
   CohortProfilesLocaleAdmissionDto._();
 
-  factory CohortProfilesLocaleAdmissionDto([
-    void updates(CohortProfilesLocaleAdmissionDtoBuilder b),
-  ]) = _$CohortProfilesLocaleAdmissionDto;
+  factory CohortProfilesLocaleAdmissionDto(
+          [void updates(CohortProfilesLocaleAdmissionDtoBuilder b)]) =
+      _$CohortProfilesLocaleAdmissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesLocaleAdmissionDtoBuilder b) => b;
@@ -91,7 +89,7 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesLocaleAdmissionDto,
-    _$CohortProfilesLocaleAdmissionDto,
+    _$CohortProfilesLocaleAdmissionDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
     yield r'surface';
     yield serializers.serialize(
       object.surface,
-      specifiedType: const FullType(
-        CohortProfilesLocaleAdmissionDtoSurfaceEnum,
-      ),
+      specifiedType:
+          const FullType(CohortProfilesLocaleAdmissionDtoSurfaceEnum),
     );
     yield r'script';
     yield serializers.serialize(
@@ -122,9 +119,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
     yield r'direction';
     yield serializers.serialize(
       object.direction,
-      specifiedType: const FullType(
-        CohortProfilesLocaleAdmissionDtoDirectionEnum,
-      ),
+      specifiedType:
+          const FullType(CohortProfilesLocaleAdmissionDtoDirectionEnum),
     );
     yield r'translation_key_version';
     yield serializers.serialize(
@@ -139,17 +135,15 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
     yield r'journeys';
     yield serializers.serialize(
       object.journeys,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesLocaleJourneyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesLocaleJourneyDto)]),
     );
     if (object.reviewKind != null) {
       yield r'review_kind';
       yield serializers.serialize(
         object.reviewKind,
-        specifiedType: const FullType(
-          CohortProfilesLocaleAdmissionDtoReviewKindEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleAdmissionDtoReviewKindEnum),
       );
     }
     if (object.reviewRef != null) {
@@ -170,9 +164,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
       yield r'wcag_level';
       yield serializers.serialize(
         object.wcagLevel,
-        specifiedType: const FullType(
-          CohortProfilesLocaleAdmissionDtoWcagLevelEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleAdmissionDtoWcagLevelEnum),
       );
     }
   }
@@ -183,11 +176,9 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
     CohortProfilesLocaleAdmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -212,9 +203,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
         case r'surface':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleAdmissionDtoSurfaceEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleAdmissionDtoSurfaceEnum),
           ) as CohortProfilesLocaleAdmissionDtoSurfaceEnum;
           result.surface = valueDes;
           break;
@@ -228,9 +218,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleAdmissionDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleAdmissionDtoDirectionEnum),
           ) as CohortProfilesLocaleAdmissionDtoDirectionEnum;
           result.direction = valueDes;
           break;
@@ -251,18 +240,16 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
         case r'journeys':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesLocaleJourneyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesLocaleJourneyDto)]),
           ) as BuiltList<CohortProfilesLocaleJourneyDto>;
           result.journeys.replace(valueDes);
           break;
         case r'review_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleAdmissionDtoReviewKindEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleAdmissionDtoReviewKindEnum),
           ) as CohortProfilesLocaleAdmissionDtoReviewKindEnum;
           result.reviewKind = valueDes;
           break;
@@ -283,9 +270,8 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
         case r'wcag_level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleAdmissionDtoWcagLevelEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleAdmissionDtoWcagLevelEnum),
           ) as CohortProfilesLocaleAdmissionDtoWcagLevelEnum;
           result.wcagLevel = valueDes;
           break;
@@ -327,10 +313,10 @@ class CohortProfilesLocaleAdmissionDtoSurfaceEnum extends EnumClass {
       _$cohortProfilesLocaleAdmissionDtoSurfaceEnum_native_;
 
   static Serializer<CohortProfilesLocaleAdmissionDtoSurfaceEnum>
-  get serializer => _$cohortProfilesLocaleAdmissionDtoSurfaceEnumSerializer;
+      get serializer => _$cohortProfilesLocaleAdmissionDtoSurfaceEnumSerializer;
 
   const CohortProfilesLocaleAdmissionDtoSurfaceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleAdmissionDtoSurfaceEnum> get values =>
       _$cohortProfilesLocaleAdmissionDtoSurfaceEnumValues;
@@ -347,10 +333,11 @@ class CohortProfilesLocaleAdmissionDtoDirectionEnum extends EnumClass {
       _$cohortProfilesLocaleAdmissionDtoDirectionEnum_rtl;
 
   static Serializer<CohortProfilesLocaleAdmissionDtoDirectionEnum>
-  get serializer => _$cohortProfilesLocaleAdmissionDtoDirectionEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleAdmissionDtoDirectionEnumSerializer;
 
   const CohortProfilesLocaleAdmissionDtoDirectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleAdmissionDtoDirectionEnum> get values =>
       _$cohortProfilesLocaleAdmissionDtoDirectionEnumValues;
@@ -367,10 +354,11 @@ class CohortProfilesLocaleAdmissionDtoReviewKindEnum extends EnumClass {
       _$cohortProfilesLocaleAdmissionDtoReviewKindEnum_contextCompetent;
 
   static Serializer<CohortProfilesLocaleAdmissionDtoReviewKindEnum>
-  get serializer => _$cohortProfilesLocaleAdmissionDtoReviewKindEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleAdmissionDtoReviewKindEnumSerializer;
 
   const CohortProfilesLocaleAdmissionDtoReviewKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleAdmissionDtoReviewKindEnum> get values =>
       _$cohortProfilesLocaleAdmissionDtoReviewKindEnumValues;
@@ -385,10 +373,11 @@ class CohortProfilesLocaleAdmissionDtoWcagLevelEnum extends EnumClass {
       _$cohortProfilesLocaleAdmissionDtoWcagLevelEnum_wCAG22AA;
 
   static Serializer<CohortProfilesLocaleAdmissionDtoWcagLevelEnum>
-  get serializer => _$cohortProfilesLocaleAdmissionDtoWcagLevelEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleAdmissionDtoWcagLevelEnumSerializer;
 
   const CohortProfilesLocaleAdmissionDtoWcagLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleAdmissionDtoWcagLevelEnum> get values =>
       _$cohortProfilesLocaleAdmissionDtoWcagLevelEnumValues;

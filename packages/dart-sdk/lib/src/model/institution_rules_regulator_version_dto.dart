@@ -22,10 +22,8 @@ part 'institution_rules_regulator_version_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesRegulatorVersionDto
     implements
-        Built<
-          InstitutionRulesRegulatorVersionDto,
-          InstitutionRulesRegulatorVersionDtoBuilder
-        > {
+        Built<InstitutionRulesRegulatorVersionDto,
+            InstitutionRulesRegulatorVersionDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -54,9 +52,9 @@ abstract class InstitutionRulesRegulatorVersionDto
 
   InstitutionRulesRegulatorVersionDto._();
 
-  factory InstitutionRulesRegulatorVersionDto([
-    void updates(InstitutionRulesRegulatorVersionDtoBuilder b),
-  ]) = _$InstitutionRulesRegulatorVersionDto;
+  factory InstitutionRulesRegulatorVersionDto(
+          [void updates(InstitutionRulesRegulatorVersionDtoBuilder b)]) =
+      _$InstitutionRulesRegulatorVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesRegulatorVersionDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$InstitutionRulesRegulatorVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesRegulatorVersionDto,
-    _$InstitutionRulesRegulatorVersionDto,
+    _$InstitutionRulesRegulatorVersionDto
   ];
 
   @override
@@ -125,11 +123,9 @@ class _$InstitutionRulesRegulatorVersionDtoSerializer
     InstitutionRulesRegulatorVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

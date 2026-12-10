@@ -53,9 +53,9 @@ abstract class TimetableWithdrawalViewDto
 
   TimetableWithdrawalViewDto._();
 
-  factory TimetableWithdrawalViewDto([
-    void updates(TimetableWithdrawalViewDtoBuilder b),
-  ]) = _$TimetableWithdrawalViewDto;
+  factory TimetableWithdrawalViewDto(
+          [void updates(TimetableWithdrawalViewDtoBuilder b)]) =
+      _$TimetableWithdrawalViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableWithdrawalViewDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$TimetableWithdrawalViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableWithdrawalViewDto,
-    _$TimetableWithdrawalViewDto,
+    _$TimetableWithdrawalViewDto
   ];
 
   @override
@@ -131,11 +131,9 @@ class _$TimetableWithdrawalViewDtoSerializer
     TimetableWithdrawalViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

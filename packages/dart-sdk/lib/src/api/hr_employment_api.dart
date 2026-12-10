@@ -47,12 +47,12 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<EmploymentRelationshipsBoundaryControllerScheduleExit201Response>
-  >
-  employmentRelationshipsBoundaryControllerCancelExit({
+          Response<
+              EmploymentRelationshipsBoundaryControllerScheduleExit201Response>>
+      employmentRelationshipsBoundaryControllerCancelExit({
     required String id,
     required EmploymentRelationshipsCancelExitDto
-    employmentRelationshipsCancelExitDto,
+        employmentRelationshipsCancelExitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -61,17 +61,21 @@ class HREmploymentApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/hr/employments/{id}/exit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,13 +87,14 @@ class HREmploymentApi {
 
     try {
       const _type = FullType(EmploymentRelationshipsCancelExitDto);
-      _bodyData = _serializers.serialize(
-        employmentRelationshipsCancelExitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(employmentRelationshipsCancelExitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -106,7 +111,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsBoundaryControllerScheduleExit201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -115,8 +120,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-              ),
+                  EmploymentRelationshipsBoundaryControllerScheduleExit201Response),
             ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -129,8 +133,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsBoundaryControllerScheduleExit201Response
-    >(
+        EmploymentRelationshipsBoundaryControllerScheduleExit201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -159,9 +162,9 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerReadPartition200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<EmploymentRelationshipsBoundaryControllerReadPartition200Response>
-  >
-  employmentRelationshipsBoundaryControllerReadPartition({
+          Response<
+              EmploymentRelationshipsBoundaryControllerReadPartition200Response>>
+      employmentRelationshipsBoundaryControllerReadPartition({
     required String id,
     required String partition,
     required String purpose,
@@ -174,31 +177,26 @@ class HREmploymentApi {
   }) async {
     final _path = r'/api/v1/hr/staff/{id}/partitions/{partition}'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'partition'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            partition,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'partition' '}',
+            encodeQueryParameter(
+                    _serializers, partition, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -206,11 +204,8 @@ class HREmploymentApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(String),
-      ),
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -223,7 +218,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsBoundaryControllerReadPartition200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -232,8 +227,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerReadPartition200Response,
-              ),
+                  EmploymentRelationshipsBoundaryControllerReadPartition200Response),
             ) as EmploymentRelationshipsBoundaryControllerReadPartition200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -246,8 +240,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsBoundaryControllerReadPartition200Response
-    >(
+        EmploymentRelationshipsBoundaryControllerReadPartition200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -274,11 +267,11 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerRecordLinkage201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<EmploymentRelationshipsBoundaryControllerRecordLinkage201Response>
-  >
-  employmentRelationshipsBoundaryControllerRecordLinkage({
+          Response<
+              EmploymentRelationshipsBoundaryControllerRecordLinkage201Response>>
+      employmentRelationshipsBoundaryControllerRecordLinkage({
     required EmploymentRelationshipsLinkageDto
-    employmentRelationshipsLinkageDto,
+        employmentRelationshipsLinkageDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -289,10 +282,16 @@ class HREmploymentApi {
     final _path = r'/api/v1/hr/linkages';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -304,13 +303,14 @@ class HREmploymentApi {
 
     try {
       const _type = FullType(EmploymentRelationshipsLinkageDto);
-      _bodyData = _serializers.serialize(
-        employmentRelationshipsLinkageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(employmentRelationshipsLinkageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -327,7 +327,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsBoundaryControllerRecordLinkage201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -336,8 +336,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerRecordLinkage201Response,
-              ),
+                  EmploymentRelationshipsBoundaryControllerRecordLinkage201Response),
             ) as EmploymentRelationshipsBoundaryControllerRecordLinkage201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -350,8 +349,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsBoundaryControllerRecordLinkage201Response
-    >(
+        EmploymentRelationshipsBoundaryControllerRecordLinkage201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -379,9 +377,9 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<EmploymentRelationshipsBoundaryControllerScheduleExit201Response>
-  >
-  employmentRelationshipsBoundaryControllerScheduleExit({
+          Response<
+              EmploymentRelationshipsBoundaryControllerScheduleExit201Response>>
+      employmentRelationshipsBoundaryControllerScheduleExit({
     required String id,
     required EmploymentRelationshipsExitDto employmentRelationshipsExitDto,
     CancelToken? cancelToken,
@@ -392,17 +390,21 @@ class HREmploymentApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/hr/employments/{id}/exit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -414,13 +416,14 @@ class HREmploymentApi {
 
     try {
       const _type = FullType(EmploymentRelationshipsExitDto);
-      _bodyData = _serializers.serialize(
-        employmentRelationshipsExitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(employmentRelationshipsExitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -437,7 +440,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsBoundaryControllerScheduleExit201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -446,8 +449,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-              ),
+                  EmploymentRelationshipsBoundaryControllerScheduleExit201Response),
             ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -460,8 +462,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsBoundaryControllerScheduleExit201Response
-    >(
+        EmploymentRelationshipsBoundaryControllerScheduleExit201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -489,10 +490,10 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerAddVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<EmploymentRelationshipsControllerAddVersion201Response>>
-  employmentRelationshipsControllerAddVersion({
+      employmentRelationshipsControllerAddVersion({
     required String id,
     required EmploymentRelationshipsVersionDto
-    employmentRelationshipsVersionDto,
+        employmentRelationshipsVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -501,17 +502,21 @@ class HREmploymentApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/hr/employments/{id}/versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -523,13 +528,14 @@ class HREmploymentApi {
 
     try {
       const _type = FullType(EmploymentRelationshipsVersionDto);
-      _bodyData = _serializers.serialize(
-        employmentRelationshipsVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(employmentRelationshipsVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -554,8 +560,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsControllerAddVersion201Response,
-              ),
+                  EmploymentRelationshipsControllerAddVersion201Response),
             ) as EmploymentRelationshipsControllerAddVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -594,7 +599,7 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<EmploymentRelationshipsControllerCreate201Response>>
-  employmentRelationshipsControllerCreate({
+      employmentRelationshipsControllerCreate({
     required EmploymentRelationshipsCreateDto employmentRelationshipsCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -606,10 +611,16 @@ class HREmploymentApi {
     final _path = r'/api/v1/hr/employments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -621,13 +632,14 @@ class HREmploymentApi {
 
     try {
       const _type = FullType(EmploymentRelationshipsCreateDto);
-      _bodyData = _serializers.serialize(
-        employmentRelationshipsCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(employmentRelationshipsCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -652,8 +664,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsControllerCreate201Response,
-              ),
+                  EmploymentRelationshipsControllerCreate201Response),
             ) as EmploymentRelationshipsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -692,7 +703,7 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerFindOne200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<EmploymentRelationshipsControllerFindOne200Response>>
-  employmentRelationshipsControllerFindOne({
+      employmentRelationshipsControllerFindOne({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -702,17 +713,21 @@ class HREmploymentApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/hr/employments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -736,8 +751,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsControllerFindOne200Response,
-              ),
+                  EmploymentRelationshipsControllerFindOne200Response),
             ) as EmploymentRelationshipsControllerFindOne200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -777,7 +791,7 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<EmploymentRelationshipsControllerList200Response>>
-  employmentRelationshipsControllerList({
+      employmentRelationshipsControllerList({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -790,10 +804,16 @@ class HREmploymentApi {
     final _path = r'/api/v1/hr/employments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -802,17 +822,11 @@ class HREmploymentApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -833,8 +847,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsControllerList200Response,
-              ),
+                  EmploymentRelationshipsControllerList200Response),
             ) as EmploymentRelationshipsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -876,9 +889,9 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsLinkageControllerListLinkages200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<EmploymentRelationshipsLinkageControllerListLinkages200Response>
-  >
-  employmentRelationshipsLinkageControllerListLinkages({
+          Response<
+              EmploymentRelationshipsLinkageControllerListLinkages200Response>>
+      employmentRelationshipsLinkageControllerListLinkages({
     required String organizationId,
     String? cursor,
     num? limit = 25,
@@ -893,10 +906,16 @@ class HREmploymentApi {
     final _path = r'/api/v1/hr/linkages';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -905,28 +924,16 @@ class HREmploymentApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -939,7 +946,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsLinkageControllerListLinkages200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -948,8 +955,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsLinkageControllerListLinkages200Response,
-              ),
+                  EmploymentRelationshipsLinkageControllerListLinkages200Response),
             ) as EmploymentRelationshipsLinkageControllerListLinkages200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -962,8 +968,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsLinkageControllerListLinkages200Response
-    >(
+        EmploymentRelationshipsLinkageControllerListLinkages200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -992,11 +997,9 @@ class HREmploymentApi {
   /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-    >
-  >
-  employmentRelationshipsLinkageControllerPossibleDuplicates({
+          Response<
+              EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response>>
+      employmentRelationshipsLinkageControllerPossibleDuplicates({
     required String organizationId,
     String? cursor,
     num? limit = 25,
@@ -1010,10 +1013,16 @@ class HREmploymentApi {
     final _path = r'/api/v1/hr/linkages/possible-duplicates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1022,22 +1031,13 @@ class HREmploymentApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1050,7 +1050,7 @@ class HREmploymentApi {
     );
 
     EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1059,8 +1059,7 @@ class HREmploymentApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
-              ),
+                  EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response),
             ) as EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1073,8 +1072,7 @@ class HREmploymentApi {
     }
 
     return Response<
-      EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response
-    >(
+        EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

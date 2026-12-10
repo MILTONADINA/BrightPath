@@ -29,10 +29,8 @@ part 'alumni_event_model_reservation_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelReservationResponseDto
     implements
-        Built<
-          AlumniEventModelReservationResponseDto,
-          AlumniEventModelReservationResponseDtoBuilder
-        > {
+        Built<AlumniEventModelReservationResponseDto,
+            AlumniEventModelReservationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'reservation_id')
   String get reservationId;
 
@@ -74,9 +72,9 @@ abstract class AlumniEventModelReservationResponseDto
 
   AlumniEventModelReservationResponseDto._();
 
-  factory AlumniEventModelReservationResponseDto([
-    void updates(AlumniEventModelReservationResponseDtoBuilder b),
-  ]) = _$AlumniEventModelReservationResponseDto;
+  factory AlumniEventModelReservationResponseDto(
+          [void updates(AlumniEventModelReservationResponseDtoBuilder b)]) =
+      _$AlumniEventModelReservationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventModelReservationResponseDtoBuilder b) => b;
@@ -91,7 +89,7 @@ class _$AlumniEventModelReservationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelReservationResponseDto,
-    _$AlumniEventModelReservationResponseDto,
+    _$AlumniEventModelReservationResponseDto
   ];
 
   @override
@@ -165,9 +163,8 @@ class _$AlumniEventModelReservationResponseDtoSerializer
     yield r'guests';
     yield serializers.serialize(
       object.guests,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniEventModelGuestResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniEventModelGuestResponseDto)]),
     );
   }
 
@@ -177,11 +174,9 @@ class _$AlumniEventModelReservationResponseDtoSerializer
     AlumniEventModelReservationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -283,9 +278,8 @@ class _$AlumniEventModelReservationResponseDtoSerializer
         case r'guests':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniEventModelGuestResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniEventModelGuestResponseDto)]),
           ) as BuiltList<AlumniEventModelGuestResponseDto>;
           result.guests.replace(valueDes);
           break;

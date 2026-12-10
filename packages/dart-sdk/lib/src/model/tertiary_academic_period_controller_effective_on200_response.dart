@@ -20,10 +20,8 @@ part 'tertiary_academic_period_controller_effective_on200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAcademicPeriodControllerEffectiveOn200Response
     implements
-        Built<
-          TertiaryAcademicPeriodControllerEffectiveOn200Response,
-          TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder
-        > {
+        Built<TertiaryAcademicPeriodControllerEffectiveOn200Response,
+            TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryAcademicPeriodControllerEffectiveOn200Response
 
   TertiaryAcademicPeriodControllerEffectiveOn200Response._();
 
-  factory TertiaryAcademicPeriodControllerEffectiveOn200Response([
-    void updates(
-      TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAcademicPeriodControllerEffectiveOn200Response;
+  factory TertiaryAcademicPeriodControllerEffectiveOn200Response(
+      [void updates(
+          TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder
+              b)]) = _$TertiaryAcademicPeriodControllerEffectiveOn200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder b,
-  ) => b;
+          TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAcademicPeriodControllerEffectiveOn200Response>
-  get serializer =>
-      _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer();
 }
 
 class _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAcademicPeriodControllerEffectiveOn200Response
-        > {
+            TertiaryAcademicPeriodControllerEffectiveOn200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAcademicPeriodControllerEffectiveOn200Response,
-    _$TertiaryAcademicPeriodControllerEffectiveOn200Response,
+    _$TertiaryAcademicPeriodControllerEffectiveOn200Response
   ];
 
   @override
@@ -83,9 +79,8 @@ class _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        UniversityTertiaryAcademicPeriodVersionView,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryAcademicPeriodVersionView),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +104,9 @@ class _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer
     TertiaryAcademicPeriodControllerEffectiveOn200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +115,7 @@ class _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAcademicPeriodControllerEffectiveOn200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +132,8 @@ class _$TertiaryAcademicPeriodControllerEffectiveOn200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryAcademicPeriodVersionView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryAcademicPeriodVersionView),
           ) as UniversityTertiaryAcademicPeriodVersionView;
           result.data.replace(valueDes);
           break;

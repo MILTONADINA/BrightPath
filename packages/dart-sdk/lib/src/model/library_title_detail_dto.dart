@@ -84,9 +84,8 @@ abstract class LibraryTitleDetailDto
 
   LibraryTitleDetailDto._();
 
-  factory LibraryTitleDetailDto([
-    void updates(LibraryTitleDetailDtoBuilder b),
-  ]) = _$LibraryTitleDetailDto;
+  factory LibraryTitleDetailDto(
+      [void updates(LibraryTitleDetailDtoBuilder b)]) = _$LibraryTitleDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryTitleDetailDtoBuilder b) => b;
@@ -101,7 +100,7 @@ class _$LibraryTitleDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryTitleDetailDto,
-    _$LibraryTitleDetailDto,
+    _$LibraryTitleDetailDto
   ];
 
   @override
@@ -217,11 +216,9 @@ class _$LibraryTitleDetailDtoSerializer
     LibraryTitleDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

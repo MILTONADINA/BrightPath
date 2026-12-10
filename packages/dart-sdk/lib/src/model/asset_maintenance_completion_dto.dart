@@ -34,10 +34,8 @@ part 'asset_maintenance_completion_dto.g.dart';
 @BuiltValue()
 abstract class AssetMaintenanceCompletionDto
     implements
-        Built<
-          AssetMaintenanceCompletionDto,
-          AssetMaintenanceCompletionDtoBuilder
-        > {
+        Built<AssetMaintenanceCompletionDto,
+            AssetMaintenanceCompletionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -94,9 +92,9 @@ abstract class AssetMaintenanceCompletionDto
 
   AssetMaintenanceCompletionDto._();
 
-  factory AssetMaintenanceCompletionDto([
-    void updates(AssetMaintenanceCompletionDtoBuilder b),
-  ]) = _$AssetMaintenanceCompletionDto;
+  factory AssetMaintenanceCompletionDto(
+          [void updates(AssetMaintenanceCompletionDtoBuilder b)]) =
+      _$AssetMaintenanceCompletionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenanceCompletionDtoBuilder b) => b;
@@ -111,7 +109,7 @@ class _$AssetMaintenanceCompletionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceCompletionDto,
-    _$AssetMaintenanceCompletionDto,
+    _$AssetMaintenanceCompletionDto
   ];
 
   @override
@@ -175,9 +173,8 @@ class _$AssetMaintenanceCompletionDtoSerializer
         ? null
         : serializers.serialize(
             object.findingsDetail,
-            specifiedType: const FullType.nullable(
-              AssetMaintenanceFindingsDetailDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetMaintenanceFindingsDetailDto),
           );
     yield r'cost';
     yield serializers.serialize(
@@ -236,11 +233,9 @@ class _$AssetMaintenanceCompletionDtoSerializer
     AssetMaintenanceCompletionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -318,9 +313,8 @@ class _$AssetMaintenanceCompletionDtoSerializer
         case r'findings_detail':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AssetMaintenanceFindingsDetailDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetMaintenanceFindingsDetailDto),
           ) as AssetMaintenanceFindingsDetailDto?;
           if (valueDes == null) continue;
           result.findingsDetail.replace(valueDes);

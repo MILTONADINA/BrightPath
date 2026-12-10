@@ -21,10 +21,8 @@ part 'privacy_rights_export_capability_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRightsExportCapabilityDto
     implements
-        Built<
-          PrivacyRightsExportCapabilityDto,
-          PrivacyRightsExportCapabilityDtoBuilder
-        > {
+        Built<PrivacyRightsExportCapabilityDto,
+            PrivacyRightsExportCapabilityDtoBuilder> {
   @BuiltValueField(wireName: r'capability_id')
   String get capabilityId;
 
@@ -48,9 +46,9 @@ abstract class PrivacyRightsExportCapabilityDto
 
   PrivacyRightsExportCapabilityDto._();
 
-  factory PrivacyRightsExportCapabilityDto([
-    void updates(PrivacyRightsExportCapabilityDtoBuilder b),
-  ]) = _$PrivacyRightsExportCapabilityDto;
+  factory PrivacyRightsExportCapabilityDto(
+          [void updates(PrivacyRightsExportCapabilityDtoBuilder b)]) =
+      _$PrivacyRightsExportCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsExportCapabilityDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsExportCapabilityDto,
-    _$PrivacyRightsExportCapabilityDto,
+    _$PrivacyRightsExportCapabilityDto
   ];
 
   @override
@@ -99,9 +97,8 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
     yield r'delivery';
     yield serializers.serialize(
       object.delivery,
-      specifiedType: const FullType(
-        PrivacyRightsExportCapabilityDtoDeliveryEnum,
-      ),
+      specifiedType:
+          const FullType(PrivacyRightsExportCapabilityDtoDeliveryEnum),
     );
     yield r'notice_key';
     yield serializers.serialize(
@@ -116,11 +113,9 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
     PrivacyRightsExportCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +161,8 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
         case r'delivery':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsExportCapabilityDtoDeliveryEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRightsExportCapabilityDtoDeliveryEnum),
           ) as PrivacyRightsExportCapabilityDtoDeliveryEnum;
           result.delivery = valueDes;
           break;
@@ -211,14 +205,15 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
 class PrivacyRightsExportCapabilityDtoDeliveryEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'MANUAL_THROUGH_SCHOOL')
   static const PrivacyRightsExportCapabilityDtoDeliveryEnum
-  MANUAL_THROUGH_SCHOOL =
+      MANUAL_THROUGH_SCHOOL =
       _$privacyRightsExportCapabilityDtoDeliveryEnum_MANUAL_THROUGH_SCHOOL;
 
   static Serializer<PrivacyRightsExportCapabilityDtoDeliveryEnum>
-  get serializer => _$privacyRightsExportCapabilityDtoDeliveryEnumSerializer;
+      get serializer =>
+          _$privacyRightsExportCapabilityDtoDeliveryEnumSerializer;
 
   const PrivacyRightsExportCapabilityDtoDeliveryEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrivacyRightsExportCapabilityDtoDeliveryEnum> get values =>
       _$privacyRightsExportCapabilityDtoDeliveryEnumValues;

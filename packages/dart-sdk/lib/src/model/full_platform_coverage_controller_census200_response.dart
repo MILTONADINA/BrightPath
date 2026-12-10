@@ -20,10 +20,8 @@ part 'full_platform_coverage_controller_census200_response.g.dart';
 @BuiltValue()
 abstract class FullPlatformCoverageControllerCensus200Response
     implements
-        Built<
-          FullPlatformCoverageControllerCensus200Response,
-          FullPlatformCoverageControllerCensus200ResponseBuilder
-        > {
+        Built<FullPlatformCoverageControllerCensus200Response,
+            FullPlatformCoverageControllerCensus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FullPlatformCoverageControllerCensus200Response
 
   FullPlatformCoverageControllerCensus200Response._();
 
-  factory FullPlatformCoverageControllerCensus200Response([
-    void updates(FullPlatformCoverageControllerCensus200ResponseBuilder b),
-  ]) = _$FullPlatformCoverageControllerCensus200Response;
+  factory FullPlatformCoverageControllerCensus200Response(
+          [void updates(
+              FullPlatformCoverageControllerCensus200ResponseBuilder b)]) =
+      _$FullPlatformCoverageControllerCensus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FullPlatformCoverageControllerCensus200ResponseBuilder b,
-  ) => b;
+          FullPlatformCoverageControllerCensus200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FullPlatformCoverageControllerCensus200Response>
-  get serializer =>
-      _$FullPlatformCoverageControllerCensus200ResponseSerializer();
+      get serializer =>
+          _$FullPlatformCoverageControllerCensus200ResponseSerializer();
 }
 
 class _$FullPlatformCoverageControllerCensus200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FullPlatformCoverageControllerCensus200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoverageControllerCensus200Response,
-    _$FullPlatformCoverageControllerCensus200Response,
+    _$FullPlatformCoverageControllerCensus200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FullPlatformCoverageControllerCensus200ResponseSerializer
     FullPlatformCoverageControllerCensus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$FullPlatformCoverageControllerCensus200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FullPlatformCoverageCensusResponseDto,
-            ),
+            specifiedType:
+                const FullType(FullPlatformCoverageCensusResponseDto),
           ) as FullPlatformCoverageCensusResponseDto;
           result.data.replace(valueDes);
           break;

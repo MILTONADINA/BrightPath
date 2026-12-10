@@ -20,10 +20,8 @@ part 'tvet_logbook_sync_controller_device_acks200_response.g.dart';
 @BuiltValue()
 abstract class TvetLogbookSyncControllerDeviceAcks200Response
     implements
-        Built<
-          TvetLogbookSyncControllerDeviceAcks200Response,
-          TvetLogbookSyncControllerDeviceAcks200ResponseBuilder
-        > {
+        Built<TvetLogbookSyncControllerDeviceAcks200Response,
+            TvetLogbookSyncControllerDeviceAcks200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TvetLogbookSyncControllerDeviceAcks200Response
 
   TvetLogbookSyncControllerDeviceAcks200Response._();
 
-  factory TvetLogbookSyncControllerDeviceAcks200Response([
-    void updates(TvetLogbookSyncControllerDeviceAcks200ResponseBuilder b),
-  ]) = _$TvetLogbookSyncControllerDeviceAcks200Response;
+  factory TvetLogbookSyncControllerDeviceAcks200Response(
+          [void updates(
+              TvetLogbookSyncControllerDeviceAcks200ResponseBuilder b)]) =
+      _$TvetLogbookSyncControllerDeviceAcks200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetLogbookSyncControllerDeviceAcks200ResponseBuilder b,
-  ) => b;
+          TvetLogbookSyncControllerDeviceAcks200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetLogbookSyncControllerDeviceAcks200Response>
-  get serializer =>
-      _$TvetLogbookSyncControllerDeviceAcks200ResponseSerializer();
+      get serializer =>
+          _$TvetLogbookSyncControllerDeviceAcks200ResponseSerializer();
 }
 
 class _$TvetLogbookSyncControllerDeviceAcks200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TvetLogbookSyncControllerDeviceAcks200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookSyncControllerDeviceAcks200Response,
-    _$TvetLogbookSyncControllerDeviceAcks200Response,
+    _$TvetLogbookSyncControllerDeviceAcks200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TvetLogbookSyncControllerDeviceAcks200ResponseSerializer
     TvetLogbookSyncControllerDeviceAcks200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

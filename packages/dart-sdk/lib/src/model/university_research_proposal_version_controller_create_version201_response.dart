@@ -21,9 +21,8 @@ part 'university_research_proposal_version_controller_create_version201_response
 abstract class UniversityResearchProposalVersionControllerCreateVersion201Response
     implements
         Built<
-          UniversityResearchProposalVersionControllerCreateVersion201Response,
-          UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
-        > {
+            UniversityResearchProposalVersionControllerCreateVersion201Response,
+            UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityResearchProposalVersionControllerCreateVersion201Respon
 
   UniversityResearchProposalVersionControllerCreateVersion201Response._();
 
-  factory UniversityResearchProposalVersionControllerCreateVersion201Response([
-    void updates(
-      UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityResearchProposalVersionControllerCreateVersion201Response;
+  factory UniversityResearchProposalVersionControllerCreateVersion201Response(
+          [void updates(
+              UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchProposalVersionControllerCreateVersion201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
-    b,
-  ) => b;
+          UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchProposalVersionControllerCreateVersion201Response
-  >
-  get serializer =>
-      _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSerializer();
+          UniversityResearchProposalVersionControllerCreateVersion201Response>
+      get serializer =>
+          _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSerializer();
 }
 
 class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchProposalVersionControllerCreateVersion201Response
-        > {
+            UniversityResearchProposalVersionControllerCreateVersion201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchProposalVersionControllerCreateVersion201Response,
-    _$UniversityResearchProposalVersionControllerCreateVersion201Response,
+    _$UniversityResearchProposalVersionControllerCreateVersion201Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityResearchProposalVersionControllerCreateVersion201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityResearchProposalVersionControllerCreateVersion201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchProposalVersionControllerCreateVersion201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSeria
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchProposalVersionView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchProposalVersionView),
           ) as UniversityResearchProposalVersionView;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$UniversityResearchProposalVersionControllerCreateVersion201ResponseSeria
 
   @override
   UniversityResearchProposalVersionControllerCreateVersion201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

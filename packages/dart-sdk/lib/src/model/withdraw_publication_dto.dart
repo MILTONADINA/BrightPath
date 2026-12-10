@@ -24,9 +24,9 @@ abstract class WithdrawPublicationDto
 
   WithdrawPublicationDto._();
 
-  factory WithdrawPublicationDto([
-    void updates(WithdrawPublicationDtoBuilder b),
-  ]) = _$WithdrawPublicationDto;
+  factory WithdrawPublicationDto(
+          [void updates(WithdrawPublicationDtoBuilder b)]) =
+      _$WithdrawPublicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawPublicationDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$WithdrawPublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawPublicationDto,
-    _$WithdrawPublicationDto,
+    _$WithdrawPublicationDto
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$WithdrawPublicationDtoSerializer
     WithdrawPublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

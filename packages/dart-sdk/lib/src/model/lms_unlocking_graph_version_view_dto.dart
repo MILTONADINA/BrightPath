@@ -16,10 +16,8 @@ part 'lms_unlocking_graph_version_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingGraphVersionViewDto
     implements
-        Built<
-          LmsUnlockingGraphVersionViewDto,
-          LmsUnlockingGraphVersionViewDtoBuilder
-        > {
+        Built<LmsUnlockingGraphVersionViewDto,
+            LmsUnlockingGraphVersionViewDtoBuilder> {
   @BuiltValueField(wireName: r'graph_version')
   int get graphVersion;
 
@@ -28,9 +26,9 @@ abstract class LmsUnlockingGraphVersionViewDto
 
   LmsUnlockingGraphVersionViewDto._();
 
-  factory LmsUnlockingGraphVersionViewDto([
-    void updates(LmsUnlockingGraphVersionViewDtoBuilder b),
-  ]) = _$LmsUnlockingGraphVersionViewDto;
+  factory LmsUnlockingGraphVersionViewDto(
+          [void updates(LmsUnlockingGraphVersionViewDtoBuilder b)]) =
+      _$LmsUnlockingGraphVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingGraphVersionViewDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$LmsUnlockingGraphVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingGraphVersionViewDto,
-    _$LmsUnlockingGraphVersionViewDto,
+    _$LmsUnlockingGraphVersionViewDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$LmsUnlockingGraphVersionViewDtoSerializer
     LmsUnlockingGraphVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

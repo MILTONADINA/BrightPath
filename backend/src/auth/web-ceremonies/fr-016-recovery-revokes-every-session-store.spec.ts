@@ -40,6 +40,7 @@ function harness(
       outcome: 'CLAIMED',
       linkId: 'link-1',
       userId: USER,
+      generation: 1,
     }),
     failClaim: jest.fn(),
     complete: jest.fn().mockResolvedValue(true),
@@ -73,6 +74,30 @@ const complete = (h: ReturnType<typeof harness>) =>
   h.ceremony.complete('PASSWORD_RECOVERY', TOKEN, PASSWORD, INTENT, ORIGIN);
 
 describe('FR-016 password recovery revokes every session store', () => {
+  it.each(['fence', 'provider'])(
+    'a superseded %s cleanup remains a lost claim, not a reusable lease',
+    async (failure) => {
+      const h = harness();
+      h.links.failClaim.mockResolvedValue('SUPERSEDED');
+      if (failure === 'fence')
+        h.revokeBearerSessions.mockRejectedValue(new Error('delayed failure'));
+      else
+        h.ceremony['deps'].provider.setPassword = jest
+          .fn()
+          .mockRejectedValue(new Error('delayed failure'));
+      await expect(complete(h)).rejects.toMatchObject({
+        code: 'AUTH.CEREMONY.LINK_INVALID',
+      });
+      expect(h.links.failClaim).toHaveBeenCalledWith(
+        'link-1',
+        1_800_000_000_000,
+        INTENT,
+        1,
+      );
+      expect(h.links.complete).not.toHaveBeenCalled();
+    },
+  );
+
   it('FR-016 a completed recovery revokes the BFF sessions and the bearer sessions of the principal', async () => {
     const h = harness();
     await expect(complete(h)).resolves.toBeUndefined();
@@ -104,7 +129,12 @@ describe('FR-016 password recovery revokes every session store', () => {
     await expect(complete(h)).rejects.toMatchObject({ status: 503 });
     expect(h.ceremony['deps'].provider.setPassword).not.toHaveBeenCalled();
     expect(h.links.complete).not.toHaveBeenCalled();
-    expect(h.links.failClaim).toHaveBeenCalledWith('link-1', 1_800_000_000_000);
+    expect(h.links.failClaim).toHaveBeenCalledWith(
+      'link-1',
+      1_800_000_000_000,
+      INTENT,
+      1,
+    );
   });
 
   it('FR-016 a completed recovery ends every provider session of the identity, unrecorded native ones included', async () => {

@@ -45,9 +45,9 @@ abstract class ClinicalMedicationOrderView
 
   ClinicalMedicationOrderView._();
 
-  factory ClinicalMedicationOrderView([
-    void updates(ClinicalMedicationOrderViewBuilder b),
-  ]) = _$ClinicalMedicationOrderView;
+  factory ClinicalMedicationOrderView(
+          [void updates(ClinicalMedicationOrderViewBuilder b)]) =
+      _$ClinicalMedicationOrderView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalMedicationOrderViewBuilder b) => b;
@@ -62,7 +62,7 @@ class _$ClinicalMedicationOrderViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationOrderView,
-    _$ClinicalMedicationOrderView,
+    _$ClinicalMedicationOrderView
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$ClinicalMedicationOrderViewSerializer
     ClinicalMedicationOrderView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -52,7 +52,7 @@ class _$ConductFileAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductFileAppealDto,
-    _$ConductFileAppealDto,
+    _$ConductFileAppealDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$ConductFileAppealDtoSerializer
     ConductFileAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

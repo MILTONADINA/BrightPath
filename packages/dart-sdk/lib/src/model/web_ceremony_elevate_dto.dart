@@ -16,12 +16,14 @@ part 'web_ceremony_elevate_dto.g.dart';
 /// * [password]
 /// * [factorRef] - Opaque reference of the active factor used.
 /// * [code]
+/// * [idempotencyKey] - PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.
+/// * [evidenceDigest] - PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.
 @BuiltValue()
 abstract class WebCeremonyElevateDto
     implements Built<WebCeremonyElevateDto, WebCeremonyElevateDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevateDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   @BuiltValueField(wireName: r'password')
   String get password;
@@ -33,11 +35,18 @@ abstract class WebCeremonyElevateDto
   @BuiltValueField(wireName: r'code')
   String get code;
 
+  /// PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.
+  @BuiltValueField(wireName: r'idempotency_key')
+  String? get idempotencyKey;
+
+  /// PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.
+  @BuiltValueField(wireName: r'evidence_digest')
+  String? get evidenceDigest;
+
   WebCeremonyElevateDto._();
 
-  factory WebCeremonyElevateDto([
-    void updates(WebCeremonyElevateDtoBuilder b),
-  ]) = _$WebCeremonyElevateDto;
+  factory WebCeremonyElevateDto(
+      [void updates(WebCeremonyElevateDtoBuilder b)]) = _$WebCeremonyElevateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyElevateDtoBuilder b) => b;
@@ -52,7 +61,7 @@ class _$WebCeremonyElevateDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyElevateDto,
-    _$WebCeremonyElevateDto,
+    _$WebCeremonyElevateDto
   ];
 
   @override
@@ -83,6 +92,20 @@ class _$WebCeremonyElevateDtoSerializer
       object.code,
       specifiedType: const FullType(String),
     );
+    if (object.idempotencyKey != null) {
+      yield r'idempotency_key';
+      yield serializers.serialize(
+        object.idempotencyKey,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.evidenceDigest != null) {
+      yield r'evidence_digest';
+      yield serializers.serialize(
+        object.evidenceDigest,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -91,11 +114,9 @@ class _$WebCeremonyElevateDtoSerializer
     WebCeremonyElevateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,6 +158,20 @@ class _$WebCeremonyElevateDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'idempotency_key':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.idempotencyKey = valueDes;
+          break;
+        case r'evidence_digest':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.evidenceDigest = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -183,6 +218,9 @@ class WebCeremonyElevateDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PLATFORM_TENANT_LIFECYCLE')
   static const WebCeremonyElevateDtoPurposeEnum PLATFORM_TENANT_LIFECYCLE =
       _$webCeremonyElevateDtoPurposeEnum_PLATFORM_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_RELEASE_CONTROL')
+  static const WebCeremonyElevateDtoPurposeEnum PLATFORM_RELEASE_CONTROL =
+      _$webCeremonyElevateDtoPurposeEnum_PLATFORM_RELEASE_CONTROL;
 
   static Serializer<WebCeremonyElevateDtoPurposeEnum> get serializer =>
       _$webCeremonyElevateDtoPurposeEnumSerializer;

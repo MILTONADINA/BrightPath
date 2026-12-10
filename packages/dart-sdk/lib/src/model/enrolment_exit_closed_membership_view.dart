@@ -18,10 +18,8 @@ part 'enrolment_exit_closed_membership_view.g.dart';
 @BuiltValue()
 abstract class EnrolmentExitClosedMembershipView
     implements
-        Built<
-          EnrolmentExitClosedMembershipView,
-          EnrolmentExitClosedMembershipViewBuilder
-        > {
+        Built<EnrolmentExitClosedMembershipView,
+            EnrolmentExitClosedMembershipViewBuilder> {
   @BuiltValueField(wireName: r'membership_kind')
   EnrolmentExitClosedMembershipViewMembershipKindEnum get membershipKind;
   // enum membershipKindEnum {  enrolment,  bed,  transport,  };
@@ -34,9 +32,9 @@ abstract class EnrolmentExitClosedMembershipView
 
   EnrolmentExitClosedMembershipView._();
 
-  factory EnrolmentExitClosedMembershipView([
-    void updates(EnrolmentExitClosedMembershipViewBuilder b),
-  ]) = _$EnrolmentExitClosedMembershipView;
+  factory EnrolmentExitClosedMembershipView(
+          [void updates(EnrolmentExitClosedMembershipViewBuilder b)]) =
+      _$EnrolmentExitClosedMembershipView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentExitClosedMembershipViewBuilder b) => b;
@@ -51,7 +49,7 @@ class _$EnrolmentExitClosedMembershipViewSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentExitClosedMembershipView,
-    _$EnrolmentExitClosedMembershipView,
+    _$EnrolmentExitClosedMembershipView
   ];
 
   @override
@@ -65,9 +63,8 @@ class _$EnrolmentExitClosedMembershipViewSerializer
     yield r'membership_kind';
     yield serializers.serialize(
       object.membershipKind,
-      specifiedType: const FullType(
-        EnrolmentExitClosedMembershipViewMembershipKindEnum,
-      ),
+      specifiedType:
+          const FullType(EnrolmentExitClosedMembershipViewMembershipKindEnum),
     );
     yield r'membership_id';
     yield serializers.serialize(
@@ -87,11 +84,9 @@ class _$EnrolmentExitClosedMembershipViewSerializer
     EnrolmentExitClosedMembershipView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,8 +105,7 @@ class _$EnrolmentExitClosedMembershipViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              EnrolmentExitClosedMembershipViewMembershipKindEnum,
-            ),
+                EnrolmentExitClosedMembershipViewMembershipKindEnum),
           ) as EnrolmentExitClosedMembershipViewMembershipKindEnum;
           result.membershipKind = valueDes;
           break;
@@ -170,15 +164,15 @@ class EnrolmentExitClosedMembershipViewMembershipKindEnum extends EnumClass {
       _$enrolmentExitClosedMembershipViewMembershipKindEnum_transport;
 
   static Serializer<EnrolmentExitClosedMembershipViewMembershipKindEnum>
-  get serializer =>
-      _$enrolmentExitClosedMembershipViewMembershipKindEnumSerializer;
+      get serializer =>
+          _$enrolmentExitClosedMembershipViewMembershipKindEnumSerializer;
 
   const EnrolmentExitClosedMembershipViewMembershipKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EnrolmentExitClosedMembershipViewMembershipKindEnum>
-  get values => _$enrolmentExitClosedMembershipViewMembershipKindEnumValues;
+      get values => _$enrolmentExitClosedMembershipViewMembershipKindEnumValues;
   static EnrolmentExitClosedMembershipViewMembershipKindEnum valueOf(
-    String name,
-  ) => _$enrolmentExitClosedMembershipViewMembershipKindEnumValueOf(name);
+          String name) =>
+      _$enrolmentExitClosedMembershipViewMembershipKindEnumValueOf(name);
 }

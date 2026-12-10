@@ -22,9 +22,9 @@ abstract class TerminateOtherSessionsDto
 
   TerminateOtherSessionsDto._();
 
-  factory TerminateOtherSessionsDto([
-    void updates(TerminateOtherSessionsDtoBuilder b),
-  ]) = _$TerminateOtherSessionsDto;
+  factory TerminateOtherSessionsDto(
+          [void updates(TerminateOtherSessionsDtoBuilder b)]) =
+      _$TerminateOtherSessionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TerminateOtherSessionsDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$TerminateOtherSessionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TerminateOtherSessionsDto,
-    _$TerminateOtherSessionsDto,
+    _$TerminateOtherSessionsDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$TerminateOtherSessionsDtoSerializer
     TerminateOtherSessionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -63,6 +63,8 @@ describe('practice target: DISABLED -> ENABLED baseline, then a cohort DISABLED 
   let n = 0;
 
   const sessions: OperatorSessionSource = {
+    // ADR-007 Amendment 4 ruling R1: the step-up spend (always granted here).
+    consume: async () => true,
     resolve: async () =>
       current && {
         principal: ACTOR,

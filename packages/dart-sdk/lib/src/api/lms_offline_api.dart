@@ -50,7 +50,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineClaimsControllerClaims200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineClaimsControllerClaims200Response>>
-  lmsOfflineClaimsControllerClaims({
+      lmsOfflineClaimsControllerClaims({
     required String organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -62,10 +62,16 @@ class LMSOfflineApi {
     final _path = r'/api/v1/release/lms-claims';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -74,10 +80,7 @@ class LMSOfflineApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -97,9 +100,8 @@ class LMSOfflineApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsOfflineClaimsControllerClaims200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsOfflineClaimsControllerClaims200Response),
             ) as LmsOfflineClaimsControllerClaims200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,7 +142,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineContentControllerOfflinePackage200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineContentControllerOfflinePackage200Response>>
-  lmsOfflineContentControllerOfflinePackage({
+      lmsOfflineContentControllerOfflinePackage({
     required String quizId,
     required String organizationId,
     required String deviceId,
@@ -152,21 +154,21 @@ class LMSOfflineApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/quizzes/{quizId}/offline-package'.replaceAll(
-      '{'
-      r'quizId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        quizId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'quizId' '}',
+        encodeQueryParameter(_serializers, quizId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -175,15 +177,9 @@ class LMSOfflineApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-      r'device_id': encodeQueryParameter(
-        _serializers,
-        deviceId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
+      r'device_id':
+          encodeQueryParameter(_serializers, deviceId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -204,8 +200,7 @@ class LMSOfflineApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsOfflineContentControllerOfflinePackage200Response,
-              ),
+                  LmsOfflineContentControllerOfflinePackage200Response),
             ) as LmsOfflineContentControllerOfflinePackage200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -246,7 +241,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineContentControllerPrint200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineContentControllerPrint200Response>>
-  lmsOfflineContentControllerPrint({
+      lmsOfflineContentControllerPrint({
     required String materialId,
     required String idempotencyKey,
     required LmsOfflinePrintDto lmsOfflinePrintDto,
@@ -258,15 +253,9 @@ class LMSOfflineApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/materials/{materialId}/print'.replaceAll(
-      '{'
-      r'materialId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        materialId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'materialId' '}',
+        encodeQueryParameter(_serializers, materialId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -275,7 +264,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -287,13 +280,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(LmsOfflinePrintDto);
-      _bodyData = _serializers.serialize(
-        lmsOfflinePrintDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsOfflinePrintDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -317,9 +311,8 @@ class LMSOfflineApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsOfflineContentControllerPrint200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsOfflineContentControllerPrint200Response),
             ) as LmsOfflineContentControllerPrint200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -360,7 +353,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineContentControllerRepresentations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineContentControllerRepresentations200Response>>
-  lmsOfflineContentControllerRepresentations({
+      lmsOfflineContentControllerRepresentations({
     required String materialId,
     required String organizationId,
     BuiltList<String>? decoders,
@@ -373,21 +366,22 @@ class LMSOfflineApi {
   }) async {
     final _path = r'/api/v1/lms/materials/{materialId}/representations'
         .replaceAll(
-          '{'
-          r'materialId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            materialId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'materialId' '}',
+            encodeQueryParameter(
+                    _serializers, materialId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,10 +390,7 @@ class LMSOfflineApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (decoders != null)
         r'decoders': encodeCollectionQueryParameter<String>(
           _serializers,
@@ -427,8 +418,7 @@ class LMSOfflineApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsOfflineContentControllerRepresentations200Response,
-              ),
+                  LmsOfflineContentControllerRepresentations200Response),
             ) as LmsOfflineContentControllerRepresentations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -468,7 +458,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineExperienceControllerAuthorize200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineExperienceControllerAuthorize200Response>>
-  lmsOfflineExperienceControllerAuthorize({
+      lmsOfflineExperienceControllerAuthorize({
     required String idempotencyKey,
     required LmsOfflinePreloadAuthorizeDto lmsOfflinePreloadAuthorizeDto,
     CancelToken? cancelToken,
@@ -487,7 +477,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -499,13 +493,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(LmsOfflinePreloadAuthorizeDto);
-      _bodyData = _serializers.serialize(
-        lmsOfflinePreloadAuthorizeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsOfflinePreloadAuthorizeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -530,8 +525,7 @@ class LMSOfflineApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsOfflineExperienceControllerAuthorize200Response,
-              ),
+                  LmsOfflineExperienceControllerAuthorize200Response),
             ) as LmsOfflineExperienceControllerAuthorize200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -572,7 +566,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineExperienceControllerRenew200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineExperienceControllerRenew200Response>>
-  lmsOfflineExperienceControllerRenew({
+      lmsOfflineExperienceControllerRenew({
     required String leaseId,
     required String idempotencyKey,
     required LmsOfflineLeaseRenewDto lmsOfflineLeaseRenewDto,
@@ -584,15 +578,9 @@ class LMSOfflineApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/offline/leases/{leaseId}/renew'.replaceAll(
-      '{'
-      r'leaseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        leaseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'leaseId' '}',
+        encodeQueryParameter(_serializers, leaseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -601,7 +589,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -613,13 +605,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(LmsOfflineLeaseRenewDto);
-      _bodyData = _serializers.serialize(
-        lmsOfflineLeaseRenewDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsOfflineLeaseRenewDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -644,8 +637,7 @@ class LMSOfflineApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsOfflineExperienceControllerRenew200Response,
-              ),
+                  LmsOfflineExperienceControllerRenew200Response),
             ) as LmsOfflineExperienceControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -686,7 +678,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineExperienceControllerRenew200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineExperienceControllerRenew200Response>>
-  lmsOfflineExperienceControllerRevoke({
+      lmsOfflineExperienceControllerRevoke({
     required String leaseId,
     required String idempotencyKey,
     required LmsOfflineLeaseRevokeDto lmsOfflineLeaseRevokeDto,
@@ -698,15 +690,9 @@ class LMSOfflineApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/offline/leases/{leaseId}/revoke'.replaceAll(
-      '{'
-      r'leaseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        leaseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'leaseId' '}',
+        encodeQueryParameter(_serializers, leaseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -715,7 +701,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -727,13 +717,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(LmsOfflineLeaseRevokeDto);
-      _bodyData = _serializers.serialize(
-        lmsOfflineLeaseRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsOfflineLeaseRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -758,8 +749,7 @@ class LMSOfflineApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsOfflineExperienceControllerRenew200Response,
-              ),
+                  LmsOfflineExperienceControllerRenew200Response),
             ) as LmsOfflineExperienceControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -801,7 +791,7 @@ class LMSOfflineApi {
   /// Returns a [Future] containing a [Response] with a [LmsOfflineManifestControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsOfflineManifestControllerList200Response>>
-  lmsOfflineManifestControllerList({
+      lmsOfflineManifestControllerList({
     required String organizationId,
     required String deviceId,
     String? cursor,
@@ -816,10 +806,16 @@ class LMSOfflineApi {
     final _path = r'/api/v1/offline/preload';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -828,27 +824,15 @@ class LMSOfflineApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-      r'device_id': encodeQueryParameter(
-        _serializers,
-        deviceId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
+      r'device_id':
+          encodeQueryParameter(_serializers, deviceId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -868,9 +852,8 @@ class LMSOfflineApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsOfflineManifestControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsOfflineManifestControllerList200Response),
             ) as LmsOfflineManifestControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -928,7 +911,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -940,13 +927,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(CreateOfflinePackDto);
-      _bodyData = _serializers.serialize(
-        createOfflinePackDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createOfflinePackDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1022,11 +1010,9 @@ class LMSOfflineApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/offline/packs/{id}/download'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1035,7 +1021,11 @@ class LMSOfflineApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1047,13 +1037,14 @@ class LMSOfflineApi {
 
     try {
       const _type = FullType(LmsOfflinePackDownloadDto);
-      _bodyData = _serializers.serialize(
-        lmsOfflinePackDownloadDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsOfflinePackDownloadDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1127,10 +1118,16 @@ class LMSOfflineApi {
     final _path = r'/api/v1/lms/pwa/install';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1145,7 +1142,10 @@ class LMSOfflineApi {
       _bodyData = _serializers.serialize(pwaInstallDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1196,10 +1196,16 @@ class LMSOfflineApi {
     final _path = r'/api/v1/lms/offline/packs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1208,28 +1214,16 @@ class LMSOfflineApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (offset != null)
-        r'offset': encodeQueryParameter(
-          _serializers,
-          offset,
-          const FullType(num),
-        ),
+        r'offset':
+            encodeQueryParameter(_serializers, offset, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(

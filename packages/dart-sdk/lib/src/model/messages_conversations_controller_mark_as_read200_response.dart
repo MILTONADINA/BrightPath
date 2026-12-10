@@ -16,10 +16,8 @@ part 'messages_conversations_controller_mark_as_read200_response.g.dart';
 @BuiltValue()
 abstract class MessagesConversationsControllerMarkAsRead200Response
     implements
-        Built<
-          MessagesConversationsControllerMarkAsRead200Response,
-          MessagesConversationsControllerMarkAsRead200ResponseBuilder
-        > {
+        Built<MessagesConversationsControllerMarkAsRead200Response,
+            MessagesConversationsControllerMarkAsRead200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool? get success;
 
@@ -28,30 +26,30 @@ abstract class MessagesConversationsControllerMarkAsRead200Response
 
   MessagesConversationsControllerMarkAsRead200Response._();
 
-  factory MessagesConversationsControllerMarkAsRead200Response([
-    void updates(MessagesConversationsControllerMarkAsRead200ResponseBuilder b),
-  ]) = _$MessagesConversationsControllerMarkAsRead200Response;
+  factory MessagesConversationsControllerMarkAsRead200Response(
+          [void updates(
+              MessagesConversationsControllerMarkAsRead200ResponseBuilder b)]) =
+      _$MessagesConversationsControllerMarkAsRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    MessagesConversationsControllerMarkAsRead200ResponseBuilder b,
-  ) => b;
+          MessagesConversationsControllerMarkAsRead200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<MessagesConversationsControllerMarkAsRead200Response>
-  get serializer =>
-      _$MessagesConversationsControllerMarkAsRead200ResponseSerializer();
+      get serializer =>
+          _$MessagesConversationsControllerMarkAsRead200ResponseSerializer();
 }
 
 class _$MessagesConversationsControllerMarkAsRead200ResponseSerializer
     implements
         PrimitiveSerializer<
-          MessagesConversationsControllerMarkAsRead200Response
-        > {
+            MessagesConversationsControllerMarkAsRead200Response> {
   @override
   final Iterable<Type> types = const [
     MessagesConversationsControllerMarkAsRead200Response,
-    _$MessagesConversationsControllerMarkAsRead200Response,
+    _$MessagesConversationsControllerMarkAsRead200Response
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$MessagesConversationsControllerMarkAsRead200ResponseSerializer
     MessagesConversationsControllerMarkAsRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

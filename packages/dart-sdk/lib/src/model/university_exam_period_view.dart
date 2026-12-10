@@ -87,9 +87,9 @@ abstract class UniversityExamPeriodView
 
   UniversityExamPeriodView._();
 
-  factory UniversityExamPeriodView([
-    void updates(UniversityExamPeriodViewBuilder b),
-  ]) = _$UniversityExamPeriodView;
+  factory UniversityExamPeriodView(
+          [void updates(UniversityExamPeriodViewBuilder b)]) =
+      _$UniversityExamPeriodView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamPeriodViewBuilder b) => b;
@@ -104,7 +104,7 @@ class _$UniversityExamPeriodViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamPeriodView,
-    _$UniversityExamPeriodView,
+    _$UniversityExamPeriodView
   ];
 
   @override
@@ -222,11 +222,9 @@ class _$UniversityExamPeriodViewSerializer
     UniversityExamPeriodView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

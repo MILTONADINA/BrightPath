@@ -18,10 +18,8 @@ part 'record_boundary_writeoff_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryWriteoffPageDto
     implements
-        Built<
-          RecordBoundaryWriteoffPageDto,
-          RecordBoundaryWriteoffPageDtoBuilder
-        > {
+        Built<RecordBoundaryWriteoffPageDto,
+            RecordBoundaryWriteoffPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryWriteoffResponseDto> get data;
 
@@ -30,9 +28,9 @@ abstract class RecordBoundaryWriteoffPageDto
 
   RecordBoundaryWriteoffPageDto._();
 
-  factory RecordBoundaryWriteoffPageDto([
-    void updates(RecordBoundaryWriteoffPageDtoBuilder b),
-  ]) = _$RecordBoundaryWriteoffPageDto;
+  factory RecordBoundaryWriteoffPageDto(
+          [void updates(RecordBoundaryWriteoffPageDtoBuilder b)]) =
+      _$RecordBoundaryWriteoffPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryWriteoffPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecordBoundaryWriteoffPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryWriteoffPageDto,
-    _$RecordBoundaryWriteoffPageDto,
+    _$RecordBoundaryWriteoffPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$RecordBoundaryWriteoffPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryWriteoffResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryWriteoffResponseDto)]),
     );
     yield r'nextCursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$RecordBoundaryWriteoffPageDtoSerializer
     RecordBoundaryWriteoffPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$RecordBoundaryWriteoffPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryWriteoffResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryWriteoffResponseDto)]),
           ) as BuiltList<RecordBoundaryWriteoffResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -50,9 +50,9 @@ abstract class PrivacyAnonymizedReportDto
 
   PrivacyAnonymizedReportDto._();
 
-  factory PrivacyAnonymizedReportDto([
-    void updates(PrivacyAnonymizedReportDtoBuilder b),
-  ]) = _$PrivacyAnonymizedReportDto;
+  factory PrivacyAnonymizedReportDto(
+          [void updates(PrivacyAnonymizedReportDtoBuilder b)]) =
+      _$PrivacyAnonymizedReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyAnonymizedReportDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$PrivacyAnonymizedReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyAnonymizedReportDto,
-    _$PrivacyAnonymizedReportDto,
+    _$PrivacyAnonymizedReportDto
   ];
 
   @override
@@ -113,9 +113,8 @@ class _$PrivacyAnonymizedReportDtoSerializer
     yield r'cells';
     yield serializers.serialize(
       object.cells,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyAnonymizedReportCellDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyAnonymizedReportCellDto)]),
     );
   }
 
@@ -125,11 +124,9 @@ class _$PrivacyAnonymizedReportDtoSerializer
     PrivacyAnonymizedReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -190,9 +187,8 @@ class _$PrivacyAnonymizedReportDtoSerializer
         case r'cells':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyAnonymizedReportCellDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyAnonymizedReportCellDto)]),
           ) as BuiltList<PrivacyAnonymizedReportCellDto>;
           result.cells.replace(valueDes);
           break;

@@ -66,9 +66,8 @@ abstract class CreateImmunizationDto
 
   CreateImmunizationDto._();
 
-  factory CreateImmunizationDto([
-    void updates(CreateImmunizationDtoBuilder b),
-  ]) = _$CreateImmunizationDto;
+  factory CreateImmunizationDto(
+      [void updates(CreateImmunizationDtoBuilder b)]) = _$CreateImmunizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateImmunizationDtoBuilder b) => b;
@@ -83,7 +82,7 @@ class _$CreateImmunizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateImmunizationDto,
-    _$CreateImmunizationDto,
+    _$CreateImmunizationDto
   ];
 
   @override
@@ -166,11 +165,9 @@ class _$CreateImmunizationDtoSerializer
     CreateImmunizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

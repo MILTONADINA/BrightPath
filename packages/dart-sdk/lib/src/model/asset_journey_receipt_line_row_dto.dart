@@ -24,10 +24,8 @@ part 'asset_journey_receipt_line_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyReceiptLineRowDto
     implements
-        Built<
-          AssetJourneyReceiptLineRowDto,
-          AssetJourneyReceiptLineRowDtoBuilder
-        > {
+        Built<AssetJourneyReceiptLineRowDto,
+            AssetJourneyReceiptLineRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class AssetJourneyReceiptLineRowDto
 
   AssetJourneyReceiptLineRowDto._();
 
-  factory AssetJourneyReceiptLineRowDto([
-    void updates(AssetJourneyReceiptLineRowDtoBuilder b),
-  ]) = _$AssetJourneyReceiptLineRowDto;
+  factory AssetJourneyReceiptLineRowDto(
+          [void updates(AssetJourneyReceiptLineRowDtoBuilder b)]) =
+      _$AssetJourneyReceiptLineRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyReceiptLineRowDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$AssetJourneyReceiptLineRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReceiptLineRowDto,
-    _$AssetJourneyReceiptLineRowDto,
+    _$AssetJourneyReceiptLineRowDto
   ];
 
   @override
@@ -142,11 +140,9 @@ class _$AssetJourneyReceiptLineRowDtoSerializer
     AssetJourneyReceiptLineRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -192,9 +188,8 @@ class _$AssetJourneyReceiptLineRowDtoSerializer
         case r'line_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyReceiptLineRowDtoLineKindEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyReceiptLineRowDtoLineKindEnum),
           ) as AssetJourneyReceiptLineRowDtoLineKindEnum;
           result.lineKind = valueDes;
           break;

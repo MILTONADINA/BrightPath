@@ -66,7 +66,7 @@ class _$RequestDisclosureDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestDisclosureDto,
-    _$RequestDisclosureDto,
+    _$RequestDisclosureDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$RequestDisclosureDtoSerializer
     RequestDisclosureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

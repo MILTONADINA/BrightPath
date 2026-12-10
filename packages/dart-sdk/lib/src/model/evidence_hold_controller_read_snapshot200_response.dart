@@ -20,10 +20,8 @@ part 'evidence_hold_controller_read_snapshot200_response.g.dart';
 @BuiltValue()
 abstract class EvidenceHoldControllerReadSnapshot200Response
     implements
-        Built<
-          EvidenceHoldControllerReadSnapshot200Response,
-          EvidenceHoldControllerReadSnapshot200ResponseBuilder
-        > {
+        Built<EvidenceHoldControllerReadSnapshot200Response,
+            EvidenceHoldControllerReadSnapshot200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class EvidenceHoldControllerReadSnapshot200Response
 
   EvidenceHoldControllerReadSnapshot200Response._();
 
-  factory EvidenceHoldControllerReadSnapshot200Response([
-    void updates(EvidenceHoldControllerReadSnapshot200ResponseBuilder b),
-  ]) = _$EvidenceHoldControllerReadSnapshot200Response;
+  factory EvidenceHoldControllerReadSnapshot200Response(
+          [void updates(
+              EvidenceHoldControllerReadSnapshot200ResponseBuilder b)]) =
+      _$EvidenceHoldControllerReadSnapshot200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EvidenceHoldControllerReadSnapshot200ResponseBuilder b,
-  ) => b;
+          EvidenceHoldControllerReadSnapshot200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EvidenceHoldControllerReadSnapshot200Response>
-  get serializer => _$EvidenceHoldControllerReadSnapshot200ResponseSerializer();
+      get serializer =>
+          _$EvidenceHoldControllerReadSnapshot200ResponseSerializer();
 }
 
 class _$EvidenceHoldControllerReadSnapshot200ResponseSerializer
@@ -58,7 +58,7 @@ class _$EvidenceHoldControllerReadSnapshot200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EvidenceHoldControllerReadSnapshot200Response,
-    _$EvidenceHoldControllerReadSnapshot200Response,
+    _$EvidenceHoldControllerReadSnapshot200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EvidenceHoldControllerReadSnapshot200ResponseSerializer
     EvidenceHoldControllerReadSnapshot200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

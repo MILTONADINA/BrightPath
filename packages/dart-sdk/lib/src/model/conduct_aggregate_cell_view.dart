@@ -25,9 +25,9 @@ abstract class ConductAggregateCellView
 
   ConductAggregateCellView._();
 
-  factory ConductAggregateCellView([
-    void updates(ConductAggregateCellViewBuilder b),
-  ]) = _$ConductAggregateCellView;
+  factory ConductAggregateCellView(
+          [void updates(ConductAggregateCellViewBuilder b)]) =
+      _$ConductAggregateCellView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAggregateCellViewBuilder b) => b;
@@ -42,7 +42,7 @@ class _$ConductAggregateCellViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAggregateCellView,
-    _$ConductAggregateCellView,
+    _$ConductAggregateCellView
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ConductAggregateCellViewSerializer
     ConductAggregateCellView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

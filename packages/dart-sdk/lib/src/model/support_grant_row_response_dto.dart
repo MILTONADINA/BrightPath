@@ -59,9 +59,9 @@ abstract class SupportGrantRowResponseDto
 
   SupportGrantRowResponseDto._();
 
-  factory SupportGrantRowResponseDto([
-    void updates(SupportGrantRowResponseDtoBuilder b),
-  ]) = _$SupportGrantRowResponseDto;
+  factory SupportGrantRowResponseDto(
+          [void updates(SupportGrantRowResponseDtoBuilder b)]) =
+      _$SupportGrantRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportGrantRowResponseDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$SupportGrantRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupportGrantRowResponseDto,
-    _$SupportGrantRowResponseDto,
+    _$SupportGrantRowResponseDto
   ];
 
   @override
@@ -147,11 +147,9 @@ class _$SupportGrantRowResponseDtoSerializer
     SupportGrantRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +195,8 @@ class _$SupportGrantRowResponseDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SupportGrantRowResponseDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(SupportGrantRowResponseDtoPurposeEnum),
           ) as SupportGrantRowResponseDtoPurposeEnum;
           result.purpose = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'lms_discussion_unlocking_controller_report201_response.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionUnlockingControllerReport201Response
     implements
-        Built<
-          LmsDiscussionUnlockingControllerReport201Response,
-          LmsDiscussionUnlockingControllerReport201ResponseBuilder
-        > {
+        Built<LmsDiscussionUnlockingControllerReport201Response,
+            LmsDiscussionUnlockingControllerReport201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsDiscussionUnlockingControllerReport201Response
 
   LmsDiscussionUnlockingControllerReport201Response._();
 
-  factory LmsDiscussionUnlockingControllerReport201Response([
-    void updates(LmsDiscussionUnlockingControllerReport201ResponseBuilder b),
-  ]) = _$LmsDiscussionUnlockingControllerReport201Response;
+  factory LmsDiscussionUnlockingControllerReport201Response(
+          [void updates(
+              LmsDiscussionUnlockingControllerReport201ResponseBuilder b)]) =
+      _$LmsDiscussionUnlockingControllerReport201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsDiscussionUnlockingControllerReport201ResponseBuilder b,
-  ) => b;
+          LmsDiscussionUnlockingControllerReport201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsDiscussionUnlockingControllerReport201Response>
-  get serializer =>
-      _$LmsDiscussionUnlockingControllerReport201ResponseSerializer();
+      get serializer =>
+          _$LmsDiscussionUnlockingControllerReport201ResponseSerializer();
 }
 
 class _$LmsDiscussionUnlockingControllerReport201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsDiscussionUnlockingControllerReport201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionUnlockingControllerReport201Response,
-    _$LmsDiscussionUnlockingControllerReport201Response,
+    _$LmsDiscussionUnlockingControllerReport201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsDiscussionUnlockingControllerReport201ResponseSerializer
     LmsDiscussionUnlockingControllerReport201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

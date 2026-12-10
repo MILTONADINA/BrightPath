@@ -22,10 +22,8 @@ part 'lms_analytics_risk_alert_cue_row_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsRiskAlertCueRowDto
     implements
-        Built<
-          LmsAnalyticsRiskAlertCueRowDto,
-          LmsAnalyticsRiskAlertCueRowDtoBuilder
-        > {
+        Built<LmsAnalyticsRiskAlertCueRowDto,
+            LmsAnalyticsRiskAlertCueRowDtoBuilder> {
   @BuiltValueField(wireName: r'alertId')
   String get alertId;
 
@@ -53,9 +51,9 @@ abstract class LmsAnalyticsRiskAlertCueRowDto
 
   LmsAnalyticsRiskAlertCueRowDto._();
 
-  factory LmsAnalyticsRiskAlertCueRowDto([
-    void updates(LmsAnalyticsRiskAlertCueRowDtoBuilder b),
-  ]) = _$LmsAnalyticsRiskAlertCueRowDto;
+  factory LmsAnalyticsRiskAlertCueRowDto(
+          [void updates(LmsAnalyticsRiskAlertCueRowDtoBuilder b)]) =
+      _$LmsAnalyticsRiskAlertCueRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsRiskAlertCueRowDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$LmsAnalyticsRiskAlertCueRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsRiskAlertCueRowDto,
-    _$LmsAnalyticsRiskAlertCueRowDto,
+    _$LmsAnalyticsRiskAlertCueRowDto
   ];
 
   @override
@@ -126,11 +124,9 @@ class _$LmsAnalyticsRiskAlertCueRowDtoSerializer
     LmsAnalyticsRiskAlertCueRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,9 +158,8 @@ class _$LmsAnalyticsRiskAlertCueRowDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAnalyticsRiskAlertCueRowDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAnalyticsRiskAlertCueRowDtoStateEnum),
           ) as LmsAnalyticsRiskAlertCueRowDtoStateEnum;
           result.state = valueDes;
           break;

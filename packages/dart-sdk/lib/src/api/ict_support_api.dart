@@ -42,7 +42,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerCreateTicket201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerCreateTicket201Response>>
-  itSupportControllerAssignTicket({
+      itSupportControllerAssignTicket({
     required String ticketId,
     required String idempotencyKey,
     required IctSupportAssignTicketDto ictSupportAssignTicketDto,
@@ -55,15 +55,9 @@ class ICTSupportApi {
   }) async {
     final _path = r'/api/v1/it-support/tickets/{ticketId}/assignment'
         .replaceAll(
-          '{'
-          r'ticketId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            ticketId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'ticketId' '}',
+            encodeQueryParameter(_serializers, ticketId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -72,7 +66,11 @@ class ICTSupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -84,13 +82,14 @@ class ICTSupportApi {
 
     try {
       const _type = FullType(IctSupportAssignTicketDto);
-      _bodyData = _serializers.serialize(
-        ictSupportAssignTicketDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictSupportAssignTicketDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -114,9 +113,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerCreateTicket201Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerCreateTicket201Response),
             ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -157,7 +155,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerCreateTicket201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerCreateTicket201Response>>
-  itSupportControllerChangeTicketStatus({
+      itSupportControllerChangeTicketStatus({
     required String ticketId,
     required String idempotencyKey,
     required IctSupportUpdateTicketStatusDto ictSupportUpdateTicketStatusDto,
@@ -169,15 +167,9 @@ class ICTSupportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/it-support/tickets/{ticketId}'.replaceAll(
-      '{'
-      r'ticketId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        ticketId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'ticketId' '}',
+        encodeQueryParameter(_serializers, ticketId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -186,7 +178,11 @@ class ICTSupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -198,13 +194,14 @@ class ICTSupportApi {
 
     try {
       const _type = FullType(IctSupportUpdateTicketStatusDto);
-      _bodyData = _serializers.serialize(
-        ictSupportUpdateTicketStatusDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictSupportUpdateTicketStatusDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -228,9 +225,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerCreateTicket201Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerCreateTicket201Response),
             ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -270,7 +266,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerCreateTicket201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerCreateTicket201Response>>
-  itSupportControllerCreateTicket({
+      itSupportControllerCreateTicket({
     required String idempotencyKey,
     required IctSupportCreateTicketDto ictSupportCreateTicketDto,
     CancelToken? cancelToken,
@@ -289,7 +285,11 @@ class ICTSupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -301,13 +301,14 @@ class ICTSupportApi {
 
     try {
       const _type = FullType(IctSupportCreateTicketDto);
-      _bodyData = _serializers.serialize(
-        ictSupportCreateTicketDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictSupportCreateTicketDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -331,9 +332,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerCreateTicket201Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerCreateTicket201Response),
             ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -371,7 +371,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerGetCapabilities200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerGetCapabilities200Response>>
-  itSupportControllerGetCapabilities({
+      itSupportControllerGetCapabilities({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -382,10 +382,16 @@ class ICTSupportApi {
     final _path = r'/api/v1/it-support/capabilities';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -408,9 +414,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerGetCapabilities200Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerGetCapabilities200Response),
             ) as ItSupportControllerGetCapabilities200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -448,7 +453,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerGetStats200Response>>
-  itSupportControllerGetStats({
+      itSupportControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -459,10 +464,16 @@ class ICTSupportApi {
     final _path = r'/api/v1/it-support/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -485,9 +496,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerGetStats200Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerGetStats200Response),
             ) as ItSupportControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -526,7 +536,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerGetTicket200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerGetTicket200Response>>
-  itSupportControllerGetTicket({
+      itSupportControllerGetTicket({
     required String ticketId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -536,21 +546,21 @@ class ICTSupportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/it-support/tickets/{ticketId}'.replaceAll(
-      '{'
-      r'ticketId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        ticketId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'ticketId' '}',
+        encodeQueryParameter(_serializers, ticketId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -573,9 +583,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerGetTicket200Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerGetTicket200Response),
             ) as ItSupportControllerGetTicket200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -615,7 +624,7 @@ class ICTSupportApi {
   /// Returns a [Future] containing a [Response] with a [ItSupportControllerListTickets200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ItSupportControllerListTickets200Response>>
-  itSupportControllerListTickets({
+      itSupportControllerListTickets({
     int? limit = 25,
     String? after,
     CancelToken? cancelToken,
@@ -628,10 +637,16 @@ class ICTSupportApi {
     final _path = r'/api/v1/it-support/tickets';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -640,17 +655,11 @@ class ICTSupportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -670,9 +679,8 @@ class ICTSupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ItSupportControllerListTickets200Response,
-              ),
+              specifiedType:
+                  const FullType(ItSupportControllerListTickets200Response),
             ) as ItSupportControllerListTickets200Response;
     } catch (error, stackTrace) {
       throw DioException(

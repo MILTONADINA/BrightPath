@@ -11,10 +11,9 @@ part 'ict_resolution_evidence_class.g.dart';
 
 class IctResolutionEvidenceClass extends EnumClass {
   @BuiltValueEnumConst(
-    wireName: r'RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED',
-  )
+      wireName: r'RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED')
   static const IctResolutionEvidenceClass
-  RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED =
+      RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED =
       _$RESOLVED_LOCALLY_NO_PROVIDER_EFFECT_EVIDENCED;
   @BuiltValueEnumConst(wireName: r'EVIDENCE_REFERENCED')
   static const IctResolutionEvidenceClass EVIDENCE_REFERENCED =

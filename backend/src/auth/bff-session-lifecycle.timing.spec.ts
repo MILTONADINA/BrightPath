@@ -178,6 +178,7 @@ describe('BFF password login refusal timing (INV-SEC-082)', () => {
     expect(unknown.provider.password).toHaveBeenCalledWith(
       ACCOUNT_PROBE_EMAIL,
       expect.any(String),
+      { identifier: 'nobody@example.test' },
     );
 
     const known = harness([{ id: userId }]);

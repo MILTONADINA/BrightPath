@@ -48,7 +48,7 @@ class _$IdempotencyRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdempotencyRecordDto,
-    _$IdempotencyRecordDto,
+    _$IdempotencyRecordDto
   ];
 
   @override
@@ -86,11 +86,9 @@ class _$IdempotencyRecordDtoSerializer
     IdempotencyRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

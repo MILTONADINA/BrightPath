@@ -72,9 +72,8 @@ abstract class UserDirectoryEntryDto
 
   UserDirectoryEntryDto._();
 
-  factory UserDirectoryEntryDto([
-    void updates(UserDirectoryEntryDtoBuilder b),
-  ]) = _$UserDirectoryEntryDto;
+  factory UserDirectoryEntryDto(
+      [void updates(UserDirectoryEntryDtoBuilder b)]) = _$UserDirectoryEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UserDirectoryEntryDtoBuilder b) => b;
@@ -89,7 +88,7 @@ class _$UserDirectoryEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UserDirectoryEntryDto,
-    _$UserDirectoryEntryDto,
+    _$UserDirectoryEntryDto
   ];
 
   @override
@@ -202,11 +201,9 @@ class _$UserDirectoryEntryDtoSerializer
     UserDirectoryEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

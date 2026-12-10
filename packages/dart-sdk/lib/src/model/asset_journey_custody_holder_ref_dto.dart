@@ -17,10 +17,8 @@ part 'asset_journey_custody_holder_ref_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCustodyHolderRefDto
     implements
-        Built<
-          AssetJourneyCustodyHolderRefDto,
-          AssetJourneyCustodyHolderRefDtoBuilder
-        > {
+        Built<AssetJourneyCustodyHolderRefDto,
+            AssetJourneyCustodyHolderRefDtoBuilder> {
   /// Reference kind; never a name or contact
   @BuiltValueField(wireName: r'type')
   AssetJourneyCustodyHolderRefDtoTypeEnum get type;
@@ -31,9 +29,9 @@ abstract class AssetJourneyCustodyHolderRefDto
 
   AssetJourneyCustodyHolderRefDto._();
 
-  factory AssetJourneyCustodyHolderRefDto([
-    void updates(AssetJourneyCustodyHolderRefDtoBuilder b),
-  ]) = _$AssetJourneyCustodyHolderRefDto;
+  factory AssetJourneyCustodyHolderRefDto(
+          [void updates(AssetJourneyCustodyHolderRefDtoBuilder b)]) =
+      _$AssetJourneyCustodyHolderRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCustodyHolderRefDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AssetJourneyCustodyHolderRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyHolderRefDto,
-    _$AssetJourneyCustodyHolderRefDto,
+    _$AssetJourneyCustodyHolderRefDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$AssetJourneyCustodyHolderRefDtoSerializer
     AssetJourneyCustodyHolderRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$AssetJourneyCustodyHolderRefDtoSerializer
         case r'type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyCustodyHolderRefDtoTypeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyCustodyHolderRefDtoTypeEnum),
           ) as AssetJourneyCustodyHolderRefDtoTypeEnum;
           result.type = valueDes;
           break;

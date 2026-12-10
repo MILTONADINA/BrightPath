@@ -22,10 +22,8 @@ part 'lms_video_provider_operation_status_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoProviderOperationStatusDto
     implements
-        Built<
-          LmsVideoProviderOperationStatusDto,
-          LmsVideoProviderOperationStatusDtoBuilder
-        > {
+        Built<LmsVideoProviderOperationStatusDto,
+            LmsVideoProviderOperationStatusDtoBuilder> {
   @BuiltValueField(wireName: r'operation')
   LmsVideoProviderOperationStatusDtoOperationEnum get operation;
   // enum operationEnum {  schedule,  join,  record,  };
@@ -56,9 +54,9 @@ abstract class LmsVideoProviderOperationStatusDto
 
   LmsVideoProviderOperationStatusDto._();
 
-  factory LmsVideoProviderOperationStatusDto([
-    void updates(LmsVideoProviderOperationStatusDtoBuilder b),
-  ]) = _$LmsVideoProviderOperationStatusDto;
+  factory LmsVideoProviderOperationStatusDto(
+          [void updates(LmsVideoProviderOperationStatusDtoBuilder b)]) =
+      _$LmsVideoProviderOperationStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoProviderOperationStatusDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoProviderOperationStatusDto,
-    _$LmsVideoProviderOperationStatusDto,
+    _$LmsVideoProviderOperationStatusDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
     yield r'operation';
     yield serializers.serialize(
       object.operation,
-      specifiedType: const FullType(
-        LmsVideoProviderOperationStatusDtoOperationEnum,
-      ),
+      specifiedType:
+          const FullType(LmsVideoProviderOperationStatusDtoOperationEnum),
     );
     yield r'enabled';
     yield serializers.serialize(
@@ -114,16 +111,14 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
     yield r'missing';
     yield serializers.serialize(
       object.missing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsVideoProviderOperationStatusDtoMissingEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsVideoProviderOperationStatusDtoMissingEnum)]),
     );
     yield r'present';
     yield serializers.serialize(
       object.present,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsVideoProviderOperationStatusDtoPresentEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsVideoProviderOperationStatusDtoPresentEnum)]),
     );
   }
 
@@ -133,11 +128,9 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
     LmsVideoProviderOperationStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +148,8 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoProviderOperationStatusDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoProviderOperationStatusDtoOperationEnum),
           ) as LmsVideoProviderOperationStatusDtoOperationEnum;
           result.operation = valueDes;
           break;
@@ -192,18 +184,16 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsVideoProviderOperationStatusDtoMissingEnum)]),
           ) as BuiltList<LmsVideoProviderOperationStatusDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         case r'present':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDtoPresentEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsVideoProviderOperationStatusDtoPresentEnum)]),
           ) as BuiltList<LmsVideoProviderOperationStatusDtoPresentEnum>;
           result.present.replace(valueDes);
           break;
@@ -248,10 +238,11 @@ class LmsVideoProviderOperationStatusDtoOperationEnum extends EnumClass {
       _$lmsVideoProviderOperationStatusDtoOperationEnum_record;
 
   static Serializer<LmsVideoProviderOperationStatusDtoOperationEnum>
-  get serializer => _$lmsVideoProviderOperationStatusDtoOperationEnumSerializer;
+      get serializer =>
+          _$lmsVideoProviderOperationStatusDtoOperationEnumSerializer;
 
   const LmsVideoProviderOperationStatusDtoOperationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoProviderOperationStatusDtoOperationEnum> get values =>
       _$lmsVideoProviderOperationStatusDtoOperationEnumValues;
@@ -286,14 +277,14 @@ class LmsVideoProviderOperationStatusDtoMissingEnum extends EnumClass {
       _$lmsVideoProviderOperationStatusDtoMissingEnum_credentialCustody;
   @BuiltValueEnumConst(wireName: r'webhook_reconciliation')
   static const LmsVideoProviderOperationStatusDtoMissingEnum
-  webhookReconciliation =
+      webhookReconciliation =
       _$lmsVideoProviderOperationStatusDtoMissingEnum_webhookReconciliation;
   @BuiltValueEnumConst(wireName: r'outage')
   static const LmsVideoProviderOperationStatusDtoMissingEnum outage =
       _$lmsVideoProviderOperationStatusDtoMissingEnum_outage;
   @BuiltValueEnumConst(wireName: r'residency_retention')
   static const LmsVideoProviderOperationStatusDtoMissingEnum
-  residencyRetention =
+      residencyRetention =
       _$lmsVideoProviderOperationStatusDtoMissingEnum_residencyRetention;
   @BuiltValueEnumConst(wireName: r'cost_owner')
   static const LmsVideoProviderOperationStatusDtoMissingEnum costOwner =
@@ -303,10 +294,11 @@ class LmsVideoProviderOperationStatusDtoMissingEnum extends EnumClass {
       _$lmsVideoProviderOperationStatusDtoMissingEnum_killSwitch;
 
   static Serializer<LmsVideoProviderOperationStatusDtoMissingEnum>
-  get serializer => _$lmsVideoProviderOperationStatusDtoMissingEnumSerializer;
+      get serializer =>
+          _$lmsVideoProviderOperationStatusDtoMissingEnumSerializer;
 
   const LmsVideoProviderOperationStatusDtoMissingEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoProviderOperationStatusDtoMissingEnum> get values =>
       _$lmsVideoProviderOperationStatusDtoMissingEnumValues;
@@ -341,14 +333,14 @@ class LmsVideoProviderOperationStatusDtoPresentEnum extends EnumClass {
       _$lmsVideoProviderOperationStatusDtoPresentEnum_credentialCustody;
   @BuiltValueEnumConst(wireName: r'webhook_reconciliation')
   static const LmsVideoProviderOperationStatusDtoPresentEnum
-  webhookReconciliation =
+      webhookReconciliation =
       _$lmsVideoProviderOperationStatusDtoPresentEnum_webhookReconciliation;
   @BuiltValueEnumConst(wireName: r'outage')
   static const LmsVideoProviderOperationStatusDtoPresentEnum outage =
       _$lmsVideoProviderOperationStatusDtoPresentEnum_outage;
   @BuiltValueEnumConst(wireName: r'residency_retention')
   static const LmsVideoProviderOperationStatusDtoPresentEnum
-  residencyRetention =
+      residencyRetention =
       _$lmsVideoProviderOperationStatusDtoPresentEnum_residencyRetention;
   @BuiltValueEnumConst(wireName: r'cost_owner')
   static const LmsVideoProviderOperationStatusDtoPresentEnum costOwner =
@@ -358,10 +350,11 @@ class LmsVideoProviderOperationStatusDtoPresentEnum extends EnumClass {
       _$lmsVideoProviderOperationStatusDtoPresentEnum_killSwitch;
 
   static Serializer<LmsVideoProviderOperationStatusDtoPresentEnum>
-  get serializer => _$lmsVideoProviderOperationStatusDtoPresentEnumSerializer;
+      get serializer =>
+          _$lmsVideoProviderOperationStatusDtoPresentEnumSerializer;
 
   const LmsVideoProviderOperationStatusDtoPresentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoProviderOperationStatusDtoPresentEnum> get values =>
       _$lmsVideoProviderOperationStatusDtoPresentEnumValues;

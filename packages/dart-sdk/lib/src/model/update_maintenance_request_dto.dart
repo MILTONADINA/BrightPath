@@ -52,9 +52,9 @@ abstract class UpdateMaintenanceRequestDto
 
   UpdateMaintenanceRequestDto._();
 
-  factory UpdateMaintenanceRequestDto([
-    void updates(UpdateMaintenanceRequestDtoBuilder b),
-  ]) = _$UpdateMaintenanceRequestDto;
+  factory UpdateMaintenanceRequestDto(
+          [void updates(UpdateMaintenanceRequestDtoBuilder b)]) =
+      _$UpdateMaintenanceRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateMaintenanceRequestDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$UpdateMaintenanceRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateMaintenanceRequestDto,
-    _$UpdateMaintenanceRequestDto,
+    _$UpdateMaintenanceRequestDto
   ];
 
   @override
@@ -144,11 +144,9 @@ class _$UpdateMaintenanceRequestDtoSerializer
     UpdateMaintenanceRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +164,8 @@ class _$UpdateMaintenanceRequestDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateMaintenanceRequestDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateMaintenanceRequestDtoStatusEnum),
           ) as UpdateMaintenanceRequestDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -196,9 +193,8 @@ class _$UpdateMaintenanceRequestDtoSerializer
         case r'priority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateMaintenanceRequestDtoPriorityEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateMaintenanceRequestDtoPriorityEnum),
           ) as UpdateMaintenanceRequestDtoPriorityEnum;
           result.priority = valueDes;
           break;

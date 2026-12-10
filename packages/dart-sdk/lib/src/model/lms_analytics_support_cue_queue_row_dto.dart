@@ -21,10 +21,8 @@ part 'lms_analytics_support_cue_queue_row_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsSupportCueQueueRowDto
     implements
-        Built<
-          LmsAnalyticsSupportCueQueueRowDto,
-          LmsAnalyticsSupportCueQueueRowDtoBuilder
-        > {
+        Built<LmsAnalyticsSupportCueQueueRowDto,
+            LmsAnalyticsSupportCueQueueRowDtoBuilder> {
   @BuiltValueField(wireName: r'cueId')
   String get cueId;
 
@@ -50,9 +48,9 @@ abstract class LmsAnalyticsSupportCueQueueRowDto
 
   LmsAnalyticsSupportCueQueueRowDto._();
 
-  factory LmsAnalyticsSupportCueQueueRowDto([
-    void updates(LmsAnalyticsSupportCueQueueRowDtoBuilder b),
-  ]) = _$LmsAnalyticsSupportCueQueueRowDto;
+  factory LmsAnalyticsSupportCueQueueRowDto(
+          [void updates(LmsAnalyticsSupportCueQueueRowDtoBuilder b)]) =
+      _$LmsAnalyticsSupportCueQueueRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsSupportCueQueueRowDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$LmsAnalyticsSupportCueQueueRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsSupportCueQueueRowDto,
-    _$LmsAnalyticsSupportCueQueueRowDto,
+    _$LmsAnalyticsSupportCueQueueRowDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$LmsAnalyticsSupportCueQueueRowDtoSerializer
     LmsAnalyticsSupportCueQueueRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +141,8 @@ class _$LmsAnalyticsSupportCueQueueRowDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAnalyticsSupportCueQueueRowDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAnalyticsSupportCueQueueRowDtoStateEnum),
           ) as LmsAnalyticsSupportCueQueueRowDtoStateEnum;
           result.state = valueDes;
           break;
@@ -217,7 +212,7 @@ class LmsAnalyticsSupportCueQueueRowDtoStateEnum extends EnumClass {
       _$lmsAnalyticsSupportCueQueueRowDtoStateEnum_UNDER_REVIEW;
 
   static Serializer<LmsAnalyticsSupportCueQueueRowDtoStateEnum>
-  get serializer => _$lmsAnalyticsSupportCueQueueRowDtoStateEnumSerializer;
+      get serializer => _$lmsAnalyticsSupportCueQueueRowDtoStateEnumSerializer;
 
   const LmsAnalyticsSupportCueQueueRowDtoStateEnum._(String name) : super(name);
 

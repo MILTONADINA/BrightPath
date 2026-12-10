@@ -18,10 +18,8 @@ part 'university_exam_invigilator_replacement_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamInvigilatorReplacementView
     implements
-        Built<
-          UniversityExamInvigilatorReplacementView,
-          UniversityExamInvigilatorReplacementViewBuilder
-        > {
+        Built<UniversityExamInvigilatorReplacementView,
+            UniversityExamInvigilatorReplacementViewBuilder> {
   @BuiltValueField(wireName: r'replaced')
   UniversityExamInvigilatorTransitionView get replaced;
 
@@ -30,9 +28,9 @@ abstract class UniversityExamInvigilatorReplacementView
 
   UniversityExamInvigilatorReplacementView._();
 
-  factory UniversityExamInvigilatorReplacementView([
-    void updates(UniversityExamInvigilatorReplacementViewBuilder b),
-  ]) = _$UniversityExamInvigilatorReplacementView;
+  factory UniversityExamInvigilatorReplacementView(
+          [void updates(UniversityExamInvigilatorReplacementViewBuilder b)]) =
+      _$UniversityExamInvigilatorReplacementView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamInvigilatorReplacementViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$UniversityExamInvigilatorReplacementViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorReplacementView,
-    _$UniversityExamInvigilatorReplacementView,
+    _$UniversityExamInvigilatorReplacementView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$UniversityExamInvigilatorReplacementViewSerializer
     UniversityExamInvigilatorReplacementView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$UniversityExamInvigilatorReplacementViewSerializer
         case r'replaced':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamInvigilatorTransitionView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamInvigilatorTransitionView),
           ) as UniversityExamInvigilatorTransitionView;
           result.replaced.replace(valueDes);
           break;

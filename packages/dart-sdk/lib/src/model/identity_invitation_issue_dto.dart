@@ -48,9 +48,9 @@ abstract class IdentityInvitationIssueDto
 
   IdentityInvitationIssueDto._();
 
-  factory IdentityInvitationIssueDto([
-    void updates(IdentityInvitationIssueDtoBuilder b),
-  ]) = _$IdentityInvitationIssueDto;
+  factory IdentityInvitationIssueDto(
+          [void updates(IdentityInvitationIssueDtoBuilder b)]) =
+      _$IdentityInvitationIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityInvitationIssueDtoBuilder b) =>
@@ -66,7 +66,7 @@ class _$IdentityInvitationIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationIssueDto,
-    _$IdentityInvitationIssueDto,
+    _$IdentityInvitationIssueDto
   ];
 
   @override
@@ -119,11 +119,9 @@ class _$IdentityInvitationIssueDtoSerializer
     IdentityInvitationIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +167,8 @@ class _$IdentityInvitationIssueDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityInvitationIssueDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityInvitationIssueDtoPurposeEnum),
           ) as IdentityInvitationIssueDtoPurposeEnum;
           result.purpose = valueDes;
           break;

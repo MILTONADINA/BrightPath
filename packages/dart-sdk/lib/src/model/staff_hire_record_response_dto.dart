@@ -172,9 +172,9 @@ abstract class StaffHireRecordResponseDto
 
   StaffHireRecordResponseDto._();
 
-  factory StaffHireRecordResponseDto([
-    void updates(StaffHireRecordResponseDtoBuilder b),
-  ]) = _$StaffHireRecordResponseDto;
+  factory StaffHireRecordResponseDto(
+          [void updates(StaffHireRecordResponseDtoBuilder b)]) =
+      _$StaffHireRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffHireRecordResponseDtoBuilder b) => b;
@@ -189,7 +189,7 @@ class _$StaffHireRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffHireRecordResponseDto,
-    _$StaffHireRecordResponseDto,
+    _$StaffHireRecordResponseDto
   ];
 
   @override
@@ -352,8 +352,7 @@ class _$StaffHireRecordResponseDtoSerializer
         : serializers.serialize(
             object.qualifications,
             specifiedType: const FullType.nullable(
-              StaffHireRecordResponseDtoQualifications,
-            ),
+                StaffHireRecordResponseDtoQualifications),
           );
     yield r'tsc_number';
     yield object.tscNumber == null
@@ -448,11 +447,9 @@ class _$StaffHireRecordResponseDtoSerializer
     StaffHireRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -652,8 +649,7 @@ class _$StaffHireRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffHireRecordResponseDtoQualifications,
-            ),
+                StaffHireRecordResponseDtoQualifications),
           ) as StaffHireRecordResponseDtoQualifications?;
           if (valueDes == null) continue;
           result.qualifications.replace(valueDes);
@@ -755,9 +751,8 @@ class _$StaffHireRecordResponseDtoSerializer
         case r'access':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireAccessDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsStaffHireAccessDto),
           ) as EmploymentRelationshipsStaffHireAccessDto;
           result.access.replace(valueDes);
           break;

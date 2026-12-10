@@ -58,9 +58,9 @@ abstract class LibraryLicenceListItemView
 
   LibraryLicenceListItemView._();
 
-  factory LibraryLicenceListItemView([
-    void updates(LibraryLicenceListItemViewBuilder b),
-  ]) = _$LibraryLicenceListItemView;
+  factory LibraryLicenceListItemView(
+          [void updates(LibraryLicenceListItemViewBuilder b)]) =
+      _$LibraryLicenceListItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryLicenceListItemViewBuilder b) => b;
@@ -75,7 +75,7 @@ class _$LibraryLicenceListItemViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLicenceListItemView,
-    _$LibraryLicenceListItemView,
+    _$LibraryLicenceListItemView
   ];
 
   @override
@@ -144,11 +144,9 @@ class _$LibraryLicenceListItemViewSerializer
     LibraryLicenceListItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

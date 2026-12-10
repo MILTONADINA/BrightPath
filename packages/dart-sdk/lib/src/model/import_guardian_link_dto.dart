@@ -40,9 +40,8 @@ abstract class ImportGuardianLinkDto
 
   ImportGuardianLinkDto._();
 
-  factory ImportGuardianLinkDto([
-    void updates(ImportGuardianLinkDtoBuilder b),
-  ]) = _$ImportGuardianLinkDto;
+  factory ImportGuardianLinkDto(
+      [void updates(ImportGuardianLinkDtoBuilder b)]) = _$ImportGuardianLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ImportGuardianLinkDtoBuilder b) => b;
@@ -57,7 +56,7 @@ class _$ImportGuardianLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     ImportGuardianLinkDto,
-    _$ImportGuardianLinkDto,
+    _$ImportGuardianLinkDto
   ];
 
   @override
@@ -106,11 +105,9 @@ class _$ImportGuardianLinkDtoSerializer
     ImportGuardianLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

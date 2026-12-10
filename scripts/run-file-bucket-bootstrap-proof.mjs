@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repositoryRoot } from './file-bucket-plan.mjs';
 
-const project = `bp-a7-buckets-${randomUUID()}`;
+const project = `bp-job-buckets-${randomUUID()}`;
 const secret = randomBytes(32).toString('hex');
 function jwt(role) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -24,6 +24,7 @@ const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => /^(PATH|HOME|TMPDIR|DOCKER_[A-Z_]+)$/.test(key))
 );
 Object.assign(env, {
+  STORAGE_DATA_VOLUME: 'storage-data',
   BP_BUCKET_PROOF_DB_PASSWORD: randomBytes(24).toString('hex'),
   BP_BUCKET_PROOF_JWT_SECRET: secret,
   BP_BUCKET_PROOF_ANON_KEY: jwt('anon'),
@@ -87,6 +88,12 @@ try {
     [{ host_ip: '127.0.0.1', published: '0', target: 5000 }]
   );
   assert.ok(!config.services.db.ports && !config.services.rest.ports);
+  const storageMount = config.services.storage.volumes.find(
+    (mount) => mount.target === '/var/lib/storage'
+  );
+  assert.equal(storageMount.type, 'volume');
+  assert.equal(storageMount.source, 'storage-data');
+  console.log('PASS named-volume storage: source=storage-data target=/var/lib/storage');
   assert.ok(
     Object.values(config.volumes).every(
       (volume) => !volume.external && volume.name.startsWith(`${project}_`)

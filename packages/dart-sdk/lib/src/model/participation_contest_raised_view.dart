@@ -15,18 +15,16 @@ part 'participation_contest_raised_view.g.dart';
 @BuiltValue()
 abstract class ParticipationContestRaisedView
     implements
-        Built<
-          ParticipationContestRaisedView,
-          ParticipationContestRaisedViewBuilder
-        > {
+        Built<ParticipationContestRaisedView,
+            ParticipationContestRaisedViewBuilder> {
   @BuiltValueField(wireName: r'contestId')
   String get contestId;
 
   ParticipationContestRaisedView._();
 
-  factory ParticipationContestRaisedView([
-    void updates(ParticipationContestRaisedViewBuilder b),
-  ]) = _$ParticipationContestRaisedView;
+  factory ParticipationContestRaisedView(
+          [void updates(ParticipationContestRaisedViewBuilder b)]) =
+      _$ParticipationContestRaisedView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParticipationContestRaisedViewBuilder b) => b;
@@ -41,7 +39,7 @@ class _$ParticipationContestRaisedViewSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationContestRaisedView,
-    _$ParticipationContestRaisedView,
+    _$ParticipationContestRaisedView
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$ParticipationContestRaisedViewSerializer
     ParticipationContestRaisedView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -22,10 +22,8 @@ part 'api_dto_errors_database_health_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDatabaseHealthResponseDto
     implements
-        Built<
-          ApiDtoErrorsDatabaseHealthResponseDto,
-          ApiDtoErrorsDatabaseHealthResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsDatabaseHealthResponseDto,
+            ApiDtoErrorsDatabaseHealthResponseDtoBuilder> {
   @BuiltValueField(wireName: r'isHealthy')
   bool get isHealthy;
 
@@ -44,9 +42,9 @@ abstract class ApiDtoErrorsDatabaseHealthResponseDto
 
   ApiDtoErrorsDatabaseHealthResponseDto._();
 
-  factory ApiDtoErrorsDatabaseHealthResponseDto([
-    void updates(ApiDtoErrorsDatabaseHealthResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsDatabaseHealthResponseDto;
+  factory ApiDtoErrorsDatabaseHealthResponseDto(
+          [void updates(ApiDtoErrorsDatabaseHealthResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsDatabaseHealthResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDatabaseHealthResponseDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$ApiDtoErrorsDatabaseHealthResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDatabaseHealthResponseDto,
-    _$ApiDtoErrorsDatabaseHealthResponseDto,
+    _$ApiDtoErrorsDatabaseHealthResponseDto
   ];
 
   @override
@@ -80,16 +78,14 @@ class _$ApiDtoErrorsDatabaseHealthResponseDtoSerializer
     yield r'connectivity';
     yield serializers.serialize(
       object.connectivity,
-      specifiedType: const FullType(
-        ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum,
-      ),
+      specifiedType:
+          const FullType(ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum),
     );
     yield r'functions';
     yield serializers.serialize(
       object.functions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsDatabaseFunctionHealthDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsDatabaseFunctionHealthDto)]),
     );
     yield r'performance';
     yield serializers.serialize(
@@ -109,11 +105,9 @@ class _$ApiDtoErrorsDatabaseHealthResponseDtoSerializer
     ApiDtoErrorsDatabaseHealthResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,17 +133,15 @@ class _$ApiDtoErrorsDatabaseHealthResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum,
-            ),
+                ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum),
           ) as ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum;
           result.connectivity = valueDes;
           break;
         case r'functions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsDatabaseFunctionHealthDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsDatabaseFunctionHealthDto)]),
           ) as BuiltList<ApiDtoErrorsDatabaseFunctionHealthDto>;
           result.functions.replace(valueDes);
           break;
@@ -202,19 +194,20 @@ class ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum extends EnumClass {
       _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum_connected;
   @BuiltValueEnumConst(wireName: r'disconnected')
   static const ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum
-  disconnected =
+      disconnected =
       _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum_disconnected;
 
   static Serializer<ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum>
-  get serializer =>
-      _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumSerializer;
+      get serializer =>
+          _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumSerializer;
 
   const ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum>
-  get values => _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumValues;
+      get values =>
+          _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumValues;
   static ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum valueOf(
-    String name,
-  ) => _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumValueOf(name);
+          String name) =>
+      _$apiDtoErrorsDatabaseHealthResponseDtoConnectivityEnumValueOf(name);
 }

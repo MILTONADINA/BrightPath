@@ -20,10 +20,8 @@ part 'tenancy_lifecycle_suspend_entitlements_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleSuspendEntitlementsDto
     implements
-        Built<
-          TenancyLifecycleSuspendEntitlementsDto,
-          TenancyLifecycleSuspendEntitlementsDtoBuilder
-        > {
+        Built<TenancyLifecycleSuspendEntitlementsDto,
+            TenancyLifecycleSuspendEntitlementsDtoBuilder> {
   /// Entitlement keys whose mapped operations stop
   @BuiltValueField(wireName: r'entitlement_keys')
   BuiltList<String> get entitlementKeys;
@@ -45,9 +43,9 @@ abstract class TenancyLifecycleSuspendEntitlementsDto
 
   TenancyLifecycleSuspendEntitlementsDto._();
 
-  factory TenancyLifecycleSuspendEntitlementsDto([
-    void updates(TenancyLifecycleSuspendEntitlementsDtoBuilder b),
-  ]) = _$TenancyLifecycleSuspendEntitlementsDto;
+  factory TenancyLifecycleSuspendEntitlementsDto(
+          [void updates(TenancyLifecycleSuspendEntitlementsDtoBuilder b)]) =
+      _$TenancyLifecycleSuspendEntitlementsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleSuspendEntitlementsDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$TenancyLifecycleSuspendEntitlementsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleSuspendEntitlementsDto,
-    _$TenancyLifecycleSuspendEntitlementsDto,
+    _$TenancyLifecycleSuspendEntitlementsDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$TenancyLifecycleSuspendEntitlementsDtoSerializer
     TenancyLifecycleSuspendEntitlementsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

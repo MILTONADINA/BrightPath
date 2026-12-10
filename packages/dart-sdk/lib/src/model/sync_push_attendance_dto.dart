@@ -55,9 +55,8 @@ abstract class SyncPushAttendanceDto
 
   SyncPushAttendanceDto._();
 
-  factory SyncPushAttendanceDto([
-    void updates(SyncPushAttendanceDtoBuilder b),
-  ]) = _$SyncPushAttendanceDto;
+  factory SyncPushAttendanceDto(
+      [void updates(SyncPushAttendanceDtoBuilder b)]) = _$SyncPushAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncPushAttendanceDtoBuilder b) => b;
@@ -72,7 +71,7 @@ class _$SyncPushAttendanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncPushAttendanceDto,
-    _$SyncPushAttendanceDto,
+    _$SyncPushAttendanceDto
   ];
 
   @override
@@ -116,9 +115,8 @@ class _$SyncPushAttendanceDtoSerializer
       yield r'entries';
       yield serializers.serialize(
         object.entries,
-        specifiedType: const FullType(BuiltList, [
-          FullType(SyncAttendanceEntryDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(SyncAttendanceEntryDto)]),
       );
     }
     if (object.baseUpdatedAt != null) {
@@ -143,11 +141,9 @@ class _$SyncPushAttendanceDtoSerializer
     SyncPushAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -200,9 +196,8 @@ class _$SyncPushAttendanceDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncAttendanceEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SyncAttendanceEntryDto)]),
           ) as BuiltList<SyncAttendanceEntryDto>;
           result.entries.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'participation_indicator_page_view.g.dart';
 @BuiltValue()
 abstract class ParticipationIndicatorPageView
     implements
-        Built<
-          ParticipationIndicatorPageView,
-          ParticipationIndicatorPageViewBuilder
-        > {
+        Built<ParticipationIndicatorPageView,
+            ParticipationIndicatorPageViewBuilder> {
   @BuiltValueField(wireName: r'rows')
   BuiltList<ParticipationIndicatorRowView> get rows;
 
@@ -30,9 +28,9 @@ abstract class ParticipationIndicatorPageView
 
   ParticipationIndicatorPageView._();
 
-  factory ParticipationIndicatorPageView([
-    void updates(ParticipationIndicatorPageViewBuilder b),
-  ]) = _$ParticipationIndicatorPageView;
+  factory ParticipationIndicatorPageView(
+          [void updates(ParticipationIndicatorPageViewBuilder b)]) =
+      _$ParticipationIndicatorPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParticipationIndicatorPageViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ParticipationIndicatorPageViewSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationIndicatorPageView,
-    _$ParticipationIndicatorPageView,
+    _$ParticipationIndicatorPageView
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ParticipationIndicatorPageViewSerializer
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ParticipationIndicatorRowView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ParticipationIndicatorRowView)]),
     );
     yield r'nextCursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$ParticipationIndicatorPageViewSerializer
     ParticipationIndicatorPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ParticipationIndicatorPageViewSerializer
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ParticipationIndicatorRowView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ParticipationIndicatorRowView)]),
           ) as BuiltList<ParticipationIndicatorRowView>;
           result.rows.replace(valueDes);
           break;

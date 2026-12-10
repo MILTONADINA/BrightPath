@@ -20,10 +20,8 @@ part 'tertiary_feature_phone_controller_receive200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryFeaturePhoneControllerReceive200Response
     implements
-        Built<
-          TertiaryFeaturePhoneControllerReceive200Response,
-          TertiaryFeaturePhoneControllerReceive200ResponseBuilder
-        > {
+        Built<TertiaryFeaturePhoneControllerReceive200Response,
+            TertiaryFeaturePhoneControllerReceive200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryFeaturePhoneControllerReceive200Response
 
   TertiaryFeaturePhoneControllerReceive200Response._();
 
-  factory TertiaryFeaturePhoneControllerReceive200Response([
-    void updates(TertiaryFeaturePhoneControllerReceive200ResponseBuilder b),
-  ]) = _$TertiaryFeaturePhoneControllerReceive200Response;
+  factory TertiaryFeaturePhoneControllerReceive200Response(
+          [void updates(
+              TertiaryFeaturePhoneControllerReceive200ResponseBuilder b)]) =
+      _$TertiaryFeaturePhoneControllerReceive200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryFeaturePhoneControllerReceive200ResponseBuilder b,
-  ) => b;
+          TertiaryFeaturePhoneControllerReceive200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryFeaturePhoneControllerReceive200Response>
-  get serializer =>
-      _$TertiaryFeaturePhoneControllerReceive200ResponseSerializer();
+      get serializer =>
+          _$TertiaryFeaturePhoneControllerReceive200ResponseSerializer();
 }
 
 class _$TertiaryFeaturePhoneControllerReceive200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryFeaturePhoneControllerReceive200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryFeaturePhoneControllerReceive200Response,
-    _$TertiaryFeaturePhoneControllerReceive200Response,
+    _$TertiaryFeaturePhoneControllerReceive200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryFeaturePhoneControllerReceive200ResponseSerializer
     TertiaryFeaturePhoneControllerReceive200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

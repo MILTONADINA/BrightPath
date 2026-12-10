@@ -69,9 +69,9 @@ abstract class LocalePolicySubjectDto
 
   LocalePolicySubjectDto._();
 
-  factory LocalePolicySubjectDto([
-    void updates(LocalePolicySubjectDtoBuilder b),
-  ]) = _$LocalePolicySubjectDto;
+  factory LocalePolicySubjectDto(
+          [void updates(LocalePolicySubjectDtoBuilder b)]) =
+      _$LocalePolicySubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicySubjectDtoBuilder b) => b;
@@ -86,7 +86,7 @@ class _$LocalePolicySubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySubjectDto,
-    _$LocalePolicySubjectDto,
+    _$LocalePolicySubjectDto
   ];
 
   @override
@@ -169,11 +169,9 @@ class _$LocalePolicySubjectDtoSerializer
     LocalePolicySubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

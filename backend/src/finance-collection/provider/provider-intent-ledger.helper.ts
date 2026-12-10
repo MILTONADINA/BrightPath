@@ -5,6 +5,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from '../../finance/finance-organization-scope.helper';
+import { chargeableBalance } from '../../finance/finance-chargeable-balance.helper';
 import type {
   FinanceCollectionProviderIntentResponseDto,
   ProviderEvidenceConflict,
@@ -41,8 +42,8 @@ export interface ProviderObligation {
 
 /**
  * Load one obligation inside the caller's school scope and compute the exact
- * headroom a new reservation may take: total − paid − applied waivers −
- * amounts held by provider intents. Callers hold the tenant finance writer
+ * shared aid-aware headroom less amounts held by provider intents.
+ * Callers hold the tenant finance writer
  * lock, so two concurrent initiations cannot both take the last headroom.
  */
 export async function loadProviderObligation(
@@ -81,20 +82,20 @@ export async function loadProviderObligation(
     organization_id: organizationId,
     invoice_id: invoice.id,
   };
-  const [waived, held] = await Promise.all([
-    tx.finance_waivers.aggregate({
-      where: { ...where, status: 'applied' },
-      _sum: { amount: true },
+  const [chargeable, held] = await Promise.all([
+    chargeableBalance(tx, {
+      tenantId: args.tenantId,
+      invoiceId: invoice.id,
+      organizationId,
+      totalAmount: invoice.total_amount,
+      amountPaid: invoice.amount_paid,
     }),
     tx.provider_intents.aggregate({
       where: { ...where, state: { in: HEADROOM_HOLDING_STATES } },
       _sum: { reserved_amount: true },
     }),
   ]);
-  const headroom = new Prisma.Decimal(invoice.total_amount)
-    .minus(invoice.amount_paid ?? 0)
-    .minus(waived._sum.amount ?? 0)
-    .minus(held._sum.reserved_amount ?? 0);
+  const headroom = chargeable.minus(held._sum.reserved_amount ?? 0);
   return {
     id: invoice.id,
     organizationId,

@@ -20,10 +20,8 @@ part 'finance_platform_invoices_controller_list_all200_response.g.dart';
 @BuiltValue()
 abstract class FinancePlatformInvoicesControllerListAll200Response
     implements
-        Built<
-          FinancePlatformInvoicesControllerListAll200Response,
-          FinancePlatformInvoicesControllerListAll200ResponseBuilder
-        > {
+        Built<FinancePlatformInvoicesControllerListAll200Response,
+            FinancePlatformInvoicesControllerListAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinancePlatformInvoicesControllerListAll200Response
 
   FinancePlatformInvoicesControllerListAll200Response._();
 
-  factory FinancePlatformInvoicesControllerListAll200Response([
-    void updates(FinancePlatformInvoicesControllerListAll200ResponseBuilder b),
-  ]) = _$FinancePlatformInvoicesControllerListAll200Response;
+  factory FinancePlatformInvoicesControllerListAll200Response(
+          [void updates(
+              FinancePlatformInvoicesControllerListAll200ResponseBuilder b)]) =
+      _$FinancePlatformInvoicesControllerListAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePlatformInvoicesControllerListAll200ResponseBuilder b,
-  ) => b;
+          FinancePlatformInvoicesControllerListAll200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePlatformInvoicesControllerListAll200Response>
-  get serializer =>
-      _$FinancePlatformInvoicesControllerListAll200ResponseSerializer();
+      get serializer =>
+          _$FinancePlatformInvoicesControllerListAll200ResponseSerializer();
 }
 
 class _$FinancePlatformInvoicesControllerListAll200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePlatformInvoicesControllerListAll200Response
-        > {
+            FinancePlatformInvoicesControllerListAll200Response> {
   @override
   final Iterable<Type> types = const [
     FinancePlatformInvoicesControllerListAll200Response,
-    _$FinancePlatformInvoicesControllerListAll200Response,
+    _$FinancePlatformInvoicesControllerListAll200Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$FinancePlatformInvoicesControllerListAll200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        PlatformSubscriptionInvoicesPageResponseDto,
-      ),
+      specifiedType:
+          const FullType(PlatformSubscriptionInvoicesPageResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$FinancePlatformInvoicesControllerListAll200ResponseSerializer
     FinancePlatformInvoicesControllerListAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$FinancePlatformInvoicesControllerListAll200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformSubscriptionInvoicesPageResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformSubscriptionInvoicesPageResponseDto),
           ) as PlatformSubscriptionInvoicesPageResponseDto;
           result.data.replace(valueDes);
           break;

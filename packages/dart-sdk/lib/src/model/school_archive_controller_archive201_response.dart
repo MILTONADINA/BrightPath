@@ -20,10 +20,8 @@ part 'school_archive_controller_archive201_response.g.dart';
 @BuiltValue()
 abstract class SchoolArchiveControllerArchive201Response
     implements
-        Built<
-          SchoolArchiveControllerArchive201Response,
-          SchoolArchiveControllerArchive201ResponseBuilder
-        > {
+        Built<SchoolArchiveControllerArchive201Response,
+            SchoolArchiveControllerArchive201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SchoolArchiveControllerArchive201Response
 
   SchoolArchiveControllerArchive201Response._();
 
-  factory SchoolArchiveControllerArchive201Response([
-    void updates(SchoolArchiveControllerArchive201ResponseBuilder b),
-  ]) = _$SchoolArchiveControllerArchive201Response;
+  factory SchoolArchiveControllerArchive201Response(
+          [void updates(SchoolArchiveControllerArchive201ResponseBuilder b)]) =
+      _$SchoolArchiveControllerArchive201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SchoolArchiveControllerArchive201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$SchoolArchiveControllerArchive201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SchoolArchiveControllerArchive201Response,
-    _$SchoolArchiveControllerArchive201Response,
+    _$SchoolArchiveControllerArchive201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$SchoolArchiveControllerArchive201ResponseSerializer
     SchoolArchiveControllerArchive201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +124,8 @@ class _$SchoolArchiveControllerArchive201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleSchoolArchiveResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleSchoolArchiveResponseDto),
           ) as TenancyLifecycleSchoolArchiveResponseDto;
           result.data.replace(valueDes);
           break;

@@ -2,8 +2,5 @@
 command = "npx"
 args = [
     "-y",
-    "@upstash/context7-mcp",
+    "@upstash/context7-mcp@4.9.6",
 ]
-
-[mcp_servers.supabase]
-url = "https://mcp.supabase.com/mcp"

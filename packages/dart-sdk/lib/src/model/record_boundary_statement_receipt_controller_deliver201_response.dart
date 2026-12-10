@@ -20,10 +20,8 @@ part 'record_boundary_statement_receipt_controller_deliver201_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementReceiptControllerDeliver201Response
     implements
-        Built<
-          RecordBoundaryStatementReceiptControllerDeliver201Response,
-          RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder
-        > {
+        Built<RecordBoundaryStatementReceiptControllerDeliver201Response,
+            RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecordBoundaryStatementReceiptControllerDeliver201Response
 
   RecordBoundaryStatementReceiptControllerDeliver201Response._();
 
-  factory RecordBoundaryStatementReceiptControllerDeliver201Response([
-    void updates(
-      RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundaryStatementReceiptControllerDeliver201Response;
+  factory RecordBoundaryStatementReceiptControllerDeliver201Response(
+          [void updates(
+              RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder
+                  b)]) =
+      _$RecordBoundaryStatementReceiptControllerDeliver201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder b,
-  ) => b;
+          RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundaryStatementReceiptControllerDeliver201Response>
-  get serializer =>
-      _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer();
+      get serializer =>
+          _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer();
 }
 
 class _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundaryStatementReceiptControllerDeliver201Response
-        > {
+            RecordBoundaryStatementReceiptControllerDeliver201Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementReceiptControllerDeliver201Response,
-    _$RecordBoundaryStatementReceiptControllerDeliver201Response,
+    _$RecordBoundaryStatementReceiptControllerDeliver201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer
     RecordBoundaryStatementReceiptControllerDeliver201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundaryStatementReceiptControllerDeliver201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$RecordBoundaryStatementReceiptControllerDeliver201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryReceiptDeliveryResponseDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryReceiptDeliveryResponseDto),
           ) as RecordBoundaryReceiptDeliveryResponseDto;
           result.data.replace(valueDes);
           break;

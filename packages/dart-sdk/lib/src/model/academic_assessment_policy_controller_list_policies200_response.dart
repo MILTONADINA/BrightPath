@@ -20,10 +20,8 @@ part 'academic_assessment_policy_controller_list_policies200_response.g.dart';
 @BuiltValue()
 abstract class AcademicAssessmentPolicyControllerListPolicies200Response
     implements
-        Built<
-          AcademicAssessmentPolicyControllerListPolicies200Response,
-          AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder
-        > {
+        Built<AcademicAssessmentPolicyControllerListPolicies200Response,
+            AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class AcademicAssessmentPolicyControllerListPolicies200Response
 
   AcademicAssessmentPolicyControllerListPolicies200Response._();
 
-  factory AcademicAssessmentPolicyControllerListPolicies200Response([
-    void updates(
-      AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder b,
-    ),
-  ]) = _$AcademicAssessmentPolicyControllerListPolicies200Response;
+  factory AcademicAssessmentPolicyControllerListPolicies200Response(
+          [void updates(
+              AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder
+                  b)]) =
+      _$AcademicAssessmentPolicyControllerListPolicies200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder b,
-  ) => b;
+          AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicAssessmentPolicyControllerListPolicies200Response>
-  get serializer =>
-      _$AcademicAssessmentPolicyControllerListPolicies200ResponseSerializer();
+      get serializer =>
+          _$AcademicAssessmentPolicyControllerListPolicies200ResponseSerializer();
 }
 
 class _$AcademicAssessmentPolicyControllerListPolicies200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicAssessmentPolicyControllerListPolicies200Response
-        > {
+            AcademicAssessmentPolicyControllerListPolicies200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicAssessmentPolicyControllerListPolicies200Response,
-    _$AcademicAssessmentPolicyControllerListPolicies200Response,
+    _$AcademicAssessmentPolicyControllerListPolicies200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$AcademicAssessmentPolicyControllerListPolicies200ResponseSerializer
     AcademicAssessmentPolicyControllerListPolicies200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$AcademicAssessmentPolicyControllerListPolicies200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicAssessmentPolicyControllerListPolicies200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

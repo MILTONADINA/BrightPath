@@ -21,10 +21,8 @@ part 'transport_trips_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TransportTripsControllerList200Response
     implements
-        Built<
-          TransportTripsControllerList200Response,
-          TransportTripsControllerList200ResponseBuilder
-        > {
+        Built<TransportTripsControllerList200Response,
+            TransportTripsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class TransportTripsControllerList200Response
 
   TransportTripsControllerList200Response._();
 
-  factory TransportTripsControllerList200Response([
-    void updates(TransportTripsControllerList200ResponseBuilder b),
-  ]) = _$TransportTripsControllerList200Response;
+  factory TransportTripsControllerList200Response(
+          [void updates(TransportTripsControllerList200ResponseBuilder b)]) =
+      _$TransportTripsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportTripsControllerList200ResponseBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TransportTripsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportTripsControllerList200Response,
-    _$TransportTripsControllerList200Response,
+    _$TransportTripsControllerList200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$TransportTripsControllerList200ResponseSerializer
     TransportTripsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +124,8 @@ class _$TransportTripsControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportTripDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TransportTripDto)]),
           ) as BuiltList<TransportTripDto>;
           result.data.replace(valueDes);
           break;

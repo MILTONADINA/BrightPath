@@ -20,10 +20,8 @@ part 'documents_manager_controller_download200_response.g.dart';
 @BuiltValue()
 abstract class DocumentsManagerControllerDownload200Response
     implements
-        Built<
-          DocumentsManagerControllerDownload200Response,
-          DocumentsManagerControllerDownload200ResponseBuilder
-        > {
+        Built<DocumentsManagerControllerDownload200Response,
+            DocumentsManagerControllerDownload200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class DocumentsManagerControllerDownload200Response
 
   DocumentsManagerControllerDownload200Response._();
 
-  factory DocumentsManagerControllerDownload200Response([
-    void updates(DocumentsManagerControllerDownload200ResponseBuilder b),
-  ]) = _$DocumentsManagerControllerDownload200Response;
+  factory DocumentsManagerControllerDownload200Response(
+          [void updates(
+              DocumentsManagerControllerDownload200ResponseBuilder b)]) =
+      _$DocumentsManagerControllerDownload200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    DocumentsManagerControllerDownload200ResponseBuilder b,
-  ) => b;
+          DocumentsManagerControllerDownload200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<DocumentsManagerControllerDownload200Response>
-  get serializer => _$DocumentsManagerControllerDownload200ResponseSerializer();
+      get serializer =>
+          _$DocumentsManagerControllerDownload200ResponseSerializer();
 }
 
 class _$DocumentsManagerControllerDownload200ResponseSerializer
@@ -58,7 +58,7 @@ class _$DocumentsManagerControllerDownload200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DocumentsManagerControllerDownload200Response,
-    _$DocumentsManagerControllerDownload200Response,
+    _$DocumentsManagerControllerDownload200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$DocumentsManagerControllerDownload200ResponseSerializer
     DocumentsManagerControllerDownload200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

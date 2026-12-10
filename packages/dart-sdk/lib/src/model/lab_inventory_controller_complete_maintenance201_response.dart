@@ -20,10 +20,8 @@ part 'lab_inventory_controller_complete_maintenance201_response.g.dart';
 @BuiltValue()
 abstract class LabInventoryControllerCompleteMaintenance201Response
     implements
-        Built<
-          LabInventoryControllerCompleteMaintenance201Response,
-          LabInventoryControllerCompleteMaintenance201ResponseBuilder
-        > {
+        Built<LabInventoryControllerCompleteMaintenance201Response,
+            LabInventoryControllerCompleteMaintenance201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LabInventoryControllerCompleteMaintenance201Response
 
   LabInventoryControllerCompleteMaintenance201Response._();
 
-  factory LabInventoryControllerCompleteMaintenance201Response([
-    void updates(LabInventoryControllerCompleteMaintenance201ResponseBuilder b),
-  ]) = _$LabInventoryControllerCompleteMaintenance201Response;
+  factory LabInventoryControllerCompleteMaintenance201Response(
+          [void updates(
+              LabInventoryControllerCompleteMaintenance201ResponseBuilder b)]) =
+      _$LabInventoryControllerCompleteMaintenance201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LabInventoryControllerCompleteMaintenance201ResponseBuilder b,
-  ) => b;
+          LabInventoryControllerCompleteMaintenance201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LabInventoryControllerCompleteMaintenance201Response>
-  get serializer =>
-      _$LabInventoryControllerCompleteMaintenance201ResponseSerializer();
+      get serializer =>
+          _$LabInventoryControllerCompleteMaintenance201ResponseSerializer();
 }
 
 class _$LabInventoryControllerCompleteMaintenance201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LabInventoryControllerCompleteMaintenance201Response
-        > {
+            LabInventoryControllerCompleteMaintenance201Response> {
   @override
   final Iterable<Type> types = const [
     LabInventoryControllerCompleteMaintenance201Response,
-    _$LabInventoryControllerCompleteMaintenance201Response,
+    _$LabInventoryControllerCompleteMaintenance201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LabInventoryControllerCompleteMaintenance201ResponseSerializer
     LabInventoryControllerCompleteMaintenance201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

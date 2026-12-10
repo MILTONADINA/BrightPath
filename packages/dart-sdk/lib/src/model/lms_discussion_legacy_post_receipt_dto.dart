@@ -21,10 +21,8 @@ part 'lms_discussion_legacy_post_receipt_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionLegacyPostReceiptDto
     implements
-        Built<
-          LmsDiscussionLegacyPostReceiptDto,
-          LmsDiscussionLegacyPostReceiptDtoBuilder
-        > {
+        Built<LmsDiscussionLegacyPostReceiptDto,
+            LmsDiscussionLegacyPostReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'transition_id')
   String get transitionId;
 
@@ -48,9 +46,9 @@ abstract class LmsDiscussionLegacyPostReceiptDto
 
   LmsDiscussionLegacyPostReceiptDto._();
 
-  factory LmsDiscussionLegacyPostReceiptDto([
-    void updates(LmsDiscussionLegacyPostReceiptDtoBuilder b),
-  ]) = _$LmsDiscussionLegacyPostReceiptDto;
+  factory LmsDiscussionLegacyPostReceiptDto(
+          [void updates(LmsDiscussionLegacyPostReceiptDtoBuilder b)]) =
+      _$LmsDiscussionLegacyPostReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionLegacyPostReceiptDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$LmsDiscussionLegacyPostReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionLegacyPostReceiptDto,
-    _$LmsDiscussionLegacyPostReceiptDto,
+    _$LmsDiscussionLegacyPostReceiptDto
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$LmsDiscussionLegacyPostReceiptDtoSerializer
     LmsDiscussionLegacyPostReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

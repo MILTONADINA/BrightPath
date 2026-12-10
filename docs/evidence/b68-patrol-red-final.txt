@@ -1,0 +1,132 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --verbose --runTestsByPath src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --json --outputFile=../docs/evidence/b68-patrol-results.json
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+FAIL src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts
+  B68-C2 legacy recovery/setup completion excludes an active sibling
+    ✕ B68-C2 refuses a new recovery link while the earlier link is inside the provider (92 ms)
+    ✕ B68-C2 refuses a new setup link while the earlier link is inside the provider (2 ms)
+    ✓ control: another account can complete while the first account is active (2 ms)
+    ✓ control: another intent on the same artifact is already refused
+    ✓ control: exact-intent replay after completion does not call the provider again (1 ms)
+
+  ● B68-C2 legacy recovery/setup completion excludes an active sibling › B68-C2 refuses a new recovery link while the earlier link is inside the provider
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "providerCalls": 1,
+    -   "sibling": "refused",
+    +   "providerCalls": 2,
+    +   "sibling": "completed",
+      }
+
+       95 |           sibling,
+       96 |           providerCalls: f.setPassword.mock.calls.length,
+    >  97 |         }).toEqual({
+          |            ^
+       98 |           sibling: 'refused',
+       99 |           providerCalls: 1,
+      100 |         });
+
+      at auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts:97:12
+
+  ● B68-C2 legacy recovery/setup completion excludes an active sibling › B68-C2 refuses a new setup link while the earlier link is inside the provider
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "providerCalls": 1,
+    -   "sibling": "refused",
+    +   "providerCalls": 2,
+    +   "sibling": "completed",
+      }
+
+       95 |           sibling,
+       96 |           providerCalls: f.setPassword.mock.calls.length,
+    >  97 |         }).toEqual({
+          |            ^
+       98 |           sibling: 'refused',
+       99 |           providerCalls: 1,
+      100 |         });
+
+      at auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts:97:12
+
+FAIL src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts
+  B68-C1 provider intents must count committed aid before reserving
+    ✕ B68-C1 derives 20.00 headroom after 80.00 committed aid (10 ms)
+    ✕ B68-C1 persists only 20.00 rather than re-reserving aid-consumed value (2 ms)
+    ✕ B68-C1 refuses a fully aid-covered obligation before any reservation write (2 ms)
+    ✓ control: recorded paid, waivers and existing provider holds still reduce headroom (1 ms)
+    ✓ control: another school cannot load the obligation (1 ms)
+    ✓ control: the shipped operation admission register remains empty
+
+  ● B68-C1 provider intents must count committed aid before reserving › B68-C1 derives 20.00 headroom after 80.00 committed aid
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "20.00"
+    Received: "100.00"
+
+      126 |     const f = fixture();
+      127 |     const obligation = await f.load();
+    > 128 |     expect(obligation.headroom.toFixed(2)).toBe('20.00');
+          |                                            ^
+      129 |   });
+      130 |
+      131 |   it('B68-C1 persists only 20.00 rather than re-reserving aid-consumed value', async () => {
+
+      at Object.<anonymous> (finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts:128:44)
+
+  ● B68-C1 provider intents must count committed aid before reserving › B68-C1 persists only 20.00 rather than re-reserving aid-consumed value
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "20.00"
+    Received: "100.00"
+
+      134 |     expect(f.db.provider_intents.create).toHaveBeenCalledTimes(1);
+      135 |     expect(f.db.audit_logs.create).toHaveBeenCalledTimes(1);
+    > 136 |     expect(row.reserved_amount.toFixed(2)).toBe('20.00');
+          |                                            ^
+      137 |   });
+      138 |
+      139 |   it('B68-C1 refuses a fully aid-covered obligation before any reservation write', async () => {
+
+      at Object.<anonymous> (finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts:136:44)
+
+  ● B68-C1 provider intents must count committed aid before reserving › B68-C1 refuses a fully aid-covered obligation before any reservation write
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "refused": true,
+    -   "writes": 0,
+    +   "refused": false,
+    +   "writes": 1,
+      }
+
+      151 |       refused: refusal !== null,
+      152 |       writes: f.db.provider_intents.create.mock.calls.length,
+    > 153 |     }).toEqual({ refused: true, writes: 0 });
+          |        ^
+      154 |   });
+      155 |
+      156 |   it('control: recorded paid, waivers and existing provider holds still reduce headroom', async () => {
+
+      at Object.<anonymous> (finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts:153:8)
+
+Test Suites: 2 failed, 2 total
+Tests:       5 failed, 6 passed, 11 total
+Snapshots:   0 total
+Time:        2.825 s
+Ran all test suites within paths "src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts", "src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts".
+Test results written to: ../docs/evidence/b68-patrol-results.json
+exit_code: 1

@@ -24,10 +24,8 @@ part 'alumni_outcomes_chapter_view_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesChapterViewDto
     implements
-        Built<
-          AlumniOutcomesChapterViewDto,
-          AlumniOutcomesChapterViewDtoBuilder
-        > {
+        Built<AlumniOutcomesChapterViewDto,
+            AlumniOutcomesChapterViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class AlumniOutcomesChapterViewDto
 
   AlumniOutcomesChapterViewDto._();
 
-  factory AlumniOutcomesChapterViewDto([
-    void updates(AlumniOutcomesChapterViewDtoBuilder b),
-  ]) = _$AlumniOutcomesChapterViewDto;
+  factory AlumniOutcomesChapterViewDto(
+          [void updates(AlumniOutcomesChapterViewDtoBuilder b)]) =
+      _$AlumniOutcomesChapterViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesChapterViewDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$AlumniOutcomesChapterViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesChapterViewDto,
-    _$AlumniOutcomesChapterViewDto,
+    _$AlumniOutcomesChapterViewDto
   ];
 
   @override
@@ -123,16 +121,14 @@ class _$AlumniOutcomesChapterViewDtoSerializer
     yield r'implementation';
     yield serializers.serialize(
       object.implementation,
-      specifiedType: const FullType(
-        AlumniOutcomesChapterViewDtoImplementationEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesChapterViewDtoImplementationEnum),
     );
     yield r'inferred_members';
     yield serializers.serialize(
       object.inferredMembers,
-      specifiedType: const FullType(
-        AlumniOutcomesChapterViewDtoInferredMembersEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesChapterViewDtoInferredMembersEnum),
     );
     yield r'wire_authority';
     yield serializers.serialize(
@@ -147,11 +143,9 @@ class _$AlumniOutcomesChapterViewDtoSerializer
     AlumniOutcomesChapterViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -211,18 +205,16 @@ class _$AlumniOutcomesChapterViewDtoSerializer
         case r'implementation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesChapterViewDtoImplementationEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesChapterViewDtoImplementationEnum),
           ) as AlumniOutcomesChapterViewDtoImplementationEnum;
           result.implementation = valueDes;
           break;
         case r'inferred_members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesChapterViewDtoInferredMembersEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesChapterViewDtoInferredMembersEnum),
           ) as AlumniOutcomesChapterViewDtoInferredMembersEnum;
           result.inferredMembers = valueDes;
           break;
@@ -268,14 +260,15 @@ class AlumniOutcomesChapterViewDtoImplementationEnum extends EnumClass {
       _$alumniOutcomesChapterViewDtoImplementationEnum_NOT_ACTIVE;
   @BuiltValueEnumConst(wireName: r'APPROVED_NO_IMPLEMENTATION_CLAIM')
   static const AlumniOutcomesChapterViewDtoImplementationEnum
-  APPROVED_NO_IMPLEMENTATION_CLAIM =
+      APPROVED_NO_IMPLEMENTATION_CLAIM =
       _$alumniOutcomesChapterViewDtoImplementationEnum_APPROVED_NO_IMPLEMENTATION_CLAIM;
 
   static Serializer<AlumniOutcomesChapterViewDtoImplementationEnum>
-  get serializer => _$alumniOutcomesChapterViewDtoImplementationEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesChapterViewDtoImplementationEnumSerializer;
 
   const AlumniOutcomesChapterViewDtoImplementationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesChapterViewDtoImplementationEnum> get values =>
       _$alumniOutcomesChapterViewDtoImplementationEnumValues;
@@ -290,10 +283,11 @@ class AlumniOutcomesChapterViewDtoInferredMembersEnum extends EnumClass {
       _$alumniOutcomesChapterViewDtoInferredMembersEnum_n0;
 
   static Serializer<AlumniOutcomesChapterViewDtoInferredMembersEnum>
-  get serializer => _$alumniOutcomesChapterViewDtoInferredMembersEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesChapterViewDtoInferredMembersEnumSerializer;
 
   const AlumniOutcomesChapterViewDtoInferredMembersEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesChapterViewDtoInferredMembersEnum> get values =>
       _$alumniOutcomesChapterViewDtoInferredMembersEnumValues;

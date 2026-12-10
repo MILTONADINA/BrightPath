@@ -20,10 +20,8 @@ part 'lms_unlocking_controller_override201_response.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingControllerOverride201Response
     implements
-        Built<
-          LmsUnlockingControllerOverride201Response,
-          LmsUnlockingControllerOverride201ResponseBuilder
-        > {
+        Built<LmsUnlockingControllerOverride201Response,
+            LmsUnlockingControllerOverride201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LmsUnlockingControllerOverride201Response
 
   LmsUnlockingControllerOverride201Response._();
 
-  factory LmsUnlockingControllerOverride201Response([
-    void updates(LmsUnlockingControllerOverride201ResponseBuilder b),
-  ]) = _$LmsUnlockingControllerOverride201Response;
+  factory LmsUnlockingControllerOverride201Response(
+          [void updates(LmsUnlockingControllerOverride201ResponseBuilder b)]) =
+      _$LmsUnlockingControllerOverride201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingControllerOverride201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$LmsUnlockingControllerOverride201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingControllerOverride201Response,
-    _$LmsUnlockingControllerOverride201Response,
+    _$LmsUnlockingControllerOverride201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$LmsUnlockingControllerOverride201ResponseSerializer
     LmsUnlockingControllerOverride201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

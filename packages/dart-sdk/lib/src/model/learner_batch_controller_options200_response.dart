@@ -20,10 +20,8 @@ part 'learner_batch_controller_options200_response.g.dart';
 @BuiltValue()
 abstract class LearnerBatchControllerOptions200Response
     implements
-        Built<
-          LearnerBatchControllerOptions200Response,
-          LearnerBatchControllerOptions200ResponseBuilder
-        > {
+        Built<LearnerBatchControllerOptions200Response,
+            LearnerBatchControllerOptions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LearnerBatchControllerOptions200Response
 
   LearnerBatchControllerOptions200Response._();
 
-  factory LearnerBatchControllerOptions200Response([
-    void updates(LearnerBatchControllerOptions200ResponseBuilder b),
-  ]) = _$LearnerBatchControllerOptions200Response;
+  factory LearnerBatchControllerOptions200Response(
+          [void updates(LearnerBatchControllerOptions200ResponseBuilder b)]) =
+      _$LearnerBatchControllerOptions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerBatchControllerOptions200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LearnerBatchControllerOptions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LearnerBatchControllerOptions200Response,
-    _$LearnerBatchControllerOptions200Response,
+    _$LearnerBatchControllerOptions200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$LearnerBatchControllerOptions200ResponseSerializer
     LearnerBatchControllerOptions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

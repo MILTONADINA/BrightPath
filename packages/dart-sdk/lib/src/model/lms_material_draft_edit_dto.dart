@@ -36,9 +36,9 @@ abstract class LmsMaterialDraftEditDto
 
   LmsMaterialDraftEditDto._();
 
-  factory LmsMaterialDraftEditDto([
-    void updates(LmsMaterialDraftEditDtoBuilder b),
-  ]) = _$LmsMaterialDraftEditDto;
+  factory LmsMaterialDraftEditDto(
+          [void updates(LmsMaterialDraftEditDtoBuilder b)]) =
+      _$LmsMaterialDraftEditDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialDraftEditDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$LmsMaterialDraftEditDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialDraftEditDto,
-    _$LmsMaterialDraftEditDto,
+    _$LmsMaterialDraftEditDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$LmsMaterialDraftEditDtoSerializer
     LmsMaterialDraftEditDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

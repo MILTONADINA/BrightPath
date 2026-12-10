@@ -20,10 +20,8 @@ part 'activities_event_schedule_controller_schedule201_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesEventScheduleControllerSchedule201Response
     implements
-        Built<
-          ActivitiesEventScheduleControllerSchedule201Response,
-          ActivitiesEventScheduleControllerSchedule201ResponseBuilder
-        > {
+        Built<ActivitiesEventScheduleControllerSchedule201Response,
+            ActivitiesEventScheduleControllerSchedule201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ActivitiesEventScheduleControllerSchedule201Response
 
   ActivitiesEventScheduleControllerSchedule201Response._();
 
-  factory ActivitiesEventScheduleControllerSchedule201Response([
-    void updates(ActivitiesEventScheduleControllerSchedule201ResponseBuilder b),
-  ]) = _$ActivitiesEventScheduleControllerSchedule201Response;
+  factory ActivitiesEventScheduleControllerSchedule201Response(
+          [void updates(
+              ActivitiesEventScheduleControllerSchedule201ResponseBuilder b)]) =
+      _$ActivitiesEventScheduleControllerSchedule201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesEventScheduleControllerSchedule201ResponseBuilder b,
-  ) => b;
+          ActivitiesEventScheduleControllerSchedule201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesEventScheduleControllerSchedule201Response>
-  get serializer =>
-      _$ActivitiesEventScheduleControllerSchedule201ResponseSerializer();
+      get serializer =>
+          _$ActivitiesEventScheduleControllerSchedule201ResponseSerializer();
 }
 
 class _$ActivitiesEventScheduleControllerSchedule201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesEventScheduleControllerSchedule201Response
-        > {
+            ActivitiesEventScheduleControllerSchedule201Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesEventScheduleControllerSchedule201Response,
-    _$ActivitiesEventScheduleControllerSchedule201Response,
+    _$ActivitiesEventScheduleControllerSchedule201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ActivitiesEventScheduleControllerSchedule201ResponseSerializer
     ActivitiesEventScheduleControllerSchedule201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

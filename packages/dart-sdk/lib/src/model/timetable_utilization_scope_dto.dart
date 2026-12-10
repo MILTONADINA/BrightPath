@@ -16,10 +16,8 @@ part 'timetable_utilization_scope_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationScopeDto
     implements
-        Built<
-          TimetableUtilizationScopeDto,
-          TimetableUtilizationScopeDtoBuilder
-        > {
+        Built<TimetableUtilizationScopeDto,
+            TimetableUtilizationScopeDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -28,9 +26,9 @@ abstract class TimetableUtilizationScopeDto
 
   TimetableUtilizationScopeDto._();
 
-  factory TimetableUtilizationScopeDto([
-    void updates(TimetableUtilizationScopeDtoBuilder b),
-  ]) = _$TimetableUtilizationScopeDto;
+  factory TimetableUtilizationScopeDto(
+          [void updates(TimetableUtilizationScopeDtoBuilder b)]) =
+      _$TimetableUtilizationScopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationScopeDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$TimetableUtilizationScopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationScopeDto,
-    _$TimetableUtilizationScopeDto,
+    _$TimetableUtilizationScopeDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$TimetableUtilizationScopeDtoSerializer
     TimetableUtilizationScopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

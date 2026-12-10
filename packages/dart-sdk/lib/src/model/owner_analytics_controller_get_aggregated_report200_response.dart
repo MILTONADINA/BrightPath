@@ -20,10 +20,8 @@ part 'owner_analytics_controller_get_aggregated_report200_response.g.dart';
 @BuiltValue()
 abstract class OwnerAnalyticsControllerGetAggregatedReport200Response
     implements
-        Built<
-          OwnerAnalyticsControllerGetAggregatedReport200Response,
-          OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder
-        > {
+        Built<OwnerAnalyticsControllerGetAggregatedReport200Response,
+            OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class OwnerAnalyticsControllerGetAggregatedReport200Response
 
   OwnerAnalyticsControllerGetAggregatedReport200Response._();
 
-  factory OwnerAnalyticsControllerGetAggregatedReport200Response([
-    void updates(
-      OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder b,
-    ),
-  ]) = _$OwnerAnalyticsControllerGetAggregatedReport200Response;
+  factory OwnerAnalyticsControllerGetAggregatedReport200Response(
+      [void updates(
+          OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder
+              b)]) = _$OwnerAnalyticsControllerGetAggregatedReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder b,
-  ) => b;
+          OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OwnerAnalyticsControllerGetAggregatedReport200Response>
-  get serializer =>
-      _$OwnerAnalyticsControllerGetAggregatedReport200ResponseSerializer();
+      get serializer =>
+          _$OwnerAnalyticsControllerGetAggregatedReport200ResponseSerializer();
 }
 
 class _$OwnerAnalyticsControllerGetAggregatedReport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OwnerAnalyticsControllerGetAggregatedReport200Response
-        > {
+            OwnerAnalyticsControllerGetAggregatedReport200Response> {
   @override
   final Iterable<Type> types = const [
     OwnerAnalyticsControllerGetAggregatedReport200Response,
-    _$OwnerAnalyticsControllerGetAggregatedReport200Response,
+    _$OwnerAnalyticsControllerGetAggregatedReport200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$OwnerAnalyticsControllerGetAggregatedReport200ResponseSerializer
     OwnerAnalyticsControllerGetAggregatedReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$OwnerAnalyticsControllerGetAggregatedReport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OwnerAnalyticsControllerGetAggregatedReport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

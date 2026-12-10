@@ -19,10 +19,8 @@ part 'academic_publication_save_grade_draft_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationSaveGradeDraftDto
     implements
-        Built<
-          AcademicPublicationSaveGradeDraftDto,
-          AcademicPublicationSaveGradeDraftDtoBuilder
-        > {
+        Built<AcademicPublicationSaveGradeDraftDto,
+            AcademicPublicationSaveGradeDraftDtoBuilder> {
   /// Stable client intent id
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class AcademicPublicationSaveGradeDraftDto
 
   AcademicPublicationSaveGradeDraftDto._();
 
-  factory AcademicPublicationSaveGradeDraftDto([
-    void updates(AcademicPublicationSaveGradeDraftDtoBuilder b),
-  ]) = _$AcademicPublicationSaveGradeDraftDto;
+  factory AcademicPublicationSaveGradeDraftDto(
+          [void updates(AcademicPublicationSaveGradeDraftDtoBuilder b)]) =
+      _$AcademicPublicationSaveGradeDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationSaveGradeDraftDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AcademicPublicationSaveGradeDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationSaveGradeDraftDto,
-    _$AcademicPublicationSaveGradeDraftDto,
+    _$AcademicPublicationSaveGradeDraftDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$AcademicPublicationSaveGradeDraftDtoSerializer
     AcademicPublicationSaveGradeDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

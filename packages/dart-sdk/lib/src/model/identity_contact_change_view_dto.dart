@@ -22,10 +22,8 @@ part 'identity_contact_change_view_dto.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeViewDto
     implements
-        Built<
-          IdentityContactChangeViewDto,
-          IdentityContactChangeViewDtoBuilder
-        > {
+        Built<IdentityContactChangeViewDto,
+            IdentityContactChangeViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -53,9 +51,9 @@ abstract class IdentityContactChangeViewDto
 
   IdentityContactChangeViewDto._();
 
-  factory IdentityContactChangeViewDto([
-    void updates(IdentityContactChangeViewDtoBuilder b),
-  ]) = _$IdentityContactChangeViewDto;
+  factory IdentityContactChangeViewDto(
+          [void updates(IdentityContactChangeViewDtoBuilder b)]) =
+      _$IdentityContactChangeViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContactChangeViewDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$IdentityContactChangeViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeViewDto,
-    _$IdentityContactChangeViewDto,
+    _$IdentityContactChangeViewDto
   ];
 
   @override
@@ -99,9 +97,8 @@ class _$IdentityContactChangeViewDtoSerializer
     yield r'old_proof_method';
     yield serializers.serialize(
       object.oldProofMethod,
-      specifiedType: const FullType(
-        IdentityContactChangeViewDtoOldProofMethodEnum,
-      ),
+      specifiedType:
+          const FullType(IdentityContactChangeViewDtoOldProofMethodEnum),
     );
     yield r'awaiting_second_administrator';
     yield serializers.serialize(
@@ -126,11 +123,9 @@ class _$IdentityContactChangeViewDtoSerializer
     IdentityContactChangeViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,27 +150,24 @@ class _$IdentityContactChangeViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityContactChangeViewDtoStateEnum),
           ) as IdentityContactChangeViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityContactChangeViewDtoChannelEnum),
           ) as IdentityContactChangeViewDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'old_proof_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoOldProofMethodEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityContactChangeViewDtoOldProofMethodEnum),
           ) as IdentityContactChangeViewDtoOldProofMethodEnum;
           result.oldProofMethod = valueDes;
           break;
@@ -291,10 +283,11 @@ class IdentityContactChangeViewDtoOldProofMethodEnum extends EnumClass {
       _$identityContactChangeViewDtoOldProofMethodEnum_operatorAssisted;
 
   static Serializer<IdentityContactChangeViewDtoOldProofMethodEnum>
-  get serializer => _$identityContactChangeViewDtoOldProofMethodEnumSerializer;
+      get serializer =>
+          _$identityContactChangeViewDtoOldProofMethodEnumSerializer;
 
   const IdentityContactChangeViewDtoOldProofMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityContactChangeViewDtoOldProofMethodEnum> get values =>
       _$identityContactChangeViewDtoOldProofMethodEnumValues;

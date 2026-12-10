@@ -20,10 +20,8 @@ part 'finance_adjustments_generate_export_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsGenerateExportDto
     implements
-        Built<
-          FinanceAdjustmentsGenerateExportDto,
-          FinanceAdjustmentsGenerateExportDtoBuilder
-        > {
+        Built<FinanceAdjustmentsGenerateExportDto,
+            FinanceAdjustmentsGenerateExportDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -45,9 +43,9 @@ abstract class FinanceAdjustmentsGenerateExportDto
 
   FinanceAdjustmentsGenerateExportDto._();
 
-  factory FinanceAdjustmentsGenerateExportDto([
-    void updates(FinanceAdjustmentsGenerateExportDtoBuilder b),
-  ]) = _$FinanceAdjustmentsGenerateExportDto;
+  factory FinanceAdjustmentsGenerateExportDto(
+          [void updates(FinanceAdjustmentsGenerateExportDtoBuilder b)]) =
+      _$FinanceAdjustmentsGenerateExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsGenerateExportDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$FinanceAdjustmentsGenerateExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsGenerateExportDto,
-    _$FinanceAdjustmentsGenerateExportDto,
+    _$FinanceAdjustmentsGenerateExportDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$FinanceAdjustmentsGenerateExportDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        FinanceAdjustmentsGenerateExportDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsGenerateExportDtoKindEnum),
     );
     yield r'as_of';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$FinanceAdjustmentsGenerateExportDtoSerializer
     FinanceAdjustmentsGenerateExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$FinanceAdjustmentsGenerateExportDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsGenerateExportDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsGenerateExportDtoKindEnum),
           ) as FinanceAdjustmentsGenerateExportDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -199,10 +193,10 @@ class FinanceAdjustmentsGenerateExportDtoKindEnum extends EnumClass {
       _$financeAdjustmentsGenerateExportDtoKindEnum_settlements;
 
   static Serializer<FinanceAdjustmentsGenerateExportDtoKindEnum>
-  get serializer => _$financeAdjustmentsGenerateExportDtoKindEnumSerializer;
+      get serializer => _$financeAdjustmentsGenerateExportDtoKindEnumSerializer;
 
   const FinanceAdjustmentsGenerateExportDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsGenerateExportDtoKindEnum> get values =>
       _$financeAdjustmentsGenerateExportDtoKindEnumValues;

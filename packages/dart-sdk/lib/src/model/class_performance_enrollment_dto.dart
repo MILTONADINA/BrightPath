@@ -18,10 +18,8 @@ part 'class_performance_enrollment_dto.g.dart';
 @BuiltValue()
 abstract class ClassPerformanceEnrollmentDto
     implements
-        Built<
-          ClassPerformanceEnrollmentDto,
-          ClassPerformanceEnrollmentDtoBuilder
-        > {
+        Built<ClassPerformanceEnrollmentDto,
+            ClassPerformanceEnrollmentDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,9 +31,9 @@ abstract class ClassPerformanceEnrollmentDto
 
   ClassPerformanceEnrollmentDto._();
 
-  factory ClassPerformanceEnrollmentDto([
-    void updates(ClassPerformanceEnrollmentDtoBuilder b),
-  ]) = _$ClassPerformanceEnrollmentDto;
+  factory ClassPerformanceEnrollmentDto(
+          [void updates(ClassPerformanceEnrollmentDtoBuilder b)]) =
+      _$ClassPerformanceEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClassPerformanceEnrollmentDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$ClassPerformanceEnrollmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClassPerformanceEnrollmentDto,
-    _$ClassPerformanceEnrollmentDto,
+    _$ClassPerformanceEnrollmentDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$ClassPerformanceEnrollmentDtoSerializer
     ClassPerformanceEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

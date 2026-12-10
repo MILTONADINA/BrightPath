@@ -56,9 +56,9 @@ abstract class AdmissionsLeadFollowUpView
 
   AdmissionsLeadFollowUpView._();
 
-  factory AdmissionsLeadFollowUpView([
-    void updates(AdmissionsLeadFollowUpViewBuilder b),
-  ]) = _$AdmissionsLeadFollowUpView;
+  factory AdmissionsLeadFollowUpView(
+          [void updates(AdmissionsLeadFollowUpViewBuilder b)]) =
+      _$AdmissionsLeadFollowUpView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadFollowUpViewBuilder b) => b;
@@ -73,7 +73,7 @@ class _$AdmissionsLeadFollowUpViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadFollowUpView,
-    _$AdmissionsLeadFollowUpView,
+    _$AdmissionsLeadFollowUpView
   ];
 
   @override
@@ -137,11 +137,9 @@ class _$AdmissionsLeadFollowUpViewSerializer
     AdmissionsLeadFollowUpView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,9 +185,8 @@ class _$AdmissionsLeadFollowUpViewSerializer
         case r'disposition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsLeadFollowUpViewDispositionEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsLeadFollowUpViewDispositionEnum),
           ) as AdmissionsLeadFollowUpViewDispositionEnum;
           result.disposition = valueDes;
           break;
@@ -210,9 +207,8 @@ class _$AdmissionsLeadFollowUpViewSerializer
         case r'lead_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsLeadFollowUpViewLeadStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsLeadFollowUpViewLeadStateEnum),
           ) as AdmissionsLeadFollowUpViewLeadStateEnum;
           result.leadState = valueDes;
           break;
@@ -270,7 +266,7 @@ class AdmissionsLeadFollowUpViewDispositionEnum extends EnumClass {
       _$admissionsLeadFollowUpViewDispositionEnum_OPT_OUT;
   @BuiltValueEnumConst(wireName: r'APPROVED_FOR_APPLICATION')
   static const AdmissionsLeadFollowUpViewDispositionEnum
-  APPROVED_FOR_APPLICATION =
+      APPROVED_FOR_APPLICATION =
       _$admissionsLeadFollowUpViewDispositionEnum_APPROVED_FOR_APPLICATION;
   @BuiltValueEnumConst(wireName: r'NOT_PURSUED')
   static const AdmissionsLeadFollowUpViewDispositionEnum NOT_PURSUED =

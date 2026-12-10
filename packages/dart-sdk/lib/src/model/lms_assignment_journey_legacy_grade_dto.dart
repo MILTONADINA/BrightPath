@@ -20,10 +20,8 @@ part 'lms_assignment_journey_legacy_grade_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLegacyGradeDto
     implements
-        Built<
-          LmsAssignmentJourneyLegacyGradeDto,
-          LmsAssignmentJourneyLegacyGradeDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLegacyGradeDto,
+            LmsAssignmentJourneyLegacyGradeDtoBuilder> {
   /// Points awarded for the submission.
   @BuiltValueField(wireName: r'score')
   num get score;
@@ -50,9 +48,9 @@ abstract class LmsAssignmentJourneyLegacyGradeDto
 
   LmsAssignmentJourneyLegacyGradeDto._();
 
-  factory LmsAssignmentJourneyLegacyGradeDto([
-    void updates(LmsAssignmentJourneyLegacyGradeDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLegacyGradeDto;
+  factory LmsAssignmentJourneyLegacyGradeDto(
+          [void updates(LmsAssignmentJourneyLegacyGradeDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLegacyGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLegacyGradeDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$LmsAssignmentJourneyLegacyGradeDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLegacyGradeDto,
-    _$LmsAssignmentJourneyLegacyGradeDto,
+    _$LmsAssignmentJourneyLegacyGradeDto
   ];
 
   @override
@@ -122,11 +120,9 @@ class _$LmsAssignmentJourneyLegacyGradeDtoSerializer
     LmsAssignmentJourneyLegacyGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -26,9 +26,9 @@ abstract class UpdateEventAttendeeDto
 
   UpdateEventAttendeeDto._();
 
-  factory UpdateEventAttendeeDto([
-    void updates(UpdateEventAttendeeDtoBuilder b),
-  ]) = _$UpdateEventAttendeeDto;
+  factory UpdateEventAttendeeDto(
+          [void updates(UpdateEventAttendeeDtoBuilder b)]) =
+      _$UpdateEventAttendeeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateEventAttendeeDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$UpdateEventAttendeeDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateEventAttendeeDto,
-    _$UpdateEventAttendeeDto,
+    _$UpdateEventAttendeeDto
   ];
 
   @override
@@ -76,11 +76,9 @@ class _$UpdateEventAttendeeDtoSerializer
     UpdateEventAttendeeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

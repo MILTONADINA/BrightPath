@@ -25,10 +25,8 @@ part 'record_boundaries_message_inbox_item_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageInboxItemDto
     implements
-        Built<
-          RecordBoundariesMessageInboxItemDto,
-          RecordBoundariesMessageInboxItemDtoBuilder
-        > {
+        Built<RecordBoundariesMessageInboxItemDto,
+            RecordBoundariesMessageInboxItemDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   String get operationId;
 
@@ -63,9 +61,9 @@ abstract class RecordBoundariesMessageInboxItemDto
 
   RecordBoundariesMessageInboxItemDto._();
 
-  factory RecordBoundariesMessageInboxItemDto([
-    void updates(RecordBoundariesMessageInboxItemDtoBuilder b),
-  ]) = _$RecordBoundariesMessageInboxItemDto;
+  factory RecordBoundariesMessageInboxItemDto(
+          [void updates(RecordBoundariesMessageInboxItemDtoBuilder b)]) =
+      _$RecordBoundariesMessageInboxItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageInboxItemDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageInboxItemDto,
-    _$RecordBoundariesMessageInboxItemDto,
+    _$RecordBoundariesMessageInboxItemDto
   ];
 
   @override
@@ -104,9 +102,8 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        RecordBoundariesMessageInboxItemDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesMessageInboxItemDtoKindEnum),
     );
     yield r'sender_user_id';
     yield serializers.serialize(
@@ -138,9 +135,8 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
     yield r'read_state';
     yield serializers.serialize(
       object.readState,
-      specifiedType: const FullType(
-        RecordBoundariesMessageInboxItemDtoReadStateEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesMessageInboxItemDtoReadStateEnum),
     );
     yield r'read_at';
     yield object.readAt == null
@@ -157,11 +153,9 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
     RecordBoundariesMessageInboxItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +187,8 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageInboxItemDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesMessageInboxItemDtoKindEnum),
           ) as RecordBoundariesMessageInboxItemDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -239,8 +232,7 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageInboxItemDtoReadStateEnum,
-            ),
+                RecordBoundariesMessageInboxItemDtoReadStateEnum),
           ) as RecordBoundariesMessageInboxItemDtoReadStateEnum;
           result.readState = valueDes;
           break;
@@ -293,10 +285,10 @@ class RecordBoundariesMessageInboxItemDtoKindEnum extends EnumClass {
       _$recordBoundariesMessageInboxItemDtoKindEnum_group;
 
   static Serializer<RecordBoundariesMessageInboxItemDtoKindEnum>
-  get serializer => _$recordBoundariesMessageInboxItemDtoKindEnumSerializer;
+      get serializer => _$recordBoundariesMessageInboxItemDtoKindEnumSerializer;
 
   const RecordBoundariesMessageInboxItemDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageInboxItemDtoKindEnum> get values =>
       _$recordBoundariesMessageInboxItemDtoKindEnumValues;
@@ -313,15 +305,15 @@ class RecordBoundariesMessageInboxItemDtoReadStateEnum extends EnumClass {
       _$recordBoundariesMessageInboxItemDtoReadStateEnum_read;
 
   static Serializer<RecordBoundariesMessageInboxItemDtoReadStateEnum>
-  get serializer =>
-      _$recordBoundariesMessageInboxItemDtoReadStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesMessageInboxItemDtoReadStateEnumSerializer;
 
   const RecordBoundariesMessageInboxItemDtoReadStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageInboxItemDtoReadStateEnum>
-  get values => _$recordBoundariesMessageInboxItemDtoReadStateEnumValues;
+      get values => _$recordBoundariesMessageInboxItemDtoReadStateEnumValues;
   static RecordBoundariesMessageInboxItemDtoReadStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageInboxItemDtoReadStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesMessageInboxItemDtoReadStateEnumValueOf(name);
 }

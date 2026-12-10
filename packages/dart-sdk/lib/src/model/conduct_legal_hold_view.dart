@@ -44,7 +44,7 @@ class _$ConductLegalHoldViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductLegalHoldView,
-    _$ConductLegalHoldView,
+    _$ConductLegalHoldView
   ];
 
   @override
@@ -78,11 +78,9 @@ class _$ConductLegalHoldViewSerializer
     ConductLegalHoldView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

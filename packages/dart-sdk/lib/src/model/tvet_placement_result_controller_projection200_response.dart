@@ -20,10 +20,8 @@ part 'tvet_placement_result_controller_projection200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementResultControllerProjection200Response
     implements
-        Built<
-          TvetPlacementResultControllerProjection200Response,
-          TvetPlacementResultControllerProjection200ResponseBuilder
-        > {
+        Built<TvetPlacementResultControllerProjection200Response,
+            TvetPlacementResultControllerProjection200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TvetPlacementResultControllerProjection200Response
 
   TvetPlacementResultControllerProjection200Response._();
 
-  factory TvetPlacementResultControllerProjection200Response([
-    void updates(TvetPlacementResultControllerProjection200ResponseBuilder b),
-  ]) = _$TvetPlacementResultControllerProjection200Response;
+  factory TvetPlacementResultControllerProjection200Response(
+          [void updates(
+              TvetPlacementResultControllerProjection200ResponseBuilder b)]) =
+      _$TvetPlacementResultControllerProjection200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementResultControllerProjection200ResponseBuilder b,
-  ) => b;
+          TvetPlacementResultControllerProjection200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementResultControllerProjection200Response>
-  get serializer =>
-      _$TvetPlacementResultControllerProjection200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementResultControllerProjection200ResponseSerializer();
 }
 
 class _$TvetPlacementResultControllerProjection200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementResultControllerProjection200Response
-        > {
+            TvetPlacementResultControllerProjection200Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementResultControllerProjection200Response,
-    _$TvetPlacementResultControllerProjection200Response,
+    _$TvetPlacementResultControllerProjection200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TvetPlacementResultControllerProjection200ResponseSerializer
     TvetPlacementResultControllerProjection200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

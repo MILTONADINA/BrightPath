@@ -60,9 +60,9 @@ abstract class EmploymentPolicyVersionView
 
   EmploymentPolicyVersionView._();
 
-  factory EmploymentPolicyVersionView([
-    void updates(EmploymentPolicyVersionViewBuilder b),
-  ]) = _$EmploymentPolicyVersionView;
+  factory EmploymentPolicyVersionView(
+          [void updates(EmploymentPolicyVersionViewBuilder b)]) =
+      _$EmploymentPolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentPolicyVersionViewBuilder b) => b;
@@ -77,7 +77,7 @@ class _$EmploymentPolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentPolicyVersionView,
-    _$EmploymentPolicyVersionView,
+    _$EmploymentPolicyVersionView
   ];
 
   @override
@@ -121,10 +121,8 @@ class _$EmploymentPolicyVersionViewSerializer
     yield r'rules';
     yield serializers.serialize(
       object.rules,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'effective_from';
     yield serializers.serialize(
@@ -149,11 +147,9 @@ class _$EmploymentPolicyVersionViewSerializer
     EmploymentPolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -213,10 +209,8 @@ class _$EmploymentPolicyVersionViewSerializer
         case r'rules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.rules.replace(valueDes);
           break;

@@ -19,10 +19,8 @@ part 'tenant_isolation_audit_search_response_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationAuditSearchResponseDto
     implements
-        Built<
-          TenantIsolationAuditSearchResponseDto,
-          TenantIsolationAuditSearchResponseDtoBuilder
-        > {
+        Built<TenantIsolationAuditSearchResponseDto,
+            TenantIsolationAuditSearchResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TenantIsolationAuditFactDto> get data;
 
@@ -31,9 +29,9 @@ abstract class TenantIsolationAuditSearchResponseDto
 
   TenantIsolationAuditSearchResponseDto._();
 
-  factory TenantIsolationAuditSearchResponseDto([
-    void updates(TenantIsolationAuditSearchResponseDtoBuilder b),
-  ]) = _$TenantIsolationAuditSearchResponseDto;
+  factory TenantIsolationAuditSearchResponseDto(
+          [void updates(TenantIsolationAuditSearchResponseDtoBuilder b)]) =
+      _$TenantIsolationAuditSearchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationAuditSearchResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TenantIsolationAuditSearchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationAuditSearchResponseDto,
-    _$TenantIsolationAuditSearchResponseDto,
+    _$TenantIsolationAuditSearchResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TenantIsolationAuditSearchResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TenantIsolationAuditFactDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TenantIsolationAuditFactDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TenantIsolationAuditSearchResponseDtoSerializer
     TenantIsolationAuditSearchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TenantIsolationAuditSearchResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenantIsolationAuditFactDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TenantIsolationAuditFactDto)]),
           ) as BuiltList<TenantIsolationAuditFactDto>;
           result.data.replace(valueDes);
           break;

@@ -48,9 +48,9 @@ abstract class AlumniOutcomesJourneyRowDto
 
   AlumniOutcomesJourneyRowDto._();
 
-  factory AlumniOutcomesJourneyRowDto([
-    void updates(AlumniOutcomesJourneyRowDtoBuilder b),
-  ]) = _$AlumniOutcomesJourneyRowDto;
+  factory AlumniOutcomesJourneyRowDto(
+          [void updates(AlumniOutcomesJourneyRowDtoBuilder b)]) =
+      _$AlumniOutcomesJourneyRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesJourneyRowDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$AlumniOutcomesJourneyRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesJourneyRowDto,
-    _$AlumniOutcomesJourneyRowDto,
+    _$AlumniOutcomesJourneyRowDto
   ];
 
   @override
@@ -99,9 +99,8 @@ class _$AlumniOutcomesJourneyRowDtoSerializer
     yield r'effective_mode';
     yield serializers.serialize(
       object.effectiveMode,
-      specifiedType: const FullType(
-        AlumniOutcomesJourneyRowDtoEffectiveModeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesJourneyRowDtoEffectiveModeEnum),
     );
     yield r'admitted_in_profile';
     yield object.admittedInProfile == null
@@ -123,11 +122,9 @@ class _$AlumniOutcomesJourneyRowDtoSerializer
     AlumniOutcomesJourneyRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +170,8 @@ class _$AlumniOutcomesJourneyRowDtoSerializer
         case r'effective_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesJourneyRowDtoEffectiveModeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesJourneyRowDtoEffectiveModeEnum),
           ) as AlumniOutcomesJourneyRowDtoEffectiveModeEnum;
           result.effectiveMode = valueDes;
           break;
@@ -232,10 +228,11 @@ class AlumniOutcomesJourneyRowDtoEffectiveModeEnum extends EnumClass {
       _$alumniOutcomesJourneyRowDtoEffectiveModeEnum_SIGNED_CACHE;
 
   static Serializer<AlumniOutcomesJourneyRowDtoEffectiveModeEnum>
-  get serializer => _$alumniOutcomesJourneyRowDtoEffectiveModeEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesJourneyRowDtoEffectiveModeEnumSerializer;
 
   const AlumniOutcomesJourneyRowDtoEffectiveModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesJourneyRowDtoEffectiveModeEnum> get values =>
       _$alumniOutcomesJourneyRowDtoEffectiveModeEnumValues;

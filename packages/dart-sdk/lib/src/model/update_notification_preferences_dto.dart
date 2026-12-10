@@ -22,10 +22,8 @@ part 'update_notification_preferences_dto.g.dart';
 @BuiltValue()
 abstract class UpdateNotificationPreferencesDto
     implements
-        Built<
-          UpdateNotificationPreferencesDto,
-          UpdateNotificationPreferencesDtoBuilder
-        > {
+        Built<UpdateNotificationPreferencesDto,
+            UpdateNotificationPreferencesDtoBuilder> {
   /// Enable email notifications
   @BuiltValueField(wireName: r'email_enabled')
   bool? get emailEnabled;
@@ -60,9 +58,9 @@ abstract class UpdateNotificationPreferencesDto
 
   UpdateNotificationPreferencesDto._();
 
-  factory UpdateNotificationPreferencesDto([
-    void updates(UpdateNotificationPreferencesDtoBuilder b),
-  ]) = _$UpdateNotificationPreferencesDto;
+  factory UpdateNotificationPreferencesDto(
+          [void updates(UpdateNotificationPreferencesDtoBuilder b)]) =
+      _$UpdateNotificationPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateNotificationPreferencesDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$UpdateNotificationPreferencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateNotificationPreferencesDto,
-    _$UpdateNotificationPreferencesDto,
+    _$UpdateNotificationPreferencesDto
   ];
 
   @override
@@ -152,11 +150,9 @@ class _$UpdateNotificationPreferencesDtoSerializer
     UpdateNotificationPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

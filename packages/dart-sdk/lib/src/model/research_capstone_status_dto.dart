@@ -43,9 +43,9 @@ abstract class ResearchCapstoneStatusDto
 
   ResearchCapstoneStatusDto._();
 
-  factory ResearchCapstoneStatusDto([
-    void updates(ResearchCapstoneStatusDtoBuilder b),
-  ]) = _$ResearchCapstoneStatusDto;
+  factory ResearchCapstoneStatusDto(
+          [void updates(ResearchCapstoneStatusDtoBuilder b)]) =
+      _$ResearchCapstoneStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchCapstoneStatusDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$ResearchCapstoneStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchCapstoneStatusDto,
-    _$ResearchCapstoneStatusDto,
+    _$ResearchCapstoneStatusDto
   ];
 
   @override
@@ -86,10 +86,8 @@ class _$ResearchCapstoneStatusDtoSerializer
     yield r'steps';
     yield serializers.serialize(
       object.steps,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(ResearchCapstoneStatusDtoStepsEnum),
-      ]),
+      specifiedType: const FullType(BuiltMap,
+          [FullType(String), FullType(ResearchCapstoneStatusDtoStepsEnum)]),
     );
     yield r'activity';
     yield serializers.serialize(
@@ -109,11 +107,9 @@ class _$ResearchCapstoneStatusDtoSerializer
     ResearchCapstoneStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,7 +144,7 @@ class _$ResearchCapstoneStatusDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(ResearchCapstoneStatusDtoStepsEnum),
+              FullType(ResearchCapstoneStatusDtoStepsEnum)
             ]),
           ) as BuiltMap<String, ResearchCapstoneStatusDtoStepsEnum>;
           result.steps.replace(valueDes);

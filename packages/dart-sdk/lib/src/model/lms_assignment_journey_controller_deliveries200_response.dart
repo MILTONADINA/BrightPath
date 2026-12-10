@@ -20,10 +20,8 @@ part 'lms_assignment_journey_controller_deliveries200_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyControllerDeliveries200Response
     implements
-        Built<
-          LmsAssignmentJourneyControllerDeliveries200Response,
-          LmsAssignmentJourneyControllerDeliveries200ResponseBuilder
-        > {
+        Built<LmsAssignmentJourneyControllerDeliveries200Response,
+            LmsAssignmentJourneyControllerDeliveries200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LmsAssignmentJourneyControllerDeliveries200Response
 
   LmsAssignmentJourneyControllerDeliveries200Response._();
 
-  factory LmsAssignmentJourneyControllerDeliveries200Response([
-    void updates(LmsAssignmentJourneyControllerDeliveries200ResponseBuilder b),
-  ]) = _$LmsAssignmentJourneyControllerDeliveries200Response;
+  factory LmsAssignmentJourneyControllerDeliveries200Response(
+          [void updates(
+              LmsAssignmentJourneyControllerDeliveries200ResponseBuilder b)]) =
+      _$LmsAssignmentJourneyControllerDeliveries200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentJourneyControllerDeliveries200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentJourneyControllerDeliveries200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentJourneyControllerDeliveries200Response>
-  get serializer =>
-      _$LmsAssignmentJourneyControllerDeliveries200ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentJourneyControllerDeliveries200ResponseSerializer();
 }
 
 class _$LmsAssignmentJourneyControllerDeliveries200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsAssignmentJourneyControllerDeliveries200Response
-        > {
+            LmsAssignmentJourneyControllerDeliveries200Response> {
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyControllerDeliveries200Response,
-    _$LmsAssignmentJourneyControllerDeliveries200Response,
+    _$LmsAssignmentJourneyControllerDeliveries200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LmsAssignmentJourneyControllerDeliveries200ResponseSerializer
     LmsAssignmentJourneyControllerDeliveries200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

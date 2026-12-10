@@ -18,10 +18,8 @@ part 'lms_discussion_retention_run_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionRetentionRunViewDto
     implements
-        Built<
-          LmsDiscussionRetentionRunViewDto,
-          LmsDiscussionRetentionRunViewDtoBuilder
-        > {
+        Built<LmsDiscussionRetentionRunViewDto,
+            LmsDiscussionRetentionRunViewDtoBuilder> {
   @BuiltValueField(wireName: r'plan_id')
   String get planId;
 
@@ -36,9 +34,9 @@ abstract class LmsDiscussionRetentionRunViewDto
 
   LmsDiscussionRetentionRunViewDto._();
 
-  factory LmsDiscussionRetentionRunViewDto([
-    void updates(LmsDiscussionRetentionRunViewDtoBuilder b),
-  ]) = _$LmsDiscussionRetentionRunViewDto;
+  factory LmsDiscussionRetentionRunViewDto(
+          [void updates(LmsDiscussionRetentionRunViewDtoBuilder b)]) =
+      _$LmsDiscussionRetentionRunViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionRetentionRunViewDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$LmsDiscussionRetentionRunViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionRetentionRunViewDto,
-    _$LmsDiscussionRetentionRunViewDto,
+    _$LmsDiscussionRetentionRunViewDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$LmsDiscussionRetentionRunViewDtoSerializer
     LmsDiscussionRetentionRunViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

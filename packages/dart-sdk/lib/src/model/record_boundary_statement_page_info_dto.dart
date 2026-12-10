@@ -20,10 +20,8 @@ part 'record_boundary_statement_page_info_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementPageInfoDto
     implements
-        Built<
-          RecordBoundaryStatementPageInfoDto,
-          RecordBoundaryStatementPageInfoDtoBuilder
-        > {
+        Built<RecordBoundaryStatementPageInfoDto,
+            RecordBoundaryStatementPageInfoDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   RecordBoundaryStatementPageInfoDtoKindEnum get kind;
   // enum kindEnum {  invoices,  payments,  };
@@ -42,9 +40,9 @@ abstract class RecordBoundaryStatementPageInfoDto
 
   RecordBoundaryStatementPageInfoDto._();
 
-  factory RecordBoundaryStatementPageInfoDto([
-    void updates(RecordBoundaryStatementPageInfoDtoBuilder b),
-  ]) = _$RecordBoundaryStatementPageInfoDto;
+  factory RecordBoundaryStatementPageInfoDto(
+          [void updates(RecordBoundaryStatementPageInfoDtoBuilder b)]) =
+      _$RecordBoundaryStatementPageInfoDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementPageInfoDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$RecordBoundaryStatementPageInfoDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementPageInfoDto,
-    _$RecordBoundaryStatementPageInfoDto,
+    _$RecordBoundaryStatementPageInfoDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RecordBoundaryStatementPageInfoDtoSerializer
     RecordBoundaryStatementPageInfoDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$RecordBoundaryStatementPageInfoDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryStatementPageInfoDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryStatementPageInfoDtoKindEnum),
           ) as RecordBoundaryStatementPageInfoDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -200,7 +195,7 @@ class RecordBoundaryStatementPageInfoDtoKindEnum extends EnumClass {
       _$recordBoundaryStatementPageInfoDtoKindEnum_payments;
 
   static Serializer<RecordBoundaryStatementPageInfoDtoKindEnum>
-  get serializer => _$recordBoundaryStatementPageInfoDtoKindEnumSerializer;
+      get serializer => _$recordBoundaryStatementPageInfoDtoKindEnumSerializer;
 
   const RecordBoundaryStatementPageInfoDtoKindEnum._(String name) : super(name);
 

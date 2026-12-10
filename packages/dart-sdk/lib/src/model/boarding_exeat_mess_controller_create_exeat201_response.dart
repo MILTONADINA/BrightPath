@@ -20,10 +20,8 @@ part 'boarding_exeat_mess_controller_create_exeat201_response.g.dart';
 @BuiltValue()
 abstract class BoardingExeatMessControllerCreateExeat201Response
     implements
-        Built<
-          BoardingExeatMessControllerCreateExeat201Response,
-          BoardingExeatMessControllerCreateExeat201ResponseBuilder
-        > {
+        Built<BoardingExeatMessControllerCreateExeat201Response,
+            BoardingExeatMessControllerCreateExeat201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class BoardingExeatMessControllerCreateExeat201Response
 
   BoardingExeatMessControllerCreateExeat201Response._();
 
-  factory BoardingExeatMessControllerCreateExeat201Response([
-    void updates(BoardingExeatMessControllerCreateExeat201ResponseBuilder b),
-  ]) = _$BoardingExeatMessControllerCreateExeat201Response;
+  factory BoardingExeatMessControllerCreateExeat201Response(
+          [void updates(
+              BoardingExeatMessControllerCreateExeat201ResponseBuilder b)]) =
+      _$BoardingExeatMessControllerCreateExeat201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingExeatMessControllerCreateExeat201ResponseBuilder b,
-  ) => b;
+          BoardingExeatMessControllerCreateExeat201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingExeatMessControllerCreateExeat201Response>
-  get serializer =>
-      _$BoardingExeatMessControllerCreateExeat201ResponseSerializer();
+      get serializer =>
+          _$BoardingExeatMessControllerCreateExeat201ResponseSerializer();
 }
 
 class _$BoardingExeatMessControllerCreateExeat201ResponseSerializer
@@ -59,7 +58,7 @@ class _$BoardingExeatMessControllerCreateExeat201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BoardingExeatMessControllerCreateExeat201Response,
-    _$BoardingExeatMessControllerCreateExeat201Response,
+    _$BoardingExeatMessControllerCreateExeat201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$BoardingExeatMessControllerCreateExeat201ResponseSerializer
     BoardingExeatMessControllerCreateExeat201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,10 +23,8 @@ part 'security_settings_enforcement_dto.g.dart';
 @BuiltValue()
 abstract class SecuritySettingsEnforcementDto
     implements
-        Built<
-          SecuritySettingsEnforcementDto,
-          SecuritySettingsEnforcementDtoBuilder
-        > {
+        Built<SecuritySettingsEnforcementDto,
+            SecuritySettingsEnforcementDtoBuilder> {
   @BuiltValueField(wireName: r'require_mfa')
   bool get requireMfa;
 
@@ -51,9 +49,9 @@ abstract class SecuritySettingsEnforcementDto
 
   SecuritySettingsEnforcementDto._();
 
-  factory SecuritySettingsEnforcementDto([
-    void updates(SecuritySettingsEnforcementDtoBuilder b),
-  ]) = _$SecuritySettingsEnforcementDto;
+  factory SecuritySettingsEnforcementDto(
+          [void updates(SecuritySettingsEnforcementDtoBuilder b)]) =
+      _$SecuritySettingsEnforcementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecuritySettingsEnforcementDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$SecuritySettingsEnforcementDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecuritySettingsEnforcementDto,
-    _$SecuritySettingsEnforcementDto,
+    _$SecuritySettingsEnforcementDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$SecuritySettingsEnforcementDtoSerializer
     SecuritySettingsEnforcementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

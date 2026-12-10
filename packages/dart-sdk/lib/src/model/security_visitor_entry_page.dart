@@ -31,9 +31,9 @@ abstract class SecurityVisitorEntryPage
 
   SecurityVisitorEntryPage._();
 
-  factory SecurityVisitorEntryPage([
-    void updates(SecurityVisitorEntryPageBuilder b),
-  ]) = _$SecurityVisitorEntryPage;
+  factory SecurityVisitorEntryPage(
+          [void updates(SecurityVisitorEntryPageBuilder b)]) =
+      _$SecurityVisitorEntryPage;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityVisitorEntryPageBuilder b) => b;
@@ -48,7 +48,7 @@ class _$SecurityVisitorEntryPageSerializer
   @override
   final Iterable<Type> types = const [
     SecurityVisitorEntryPage,
-    _$SecurityVisitorEntryPage,
+    _$SecurityVisitorEntryPage
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$SecurityVisitorEntryPageSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityVisitorEntryView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityVisitorEntryView)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$SecurityVisitorEntryPageSerializer
     SecurityVisitorEntryPage object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +105,8 @@ class _$SecurityVisitorEntryPageSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityVisitorEntryView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SecurityVisitorEntryView)]),
           ) as BuiltList<SecurityVisitorEntryView>;
           result.data.replace(valueDes);
           break;

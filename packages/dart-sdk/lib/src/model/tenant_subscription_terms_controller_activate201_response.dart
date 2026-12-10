@@ -20,10 +20,8 @@ part 'tenant_subscription_terms_controller_activate201_response.g.dart';
 @BuiltValue()
 abstract class TenantSubscriptionTermsControllerActivate201Response
     implements
-        Built<
-          TenantSubscriptionTermsControllerActivate201Response,
-          TenantSubscriptionTermsControllerActivate201ResponseBuilder
-        > {
+        Built<TenantSubscriptionTermsControllerActivate201Response,
+            TenantSubscriptionTermsControllerActivate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TenantSubscriptionTermsControllerActivate201Response
 
   TenantSubscriptionTermsControllerActivate201Response._();
 
-  factory TenantSubscriptionTermsControllerActivate201Response([
-    void updates(TenantSubscriptionTermsControllerActivate201ResponseBuilder b),
-  ]) = _$TenantSubscriptionTermsControllerActivate201Response;
+  factory TenantSubscriptionTermsControllerActivate201Response(
+          [void updates(
+              TenantSubscriptionTermsControllerActivate201ResponseBuilder b)]) =
+      _$TenantSubscriptionTermsControllerActivate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantSubscriptionTermsControllerActivate201ResponseBuilder b,
-  ) => b;
+          TenantSubscriptionTermsControllerActivate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantSubscriptionTermsControllerActivate201Response>
-  get serializer =>
-      _$TenantSubscriptionTermsControllerActivate201ResponseSerializer();
+      get serializer =>
+          _$TenantSubscriptionTermsControllerActivate201ResponseSerializer();
 }
 
 class _$TenantSubscriptionTermsControllerActivate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantSubscriptionTermsControllerActivate201Response
-        > {
+            TenantSubscriptionTermsControllerActivate201Response> {
   @override
   final Iterable<Type> types = const [
     TenantSubscriptionTermsControllerActivate201Response,
-    _$TenantSubscriptionTermsControllerActivate201Response,
+    _$TenantSubscriptionTermsControllerActivate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TenantSubscriptionTermsControllerActivate201ResponseSerializer
     TenantSubscriptionTermsControllerActivate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

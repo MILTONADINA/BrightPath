@@ -16,10 +16,8 @@ part 'identity_invitation_accepted_dto.g.dart';
 @BuiltValue()
 abstract class IdentityInvitationAcceptedDto
     implements
-        Built<
-          IdentityInvitationAcceptedDto,
-          IdentityInvitationAcceptedDtoBuilder
-        > {
+        Built<IdentityInvitationAcceptedDto,
+            IdentityInvitationAcceptedDtoBuilder> {
   @BuiltValueField(wireName: r'invitation_id')
   String get invitationId;
 
@@ -29,9 +27,9 @@ abstract class IdentityInvitationAcceptedDto
 
   IdentityInvitationAcceptedDto._();
 
-  factory IdentityInvitationAcceptedDto([
-    void updates(IdentityInvitationAcceptedDtoBuilder b),
-  ]) = _$IdentityInvitationAcceptedDto;
+  factory IdentityInvitationAcceptedDto(
+          [void updates(IdentityInvitationAcceptedDtoBuilder b)]) =
+      _$IdentityInvitationAcceptedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityInvitationAcceptedDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$IdentityInvitationAcceptedDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationAcceptedDto,
-    _$IdentityInvitationAcceptedDto,
+    _$IdentityInvitationAcceptedDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$IdentityInvitationAcceptedDtoSerializer
     IdentityInvitationAcceptedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

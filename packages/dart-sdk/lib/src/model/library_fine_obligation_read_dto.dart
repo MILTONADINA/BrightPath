@@ -26,10 +26,8 @@ part 'library_fine_obligation_read_dto.g.dart';
 @BuiltValue()
 abstract class LibraryFineObligationReadDto
     implements
-        Built<
-          LibraryFineObligationReadDto,
-          LibraryFineObligationReadDtoBuilder
-        > {
+        Built<LibraryFineObligationReadDto,
+            LibraryFineObligationReadDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class LibraryFineObligationReadDto
 
   LibraryFineObligationReadDto._();
 
-  factory LibraryFineObligationReadDto([
-    void updates(LibraryFineObligationReadDtoBuilder b),
-  ]) = _$LibraryFineObligationReadDto;
+  factory LibraryFineObligationReadDto(
+          [void updates(LibraryFineObligationReadDtoBuilder b)]) =
+      _$LibraryFineObligationReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineObligationReadDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$LibraryFineObligationReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineObligationReadDto,
-    _$LibraryFineObligationReadDto,
+    _$LibraryFineObligationReadDto
   ];
 
   @override
@@ -161,11 +159,9 @@ class _$LibraryFineObligationReadDtoSerializer
     LibraryFineObligationReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +193,8 @@ class _$LibraryFineObligationReadDtoSerializer
         case r'source_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LibraryFineObligationReadDtoSourceKindEnum,
-            ),
+            specifiedType:
+                const FullType(LibraryFineObligationReadDtoSourceKindEnum),
           ) as LibraryFineObligationReadDtoSourceKindEnum;
           result.sourceKind = valueDes;
           break;
@@ -298,7 +293,7 @@ class LibraryFineObligationReadDtoSourceKindEnum extends EnumClass {
       _$libraryFineObligationReadDtoSourceKindEnum_loss;
 
   static Serializer<LibraryFineObligationReadDtoSourceKindEnum>
-  get serializer => _$libraryFineObligationReadDtoSourceKindEnumSerializer;
+      get serializer => _$libraryFineObligationReadDtoSourceKindEnumSerializer;
 
   const LibraryFineObligationReadDtoSourceKindEnum._(String name) : super(name);
 

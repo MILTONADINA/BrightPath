@@ -81,9 +81,9 @@ abstract class AuditExportSnapshotView
 
   AuditExportSnapshotView._();
 
-  factory AuditExportSnapshotView([
-    void updates(AuditExportSnapshotViewBuilder b),
-  ]) = _$AuditExportSnapshotView;
+  factory AuditExportSnapshotView(
+          [void updates(AuditExportSnapshotViewBuilder b)]) =
+      _$AuditExportSnapshotView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditExportSnapshotViewBuilder b) => b;
@@ -98,7 +98,7 @@ class _$AuditExportSnapshotViewSerializer
   @override
   final Iterable<Type> types = const [
     AuditExportSnapshotView,
-    _$AuditExportSnapshotView,
+    _$AuditExportSnapshotView
   ];
 
   @override
@@ -174,10 +174,8 @@ class _$AuditExportSnapshotViewSerializer
     yield r'manifest';
     yield serializers.serialize(
       object.manifest,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -197,11 +195,9 @@ class _$AuditExportSnapshotViewSerializer
     AuditExportSnapshotView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -304,10 +300,8 @@ class _$AuditExportSnapshotViewSerializer
         case r'manifest':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.manifest.replace(valueDes);
           break;

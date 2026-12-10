@@ -48,7 +48,7 @@ class _$IctDevicePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctDevicePageMetaDto,
-    _$IctDevicePageMetaDto,
+    _$IctDevicePageMetaDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$IctDevicePageMetaDtoSerializer
     IctDevicePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -29,10 +29,8 @@ part 'university_research_calendar_interval_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchCalendarIntervalView
     implements
-        Built<
-          UniversityResearchCalendarIntervalView,
-          UniversityResearchCalendarIntervalViewBuilder
-        > {
+        Built<UniversityResearchCalendarIntervalView,
+            UniversityResearchCalendarIntervalViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -82,9 +80,9 @@ abstract class UniversityResearchCalendarIntervalView
 
   UniversityResearchCalendarIntervalView._();
 
-  factory UniversityResearchCalendarIntervalView([
-    void updates(UniversityResearchCalendarIntervalViewBuilder b),
-  ]) = _$UniversityResearchCalendarIntervalView;
+  factory UniversityResearchCalendarIntervalView(
+          [void updates(UniversityResearchCalendarIntervalViewBuilder b)]) =
+      _$UniversityResearchCalendarIntervalView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchCalendarIntervalViewBuilder b) => b;
@@ -99,7 +97,7 @@ class _$UniversityResearchCalendarIntervalViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchCalendarIntervalView,
-    _$UniversityResearchCalendarIntervalView,
+    _$UniversityResearchCalendarIntervalView
   ];
 
   @override
@@ -193,11 +191,9 @@ class _$UniversityResearchCalendarIntervalViewSerializer
     UniversityResearchCalendarIntervalView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -82,6 +82,11 @@ async function valueFor(db, table, col, scope, index) {
     return String(index + 1);
   if (type === 'bool') return false;
   if (type === 'timestamptz' || type === 'timestamp') return '2026-01-01T00:00:00Z';
+  if (type === 'tstzrange') {
+    const start = new Date(Date.UTC(2026, 0, 1, index)).toISOString();
+    const end = new Date(Date.UTC(2026, 0, 1, index + 1)).toISOString();
+    return `["${start}","${end}")`;
+  }
   if (type === 'date') return '2026-01-01';
   if (type === 'time') return '00:00:00';
   if (type === 'jsonb' || type === 'json') return '{}';
@@ -324,8 +329,8 @@ export async function domainProof(t, domain) {
     assert.ok(files.length >= 705, `whole-chain migration floor: ${files.length}`);
     assert.deepEqual(failures, []);
     const census = await replayedCensus(db);
-    assert.equal(census.operations.length, 110);
-    assert.equal(census.tables.length, 206);
+    assert.equal(census.operations.length, 124);
+    assert.equal(census.tables.length, 233);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);
     const publicTables = (

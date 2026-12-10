@@ -20,10 +20,8 @@ part 'transport_route_stops_controller_reorder_stops200_response.g.dart';
 @BuiltValue()
 abstract class TransportRouteStopsControllerReorderStops200Response
     implements
-        Built<
-          TransportRouteStopsControllerReorderStops200Response,
-          TransportRouteStopsControllerReorderStops200ResponseBuilder
-        > {
+        Built<TransportRouteStopsControllerReorderStops200Response,
+            TransportRouteStopsControllerReorderStops200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TransportRouteStopsControllerReorderStops200Response
 
   TransportRouteStopsControllerReorderStops200Response._();
 
-  factory TransportRouteStopsControllerReorderStops200Response([
-    void updates(TransportRouteStopsControllerReorderStops200ResponseBuilder b),
-  ]) = _$TransportRouteStopsControllerReorderStops200Response;
+  factory TransportRouteStopsControllerReorderStops200Response(
+          [void updates(
+              TransportRouteStopsControllerReorderStops200ResponseBuilder b)]) =
+      _$TransportRouteStopsControllerReorderStops200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportRouteStopsControllerReorderStops200ResponseBuilder b,
-  ) => b;
+          TransportRouteStopsControllerReorderStops200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportRouteStopsControllerReorderStops200Response>
-  get serializer =>
-      _$TransportRouteStopsControllerReorderStops200ResponseSerializer();
+      get serializer =>
+          _$TransportRouteStopsControllerReorderStops200ResponseSerializer();
 }
 
 class _$TransportRouteStopsControllerReorderStops200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportRouteStopsControllerReorderStops200Response
-        > {
+            TransportRouteStopsControllerReorderStops200Response> {
   @override
   final Iterable<Type> types = const [
     TransportRouteStopsControllerReorderStops200Response,
-    _$TransportRouteStopsControllerReorderStops200Response,
+    _$TransportRouteStopsControllerReorderStops200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TransportRouteStopsControllerReorderStops200ResponseSerializer
     TransportRouteStopsControllerReorderStops200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'alumni_mentorship_proposal_factors_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipProposalFactorsResponseDto
     implements
-        Built<
-          AlumniMentorshipProposalFactorsResponseDto,
-          AlumniMentorshipProposalFactorsResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipProposalFactorsResponseDto,
+            AlumniMentorshipProposalFactorsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'programme')
   AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum get programme;
   // enum programmeEnum {  MATCH,  NO_MATCH,  };
@@ -36,9 +34,9 @@ abstract class AlumniMentorshipProposalFactorsResponseDto
 
   AlumniMentorshipProposalFactorsResponseDto._();
 
-  factory AlumniMentorshipProposalFactorsResponseDto([
-    void updates(AlumniMentorshipProposalFactorsResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipProposalFactorsResponseDto;
+  factory AlumniMentorshipProposalFactorsResponseDto(
+          [void updates(AlumniMentorshipProposalFactorsResponseDtoBuilder b)]) =
+      _$AlumniMentorshipProposalFactorsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipProposalFactorsResponseDtoBuilder b) =>
@@ -46,7 +44,8 @@ abstract class AlumniMentorshipProposalFactorsResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipProposalFactorsResponseDto>
-  get serializer => _$AlumniMentorshipProposalFactorsResponseDtoSerializer();
+      get serializer =>
+          _$AlumniMentorshipProposalFactorsResponseDtoSerializer();
 }
 
 class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
@@ -54,7 +53,7 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipProposalFactorsResponseDto,
-    _$AlumniMentorshipProposalFactorsResponseDto,
+    _$AlumniMentorshipProposalFactorsResponseDto
   ];
 
   @override
@@ -69,22 +68,19 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
     yield serializers.serialize(
       object.programme,
       specifiedType: const FullType(
-        AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum,
-      ),
+          AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum),
     );
     yield r'industry';
     yield serializers.serialize(
       object.industry,
       specifiedType: const FullType(
-        AlumniMentorshipProposalFactorsResponseDtoIndustryEnum,
-      ),
+          AlumniMentorshipProposalFactorsResponseDtoIndustryEnum),
     );
     yield r'availability';
     yield serializers.serialize(
       object.availability,
       specifiedType: const FullType(
-        AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum,
-      ),
+          AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum),
     );
   }
 
@@ -94,11 +90,9 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
     AlumniMentorshipProposalFactorsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,8 +111,7 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum,
-            ),
+                AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum),
           ) as AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum;
           result.programme = valueDes;
           break;
@@ -126,8 +119,7 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoIndustryEnum,
-            ),
+                AlumniMentorshipProposalFactorsResponseDtoIndustryEnum),
           ) as AlumniMentorshipProposalFactorsResponseDtoIndustryEnum;
           result.industry = valueDes;
           break;
@@ -135,8 +127,7 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum,
-            ),
+                AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum),
           ) as AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum;
           result.availability = valueDes;
           break;
@@ -176,20 +167,22 @@ class AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum
       _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnum_MATCH;
   @BuiltValueEnumConst(wireName: r'NO_MATCH')
   static const AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum
-  NO_MATCH = _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnum_NO_MATCH;
+      NO_MATCH =
+      _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnum_NO_MATCH;
 
   static Serializer<AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum>
-  get serializer =>
-      _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumSerializer;
 
   const AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum>
-  get values => _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumValues;
+      get values =>
+          _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumValues;
   static AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum valueOf(
-    String name,
-  ) => _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumValueOf(name);
+          String name) =>
+      _$alumniMentorshipProposalFactorsResponseDtoProgrammeEnumValueOf(name);
 }
 
 class AlumniMentorshipProposalFactorsResponseDtoIndustryEnum extends EnumClass {
@@ -201,42 +194,43 @@ class AlumniMentorshipProposalFactorsResponseDtoIndustryEnum extends EnumClass {
       _$alumniMentorshipProposalFactorsResponseDtoIndustryEnum_NO_MATCH;
 
   static Serializer<AlumniMentorshipProposalFactorsResponseDtoIndustryEnum>
-  get serializer =>
-      _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumSerializer;
 
   const AlumniMentorshipProposalFactorsResponseDtoIndustryEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipProposalFactorsResponseDtoIndustryEnum>
-  get values => _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumValues;
+      get values =>
+          _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumValues;
   static AlumniMentorshipProposalFactorsResponseDtoIndustryEnum valueOf(
-    String name,
-  ) => _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumValueOf(name);
+          String name) =>
+      _$alumniMentorshipProposalFactorsResponseDtoIndustryEnumValueOf(name);
 }
 
 class AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'STATED')
   static const AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum
-  STATED = _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnum_STATED;
+      STATED =
+      _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnum_STATED;
   @BuiltValueEnumConst(wireName: r'NOT_STATED')
   static const AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum
-  NOT_STATED =
+      NOT_STATED =
       _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnum_NOT_STATED;
 
   static Serializer<AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum>
-  get serializer =>
-      _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnumSerializer;
 
   const AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum>
-  get values =>
-      _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnumValues;
+      get values =>
+          _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnumValues;
   static AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$alumniMentorshipProposalFactorsResponseDtoAvailabilityEnumValueOf(name);
 }

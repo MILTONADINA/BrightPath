@@ -141,9 +141,8 @@ class _$SecurityRoundViewSerializer
     yield r'observations';
     yield serializers.serialize(
       object.observations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityRoundObservationView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityRoundObservationView)]),
     );
   }
 
@@ -153,11 +152,9 @@ class _$SecurityRoundViewSerializer
     SecurityRoundView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -245,9 +242,8 @@ class _$SecurityRoundViewSerializer
         case r'observations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityRoundObservationView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityRoundObservationView)]),
           ) as BuiltList<SecurityRoundObservationView>;
           result.observations.replace(valueDes);
           break;

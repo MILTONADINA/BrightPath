@@ -20,10 +20,8 @@ part 'conduct_retention_controller_learner_status200_response.g.dart';
 @BuiltValue()
 abstract class ConductRetentionControllerLearnerStatus200Response
     implements
-        Built<
-          ConductRetentionControllerLearnerStatus200Response,
-          ConductRetentionControllerLearnerStatus200ResponseBuilder
-        > {
+        Built<ConductRetentionControllerLearnerStatus200Response,
+            ConductRetentionControllerLearnerStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductRetentionControllerLearnerStatus200Response
 
   ConductRetentionControllerLearnerStatus200Response._();
 
-  factory ConductRetentionControllerLearnerStatus200Response([
-    void updates(ConductRetentionControllerLearnerStatus200ResponseBuilder b),
-  ]) = _$ConductRetentionControllerLearnerStatus200Response;
+  factory ConductRetentionControllerLearnerStatus200Response(
+          [void updates(
+              ConductRetentionControllerLearnerStatus200ResponseBuilder b)]) =
+      _$ConductRetentionControllerLearnerStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductRetentionControllerLearnerStatus200ResponseBuilder b,
-  ) => b;
+          ConductRetentionControllerLearnerStatus200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductRetentionControllerLearnerStatus200Response>
-  get serializer =>
-      _$ConductRetentionControllerLearnerStatus200ResponseSerializer();
+      get serializer =>
+          _$ConductRetentionControllerLearnerStatus200ResponseSerializer();
 }
 
 class _$ConductRetentionControllerLearnerStatus200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductRetentionControllerLearnerStatus200Response
-        > {
+            ConductRetentionControllerLearnerStatus200Response> {
   @override
   final Iterable<Type> types = const [
     ConductRetentionControllerLearnerStatus200Response,
-    _$ConductRetentionControllerLearnerStatus200Response,
+    _$ConductRetentionControllerLearnerStatus200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ConductRetentionControllerLearnerStatus200ResponseSerializer
     ConductRetentionControllerLearnerStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

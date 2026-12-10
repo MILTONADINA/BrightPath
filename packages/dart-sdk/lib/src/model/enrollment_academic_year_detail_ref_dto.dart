@@ -18,10 +18,8 @@ part 'enrollment_academic_year_detail_ref_dto.g.dart';
 @BuiltValue()
 abstract class EnrollmentAcademicYearDetailRefDto
     implements
-        Built<
-          EnrollmentAcademicYearDetailRefDto,
-          EnrollmentAcademicYearDetailRefDtoBuilder
-        > {
+        Built<EnrollmentAcademicYearDetailRefDto,
+            EnrollmentAcademicYearDetailRefDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,9 +34,9 @@ abstract class EnrollmentAcademicYearDetailRefDto
 
   EnrollmentAcademicYearDetailRefDto._();
 
-  factory EnrollmentAcademicYearDetailRefDto([
-    void updates(EnrollmentAcademicYearDetailRefDtoBuilder b),
-  ]) = _$EnrollmentAcademicYearDetailRefDto;
+  factory EnrollmentAcademicYearDetailRefDto(
+          [void updates(EnrollmentAcademicYearDetailRefDtoBuilder b)]) =
+      _$EnrollmentAcademicYearDetailRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentAcademicYearDetailRefDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$EnrollmentAcademicYearDetailRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentAcademicYearDetailRefDto,
-    _$EnrollmentAcademicYearDetailRefDto,
+    _$EnrollmentAcademicYearDetailRefDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$EnrollmentAcademicYearDetailRefDtoSerializer
     EnrollmentAcademicYearDetailRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -14,6 +14,8 @@ import type { BffSessionStore } from './bff-session.store';
  * The provider call is made against ONE fixed address under the reserved
  * `.invalid` domain (RFC 2606): it cannot be a mailbox, and it is never the
  * submitted address. Its password is a fixed constant, not a credential.
+ * SEC-087: limiter attribution still uses the submitted identifier, not this
+ * synthetic probe mailbox, so unrelated unknown identifiers do not share a bucket.
  */
 export const ACCOUNT_PROBE_EMAIL = 'account-probe@brightpath-probe.invalid';
 const ACCOUNT_PROBE_PASSWORD = 'probe-only-not-a-credential';
@@ -30,10 +32,13 @@ type ProbeStore = Pick<BffSessionStore, 'probeAvailable'>;
 export async function probeDependencies(
   store: ProbeStore,
   provider: ProbeProvider,
+  identifier: string,
 ): Promise<void> {
   await store.probeAvailable();
   try {
-    await provider.password(ACCOUNT_PROBE_EMAIL, ACCOUNT_PROBE_PASSWORD);
+    await provider.password(ACCOUNT_PROBE_EMAIL, ACCOUNT_PROBE_PASSWORD, {
+      identifier,
+    });
   } catch (error) {
     if (error instanceof UnauthorizedException) return;
     throw error;

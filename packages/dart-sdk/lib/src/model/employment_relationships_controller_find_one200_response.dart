@@ -20,10 +20,8 @@ part 'employment_relationships_controller_find_one200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsControllerFindOne200Response
     implements
-        Built<
-          EmploymentRelationshipsControllerFindOne200Response,
-          EmploymentRelationshipsControllerFindOne200ResponseBuilder
-        > {
+        Built<EmploymentRelationshipsControllerFindOne200Response,
+            EmploymentRelationshipsControllerFindOne200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentRelationshipsControllerFindOne200Response
 
   EmploymentRelationshipsControllerFindOne200Response._();
 
-  factory EmploymentRelationshipsControllerFindOne200Response([
-    void updates(EmploymentRelationshipsControllerFindOne200ResponseBuilder b),
-  ]) = _$EmploymentRelationshipsControllerFindOne200Response;
+  factory EmploymentRelationshipsControllerFindOne200Response(
+          [void updates(
+              EmploymentRelationshipsControllerFindOne200ResponseBuilder b)]) =
+      _$EmploymentRelationshipsControllerFindOne200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsControllerFindOne200ResponseBuilder b,
-  ) => b;
+          EmploymentRelationshipsControllerFindOne200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentRelationshipsControllerFindOne200Response>
-  get serializer =>
-      _$EmploymentRelationshipsControllerFindOne200ResponseSerializer();
+      get serializer =>
+          _$EmploymentRelationshipsControllerFindOne200ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsControllerFindOne200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsControllerFindOne200Response
-        > {
+            EmploymentRelationshipsControllerFindOne200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsControllerFindOne200Response,
-    _$EmploymentRelationshipsControllerFindOne200Response,
+    _$EmploymentRelationshipsControllerFindOne200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EmploymentRelationshipsControllerFindOne200ResponseSerializer
     EmploymentRelationshipsControllerFindOne200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'participation_indicator_completeness_view.g.dart';
 @BuiltValue()
 abstract class ParticipationIndicatorCompletenessView
     implements
-        Built<
-          ParticipationIndicatorCompletenessView,
-          ParticipationIndicatorCompletenessViewBuilder
-        > {
+        Built<ParticipationIndicatorCompletenessView,
+            ParticipationIndicatorCompletenessViewBuilder> {
   @BuiltValueField(wireName: r'present')
   BuiltList<String> get present;
 
@@ -33,9 +31,9 @@ abstract class ParticipationIndicatorCompletenessView
 
   ParticipationIndicatorCompletenessView._();
 
-  factory ParticipationIndicatorCompletenessView([
-    void updates(ParticipationIndicatorCompletenessViewBuilder b),
-  ]) = _$ParticipationIndicatorCompletenessView;
+  factory ParticipationIndicatorCompletenessView(
+          [void updates(ParticipationIndicatorCompletenessViewBuilder b)]) =
+      _$ParticipationIndicatorCompletenessView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParticipationIndicatorCompletenessViewBuilder b) => b;
@@ -50,7 +48,7 @@ class _$ParticipationIndicatorCompletenessViewSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationIndicatorCompletenessView,
-    _$ParticipationIndicatorCompletenessView,
+    _$ParticipationIndicatorCompletenessView
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$ParticipationIndicatorCompletenessViewSerializer
     ParticipationIndicatorCompletenessView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

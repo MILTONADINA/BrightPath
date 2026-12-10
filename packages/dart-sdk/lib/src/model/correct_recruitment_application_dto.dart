@@ -19,10 +19,8 @@ part 'correct_recruitment_application_dto.g.dart';
 @BuiltValue()
 abstract class CorrectRecruitmentApplicationDto
     implements
-        Built<
-          CorrectRecruitmentApplicationDto,
-          CorrectRecruitmentApplicationDtoBuilder
-        > {
+        Built<CorrectRecruitmentApplicationDto,
+            CorrectRecruitmentApplicationDtoBuilder> {
   /// Client intent id; a replay returns the same corrected application.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -37,9 +35,9 @@ abstract class CorrectRecruitmentApplicationDto
 
   CorrectRecruitmentApplicationDto._();
 
-  factory CorrectRecruitmentApplicationDto([
-    void updates(CorrectRecruitmentApplicationDtoBuilder b),
-  ]) = _$CorrectRecruitmentApplicationDto;
+  factory CorrectRecruitmentApplicationDto(
+          [void updates(CorrectRecruitmentApplicationDtoBuilder b)]) =
+      _$CorrectRecruitmentApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectRecruitmentApplicationDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$CorrectRecruitmentApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectRecruitmentApplicationDto,
-    _$CorrectRecruitmentApplicationDto,
+    _$CorrectRecruitmentApplicationDto
   ];
 
   @override
@@ -78,10 +76,8 @@ class _$CorrectRecruitmentApplicationDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -91,11 +87,9 @@ class _$CorrectRecruitmentApplicationDtoSerializer
     CorrectRecruitmentApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,10 +121,8 @@ class _$CorrectRecruitmentApplicationDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.fields.replace(valueDes);
           break;

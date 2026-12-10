@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/offline/native_offline_boundary.dart';
 import '../../../../core/offline/native_operation_catalogue.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import '../../../../l10n/l10n_context.dart';
 import 'offline_section_entries.dart';
 

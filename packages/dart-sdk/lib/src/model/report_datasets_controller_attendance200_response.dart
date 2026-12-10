@@ -20,10 +20,8 @@ part 'report_datasets_controller_attendance200_response.g.dart';
 @BuiltValue()
 abstract class ReportDatasetsControllerAttendance200Response
     implements
-        Built<
-          ReportDatasetsControllerAttendance200Response,
-          ReportDatasetsControllerAttendance200ResponseBuilder
-        > {
+        Built<ReportDatasetsControllerAttendance200Response,
+            ReportDatasetsControllerAttendance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ReportDatasetsControllerAttendance200Response
 
   ReportDatasetsControllerAttendance200Response._();
 
-  factory ReportDatasetsControllerAttendance200Response([
-    void updates(ReportDatasetsControllerAttendance200ResponseBuilder b),
-  ]) = _$ReportDatasetsControllerAttendance200Response;
+  factory ReportDatasetsControllerAttendance200Response(
+          [void updates(
+              ReportDatasetsControllerAttendance200ResponseBuilder b)]) =
+      _$ReportDatasetsControllerAttendance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReportDatasetsControllerAttendance200ResponseBuilder b,
-  ) => b;
+          ReportDatasetsControllerAttendance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReportDatasetsControllerAttendance200Response>
-  get serializer => _$ReportDatasetsControllerAttendance200ResponseSerializer();
+      get serializer =>
+          _$ReportDatasetsControllerAttendance200ResponseSerializer();
 }
 
 class _$ReportDatasetsControllerAttendance200ResponseSerializer
@@ -58,7 +58,7 @@ class _$ReportDatasetsControllerAttendance200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReportDatasetsControllerAttendance200Response,
-    _$ReportDatasetsControllerAttendance200Response,
+    _$ReportDatasetsControllerAttendance200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ReportDatasetsControllerAttendance200ResponseSerializer
     ReportDatasetsControllerAttendance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

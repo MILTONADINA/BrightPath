@@ -56,9 +56,9 @@ abstract class UniversityExamSlipView
 
   UniversityExamSlipView._();
 
-  factory UniversityExamSlipView([
-    void updates(UniversityExamSlipViewBuilder b),
-  ]) = _$UniversityExamSlipView;
+  factory UniversityExamSlipView(
+          [void updates(UniversityExamSlipViewBuilder b)]) =
+      _$UniversityExamSlipView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamSlipViewBuilder b) => b;
@@ -73,7 +73,7 @@ class _$UniversityExamSlipViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSlipView,
-    _$UniversityExamSlipView,
+    _$UniversityExamSlipView
   ];
 
   @override
@@ -142,11 +142,9 @@ class _$UniversityExamSlipViewSerializer
     UniversityExamSlipView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

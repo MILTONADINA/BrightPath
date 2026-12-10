@@ -24,10 +24,8 @@ part 'waitlist_offer_response_result_dto.g.dart';
 @BuiltValue()
 abstract class WaitlistOfferResponseResultDto
     implements
-        Built<
-          WaitlistOfferResponseResultDto,
-          WaitlistOfferResponseResultDtoBuilder
-        > {
+        Built<WaitlistOfferResponseResultDto,
+            WaitlistOfferResponseResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WaitlistOfferResponseResultDtoStatusEnum get status;
   // enum statusEnum {  accepted,  declined,  };
@@ -60,9 +58,9 @@ abstract class WaitlistOfferResponseResultDto
 
   WaitlistOfferResponseResultDto._();
 
-  factory WaitlistOfferResponseResultDto([
-    void updates(WaitlistOfferResponseResultDtoBuilder b),
-  ]) = _$WaitlistOfferResponseResultDto;
+  factory WaitlistOfferResponseResultDto(
+          [void updates(WaitlistOfferResponseResultDtoBuilder b)]) =
+      _$WaitlistOfferResponseResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WaitlistOfferResponseResultDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$WaitlistOfferResponseResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WaitlistOfferResponseResultDto,
-    _$WaitlistOfferResponseResultDto,
+    _$WaitlistOfferResponseResultDto
   ];
 
   @override
@@ -141,11 +139,9 @@ class _$WaitlistOfferResponseResultDtoSerializer
     WaitlistOfferResponseResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -163,9 +159,8 @@ class _$WaitlistOfferResponseResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WaitlistOfferResponseResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WaitlistOfferResponseResultDtoStatusEnum),
           ) as WaitlistOfferResponseResultDtoStatusEnum;
           result.status = valueDes;
           break;

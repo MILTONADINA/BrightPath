@@ -18,10 +18,8 @@ part 'asset_maintenance_finding_part_dto.g.dart';
 @BuiltValue()
 abstract class AssetMaintenanceFindingPartDto
     implements
-        Built<
-          AssetMaintenanceFindingPartDto,
-          AssetMaintenanceFindingPartDtoBuilder
-        > {
+        Built<AssetMaintenanceFindingPartDto,
+            AssetMaintenanceFindingPartDtoBuilder> {
   @BuiltValueField(wireName: r'part')
   String get part_;
 
@@ -36,9 +34,9 @@ abstract class AssetMaintenanceFindingPartDto
 
   AssetMaintenanceFindingPartDto._();
 
-  factory AssetMaintenanceFindingPartDto([
-    void updates(AssetMaintenanceFindingPartDtoBuilder b),
-  ]) = _$AssetMaintenanceFindingPartDto;
+  factory AssetMaintenanceFindingPartDto(
+          [void updates(AssetMaintenanceFindingPartDtoBuilder b)]) =
+      _$AssetMaintenanceFindingPartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenanceFindingPartDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AssetMaintenanceFindingPartDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceFindingPartDto,
-    _$AssetMaintenanceFindingPartDto,
+    _$AssetMaintenanceFindingPartDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$AssetMaintenanceFindingPartDtoSerializer
     AssetMaintenanceFindingPartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

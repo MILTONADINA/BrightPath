@@ -19,10 +19,8 @@ part 'research_projects_page_response_dto.g.dart';
 @BuiltValue()
 abstract class ResearchProjectsPageResponseDto
     implements
-        Built<
-          ResearchProjectsPageResponseDto,
-          ResearchProjectsPageResponseDtoBuilder
-        > {
+        Built<ResearchProjectsPageResponseDto,
+            ResearchProjectsPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<BuiltMap<String, JsonObject?>> get data;
 
@@ -31,9 +29,9 @@ abstract class ResearchProjectsPageResponseDto
 
   ResearchProjectsPageResponseDto._();
 
-  factory ResearchProjectsPageResponseDto([
-    void updates(ResearchProjectsPageResponseDtoBuilder b),
-  ]) = _$ResearchProjectsPageResponseDto;
+  factory ResearchProjectsPageResponseDto(
+          [void updates(ResearchProjectsPageResponseDtoBuilder b)]) =
+      _$ResearchProjectsPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchProjectsPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ResearchProjectsPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchProjectsPageResponseDto,
-    _$ResearchProjectsPageResponseDto,
+    _$ResearchProjectsPageResponseDto
   ];
 
   @override
@@ -63,7 +61,7 @@ class _$ResearchProjectsPageResponseDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'meta';
@@ -79,11 +77,9 @@ class _$ResearchProjectsPageResponseDtoSerializer
     ResearchProjectsPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,10 +98,8 @@ class _$ResearchProjectsPageResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

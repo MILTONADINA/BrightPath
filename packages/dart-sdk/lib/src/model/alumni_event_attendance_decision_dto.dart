@@ -22,10 +22,8 @@ part 'alumni_event_attendance_decision_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventAttendanceDecisionDto
     implements
-        Built<
-          AlumniEventAttendanceDecisionDto,
-          AlumniEventAttendanceDecisionDtoBuilder
-        > {
+        Built<AlumniEventAttendanceDecisionDto,
+            AlumniEventAttendanceDecisionDtoBuilder> {
   /// Stable operation identity
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -52,9 +50,9 @@ abstract class AlumniEventAttendanceDecisionDto
 
   AlumniEventAttendanceDecisionDto._();
 
-  factory AlumniEventAttendanceDecisionDto([
-    void updates(AlumniEventAttendanceDecisionDtoBuilder b),
-  ]) = _$AlumniEventAttendanceDecisionDto;
+  factory AlumniEventAttendanceDecisionDto(
+          [void updates(AlumniEventAttendanceDecisionDtoBuilder b)]) =
+      _$AlumniEventAttendanceDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventAttendanceDecisionDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AlumniEventAttendanceDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventAttendanceDecisionDto,
-    _$AlumniEventAttendanceDecisionDto,
+    _$AlumniEventAttendanceDecisionDto
   ];
 
   @override
@@ -100,9 +98,8 @@ class _$AlumniEventAttendanceDecisionDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        AlumniEventAttendanceDecisionDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniEventAttendanceDecisionDtoDecisionEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -129,11 +126,9 @@ class _$AlumniEventAttendanceDecisionDtoSerializer
     AlumniEventAttendanceDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +167,8 @@ class _$AlumniEventAttendanceDecisionDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventAttendanceDecisionDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniEventAttendanceDecisionDtoDecisionEnum),
           ) as AlumniEventAttendanceDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -237,10 +231,11 @@ class AlumniEventAttendanceDecisionDtoDecisionEnum extends EnumClass {
       _$alumniEventAttendanceDecisionDtoDecisionEnum_NO_SHOW;
 
   static Serializer<AlumniEventAttendanceDecisionDtoDecisionEnum>
-  get serializer => _$alumniEventAttendanceDecisionDtoDecisionEnumSerializer;
+      get serializer =>
+          _$alumniEventAttendanceDecisionDtoDecisionEnumSerializer;
 
   const AlumniEventAttendanceDecisionDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventAttendanceDecisionDtoDecisionEnum> get values =>
       _$alumniEventAttendanceDecisionDtoDecisionEnumValues;

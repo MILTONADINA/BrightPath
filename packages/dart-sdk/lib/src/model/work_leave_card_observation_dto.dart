@@ -48,9 +48,9 @@ abstract class WorkLeaveCardObservationDto
 
   WorkLeaveCardObservationDto._();
 
-  factory WorkLeaveCardObservationDto([
-    void updates(WorkLeaveCardObservationDtoBuilder b),
-  ]) = _$WorkLeaveCardObservationDto;
+  factory WorkLeaveCardObservationDto(
+          [void updates(WorkLeaveCardObservationDtoBuilder b)]) =
+      _$WorkLeaveCardObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveCardObservationDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$WorkLeaveCardObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveCardObservationDto,
-    _$WorkLeaveCardObservationDto,
+    _$WorkLeaveCardObservationDto
   ];
 
   @override
@@ -119,11 +119,9 @@ class _$WorkLeaveCardObservationDtoSerializer
     WorkLeaveCardObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +153,8 @@ class _$WorkLeaveCardObservationDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveCardObservationDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveCardObservationDtoDirectionEnum),
           ) as WorkLeaveCardObservationDtoDirectionEnum;
           result.direction = valueDes;
           break;

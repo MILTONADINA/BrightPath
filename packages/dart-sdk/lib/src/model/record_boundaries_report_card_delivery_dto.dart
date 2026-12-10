@@ -19,10 +19,8 @@ part 'record_boundaries_report_card_delivery_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesReportCardDeliveryDto
     implements
-        Built<
-          RecordBoundariesReportCardDeliveryDto,
-          RecordBoundariesReportCardDeliveryDtoBuilder
-        > {
+        Built<RecordBoundariesReportCardDeliveryDto,
+            RecordBoundariesReportCardDeliveryDtoBuilder> {
   @BuiltValueField(wireName: r'channel')
   String get channel;
 
@@ -38,9 +36,9 @@ abstract class RecordBoundariesReportCardDeliveryDto
 
   RecordBoundariesReportCardDeliveryDto._();
 
-  factory RecordBoundariesReportCardDeliveryDto([
-    void updates(RecordBoundariesReportCardDeliveryDtoBuilder b),
-  ]) = _$RecordBoundariesReportCardDeliveryDto;
+  factory RecordBoundariesReportCardDeliveryDto(
+          [void updates(RecordBoundariesReportCardDeliveryDtoBuilder b)]) =
+      _$RecordBoundariesReportCardDeliveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesReportCardDeliveryDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$RecordBoundariesReportCardDeliveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesReportCardDeliveryDto,
-    _$RecordBoundariesReportCardDeliveryDto,
+    _$RecordBoundariesReportCardDeliveryDto
   ];
 
   @override
@@ -74,9 +72,8 @@ class _$RecordBoundariesReportCardDeliveryDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        RecordBoundariesReportCardDeliveryDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesReportCardDeliveryDtoStateEnum),
     );
     yield r'failure_code';
     yield object.failureCode == null
@@ -98,11 +95,9 @@ class _$RecordBoundariesReportCardDeliveryDtoSerializer
     RecordBoundariesReportCardDeliveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +122,8 @@ class _$RecordBoundariesReportCardDeliveryDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesReportCardDeliveryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesReportCardDeliveryDtoStateEnum),
           ) as RecordBoundariesReportCardDeliveryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -189,10 +183,11 @@ class RecordBoundariesReportCardDeliveryDtoStateEnum extends EnumClass {
       _$recordBoundariesReportCardDeliveryDtoStateEnum_FAILED;
 
   static Serializer<RecordBoundariesReportCardDeliveryDtoStateEnum>
-  get serializer => _$recordBoundariesReportCardDeliveryDtoStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesReportCardDeliveryDtoStateEnumSerializer;
 
   const RecordBoundariesReportCardDeliveryDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesReportCardDeliveryDtoStateEnum> get values =>
       _$recordBoundariesReportCardDeliveryDtoStateEnumValues;

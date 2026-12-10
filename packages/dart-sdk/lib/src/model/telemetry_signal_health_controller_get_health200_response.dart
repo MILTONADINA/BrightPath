@@ -21,10 +21,8 @@ part 'telemetry_signal_health_controller_get_health200_response.g.dart';
 @BuiltValue()
 abstract class TelemetrySignalHealthControllerGetHealth200Response
     implements
-        Built<
-          TelemetrySignalHealthControllerGetHealth200Response,
-          TelemetrySignalHealthControllerGetHealth200ResponseBuilder
-        > {
+        Built<TelemetrySignalHealthControllerGetHealth200Response,
+            TelemetrySignalHealthControllerGetHealth200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,30 +37,30 @@ abstract class TelemetrySignalHealthControllerGetHealth200Response
 
   TelemetrySignalHealthControllerGetHealth200Response._();
 
-  factory TelemetrySignalHealthControllerGetHealth200Response([
-    void updates(TelemetrySignalHealthControllerGetHealth200ResponseBuilder b),
-  ]) = _$TelemetrySignalHealthControllerGetHealth200Response;
+  factory TelemetrySignalHealthControllerGetHealth200Response(
+          [void updates(
+              TelemetrySignalHealthControllerGetHealth200ResponseBuilder b)]) =
+      _$TelemetrySignalHealthControllerGetHealth200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TelemetrySignalHealthControllerGetHealth200ResponseBuilder b,
-  ) => b;
+          TelemetrySignalHealthControllerGetHealth200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TelemetrySignalHealthControllerGetHealth200Response>
-  get serializer =>
-      _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer();
+      get serializer =>
+          _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer();
 }
 
 class _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TelemetrySignalHealthControllerGetHealth200Response
-        > {
+            TelemetrySignalHealthControllerGetHealth200Response> {
   @override
   final Iterable<Type> types = const [
     TelemetrySignalHealthControllerGetHealth200Response,
-    _$TelemetrySignalHealthControllerGetHealth200Response,
+    _$TelemetrySignalHealthControllerGetHealth200Response
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyTelemetrySignalHealthDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrivacyTelemetrySignalHealthDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -108,11 +105,9 @@ class _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer
     TelemetrySignalHealthControllerGetHealth200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$TelemetrySignalHealthControllerGetHealth200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyTelemetrySignalHealthDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyTelemetrySignalHealthDto)]),
           ) as BuiltList<PrivacyTelemetrySignalHealthDto>;
           result.data.replace(valueDes);
           break;

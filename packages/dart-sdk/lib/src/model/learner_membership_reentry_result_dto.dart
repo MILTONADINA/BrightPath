@@ -25,10 +25,8 @@ part 'learner_membership_reentry_result_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipReentryResultDto
     implements
-        Built<
-          LearnerMembershipReentryResultDto,
-          LearnerMembershipReentryResultDtoBuilder
-        > {
+        Built<LearnerMembershipReentryResultDto,
+            LearnerMembershipReentryResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class LearnerMembershipReentryResultDto
 
   LearnerMembershipReentryResultDto._();
 
-  factory LearnerMembershipReentryResultDto([
-    void updates(LearnerMembershipReentryResultDtoBuilder b),
-  ]) = _$LearnerMembershipReentryResultDto;
+  factory LearnerMembershipReentryResultDto(
+          [void updates(LearnerMembershipReentryResultDtoBuilder b)]) =
+      _$LearnerMembershipReentryResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipReentryResultDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$LearnerMembershipReentryResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipReentryResultDto,
-    _$LearnerMembershipReentryResultDto,
+    _$LearnerMembershipReentryResultDto
   ];
 
   @override
@@ -149,11 +147,9 @@ class _$LearnerMembershipReentryResultDtoSerializer
     LearnerMembershipReentryResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -234,9 +230,8 @@ class _$LearnerMembershipReentryResultDtoSerializer
         case r'revalidation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDto,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipReentryRevalidationDto),
           ) as LearnerMembershipReentryRevalidationDto;
           result.revalidation.replace(valueDes);
           break;

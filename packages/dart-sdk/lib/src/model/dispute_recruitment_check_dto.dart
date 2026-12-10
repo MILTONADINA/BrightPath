@@ -22,9 +22,9 @@ abstract class DisputeRecruitmentCheckDto
 
   DisputeRecruitmentCheckDto._();
 
-  factory DisputeRecruitmentCheckDto([
-    void updates(DisputeRecruitmentCheckDtoBuilder b),
-  ]) = _$DisputeRecruitmentCheckDto;
+  factory DisputeRecruitmentCheckDto(
+          [void updates(DisputeRecruitmentCheckDtoBuilder b)]) =
+      _$DisputeRecruitmentCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DisputeRecruitmentCheckDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$DisputeRecruitmentCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     DisputeRecruitmentCheckDto,
-    _$DisputeRecruitmentCheckDto,
+    _$DisputeRecruitmentCheckDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$DisputeRecruitmentCheckDtoSerializer
     DisputeRecruitmentCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

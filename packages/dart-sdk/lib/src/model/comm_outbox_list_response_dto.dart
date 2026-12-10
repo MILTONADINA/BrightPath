@@ -35,9 +35,9 @@ abstract class CommOutboxListResponseDto
 
   CommOutboxListResponseDto._();
 
-  factory CommOutboxListResponseDto([
-    void updates(CommOutboxListResponseDtoBuilder b),
-  ]) = _$CommOutboxListResponseDto;
+  factory CommOutboxListResponseDto(
+          [void updates(CommOutboxListResponseDtoBuilder b)]) =
+      _$CommOutboxListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommOutboxListResponseDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$CommOutboxListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommOutboxListResponseDto,
-    _$CommOutboxListResponseDto,
+    _$CommOutboxListResponseDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$CommOutboxListResponseDtoSerializer
     CommOutboxListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,9 +111,8 @@ class _$CommOutboxListResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommOutboxItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommOutboxItemDto)]),
           ) as BuiltList<CommOutboxItemDto>;
           result.items.replace(valueDes);
           break;

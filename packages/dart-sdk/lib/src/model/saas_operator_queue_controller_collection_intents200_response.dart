@@ -20,10 +20,8 @@ part 'saas_operator_queue_controller_collection_intents200_response.g.dart';
 @BuiltValue()
 abstract class SaasOperatorQueueControllerCollectionIntents200Response
     implements
-        Built<
-          SaasOperatorQueueControllerCollectionIntents200Response,
-          SaasOperatorQueueControllerCollectionIntents200ResponseBuilder
-        > {
+        Built<SaasOperatorQueueControllerCollectionIntents200Response,
+            SaasOperatorQueueControllerCollectionIntents200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SaasOperatorQueueControllerCollectionIntents200Response
 
   SaasOperatorQueueControllerCollectionIntents200Response._();
 
-  factory SaasOperatorQueueControllerCollectionIntents200Response([
-    void updates(
-      SaasOperatorQueueControllerCollectionIntents200ResponseBuilder b,
-    ),
-  ]) = _$SaasOperatorQueueControllerCollectionIntents200Response;
+  factory SaasOperatorQueueControllerCollectionIntents200Response(
+      [void updates(
+          SaasOperatorQueueControllerCollectionIntents200ResponseBuilder
+              b)]) = _$SaasOperatorQueueControllerCollectionIntents200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasOperatorQueueControllerCollectionIntents200ResponseBuilder b,
-  ) => b;
+          SaasOperatorQueueControllerCollectionIntents200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasOperatorQueueControllerCollectionIntents200Response>
-  get serializer =>
-      _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer();
+      get serializer =>
+          _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer();
 }
 
 class _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SaasOperatorQueueControllerCollectionIntents200Response
-        > {
+            SaasOperatorQueueControllerCollectionIntents200Response> {
   @override
   final Iterable<Type> types = const [
     SaasOperatorQueueControllerCollectionIntents200Response,
-    _$SaasOperatorQueueControllerCollectionIntents200Response,
+    _$SaasOperatorQueueControllerCollectionIntents200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer
     SaasOperatorQueueControllerCollectionIntents200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SaasOperatorQueueControllerCollectionIntents200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$SaasOperatorQueueControllerCollectionIntents200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleCollectionIntentsPageDto,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleCollectionIntentsPageDto),
           ) as SaasLifecycleCollectionIntentsPageDto;
           result.data.replace(valueDes);
           break;

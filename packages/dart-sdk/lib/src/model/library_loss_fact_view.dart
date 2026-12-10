@@ -95,7 +95,7 @@ class _$LibraryLossFactViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLossFactView,
-    _$LibraryLossFactView,
+    _$LibraryLossFactView
   ];
 
   @override
@@ -199,11 +199,9 @@ class _$LibraryLossFactViewSerializer
     LibraryLossFactView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

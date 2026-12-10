@@ -17,13 +17,11 @@ part 'alumni_profile_consent_external_link_version_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentExternalLinkVersionDto
     implements
-        Built<
-          AlumniProfileConsentExternalLinkVersionDto,
-          AlumniProfileConsentExternalLinkVersionDtoBuilder
-        > {
+        Built<AlumniProfileConsentExternalLinkVersionDto,
+            AlumniProfileConsentExternalLinkVersionDtoBuilder> {
   @BuiltValueField(wireName: r'destination_class')
   AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum
-  get destinationClass;
+      get destinationClass;
   // enum destinationClassEnum {  LINKEDIN,  };
 
   @BuiltValueField(wireName: r'version')
@@ -31,9 +29,9 @@ abstract class AlumniProfileConsentExternalLinkVersionDto
 
   AlumniProfileConsentExternalLinkVersionDto._();
 
-  factory AlumniProfileConsentExternalLinkVersionDto([
-    void updates(AlumniProfileConsentExternalLinkVersionDtoBuilder b),
-  ]) = _$AlumniProfileConsentExternalLinkVersionDto;
+  factory AlumniProfileConsentExternalLinkVersionDto(
+          [void updates(AlumniProfileConsentExternalLinkVersionDtoBuilder b)]) =
+      _$AlumniProfileConsentExternalLinkVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentExternalLinkVersionDtoBuilder b) =>
@@ -41,7 +39,8 @@ abstract class AlumniProfileConsentExternalLinkVersionDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniProfileConsentExternalLinkVersionDto>
-  get serializer => _$AlumniProfileConsentExternalLinkVersionDtoSerializer();
+      get serializer =>
+          _$AlumniProfileConsentExternalLinkVersionDtoSerializer();
 }
 
 class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
@@ -49,7 +48,7 @@ class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentExternalLinkVersionDto,
-    _$AlumniProfileConsentExternalLinkVersionDto,
+    _$AlumniProfileConsentExternalLinkVersionDto
   ];
 
   @override
@@ -64,8 +63,7 @@ class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
     yield serializers.serialize(
       object.destinationClass,
       specifiedType: const FullType(
-        AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum,
-      ),
+          AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -80,11 +78,9 @@ class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
     AlumniProfileConsentExternalLinkVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,8 +99,7 @@ class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum,
-            ),
+                AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum),
           ) as AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum;
           result.destinationClass = valueDes;
           break;
@@ -148,27 +143,24 @@ class AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'LINKEDIN')
   static const AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum
-  LINKEDIN =
+      LINKEDIN =
       _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnum_LINKEDIN;
 
   static Serializer<
-    AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum
-  >
-  get serializer =>
-      _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumSerializer;
+          AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum>
+      get serializer =>
+          _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumSerializer;
 
   const AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum
-  >
-  get values =>
-      _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumValues;
+          AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum>
+      get values =>
+          _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumValues;
   static AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$alumniProfileConsentExternalLinkVersionDtoDestinationClassEnumValueOf(
+          name);
 }

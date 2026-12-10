@@ -113,328 +113,355 @@ async function facts() {
   };
 }
 
-beforeAll(async () => {
+function ownedFencesUrl(): string {
   const raw = process.env.BP_PG_FENCES_URL;
   if (!raw)
     throw new Error('BP_PG_FENCES_URL is required; use the owned runner');
-  const url = new URL(raw);
-  if (
-    url.hostname !== '127.0.0.1' ||
-    !/^bp_job_pg_fences_[a-f0-9]+$/.test(url.pathname.slice(1)) ||
-    process.env.DATABASE_URL !== raw ||
-    process.env.PG_POOL_MAX !== '1'
-  )
-    throw new Error(
-      'PG fences require the owned loopback database and two one-connection pools',
-    );
-  effectDb = new PrismaService();
-  controlDb = new PrismaService();
-  await Promise.all([effectDb.$connect(), controlDb.$connect()]);
-  const [a, b] = await Promise.all([
-    effectDb.$queryRaw<Array<{ pid: number; version: string }>>`
+  return raw;
+}
+
+// INV-VERIFY-014: behavioural cases register only against the runner-owned
+// database. scripts/run-pg-effect-fences.mjs floors their count and rejects
+// omissions and skips, so an absent database can never read as a pass.
+if (!process.env.BP_PG_FENCES_URL) {
+  describe('PG effect-fence harness admission', () => {
+    it('requires the runner-owned database, without ambient fallback', () => {
+      expect(ownedFencesUrl).toThrow(
+        'BP_PG_FENCES_URL is required; use the owned runner',
+      );
+    });
+  });
+}
+const describePg = process.env.BP_PG_FENCES_URL
+  ? describe
+  : (_name: string, _suite: () => void): void => undefined;
+
+describePg('PG effect fences on the runner-owned database', () => {
+  beforeAll(async () => {
+    const raw = ownedFencesUrl();
+    const url = new URL(raw);
+    if (
+      url.hostname !== '127.0.0.1' ||
+      !/^bp_job_pg_fences_[a-f0-9]+$/.test(url.pathname.slice(1)) ||
+      process.env.DATABASE_URL !== raw ||
+      process.env.PG_POOL_MAX !== '1'
+    )
+      throw new Error(
+        'PG fences require the owned loopback database and two one-connection pools',
+      );
+    effectDb = new PrismaService();
+    controlDb = new PrismaService();
+    await Promise.all([effectDb.$connect(), controlDb.$connect()]);
+    const [a, b] = await Promise.all([
+      effectDb.$queryRaw<Array<{ pid: number; version: string }>>`
       SELECT pg_backend_pid() AS pid, current_setting('server_version_num') AS version`,
-    controlDb.$queryRaw<Array<{ pid: number }>>`
+      controlDb.$queryRaw<Array<{ pid: number }>>`
       SELECT pg_backend_pid() AS pid`,
-  ]);
-  expect(Math.trunc(Number(a[0].version) / 10000)).toBe(17);
-  expect(a[0].pid).not.toBe(b[0].pid);
-  console.log(
-    `PG_FENCES_CONNECTIONS effect_pid=${a[0].pid} control_pid=${b[0].pid} version=${a[0].version}`,
-  );
-});
-
-beforeEach(async () => {
-  fixture = await seedEffectFenceFixture(controlDb);
-  controller = new FinanceSettlementsController(
-    new FinanceSettlementsService(effectDb),
-    new FinanceCorrectionsService(effectDb),
-  );
-});
-
-afterAll(async () => {
-  await Promise.all([effectDb?.$disconnect(), controlDb?.$disconnect()]);
-});
-
-it('active legitimate caller commits exactly one settlement, collection fact and audit; same-intent replay is not new work', async () => {
-  const principal = await guards().admit();
-  const committed = await controller.record(principal, fixture.body);
-  expect(committed.money).toEqual({
-    amount: '100.00',
-    amount_minor: '10000',
-    currency: 'KES',
-    exponent: 2,
+    ]);
+    expect(Math.trunc(Number(a[0].version) / 10000)).toBe(17);
+    expect(a[0].pid).not.toBe(b[0].pid);
+    console.log(
+      `PG_FENCES_CONNECTIONS effect_pid=${a[0].pid} control_pid=${b[0].pid} version=${a[0].version}`,
+    );
   });
-  expect(await controller.record(principal, fixture.body)).toMatchObject({
-    id: committed.id,
-    replayed: true,
-  });
-  expect(await facts()).toEqual({
-    settlements: 1,
-    collectionFacts: 1,
-    audits: 1,
-  });
-});
 
-it.each([
-  'tenant_restriction',
-  'principal_revocation',
-  'grant_revocation',
-] as const)(
-  '%s committed between authorization and effect refuses the already-admitted new settlement',
-  async (kind) => {
-    const admitted = barrier();
-    const continueEffect = barrier();
-    const boundary = guards();
-    const pending = (async () => {
-      const principal = await boundary.admit();
-      admitted.release();
-      await continueEffect.ready;
-      return controller.record(principal, fixture.body);
-    })();
-    const outcome = Promise.allSettled([pending]);
-    try {
-      // The request is live but paused AFTER the actual deciding guards and
-      // BEFORE its real handler, while the independent instance commits a fence.
-      await Promise.race([
-        admitted.ready,
-        pending.then(() => {
-          throw new Error('Request completed before barrier');
-        }),
-      ]);
-      if (kind === 'tenant_restriction') {
-        const changed = await restrict();
-        expect(changed.state).toBe('in_force');
-        await expect(
-          boundary.lifecycle.canActivate(boundaryContext()),
-        ).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
-      } else if (kind === 'principal_revocation') {
-        await controlDb.$transaction((tx) =>
-          bumpPrincipalAuthority(tx, {
-            tenantId: fixture.ids.tenant,
-            principalId: fixture.ids.actor,
-            reason: 'ROLE',
-            actorUserId: fixture.ids.admin,
+  beforeEach(async () => {
+    fixture = await seedEffectFenceFixture(controlDb);
+    controller = new FinanceSettlementsController(
+      new FinanceSettlementsService(effectDb),
+      new FinanceCorrectionsService(effectDb),
+    );
+  });
+
+  afterAll(async () => {
+    await Promise.all([effectDb?.$disconnect(), controlDb?.$disconnect()]);
+  });
+
+  it('active legitimate caller commits exactly one settlement, collection fact and audit; same-intent replay is not new work', async () => {
+    const principal = await guards().admit();
+    const committed = await controller.record(principal, fixture.body);
+    expect(committed.money).toEqual({
+      amount: '100.00',
+      amount_minor: '10000',
+      currency: 'KES',
+      exponent: 2,
+    });
+    expect(await controller.record(principal, fixture.body)).toMatchObject({
+      id: committed.id,
+      replayed: true,
+    });
+    expect(await facts()).toEqual({
+      settlements: 1,
+      collectionFacts: 1,
+      audits: 1,
+    });
+  });
+
+  it.each([
+    'tenant_restriction',
+    'principal_revocation',
+    'grant_revocation',
+  ] as const)(
+    '%s committed between authorization and effect refuses the already-admitted new settlement',
+    async (kind) => {
+      const admitted = barrier();
+      const continueEffect = barrier();
+      const boundary = guards();
+      const pending = (async () => {
+        const principal = await boundary.admit();
+        admitted.release();
+        await continueEffect.ready;
+        return controller.record(principal, fixture.body);
+      })();
+      const outcome = Promise.allSettled([pending]);
+      try {
+        // The request is live but paused AFTER the actual deciding guards and
+        // BEFORE its real handler, while the independent instance commits a fence.
+        await Promise.race([
+          admitted.ready,
+          pending.then(() => {
+            throw new Error('Request completed before barrier');
           }),
-        );
-        await expect(
-          boundary.generation.canActivate(boundaryContext()),
-        ).rejects.toMatchObject({ code: ErrorCode.AUTHORITY_GENERATION_STALE });
-      } else {
-        await revokeRoleGrant(
-          controlDb,
-          {
-            tenantId: fixture.ids.tenant,
-            principalId: fixture.ids.admin,
-            impersonated: false,
-          },
-          fixture.ids.grant,
-          { intent_id: randomUUID(), reason: 'Synthetic race revocation' },
-        );
-        await expect(
-          boundary.capability.canActivate(boundaryContext()),
-        ).rejects.toMatchObject({ code: ErrorCode.FINANCE_CAPABILITY_DENIED });
+        ]);
+        if (kind === 'tenant_restriction') {
+          const changed = await restrict();
+          expect(changed.state).toBe('in_force');
+          await expect(
+            boundary.lifecycle.canActivate(boundaryContext()),
+          ).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
+        } else if (kind === 'principal_revocation') {
+          await controlDb.$transaction((tx) =>
+            bumpPrincipalAuthority(tx, {
+              tenantId: fixture.ids.tenant,
+              principalId: fixture.ids.actor,
+              reason: 'ROLE',
+              actorUserId: fixture.ids.admin,
+            }),
+          );
+          await expect(
+            boundary.generation.canActivate(boundaryContext()),
+          ).rejects.toMatchObject({
+            code: ErrorCode.AUTHORITY_GENERATION_STALE,
+          });
+        } else {
+          await revokeRoleGrant(
+            controlDb,
+            {
+              tenantId: fixture.ids.tenant,
+              principalId: fixture.ids.admin,
+              impersonated: false,
+            },
+            fixture.ids.grant,
+            { intent_id: randomUUID(), reason: 'Synthetic race revocation' },
+          );
+          await expect(
+            boundary.capability.canActivate(boundaryContext()),
+          ).rejects.toMatchObject({
+            code: ErrorCode.FINANCE_CAPABILITY_DENIED,
+          });
+        }
+      } finally {
+        continueEffect.release();
       }
-    } finally {
-      continueEffect.release();
-    }
-    const [result] = await outcome;
-    const observed = { outcome: result.status, ...(await facts()) };
-    console.log(`PG_FENCES_RACE ${kind} ${JSON.stringify(observed)}`);
-    expect(observed).toEqual({
-      outcome: 'rejected',
+      const [result] = await outcome;
+      const observed = { outcome: result.status, ...(await facts()) };
+      console.log(`PG_FENCES_RACE ${kind} ${JSON.stringify(observed)}`);
+      expect(observed).toEqual({
+        outcome: 'rejected',
+        settlements: 0,
+        collectionFacts: 0,
+        audits: 0,
+      });
+      if (result.status === 'rejected') {
+        expect(result.reason).toMatchObject({
+          code:
+            kind === 'tenant_restriction'
+              ? ErrorCode.TENANT_RESTRICTED
+              : kind === 'principal_revocation'
+                ? ErrorCode.AUTHORITY_GENERATION_STALE
+                : ErrorCode.FINANCE_CAPABILITY_DENIED,
+        });
+      }
+    },
+  );
+
+  it('an admitted principal without its authority snapshot cannot commit new money', async () => {
+    const principal = await guards().admit();
+    const unstamped = {
+      tenantId: principal.tenantId,
+      organizationId: principal.organizationId,
+      actorId: principal.actorId,
+      operationId: principal.operationId,
+    };
+    await expect(
+      controller.record(unstamped, fixture.body),
+    ).rejects.toMatchObject({
+      code: ErrorCode.AUTHORITY_GENERATION_STALE,
+    });
+    expect(await facts()).toEqual({
       settlements: 0,
       collectionFacts: 0,
       audits: 0,
     });
-    if (result.status === 'rejected') {
-      expect(result.reason).toMatchObject({
-        code:
-          kind === 'tenant_restriction'
-            ? ErrorCode.TENANT_RESTRICTED
-            : kind === 'principal_revocation'
-              ? ErrorCode.AUTHORITY_GENERATION_STALE
-              : ErrorCode.FINANCE_CAPABILITY_DENIED,
-      });
-    }
-  },
-);
+  });
 
-it('an admitted principal without its authority snapshot cannot commit new money', async () => {
-  const principal = await guards().admit();
-  const unstamped = {
-    tenantId: principal.tenantId,
-    organizationId: principal.organizationId,
-    actorId: principal.actorId,
-    operationId: principal.operationId,
-  };
-  await expect(
-    controller.record(unstamped, fixture.body),
-  ).rejects.toMatchObject({
-    code: ErrorCode.AUTHORITY_GENERATION_STALE,
-  });
-  expect(await facts()).toEqual({
-    settlements: 0,
-    collectionFacts: 0,
-    audits: 0,
-  });
-});
-
-it('generation-zero admission commits and then replays without a generation insertion gap', async () => {
-  fixture = await seedEffectFenceFixture(controlDb, false);
-  const principal = await guards().admit();
-  expect(principal.authoritySnapshot?.principalGeneration).toBe(0n);
-  const committed = await controller.record(principal, fixture.body);
-  expect(await controller.record(principal, fixture.body)).toMatchObject({
-    id: committed.id,
-    replayed: true,
-  });
-  expect(await facts()).toEqual({
-    settlements: 1,
-    collectionFacts: 1,
-    audits: 1,
-  });
-});
-
-it('a first principal-generation insertion after generation-zero admission refuses the effect', async () => {
-  fixture = await seedEffectFenceFixture(controlDb, false);
-  const principal = await guards().admit();
-  await controlDb.$transaction((tx) =>
-    bumpPrincipalAuthority(tx, {
-      tenantId: fixture.ids.tenant,
-      principalId: fixture.ids.actor,
-      reason: 'ROLE',
-      actorUserId: fixture.ids.admin,
-    }),
-  );
-  await expect(
-    controller.record(principal, fixture.body),
-  ).rejects.toMatchObject({ code: ErrorCode.AUTHORITY_GENERATION_STALE });
-  expect(await facts()).toEqual({
-    settlements: 0,
-    collectionFacts: 0,
-    audits: 0,
-  });
-});
-
-it.each([
-  'tenant_restriction',
-  'principal_revocation',
-  'grant_revocation',
-  'grant_status_transition',
-] as const)(
-  'the production fence holds %s until its enclosing transaction ends, including generation-zero subjects',
-  async (kind) => {
+  it('generation-zero admission commits and then replays without a generation insertion gap', async () => {
     fixture = await seedEffectFenceFixture(controlDb, false);
     const principal = await guards().admit();
-    const locked = barrier();
-    const release = barrier();
-    const observer = new PrismaService();
-    await observer.$connect();
-    const [control] = await controlDb.$queryRaw<
-      Array<{ pid: number }>
-    >`SELECT pg_backend_pid() AS pid`;
-    const held = effectDb.$transaction(
-      async (tx) => {
-        await fenceFinanceEffect(tx, principal);
-        locked.release();
-        await release.ready;
-      },
-      { timeout: 60000, maxWait: 30000 },
-    );
-    const heldOutcome = Promise.allSettled([held]);
-    let revocation: Promise<unknown> | undefined;
-    try {
-      await Promise.race([
-        locked.ready,
-        held.then(() => {
-          throw new Error('Fence transaction ended before lock barrier');
-        }),
-      ]);
-      revocation =
-        kind === 'tenant_restriction'
-          ? restrict()
-          : kind === 'principal_revocation'
-            ? controlDb.$transaction((tx) =>
-                bumpPrincipalAuthority(tx, {
-                  tenantId: fixture.ids.tenant,
-                  principalId: fixture.ids.actor,
-                  reason: 'ROLE',
-                  actorUserId: fixture.ids.admin,
-                }),
-              )
-            : kind === 'grant_revocation'
-              ? revokeRoleGrant(
-                  controlDb,
-                  {
-                    tenantId: fixture.ids.tenant,
-                    principalId: fixture.ids.admin,
-                    impersonated: false,
-                  },
-                  fixture.ids.grant,
-                  { intent_id: randomUUID(), reason: 'Lock proof' },
-                )
-              : controlDb.access_grants.updateMany({
-                  where: {
-                    id: fixture.ids.grant,
-                    tenant_id: fixture.ids.tenant,
-                    organization_id: fixture.ids.school,
-                  },
-                  data: { status: 'REVOKED', version: { increment: 1 } },
-                });
-      const revoked = Promise.allSettled([revocation]);
-      let blocked = false;
-      for (let attempt = 0; attempt < 100; attempt += 1) {
-        const [row] = await observer.$queryRaw<
-          Array<{ blocked: boolean }>
-        >`SELECT cardinality(pg_blocking_pids(${control.pid}::integer)) > 0 AS blocked`;
-        if (row.blocked) {
-          blocked = true;
-          break;
-        }
-        await new Promise<void>((resolve) => setTimeout(resolve, 20));
-      }
-      expect(blocked).toBe(true);
-      console.log(
-        `PG_FENCES_LOCK ${kind} blocked_until_transaction_end=true generation_zero=true`,
-      );
-      release.release();
-      expect(await heldOutcome).toEqual([
-        { status: 'fulfilled', value: undefined },
-      ]);
-      expect((await revoked)[0].status).toBe('fulfilled');
-    } finally {
-      release.release();
-      await heldOutcome;
-      await Promise.allSettled(revocation ? [revocation] : []);
-      await observer.$disconnect();
-    }
-  },
-  120000,
-);
+    expect(principal.authoritySnapshot?.principalGeneration).toBe(0n);
+    const committed = await controller.record(principal, fixture.body);
+    expect(await controller.record(principal, fixture.body)).toMatchObject({
+      id: committed.id,
+      replayed: true,
+    });
+    expect(await facts()).toEqual({
+      settlements: 1,
+      collectionFacts: 1,
+      audits: 1,
+    });
+  });
 
-it('a committed fact remains durable under restriction, but its ordinary read is not a retained reconciliation path', async () => {
-  const principal = await guards().admit();
-  const committed = await controller.record(principal, fixture.body);
-  await restrict();
-  // A service read demonstrates persistence ONLY, not HTTP retained access.
-  expect(await controller.get(principal, committed.id)).toMatchObject({
-    id: committed.id,
-    intent_id: fixture.body.intent_id,
+  it('a first principal-generation insertion after generation-zero admission refuses the effect', async () => {
+    fixture = await seedEffectFenceFixture(controlDb, false);
+    const principal = await guards().admit();
+    await controlDb.$transaction((tx) =>
+      bumpPrincipalAuthority(tx, {
+        tenantId: fixture.ids.tenant,
+        principalId: fixture.ids.actor,
+        reason: 'ROLE',
+        actorUserId: fixture.ids.admin,
+      }),
+    );
+    await expect(
+      controller.record(principal, fixture.body),
+    ).rejects.toMatchObject({ code: ErrorCode.AUTHORITY_GENERATION_STALE });
+    expect(await facts()).toEqual({
+      settlements: 0,
+      collectionFacts: 0,
+      audits: 0,
+    });
   });
-  expect(await facts()).toEqual({
-    settlements: 1,
-    collectionFacts: 1,
-    audits: 1,
+
+  it.each([
+    'tenant_restriction',
+    'principal_revocation',
+    'grant_revocation',
+    'grant_status_transition',
+  ] as const)(
+    'the production fence holds %s until its enclosing transaction ends, including generation-zero subjects',
+    async (kind) => {
+      fixture = await seedEffectFenceFixture(controlDb, false);
+      const principal = await guards().admit();
+      const locked = barrier();
+      const release = barrier();
+      const observer = new PrismaService();
+      await observer.$connect();
+      const [control] = await controlDb.$queryRaw<
+        Array<{ pid: number }>
+      >`SELECT pg_backend_pid() AS pid`;
+      const held = effectDb.$transaction(
+        async (tx) => {
+          await fenceFinanceEffect(tx, principal);
+          locked.release();
+          await release.ready;
+        },
+        { timeout: 60000, maxWait: 30000 },
+      );
+      const heldOutcome = Promise.allSettled([held]);
+      let revocation: Promise<unknown> | undefined;
+      try {
+        await Promise.race([
+          locked.ready,
+          held.then(() => {
+            throw new Error('Fence transaction ended before lock barrier');
+          }),
+        ]);
+        revocation =
+          kind === 'tenant_restriction'
+            ? restrict()
+            : kind === 'principal_revocation'
+              ? controlDb.$transaction((tx) =>
+                  bumpPrincipalAuthority(tx, {
+                    tenantId: fixture.ids.tenant,
+                    principalId: fixture.ids.actor,
+                    reason: 'ROLE',
+                    actorUserId: fixture.ids.admin,
+                  }),
+                )
+              : kind === 'grant_revocation'
+                ? revokeRoleGrant(
+                    controlDb,
+                    {
+                      tenantId: fixture.ids.tenant,
+                      principalId: fixture.ids.admin,
+                      impersonated: false,
+                    },
+                    fixture.ids.grant,
+                    { intent_id: randomUUID(), reason: 'Lock proof' },
+                  )
+                : controlDb.access_grants.updateMany({
+                    where: {
+                      id: fixture.ids.grant,
+                      tenant_id: fixture.ids.tenant,
+                      organization_id: fixture.ids.school,
+                    },
+                    data: { status: 'REVOKED', version: { increment: 1 } },
+                  });
+        const revoked = Promise.allSettled([revocation]);
+        let blocked = false;
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+          const [row] = await observer.$queryRaw<
+            Array<{ blocked: boolean }>
+          >`SELECT cardinality(pg_blocking_pids(${control.pid}::integer)) > 0 AS blocked`;
+          if (row.blocked) {
+            blocked = true;
+            break;
+          }
+          await new Promise<void>((resolve) => setTimeout(resolve, 20));
+        }
+        expect(blocked).toBe(true);
+        console.log(
+          `PG_FENCES_LOCK ${kind} blocked_until_transaction_end=true generation_zero=true`,
+        );
+        release.release();
+        expect(await heldOutcome).toEqual([
+          { status: 'fulfilled', value: undefined },
+        ]);
+        expect((await revoked)[0].status).toBe('fulfilled');
+      } finally {
+        release.release();
+        await heldOutcome;
+        await Promise.allSettled(revocation ? [revocation] : []);
+        await observer.$disconnect();
+      }
+    },
+    120000,
+  );
+
+  it('a committed fact remains durable under restriction, but its ordinary read is not a retained reconciliation path', async () => {
+    const principal = await guards().admit();
+    const committed = await controller.record(principal, fixture.body);
+    await restrict();
+    // A service read demonstrates persistence ONLY, not HTTP retained access.
+    expect(await controller.get(principal, committed.id)).toMatchObject({
+      id: committed.id,
+      intent_id: fixture.body.intent_id,
+    });
+    expect(await facts()).toEqual({
+      settlements: 1,
+      collectionFacts: 1,
+      audits: 1,
+    });
+    const readContext = new ExecutionContextHost(
+      [{ user: { sub: fixture.ids.admin, tenant_id: fixture.ids.tenant } }],
+      FinanceSettlementsController,
+      FinanceSettlementsController.prototype.get,
+    );
+    await expect(
+      new LifecycleBoundaryGuard(reflector, effectDb).canActivate(readContext),
+    ).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
+    console.log(
+      'PG_FENCES_PRESERVATION committed_fact=durable ordinary_read=denied retained_reconciliation=NOT_PROVEN',
+    );
   });
-  const readContext = new ExecutionContextHost(
-    [{ user: { sub: fixture.ids.admin, tenant_id: fixture.ids.tenant } }],
-    FinanceSettlementsController,
-    FinanceSettlementsController.prototype.get,
-  );
-  await expect(
-    new LifecycleBoundaryGuard(reflector, effectDb).canActivate(readContext),
-  ).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
-  console.log(
-    'PG_FENCES_PRESERVATION committed_fact=durable ordinary_read=denied retained_reconciliation=NOT_PROVEN',
-  );
 });

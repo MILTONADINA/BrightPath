@@ -17,10 +17,8 @@ part 'durable_process_audit_events_meta_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAuditEventsMetaDto
     implements
-        Built<
-          DurableProcessAuditEventsMetaDto,
-          DurableProcessAuditEventsMetaDtoBuilder
-        > {
+        Built<DurableProcessAuditEventsMetaDto,
+            DurableProcessAuditEventsMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   int get limit;
 
@@ -33,9 +31,9 @@ abstract class DurableProcessAuditEventsMetaDto
 
   DurableProcessAuditEventsMetaDto._();
 
-  factory DurableProcessAuditEventsMetaDto([
-    void updates(DurableProcessAuditEventsMetaDtoBuilder b),
-  ]) = _$DurableProcessAuditEventsMetaDto;
+  factory DurableProcessAuditEventsMetaDto(
+          [void updates(DurableProcessAuditEventsMetaDtoBuilder b)]) =
+      _$DurableProcessAuditEventsMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAuditEventsMetaDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$DurableProcessAuditEventsMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAuditEventsMetaDto,
-    _$DurableProcessAuditEventsMetaDto,
+    _$DurableProcessAuditEventsMetaDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$DurableProcessAuditEventsMetaDtoSerializer
     DurableProcessAuditEventsMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

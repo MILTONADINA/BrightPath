@@ -20,10 +20,8 @@ part 'alumni_onboarding_events_contribution_controller_put_field200_response.g.d
 @BuiltValue()
 abstract class AlumniOnboardingEventsContributionControllerPutField200Response
     implements
-        Built<
-          AlumniOnboardingEventsContributionControllerPutField200Response,
-          AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder
-        > {
+        Built<AlumniOnboardingEventsContributionControllerPutField200Response,
+            AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class AlumniOnboardingEventsContributionControllerPutField200Response
 
   AlumniOnboardingEventsContributionControllerPutField200Response._();
 
-  factory AlumniOnboardingEventsContributionControllerPutField200Response([
-    void updates(
-      AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder b,
-    ),
-  ]) = _$AlumniOnboardingEventsContributionControllerPutField200Response;
+  factory AlumniOnboardingEventsContributionControllerPutField200Response(
+          [void updates(
+              AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder
+                  b)]) =
+      _$AlumniOnboardingEventsContributionControllerPutField200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder b,
-  ) => b;
+          AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AlumniOnboardingEventsContributionControllerPutField200Response
-  >
-  get serializer =>
-      _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerializer();
+          AlumniOnboardingEventsContributionControllerPutField200Response>
+      get serializer =>
+          _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerializer();
 }
 
 class _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniOnboardingEventsContributionControllerPutField200Response
-        > {
+            AlumniOnboardingEventsContributionControllerPutField200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniOnboardingEventsContributionControllerPutField200Response,
-    _$AlumniOnboardingEventsContributionControllerPutField200Response,
+    _$AlumniOnboardingEventsContributionControllerPutField200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerialize
     AlumniOnboardingEventsContributionControllerPutField200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniOnboardingEventsContributionControllerPutField200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$AlumniOnboardingEventsContributionControllerPutField200ResponseSerialize
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOnboardFieldPublicationResultDto,
-            ),
+            specifiedType:
+                const FullType(AlumniOnboardFieldPublicationResultDto),
           ) as AlumniOnboardFieldPublicationResultDto;
           result.data.replace(valueDes);
           break;

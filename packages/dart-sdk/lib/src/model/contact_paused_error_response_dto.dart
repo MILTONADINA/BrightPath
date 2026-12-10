@@ -21,10 +21,8 @@ part 'contact_paused_error_response_dto.g.dart';
 @BuiltValue()
 abstract class ContactPausedErrorResponseDto
     implements
-        Built<
-          ContactPausedErrorResponseDto,
-          ContactPausedErrorResponseDtoBuilder
-        > {
+        Built<ContactPausedErrorResponseDto,
+            ContactPausedErrorResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -40,9 +38,9 @@ abstract class ContactPausedErrorResponseDto
 
   ContactPausedErrorResponseDto._();
 
-  factory ContactPausedErrorResponseDto([
-    void updates(ContactPausedErrorResponseDtoBuilder b),
-  ]) = _$ContactPausedErrorResponseDto;
+  factory ContactPausedErrorResponseDto(
+          [void updates(ContactPausedErrorResponseDtoBuilder b)]) =
+      _$ContactPausedErrorResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ContactPausedErrorResponseDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ContactPausedErrorResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ContactPausedErrorResponseDto,
-    _$ContactPausedErrorResponseDto,
+    _$ContactPausedErrorResponseDto
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ContactPausedErrorResponseDtoSerializer
     ContactPausedErrorResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

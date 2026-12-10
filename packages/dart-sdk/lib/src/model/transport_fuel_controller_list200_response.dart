@@ -21,10 +21,8 @@ part 'transport_fuel_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TransportFuelControllerList200Response
     implements
-        Built<
-          TransportFuelControllerList200Response,
-          TransportFuelControllerList200ResponseBuilder
-        > {
+        Built<TransportFuelControllerList200Response,
+            TransportFuelControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class TransportFuelControllerList200Response
 
   TransportFuelControllerList200Response._();
 
-  factory TransportFuelControllerList200Response([
-    void updates(TransportFuelControllerList200ResponseBuilder b),
-  ]) = _$TransportFuelControllerList200Response;
+  factory TransportFuelControllerList200Response(
+          [void updates(TransportFuelControllerList200ResponseBuilder b)]) =
+      _$TransportFuelControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportFuelControllerList200ResponseBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TransportFuelControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportFuelControllerList200Response,
-    _$TransportFuelControllerList200Response,
+    _$TransportFuelControllerList200Response
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$TransportFuelControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportFuelLogResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportFuelLogResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,11 +98,9 @@ class _$TransportFuelControllerList200ResponseSerializer
     TransportFuelControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +125,8 @@ class _$TransportFuelControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportFuelLogResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TransportFuelLogResponseDto)]),
           ) as BuiltList<TransportFuelLogResponseDto>;
           result.data.replace(valueDes);
           break;

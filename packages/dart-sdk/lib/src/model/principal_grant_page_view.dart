@@ -26,9 +26,9 @@ abstract class PrincipalGrantPageView
 
   PrincipalGrantPageView._();
 
-  factory PrincipalGrantPageView([
-    void updates(PrincipalGrantPageViewBuilder b),
-  ]) = _$PrincipalGrantPageView;
+  factory PrincipalGrantPageView(
+          [void updates(PrincipalGrantPageViewBuilder b)]) =
+      _$PrincipalGrantPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalGrantPageViewBuilder b) => b;
@@ -43,7 +43,7 @@ class _$PrincipalGrantPageViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalGrantPageView,
-    _$PrincipalGrantPageView,
+    _$PrincipalGrantPageView
   ];
 
   @override
@@ -57,9 +57,8 @@ class _$PrincipalGrantPageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalGrantRowView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrincipalGrantRowView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -76,11 +75,9 @@ class _$PrincipalGrantPageViewSerializer
     PrincipalGrantPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$PrincipalGrantPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalGrantRowView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrincipalGrantRowView)]),
           ) as BuiltList<PrincipalGrantRowView>;
           result.items.replace(valueDes);
           break;

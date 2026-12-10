@@ -6,7 +6,7 @@
       "unmarked": 0
     },
     "portal": {
-      "skips": 38,
+      "skips": 37,
       "unmarked": 1
     },
     "other": {
@@ -92,7 +92,7 @@
     },
     "apps/portal/e2e/student-enrollment.spec.ts": {
       "surface": "portal",
-      "skips": 3,
+      "skips": 2,
       "unmarked": 0
     },
     "apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts": {

@@ -25,9 +25,9 @@ abstract class EnrollmentGradeLevelRefDto
 
   EnrollmentGradeLevelRefDto._();
 
-  factory EnrollmentGradeLevelRefDto([
-    void updates(EnrollmentGradeLevelRefDtoBuilder b),
-  ]) = _$EnrollmentGradeLevelRefDto;
+  factory EnrollmentGradeLevelRefDto(
+          [void updates(EnrollmentGradeLevelRefDtoBuilder b)]) =
+      _$EnrollmentGradeLevelRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentGradeLevelRefDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$EnrollmentGradeLevelRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentGradeLevelRefDto,
-    _$EnrollmentGradeLevelRefDto,
+    _$EnrollmentGradeLevelRefDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$EnrollmentGradeLevelRefDtoSerializer
     EnrollmentGradeLevelRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

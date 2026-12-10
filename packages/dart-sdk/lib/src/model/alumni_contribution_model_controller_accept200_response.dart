@@ -20,10 +20,8 @@ part 'alumni_contribution_model_controller_accept200_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionModelControllerAccept200Response
     implements
-        Built<
-          AlumniContributionModelControllerAccept200Response,
-          AlumniContributionModelControllerAccept200ResponseBuilder
-        > {
+        Built<AlumniContributionModelControllerAccept200Response,
+            AlumniContributionModelControllerAccept200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniContributionModelControllerAccept200Response
 
   AlumniContributionModelControllerAccept200Response._();
 
-  factory AlumniContributionModelControllerAccept200Response([
-    void updates(AlumniContributionModelControllerAccept200ResponseBuilder b),
-  ]) = _$AlumniContributionModelControllerAccept200Response;
+  factory AlumniContributionModelControllerAccept200Response(
+          [void updates(
+              AlumniContributionModelControllerAccept200ResponseBuilder b)]) =
+      _$AlumniContributionModelControllerAccept200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionModelControllerAccept200ResponseBuilder b,
-  ) => b;
+          AlumniContributionModelControllerAccept200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionModelControllerAccept200Response>
-  get serializer =>
-      _$AlumniContributionModelControllerAccept200ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionModelControllerAccept200ResponseSerializer();
 }
 
 class _$AlumniContributionModelControllerAccept200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionModelControllerAccept200Response
-        > {
+            AlumniContributionModelControllerAccept200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionModelControllerAccept200Response,
-    _$AlumniContributionModelControllerAccept200Response,
+    _$AlumniContributionModelControllerAccept200Response
   ];
 
   @override
@@ -81,8 +79,7 @@ class _$AlumniContributionModelControllerAccept200ResponseSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(
-        AlumniContributionModelControllerAccept200ResponseData,
-      ),
+          AlumniContributionModelControllerAccept200ResponseData),
     );
     if (object.message != null) {
       yield r'message';
@@ -106,11 +103,9 @@ class _$AlumniContributionModelControllerAccept200ResponseSerializer
     AlumniContributionModelControllerAccept200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,8 +131,7 @@ class _$AlumniContributionModelControllerAccept200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionModelControllerAccept200ResponseData,
-            ),
+                AlumniContributionModelControllerAccept200ResponseData),
           ) as AlumniContributionModelControllerAccept200ResponseData;
           result.data.replace(valueDes);
           break;

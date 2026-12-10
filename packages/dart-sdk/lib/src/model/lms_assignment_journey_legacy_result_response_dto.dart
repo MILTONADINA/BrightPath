@@ -19,10 +19,8 @@ part 'lms_assignment_journey_legacy_result_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLegacyResultResponseDto
     implements
-        Built<
-          LmsAssignmentJourneyLegacyResultResponseDto,
-          LmsAssignmentJourneyLegacyResultResponseDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLegacyResultResponseDto,
+            LmsAssignmentJourneyLegacyResultResponseDtoBuilder> {
   @BuiltValueField(wireName: r'resultId')
   String get resultId;
 
@@ -38,9 +36,10 @@ abstract class LmsAssignmentJourneyLegacyResultResponseDto
 
   LmsAssignmentJourneyLegacyResultResponseDto._();
 
-  factory LmsAssignmentJourneyLegacyResultResponseDto([
-    void updates(LmsAssignmentJourneyLegacyResultResponseDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLegacyResultResponseDto;
+  factory LmsAssignmentJourneyLegacyResultResponseDto(
+          [void updates(
+              LmsAssignmentJourneyLegacyResultResponseDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLegacyResultResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLegacyResultResponseDtoBuilder b) =>
@@ -48,7 +47,8 @@ abstract class LmsAssignmentJourneyLegacyResultResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentJourneyLegacyResultResponseDto>
-  get serializer => _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer();
+      get serializer =>
+          _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer();
 }
 
 class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
@@ -57,7 +57,7 @@ class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLegacyResultResponseDto,
-    _$LmsAssignmentJourneyLegacyResultResponseDto,
+    _$LmsAssignmentJourneyLegacyResultResponseDto
   ];
 
   @override
@@ -81,9 +81,8 @@ class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentJourneyLegacyResultResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentJourneyLegacyResultResponseDtoStateEnum),
     );
     if (object.submissionId != null) {
       yield r'submissionId';
@@ -100,11 +99,9 @@ class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
     LmsAssignmentJourneyLegacyResultResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,8 +134,7 @@ class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyLegacyResultResponseDtoStateEnum,
-            ),
+                LmsAssignmentJourneyLegacyResultResponseDtoStateEnum),
           ) as LmsAssignmentJourneyLegacyResultResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -191,15 +187,16 @@ class LmsAssignmentJourneyLegacyResultResponseDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnum_PUBLISHED;
 
   static Serializer<LmsAssignmentJourneyLegacyResultResponseDtoStateEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumSerializer;
 
   const LmsAssignmentJourneyLegacyResultResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLegacyResultResponseDtoStateEnum>
-  get values => _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumValues;
+      get values =>
+          _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumValues;
   static LmsAssignmentJourneyLegacyResultResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentJourneyLegacyResultResponseDtoStateEnumValueOf(name);
 }

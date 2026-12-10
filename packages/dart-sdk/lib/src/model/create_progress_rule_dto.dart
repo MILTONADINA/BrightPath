@@ -38,9 +38,8 @@ abstract class CreateProgressRuleDto
 
   CreateProgressRuleDto._();
 
-  factory CreateProgressRuleDto([
-    void updates(CreateProgressRuleDtoBuilder b),
-  ]) = _$CreateProgressRuleDto;
+  factory CreateProgressRuleDto(
+      [void updates(CreateProgressRuleDtoBuilder b)]) = _$CreateProgressRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProgressRuleDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$CreateProgressRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProgressRuleDto,
-    _$CreateProgressRuleDto,
+    _$CreateProgressRuleDto
   ];
 
   @override
@@ -84,9 +83,8 @@ class _$CreateProgressRuleDtoSerializer
     yield r'minimum_audience';
     yield serializers.serialize(
       object.minimumAudience,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateProgressRuleDtoMinimumAudienceEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CreateProgressRuleDtoMinimumAudienceEnum)]),
     );
   }
 
@@ -96,11 +94,9 @@ class _$CreateProgressRuleDtoSerializer
     CreateProgressRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +135,8 @@ class _$CreateProgressRuleDtoSerializer
         case r'minimum_audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateProgressRuleDtoMinimumAudienceEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(CreateProgressRuleDtoMinimumAudienceEnum)]),
           ) as BuiltList<CreateProgressRuleDtoMinimumAudienceEnum>;
           result.minimumAudience.replace(valueDes);
           break;

@@ -23,10 +23,8 @@ part 'saas_lifecycle_reactivation_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleReactivationDto
     implements
-        Built<
-          SaasLifecycleReactivationDto,
-          SaasLifecycleReactivationDtoBuilder
-        > {
+        Built<SaasLifecycleReactivationDto,
+            SaasLifecycleReactivationDtoBuilder> {
   /// Client intent id for idempotent replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -65,9 +63,9 @@ abstract class SaasLifecycleReactivationDto
 
   SaasLifecycleReactivationDto._();
 
-  factory SaasLifecycleReactivationDto([
-    void updates(SaasLifecycleReactivationDtoBuilder b),
-  ]) = _$SaasLifecycleReactivationDto;
+  factory SaasLifecycleReactivationDto(
+          [void updates(SaasLifecycleReactivationDtoBuilder b)]) =
+      _$SaasLifecycleReactivationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleReactivationDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$SaasLifecycleReactivationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleReactivationDto,
-    _$SaasLifecycleReactivationDto,
+    _$SaasLifecycleReactivationDto
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$SaasLifecycleReactivationDtoSerializer
     SaasLifecycleReactivationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

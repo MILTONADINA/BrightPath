@@ -20,10 +20,8 @@ part 'work_leave_leave_admin_controller_accrue201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveAdminControllerAccrue201Response
     implements
-        Built<
-          WorkLeaveLeaveAdminControllerAccrue201Response,
-          WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder
-        > {
+        Built<WorkLeaveLeaveAdminControllerAccrue201Response,
+            WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveLeaveAdminControllerAccrue201Response
 
   WorkLeaveLeaveAdminControllerAccrue201Response._();
 
-  factory WorkLeaveLeaveAdminControllerAccrue201Response([
-    void updates(WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder b),
-  ]) = _$WorkLeaveLeaveAdminControllerAccrue201Response;
+  factory WorkLeaveLeaveAdminControllerAccrue201Response(
+          [void updates(
+              WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder b)]) =
+      _$WorkLeaveLeaveAdminControllerAccrue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder b,
-  ) => b;
+          WorkLeaveLeaveAdminControllerAccrue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveLeaveAdminControllerAccrue201Response>
-  get serializer =>
-      _$WorkLeaveLeaveAdminControllerAccrue201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveLeaveAdminControllerAccrue201ResponseSerializer();
 }
 
 class _$WorkLeaveLeaveAdminControllerAccrue201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveLeaveAdminControllerAccrue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveAdminControllerAccrue201Response,
-    _$WorkLeaveLeaveAdminControllerAccrue201Response,
+    _$WorkLeaveLeaveAdminControllerAccrue201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveLeaveAdminControllerAccrue201ResponseSerializer
     WorkLeaveLeaveAdminControllerAccrue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

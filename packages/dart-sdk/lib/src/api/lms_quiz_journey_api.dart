@@ -44,7 +44,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerExtend201Response>>
-  lmsQuizJourneyAttemptControllerStart({
+      lmsQuizJourneyAttemptControllerStart({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -57,11 +57,9 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/quizzes/{id}/attempts/start'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -71,7 +69,11 @@ class LMSQuizJourneyApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,13 +85,14 @@ class LMSQuizJourneyApi {
 
     try {
       const _type = FullType(LmsQuizJourneyStartDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneyStartDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsQuizJourneyStartDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -113,9 +116,8 @@ class LMSQuizJourneyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyControllerExtend201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsQuizJourneyControllerExtend201Response),
             ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -157,7 +159,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerExtend201Response>>
-  lmsQuizJourneyAttemptControllerSubmit({
+      lmsQuizJourneyAttemptControllerSubmit({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -170,11 +172,9 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/attempts/{id}/submit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -184,7 +184,11 @@ class LMSQuizJourneyApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -196,13 +200,14 @@ class LMSQuizJourneyApi {
 
     try {
       const _type = FullType(LmsQuizJourneySubmitDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneySubmitDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsQuizJourneySubmitDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -226,9 +231,8 @@ class LMSQuizJourneyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyControllerExtend201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsQuizJourneyControllerExtend201Response),
             ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -270,7 +274,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerExtend201Response>>
-  lmsQuizJourneyControllerExtend({
+      lmsQuizJourneyControllerExtend({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -283,11 +287,9 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/attempts/{id}/extensions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -297,7 +299,11 @@ class LMSQuizJourneyApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -309,13 +315,14 @@ class LMSQuizJourneyApi {
 
     try {
       const _type = FullType(LmsQuizJourneyExtensionDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneyExtensionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsQuizJourneyExtensionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -339,9 +346,8 @@ class LMSQuizJourneyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyControllerExtend201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsQuizJourneyControllerExtend201Response),
             ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -384,7 +390,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerListAttempts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerListAttempts200Response>>
-  lmsQuizJourneyControllerListAttempts({
+      lmsQuizJourneyControllerListAttempts({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -398,17 +404,21 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/quizzes/{id}/attempts'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -417,28 +427,16 @@ class LMSQuizJourneyApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (version != null)
-        r'version': encodeQueryParameter(
-          _serializers,
-          version,
-          const FullType(num),
-        ),
+        r'version':
+            encodeQueryParameter(_serializers, version, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -459,8 +457,7 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyControllerListAttempts200Response,
-              ),
+                  LmsQuizJourneyControllerListAttempts200Response),
             ) as LmsQuizJourneyControllerListAttempts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -501,7 +498,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerListQuizzes200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerListQuizzes200Response>>
-  lmsQuizJourneyControllerListQuizzes({
+      lmsQuizJourneyControllerListQuizzes({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -515,10 +512,16 @@ class LMSQuizJourneyApi {
     final _path = r'/api/v1/lms/quizzes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -527,22 +530,13 @@ class LMSQuizJourneyApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -563,8 +557,7 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyControllerListQuizzes200Response,
-              ),
+                  LmsQuizJourneyControllerListQuizzes200Response),
             ) as LmsQuizJourneyControllerListQuizzes200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -606,7 +599,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerPublish201Response>>
-  lmsQuizJourneyControllerPublish({
+      lmsQuizJourneyControllerPublish({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -619,11 +612,9 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/quizzes/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -633,7 +624,11 @@ class LMSQuizJourneyApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -645,13 +640,14 @@ class LMSQuizJourneyApi {
 
     try {
       const _type = FullType(LmsQuizJourneyPublishDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneyPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsQuizJourneyPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -675,9 +671,8 @@ class LMSQuizJourneyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyControllerPublish201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsQuizJourneyControllerPublish201Response),
             ) as LmsQuizJourneyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -719,7 +714,7 @@ class LMSQuizJourneyApi {
   /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsQuizJourneyControllerExtend201Response>>
-  lmsQuizJourneyControllerReconcile({
+      lmsQuizJourneyControllerReconcile({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -732,11 +727,9 @@ class LMSQuizJourneyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/attempts/{id}/reconcile'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -746,7 +739,11 @@ class LMSQuizJourneyApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -758,13 +755,14 @@ class LMSQuizJourneyApi {
 
     try {
       const _type = FullType(LmsQuizJourneyReconcileDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneyReconcileDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsQuizJourneyReconcileDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -788,9 +786,8 @@ class LMSQuizJourneyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyControllerExtend201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsQuizJourneyControllerExtend201Response),
             ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -20,10 +20,8 @@ part 'lms_content_config_controller_capabilities200_response.g.dart';
 @BuiltValue()
 abstract class LmsContentConfigControllerCapabilities200Response
     implements
-        Built<
-          LmsContentConfigControllerCapabilities200Response,
-          LmsContentConfigControllerCapabilities200ResponseBuilder
-        > {
+        Built<LmsContentConfigControllerCapabilities200Response,
+            LmsContentConfigControllerCapabilities200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsContentConfigControllerCapabilities200Response
 
   LmsContentConfigControllerCapabilities200Response._();
 
-  factory LmsContentConfigControllerCapabilities200Response([
-    void updates(LmsContentConfigControllerCapabilities200ResponseBuilder b),
-  ]) = _$LmsContentConfigControllerCapabilities200Response;
+  factory LmsContentConfigControllerCapabilities200Response(
+          [void updates(
+              LmsContentConfigControllerCapabilities200ResponseBuilder b)]) =
+      _$LmsContentConfigControllerCapabilities200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsContentConfigControllerCapabilities200ResponseBuilder b,
-  ) => b;
+          LmsContentConfigControllerCapabilities200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsContentConfigControllerCapabilities200Response>
-  get serializer =>
-      _$LmsContentConfigControllerCapabilities200ResponseSerializer();
+      get serializer =>
+          _$LmsContentConfigControllerCapabilities200ResponseSerializer();
 }
 
 class _$LmsContentConfigControllerCapabilities200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsContentConfigControllerCapabilities200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentConfigControllerCapabilities200Response,
-    _$LmsContentConfigControllerCapabilities200Response,
+    _$LmsContentConfigControllerCapabilities200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsContentConfigControllerCapabilities200ResponseSerializer
     LmsContentConfigControllerCapabilities200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

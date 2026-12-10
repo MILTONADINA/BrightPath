@@ -52,7 +52,7 @@ class _$VerifyMfaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyMfaResponseDto,
-    _$VerifyMfaResponseDto,
+    _$VerifyMfaResponseDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$VerifyMfaResponseDtoSerializer
     VerifyMfaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -59,9 +59,9 @@ abstract class SecurityIncidentSummaryView
 
   SecurityIncidentSummaryView._();
 
-  factory SecurityIncidentSummaryView([
-    void updates(SecurityIncidentSummaryViewBuilder b),
-  ]) = _$SecurityIncidentSummaryView;
+  factory SecurityIncidentSummaryView(
+          [void updates(SecurityIncidentSummaryViewBuilder b)]) =
+      _$SecurityIncidentSummaryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentSummaryViewBuilder b) => b;
@@ -76,7 +76,7 @@ class _$SecurityIncidentSummaryViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentSummaryView,
-    _$SecurityIncidentSummaryView,
+    _$SecurityIncidentSummaryView
   ];
 
   @override
@@ -147,11 +147,9 @@ class _$SecurityIncidentSummaryViewSerializer
     SecurityIncidentSummaryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

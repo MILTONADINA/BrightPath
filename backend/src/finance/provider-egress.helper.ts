@@ -145,14 +145,15 @@ async function bufferedProviderEgressGet(
         timeout: init.timeoutMs,
       },
       (res) => {
+        res.on('error', reject);
         const status = res.statusCode ?? 0;
         if (isRedirectStatus(status) || status < 200 || status > 599) {
-          res.resume();
-          reject(
-            new ProviderEgressRefusedError(
-              isRedirectStatus(status) ? 'redirect' : 'status',
-            ),
+          const error = new ProviderEgressRefusedError(
+            isRedirectStatus(status) ? 'redirect' : 'status',
           );
+          // Refusal settles the outer deadline; draining could otherwise live forever.
+          req.destroy(error);
+          reject(error);
           return;
         }
         const chunks: Buffer[] = [];
@@ -170,7 +171,6 @@ async function bufferedProviderEgressGet(
           const nullBody = status === 204 || status === 205;
           resolve(new Response(nullBody ? null : text, { status }));
         });
-        res.on('error', reject);
       },
     );
     req.on('timeout', () =>

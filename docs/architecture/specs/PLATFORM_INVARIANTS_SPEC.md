@@ -1933,6 +1933,10 @@ finalization, captured-cash recovery and writer lock; gate `[17]` through
 `scripts/run-migration-regression-gate.sh`, which requires the isolated
 PostgreSQL aid proof with a 32-test floor in the finance PostgreSQL runner.
 
+Provider-intent and linked installment-plan admission also use the shared
+aid-aware computation, exercised by
+`backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts`.
+
 **Database proof:**
 `supabase/migrations/20261206234500_aid_obligation_headroom.sql` and
 `supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs` exercise both
@@ -3448,6 +3452,29 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts`, `backend/src/security/b60-review-session-alias-opacity.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them; aliases refuse before entering the service).
 
+### INV-TENANCY-061 — A mutation of a school-attributable record by id MUST carry the caller's capability school scope in the same write
+
+**Applies to:** every backend write that addresses a record by id on a table with a school column (`organization_id` / `school_id`), starting with the legacy file soft-delete (`backend/src/files/files-storage-gc.helper.ts` `softDeleteFileRecord`, DELETE `/files/:id`).
+
+**Normative:** The write's `where` MUST predicate tenant AND the caller's school scope, resolved from only the role rows that themselves authorize the operation (an unrelated role row in another school donates nothing). A school-scoped caller MUST NOT reach a sibling school's row nor a tenant-wide (NULL school) row; only a tenant-wide authorizing grant acts on tenant-wide content. A caller with no authorizing row matches nothing. The scope MUST be inside the mutating statement itself (a conditional write), not only in a prior lookup, and every miss MUST answer the same existence-hiding not-found with no row changed.
+
+**Falsified by:** a school-A admin's delete/update of a school-B or tenant-wide record id that changes the row, or that answers differently from a non-existent id.
+
+**Why:** AZ-012 (cloud wave 2026-12-04, C05): the legacy soft-delete looked up `{id, tenant_id, deleted_at: null}` only, so a school-A admin could hide a sibling school's file; Prisma runs as service_role, so RLS could not repair it.
+
+**Enforced by:** `backend/src/files/files-management-scope.az-012.spec.ts` (fake Prisma applying the real `where`; mutation-proved: removing the school predicate, or widening the scope to non-authorizing role rows, fails the sibling-school and tenant-wide cases).
+
+### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
+
+**Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.
+
+**Normative:** Every discovered message-link site MUST appear exactly once in `backend/src/common/emailed-link-inventory.ts`, with a reason and a class: `CEREMONY_LINK` (digest-only, single-use, expiring, user-bound ceremony issuer), `INVITATION` (keyed digest, fixed expiry, single claim, recipient-bound invitation issuer), or `NO_SECRET` (no authority-bearing token, code, key or signature). Ceremony and invitation tokens MUST travel in the fragment, not the query. Existing unsafe or unproved sites MUST be labelled `FINDING`; that acknowledged set may shrink but MUST NOT grow. A removed or renamed site MUST NOT leave a stale entry. An inventory classification is not evidence that an unsafe link is repaired or that an operation is enabled.
+
+**Falsified by:** a discovered unlisted link, duplicate or stale entry, a secret-bearing `NO_SECRET`, a ceremony/invitation builder without its issuer or with a query token, or a new `FINDING`.
+
+**Why:** the unmerged start-now-30 inventory identified a reusable signup resume query token and a dormant unproved password-reset template slot. Current HTML escaping renamed two anchor expressions; escaping prevents HTML injection but does not make a reusable query token single-use.
+
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs `scripts/check-emailed-link-inventory.mjs` and its registered test (non-empty source census, missing/stale/duplicate entries, reasons and frozen findings), separately from `backend/src/common/emailed-link-inventory.spec.ts` (executed ceremony and invitation builders, issuer-to-message token continuity, fragment-only delivery, secret-free messages and the preserved signup finding). The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs; source matching is not behavioural proof.
 
 ## INV-AUTHZ — who may do what
 
@@ -4158,7 +4185,7 @@ mutation to the tenant, and return a canonical tenant-bound representation.
 This snapshot rule does not claim to exclude an independently deployed legacy
 writer that inserts a different raw alias after that point.
 
-**Falsified by:** projecting a stored ` sms ` row as `sms` while a send guard or
+**Falsified by:** projecting a stored `" sms "` row as `sms` while a send guard or
 paid-dispatch transaction excludes it and treats the role as unconfigured;
 updating only one of two equivalent legacy rows so a stale grant survives; or
 letting an assigned `class_teacher` reach a teacher route through a route-only
@@ -4872,13 +4899,55 @@ platform_operator (bootstrap CLI, `platform-operator-bootstrap.helper.ts`) and
 school_administrator (above) are issued by a school administrator through
 `POST /access/role-grants`.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-1/2, accepted by the owner 2026-12-08):**
+`PLATFORM_RELEASE_CONTROL` is a third platform purpose (`tenant_id` NULL, database
+CHECK in `20261209110000_42_session_elevations_release_control_purpose.sql`). It MUST be
+elevated and honoured only for a tenant-less session whose principal holds BOTH a live
+platform-operator grant AND a live `platform_release_owner` grant
+(`liveReleaseOwnerGrantRead`; with no release-owner lookup wired nobody may elevate),
+both re-read at USE time. It is fresh for 5 minutes
+(`RELEASE_CONTROL_ELEVATION_WINDOW_MS`), never the general 15, whatever the stored expiry
+says; it satisfies no other purpose and no other purpose satisfies it. The
+`platform_release_owner` role is issued only by the first-operator bootstrap or by a live
+release owner under this purpose to another live operator
+(`release-owner-grant.helper.ts`, INV-AUTHZ-090); it is non-delegable (database CHECK in
+`20261209110100_30_access_grants_release_owner_role.sql`) and is never operator
+authority, nor the reverse.
+
+**Amendment (ADR-007 Amendment 4 ruling R1, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`PLATFORM_RELEASE_CONTROL` elevation MUST carry the idempotency key and evidence digest
+of exactly one control operation, supplied in the step-up request and stored on the row
+(`bound_idempotency_key`, `bound_evidence_digest`); every other purpose MUST carry none
+(database CHECK and immutability trigger in
+`20261209110200_42_session_elevations_release_control_binding.sql`). It MUST be spent at
+most once, in the same transaction as the control operation whose key and digest match
+(`consumeReleaseControlElevation`; a spent row is also revoked), and a rolled-back
+operation leaves it unspent. The operator-session source
+MUST revalidate the live release-owner and operator grants, current authenticated
+session generation, and ACTIVE factor identity/version in the spending transaction
+before the conditional elevation update; an earlier successful resolve is not spend
+authority. A false consumer MUST prevent admission, replay lookup and control-store
+effects. These boundaries are proved by the invalidation cases in
+`release-control-operator-session.repo-contract.test.ts` and false-consumer cases in
+`release-authority-store-transition.run.cov.spec.ts`. The operator-session source
+(`release-authority-operator-session.source.ts`) MUST read the binding from the row and
+nothing from the control request, keyed by the BFF web-session id only
+(`bffSessionIdOf`). It is falsified by a release-control elevation without a binding; a
+control operation succeeding with a step-up bound to another key or digest, an already
+spent step-up, or a bearer principal; two operations spending one step-up. It is proved by
+backend Jest `release-control-elevation.INV-AUTHZ-044.spec.ts`,
+`release-control-operator-session.repo-contract.test.ts` (PGlite),
+`release-owner-revocation.postgres.integration.spec.ts` (real PostgreSQL, run by
+`scripts/run-r124-finance-postgres-regression.sh`) and
+`supabase/migrations/tests/adr007_amendment4_release_control_storage.test.mjs`.
+
 **Falsified by:** a catalogue role whose only issuing route demands an elevation its
 grantor cannot obtain; a tenant-less session granted a tenant purpose, or a tenant session
 or a non-operator granted a platform purpose; a platform elevation admitting a tenant
 route or the reverse; a platform elevation skipping proof, budget, replay or expiry or
 surviving factor removal; an operator invitation into an unknown, restricted or foreign
 tenant or a leaf of another tenant, for a role other than school_administrator, for
-the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue.
+the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue; a `PLATFORM_RELEASE_CONTROL` elevation created or honoured without a live release-owner grant, honoured 5 minutes or more after it was granted, or satisfying another purpose; a release-owner grant issued to oneself, without a fresh release-control step-up, to a non-operator, delegable, or read as operator authority.
 
 **Why:** the operator is tenant-less, so "identity-scope sessions cannot hold elevation"
 made the platform routes unreachable on the portal (staging: `403
@@ -4894,7 +4963,14 @@ operator-grant check, the verifier or policy scope check, the budget mapping, th
 impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self-contact
 check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
-`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
+`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`;
+`backend/src/auth/web-credentials/release-control-elevation.INV-AUTHZ-044.spec.ts` and
+`backend/src/auth/role-grants/release-owner-grant.helper.spec.ts` and
+`backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts`
+(mutation proofs: the verifier's and the ceremony's release-owner check, the 5-minute
+window, self-issue, the issuer step-up, the non-delegable row, the role predicate of the
+release-owner read, and the runtime's release-owner wiring (always true, unwired, or read
+from operator grants) each fail one of them).
 
 ### INV-AUTHZ-055 — A storage proxy or signed-URL mint MUST derive its object from a tenant- and school-scoped server record, never from caller path input
 
@@ -7667,6 +7743,37 @@ failed receipt persistence, owner-CAS races and same-tick fresh compensation,
 and `backend/src/queues/provisioning-receipt-cas.r3.spec.ts` for stale worker
 resolution racing a durable creation receipt.
 
+### INV-CONC-067 — Every scheduled or queued handler MUST have a closed replay-safety disposition
+
+**Applies to:** backend job_queue drain and scheduled handler registries
+
+**Normative:** Every executable queue/name and scheduled handler MUST declare a
+durable marker checked and committed before its non-repeatable effect, or belong
+to an explicit closed list of naturally idempotent handlers with the precise
+reason. A live lease alone is not an unused effect marker: re-entry with that
+same lease after dispatch starts MUST send nothing. Indeterminate deliveries
+MUST NOT be retried automatically. The registry-derived contract MUST reject
+missing and stale declarations, including compiled cron-like triggers awaiting
+activation (derive their controller routes, not only hosted schedules). An unsafe
+handler requiring more than a bounded
+marker fix MUST remain explicitly OPEN with a source location and the exact
+possible double-effect; OPEN is not an idempotency exemption or release approval.
+
+**Falsified by:** a registry kind without a disposition; an external processor
+invoked before marker commit or after a failed marker check; or an already
+dispatched/indeterminate row passing the pre-effect SQL check under a live lease.
+
+**Why:** Production concern 109 identified an at-least-once delivery census gap;
+the lease check admitted dispatching rows even when their effect was started.
+Remaining scheduled-handler debt is enumerated in
+`docs/audit/PC_JOBS_UPLOAD_20261208.md`.
+
+**Enforced by:** gate `[84]`,
+`backend/src/queues/job-handler-idempotency.repo-contract.test.ts` (registry
+equality, processor ordering/refusal and execution of the production SQL in
+PGlite).
+
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
@@ -7871,6 +7978,39 @@ the quarantine bucket was missing from that catalogue.
 **Owner action:** deployed-target receipts remain owner actions in
 `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`.
 
+### INV-STORAGE-050 — Self-host file data mounts MUST be portable and preserve metadata in backups
+
+**Applies to:** self-host Storage, bucket bootstrap and backup/restore rehearsal.
+
+**Normative:** The existing Linux bind source MUST remain the default, with an
+operator-selectable, declared project-scoped named volume for hosts whose bind
+filesystem lacks extended attributes. Compose MUST render both mount types at
+the same Storage data target without changing pinned images. Bucket bootstrap
+MUST upload and read a control object before accepting refusal probes; upload
+failure MUST exit non-zero with the file-backend extended-attribute prerequisite
+and the named-volume configuration remedy in one credential-free line. Backup
+and restore MUST address the actual mount, not assume a host directory, and
+preserve object bytes plus user extended attributes. Explicit host-directory
+overrides remain supported. Rehearsals MUST own disposable resources and prove
+named-volume upload/read, bind and named-volume byte recovery, and named-volume
+attribute recovery. A Mac bind byte-recovery proof is not upload readiness.
+
+**Falsified by:** a changed Linux default; an undeclared named source; a bootstrap
+success after a failed control upload; a named-volume backup copied from an empty
+host folder; restored bytes without their attributes; or leaked proof resources.
+
+**Why:** Docker Desktop for Mac bind mounts reject the file backend's extended
+attribute writes, so a healthy Storage process can still fail every object upload.
+Copying the old host directory after selecting a named volume also loses its data.
+
+**Enforced by:** `deploy/selfhost/tests/file-bucket-bootstrap.test.mjs`,
+`scripts/run-file-bucket-bootstrap-proof.mjs` and
+`deploy/selfhost/tests/backup-restore.test.mjs` through gate `[71]` in
+`scripts/ci-local-gates.sh`.
+
+**Owner action:** source switching and recovery follow the self-host README's
+Storage data volumes and Backup sections; rehearsals do not authorize live changes.
+
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
 **Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.
@@ -7897,6 +8037,32 @@ shipped the write path that section 6 forbids.
 detects a violation).
 
 ---
+
+### INV-STORAGE-031 — Confirmation MUST bind actual bytes to the reserved type, purpose and size
+
+**Applies to:** backend file reservation and confirmation paths, including legacy adapters
+
+**Normative:** Before an upload is registered or transitions out of RESERVED,
+the backend MUST verify the actual stored byte length and sniffed signature
+against the reservation's declared type and exact byte count, and recheck that
+the current purpose policy admits that type and size. Provider/client metadata
+alone is insufficient. HTML, executables and a different raster type declared
+as an image MUST be refused without consuming the reservation or creating a
+servable record. Successful confirmation enters QUARANTINED only. Filename-bearing
+reservations MUST store a bounded, normalized display basename without path,
+control or bidirectional-override characters; the display name MUST NOT choose
+the object address or rewrite signed inputs, digests or evidence bytes.
+
+**Falsified by:** HTML/executable/JPEG accepted as reserved PNG; a disallowed
+purpose/type pair, oversized or size-mismatched object becoming confirmed; or
+unsafe raw display metadata persisted at a filename-bearing reservation boundary.
+
+**Why:** Production concern 33 found that the legacy confirmation downloaded and
+hashed bytes but trusted provider MIME/size metadata rather than the reservation.
+
+**Enforced by:** gate `[84]` and the backend unit-test gate `[11]`,
+`backend/src/files/upload-content-contract.spec.ts` and
+`backend/src/files/lifecycle/upload-content-contract.spec.ts`.
 
 ## INV-STRUCT — the shape of the codebase itself
 
@@ -8187,51 +8353,55 @@ that its lockfile does not record.
 
 ### INV-STRUCT-011 — Third-party source text MUST NOT enter the repository
 
-**Applies to:** every tracked Markdown document, and in particular any document
-that studies a third-party product's source code or clients (`docs/product/`,
-`docs/architecture/`), including the fenced evidence receipts those studies
-carry
+**Applies to:** every tracked text file and path, including worker instructions
+in dot-folders. Source-shape detection applies to every tracked Markdown
+document, including fenced evidence receipts in `docs/product/` and
+`docs/architecture/`.
 
-**Normative:** BrightPath may learn BEHAVIOUR from third-party software whose
-licence does not permit reuse of its expression (Canvas LMS and the Canvas
-mobile clients are AGPL-3.0 / GPL-3.0; Blackboard is proprietary). A study,
-plan or decision record MUST describe what the product does, which rules it
-enforces and which states exist, in BrightPath's own words, and MAY cite a
-path and line range as evidence that the behaviour exists. It MUST NOT carry
-the third-party source statement, schema, migration, grep output, fenced
+**Normative:** BrightPath requirements MUST describe its own behaviour, rules,
+states and justification in BrightPath's own words. External reference sources
+and study documents MUST remain outside the repository; tracked text and paths
+MUST NOT name reference products or vendors. Drawing-surface, dependency and
+off-screen-panel uses of an otherwise matching word are not product references.
+Learning behaviour never permits reuse of external expression. A plan or
+decision record MUST NOT carry the third-party source statement, schema,
+migration, grep output, fenced
 source block, UI string, translation or asset found at that location, and a
-checked-in evidence receipt MUST reduce such a line to its `path:line`
-citation. A name proposed for a BrightPath table, column, endpoint or state
-MUST NOT coincide with the studied product's identifier for the same concept.
-A study MUST record the checkout identity it read (repository, commit, date)
-and who read it, so that a later implementer can be shown not to have; for the
-Canvas studies those records are `docs/product/canvas-parity/PROVENANCE.md`
-and `docs/product/canvas-parity/CLEAN_ROOM.md`, and a work package drawn from
-them MUST carry the attestation that file templates.
+checked-in evidence receipt MUST NOT reproduce such a line. A name proposed
+for a BrightPath table, column, endpoint or state MUST NOT coincide with the
+studied product's identifier for the same concept.
+Any external study MUST record its source identity (repository, commit, date)
+and reader outside the product tree, so that a later implementer can be shown
+not to have read source expression. A work package MUST attest that it uses
+only independently worded BrightPath requirements, not external expression;
+it MUST NOT point workers to external reference sources or studies.
 
 **Falsified by:** a tracked Markdown line of the form `path.rb:NN:` or
 `path.kt:NN:` followed by code; a fenced block whose info string names Ruby,
 ERB, Kotlin, Java, Swift or CoffeeScript; a Ruby or Kotlin statement shape
 (method or class definition, model macro, word-array literal, double-quoted
 or numeric ALL_CAPS constant, `fun`/`val` declaration) inside a document that
-names a studied checkout or vendor; or a study with no recorded checkout
-commit and reader.
+names a studied checkout or vendor; a reference-product name in tracked text
+or a path; a checked-in external study; or an external study with no recorded
+checkout commit and reader.
 
-**Why:** PR #343 (2026-10-29) added six Canvas parity studies whose fenced
-`evidence_log_line` receipts quoted ten verbatim Ruby lines from canvas-lms,
-including a constant that carried a Canvas UI string, while the PR description
-asserted that no Canvas code or UI strings were copied. The existing LMS
-lessons document had set the precedent of public-documentation-only research;
+**Why:** PR #343 (2026-10-29) added six external studies whose fenced
+`evidence_log_line` receipts quoted ten verbatim Ruby lines,
+including a constant that carried an external UI string, while the PR description
+asserted that no external code or UI strings were copied. Earlier
+research had been limited to public documentation;
 nothing mechanical distinguished a `path:line` citation from the source line
 beside it, so the regression was visible only to a human reading 3,207 lines.
 
 **Enforced by:** gate `[68]`,
 `scripts/check-third-party-source-text.mjs` (shape detector with a MIN_FILES
-corpus floor and a positive/negative fixture selftest) and its mutation proof
+corpus floor, hashed whole-token name detection across tracked text and paths,
+and a positive/negative fixture selftest) and its mutation proof
 `scripts/check-third-party-source-text.test.mjs`, which also runs the detector
-over the tracked tree. The detector covers the source-text sentences only; the
-name-coincidence and checkout/reader-record sentences are checked at review
-against the per-work-package attestation and are not mechanically detected.
+over the tracked tree. The detector covers source-text shapes, study markers
+and reference names; semantic copying, identifier coincidence and external
+checkout/reader records still require independent review of the work-package
+attestation. Hashes are SHA-256 of lower-cased whole tokens, not readable names.
 
 ## INV-SEC — secrets, headers, guards
 
@@ -8343,7 +8513,10 @@ it. Checked-in header files are inventory only. Deployed-response evidence
 (feature 79 FR-011) is separate release evidence, and this clause does not
 replace it.
 
-**Enforced by:** gate `[29]`
+**Enforced by:** gate `[29]` (`scripts/check-portal-csp.mjs`, including the
+self-hosted inventory in `scripts/selfhost-portal-policy.mjs` and guard-removal
+proofs in `scripts/selfhost-portal-policy-selftest.mjs`); and
+`deploy/selfhost/tests/regression.sh` portal response probes.
 
 ### INV-SEC-085 — An enforced CSP MUST NOT admit a source an attacker can publish to
 
@@ -8386,6 +8559,80 @@ exfiltration path until the target policy is enforced (INV-SEC-002 step 6).
 `scripts/fr-010-portal-csp-single-layer.test.mjs` (`INV-SEC-085` cases) and
 `apps/portal/src/tests/lib/security/cspPolicy.test.ts`; header parity by
 `apps/portal/src/tests/deploy/pages-headers-parity.test.ts` (INV-SEC-048)
+
+### INV-SEC-146 — Provider-direct credentials MUST retain independent abuse, revocation and ceremony boundaries
+
+**Applies to:** self-host/hosted Auth settings, public Auth/Storage proxy, native
+Bearer intake and backend provider ceremonies (SEC-058..065).
+
+**Normative:** Required provider settings MUST be explicit and no weaker than
+SECURITY_SPEC 1.2.1 and `docs/ops/PROVIDER_AUTH_SETTINGS.md`: address-keyed
+token/verify/OTP limits, closed signup/anonymous/autoconfirm, minimum password 12,
+refresh rotation with zero reuse interval and always-allow-reuse off. The public
+self-host Auth edge MUST forward only the exact needed methods/paths and MUST
+refuse recovery/OTP/factor/admin/password-update routes. Unknown or case-variant
+paths MUST NOT reach a dashboard. Foreign/null browser origins MUST receive no
+provider CORS grant; no-Origin native sign-in/refresh/logout must still work.
+Production Bearer requests MUST check provider subject/session liveness before
+business scope without a positive cross-request cache, fail closed on error or
+1000 ms application timeout, and still honor durable backend cutoffs immediately.
+Provider `aal2` alone MUST NOT satisfy backend step-up. Hosted limitations,
+provider parent-token exceptions, independent per-account failure-alert delivery
+and stack-only measurements MUST remain explicit release prerequisites, never
+reported as closed by configuration/unit tests.
+
+**Falsified by:** a weaker/missing literal, a public unused ceremony or dashboard
+challenge, foreign-Origin grant, revoked provider session accepted in production,
+provider-only MFA claim admitted as step-up, or an unsupported closure claim.
+
+**Why:** round1b provider-edge findings show direct native Auth bypassing BFF-only
+controls; preserving that credential channel must not preserve these bypasses.
+
+**Enforced by:** gate `[71]` runs `deploy/selfhost/tests/provider-edge.test.mjs`
+and `scripts/probe-provider-auth.test.mjs`; backend Jest discovers
+`provider-edge-liveness.spec.ts`, `provider-internal-transport.helper.spec.ts`,
+`auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
+defines owned deployment receipts, external retests, alert and containment.
+
+### INV-SEC-196 — Server-side provider exchanges MUST isolate external limiter budgets by principal
+
+**Applies to:** backend and Edge server-side exchanges with rate-limited
+providers.
+
+**Normative:** A trusted server exchange on behalf of an end user MUST carry a
+server-derived per-principal limiter key, never a constant or the server/client
+network address shared by unrelated principals. Self-hosted identity exchanges
+MUST use the configured internal provider transport while preserving the public
+issuer. Password attribution MUST HMAC-SHA-256 the tenant-independent SEC-008
+normalized submitted identifier (NFKC, trim, lowercase); authenticated refresh,
+recovery, setup, invitation and step-up MUST use the provider subject id, or the
+normalized identifier before a subject exists. Keys MUST be domain-separated
+under server-only derivation material, not signing/session secrets, and MUST NOT
+expose identifiers. Unknown-account dependency probes MUST retain the submitted
+identifier attribution even when their credential payload is synthetic.
+Caller-supplied limiter/forwarding headers MUST NOT choose that key; public
+proxies MUST overwrite them. Missing private-transport attribution or key
+material MUST refuse before network I/O. Existing NestJS identity/source/global
+abuse budgets MUST NOT be loosened. Managed-provider attribution MUST follow
+current provider documentation; when no account-key facility is documented,
+deployment capacity settings and the remaining shared-limit risk MUST be
+explicit release prerequisites, not an invented header or a claim of isolation.
+
+**Falsified by:** two different principals sharing a constant/address bucket,
+normalization variants obtaining separate identifier keys, a client choosing a
+key, plaintext identity in provider logs, a backend public-proxy hairpin when an
+internal URL exists, an unbound refresh, or undocumented managed-provider
+claims.
+
+**Why:** SEC-087 permits unrelated sign-ins and refreshes to be denied by one
+small server-wide provider bucket even while NestJS budgets remain available.
+
+**Enforced by:** gate `[98]` runs the transport/composition Jest proofs and
+`deploy/selfhost/tests/provider-account-limiter.test.mjs` against the pinned
+real identity-provider image with an isolated compose project. Gate `[71]`
+retains the public-proxy overwrite proof. SECURITY_SPEC 1.2.2 and the deployment
+guide record unchanged application budgets, managed-provider settings and
+residuals.
 
 ### INV-SEC-003 — A guard MUST have preservation tests
 
@@ -8879,6 +9126,39 @@ MFA-exempt in the guard's handler-then-class order; mutation-proved on status) a
 `apps/portal/src/tests/lib/auth/inv-sec-075-bff-mfa-signin.test.ts` (the sign-in transport uses only the
 cookie-session routes; mutation-proved against dev's client).
 
+### INV-SEC-166 — Authority freshness MUST distinguish a fresh session from an old instance cache
+
+**Applies to:** tenant-scoped BFF sessions at every protected backend boundary, including
+status, factor discovery, MFA enrolment/verification/challenge and session elevation.
+
+**Normative:** A session created after the last committed authority change MUST NOT be
+refused as stale because an instance last served that principal at an older generation.
+The server MUST capture the exact tenant and principal authority generation pair at
+session creation and compare it with committed authority on every protected request.
+A session created before either component changes MUST remain refused on retries,
+after another session signs in, and on another instance. Refresh and step-up MUST NOT
+rebase that snapshot. Missing legacy snapshots require a new sign-in; unavailable
+generation storage fails closed. No time-based tolerance or stale-session exception
+is permitted. Generation freshness grants no capability and bypasses no MFA, tenant,
+school, subscription or resource policy. Tenantless sessions retain their separately
+authorized control-plane boundary.
+
+**Falsified by:** first factor discovery after a fresh sign-in returning
+`AUTHORITY.GENERATION.STALE` solely because a previous session warmed the instance;
+an old session succeeding on retry or after refresh; or backfilling its snapshot
+with current authority.
+
+**Why:** The 2026-12-08 journey refresh exposed a per-principal instance fence that
+could not distinguish the newly created session from its predecessor. It denied
+the fresh request once and then admitted retries from an old session.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` (real login,
+BFF intake, MFA policy, authority guard and factor-discovery controller; fresh and
+old sessions across principal and tenant bumps), and
+`supabase/migrations/tests/bff_session_stale_handle.test.mjs` (creation trigger,
+immutable snapshots, legacy sessions and rotation), run by the backend suite and
+the migration regression gate in `scripts/ci-local-gates.sh`.
+
 ### INV-SEC-076 — The platform operator's dashboard MUST be built only from control-plane reads
 
 **Applies to:** the portal's platform-operator dashboard (`apps/portal/src/hooks/usePlatformDashboardData.ts`,
@@ -9120,6 +9400,77 @@ claiming sliding-window enforcement.
 **Why:** red-team item 7 of the security adversarial loop (2026-12-03). The inventory (`docs/evidence/security-07-egress-inventory-20261203.md`) found one tenant-influenced destination still outside the INV-SEC-081 guard: the import worker called `assertSafeFetchUrl` and then `fetch(safeUrl)`. That is a time-of-check gap (the socket re-resolves, so a DNS answer that flips to a private address after the check wins) and `fetch` follows redirects by default, so a public file host could bounce the worker to the metadata endpoint. `assertSafeFetchUrl` also accepted userinfo. Nothing stopped a new unguarded call site from appearing.
 
 **Enforced by:** `backend/src/common/egress-guard.refusal-classes.spec.ts` (one case set per refusal class through the real guard: scheme, userinfo, non-public IPv4 and IPv6 literals, decimal/octal/hex host forms, a name resolving to a non-public address, redirect to a refused address, DNS rebinding via the pinned lookup, and the import worker refusing a metadata-resolving name and a redirect with no bare `fetch`) and `scripts/egress-census.test.mjs` (repo level, since it reads backend/src and supabase/functions; every outbound call site is guard or allowlisted with a reason; per-file site counts are pinned; guarded consumers hold zero raw sites). Mutation-proved: deleting the `169.254.0.0/16` refusal in `ssrf-guard.ts` fails nine refusal cases; deleting the redirect refusal in `providerEgressGet` fails five; dropping the pinned lookup from `vetProviderEgress` fails the rebinding case; adding a bare `fetch` to a new file or to the import worker fails the census.
+
+### INV-SEC-125 — Tenant- or provider-influenced outbound HTTP calls MUST have an absolute time bound
+
+**Applies to:** backend outbound HTTP calls to tenant- or provider-influenced
+destinations, including payment status queries, request-to-pay and import
+downloads through the provider egress helpers.
+
+**Normative:** Each call MUST have an absolute deadline covering destination
+resolution, connection and the entire consumed response body, in addition to
+any socket inactivity timeout. Receiving bytes MUST NOT reset that deadline.
+The absolute budget MUST NOT exceed the call's existing timeout budget. For
+connection-test and Meta-ownership paths with no previous timeout, the absolute
+budget is 10000 ms under CTO-EGRESS-CONNTEST-BUDGET-001; this does not raise an
+existing budget. Webhook destination resolution and POST MUST share the same
+attempt budget, not receive independent full budgets. Expiry MUST abort an
+already dispatched request, prevent late DNS completion from
+dispatching a new request, and release the deadline timer on every settlement
+path. Destination vetting, pinned transport, redirect refusal and existing byte
+ceilings MUST remain intact. An indeterminate provider answer MUST NOT mark a
+payment paid, completed or failed; a dispatched collection retains its stable
+reference and unknown outcome for reconciliation.
+
+The Anthropic non-streaming SDK call has its existing 600000 ms as one absolute
+budget across retries and response parsing, with cancellation forwarded into
+the SDK. Refusing a redirect or invalid status MUST destroy the pinned request;
+Meta ownership rejection MUST abort any unconsumed body before releasing its
+deadline. A settled promise is not evidence that its transport has settled.
+
+**Falsified by:** a response sending small chunks more frequently than the
+inactivity timeout keeping a call open past its absolute budget; an expired
+call leaving its request or timer alive; a late DNS answer dispatching after
+expiry; or timeout alone causing a terminal payment or invoice transition.
+
+**Why:** SEC-015 follow-up: the import download deadline fix left MTN and Airtel
+tenant collection status GETs with only an 8000 ms inactivity timeout. The
+INV-VERIFY-013 sweep also found the shared request-to-pay POST had only its
+15000 ms axios timeout. A trickling response could indefinitely retain a worker
+without providing authoritative payment evidence.
+
+**Enforced by:** `backend/src/finance/payment-provider-status-deadline.spec.ts`
+(each MTN/Airtel status call aborts a never-ending trickle with the typed timeout,
+destroys the request, clears timers and preserves pending payment/invoice state
+through the real query service and cleanup resolver),
+`backend/src/finance/momo-request-deadline.spec.ts` (MTN/Airtel POST trickles are
+aborted with an unknown reconcilable outcome, late DNS never dispatches and
+successful completion clears the timer),
+`backend/src/common/provider-egress-deadline.helper.spec.ts` (GET timer cleanup
+and DNS expiry), and
+`backend/src/queues/processors/import.processor.egress.spec.ts` (bounded import
+trickle with no import progress),
+`backend/src/finance/finance-http-deadline.spec.ts` (real Axios gateway, M-Pesa,
+Stripe intent/recovery/refund/subscription trickles and conservative outcomes),
+`backend/src/integrations/integrations-http-deadline.spec.ts` (provider and HTTP
+messaging connection-test trickles),
+`backend/src/settings/settings-meta-deadline.spec.ts` (real fetch body consumption
+and late-response refusal), and
+`backend/src/queues/webhook-http-deadline.spec.ts` (pinned POST trickle abort,
+shared DNS/POST budget, DNS expiry at each caller and indeterminate outcomes).
+`backend/src/ai/ai-client-deadline.spec.ts` exercises the installed SDK parser
+against a never-ending local HTTP body. The local HTTP refusal regressions in
+`backend/src/finance/provider-egress-refusal-deadline.spec.ts` and
+`backend/src/settings/settings-meta-refusal-deadline.spec.ts` prove teardown on
+early refusal; `backend/src/finance/momo-http-deadline.spec.ts` and
+`backend/src/common/provider-http-deadline.helper.spec.ts` prove the real
+Axios/Nest abort path. The INV-SEC-098 census detects both provider wrappers at
+each caller (including generic calls), separately reviews the shared transport,
+and pins each file's inventory rather than treating the wrapper as destination
+authority.
+`bash backend/scripts/check-provider-deadlines.sh` runs this diagnostic battery
+and the existing outcome/SSRF/idempotency preservation suites with bounded
+parallelism; it does not replace canonical backend coverage verification.
 
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
@@ -11045,6 +11396,91 @@ controls and negative credentials), registered in gate `[28]`;
 **Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
 
 
+### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
+
+**Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under
+`.codex/`, `.cursor/`, `.gemini/` and `.hermes/`, and tracked `mcp*.json`,
+`mcp*.toml`, `mcp*.yaml` and `mcp*.yml` files at any depth. The owner-controlled
+`.claude/settings.json` and `.claude/settings.local.json` are excluded from this
+automated edit/check authority; violations there require exact-line owner reports.
+
+**Normative:** Before launch, tracked agent configuration MUST NOT grant access
+to a hosted database MCP service. Remote MCP URLs fail closed, including renamed
+services and custom domains; only HTTP(S) literal loopback endpoints are admitted.
+Launchers MUST use a fail-closed, per-runner allowlist, not discovery of known
+runner names followed by silent acceptance of unknown forms. Unsupported
+executables, subcommands, option positions and options MUST be rejected with
+`unsupported launcher form`, including unseen launchers such as `bunx` and
+`corepack`. The admitted static grammar is:
+
+- `npx [options] package [tool-args]`; `npm [global-options] exec|x [options]
+  package [options]`; `pnpm|yarn [global-options] dlx [options] package
+  [tool-args]`; `uvx [--from exact-package] package-or-command [tool-args]`.
+  An explicit `--` ends runner options; a package-selector form MUST still
+  name its executable. npm options after a positional package remain runner
+  options until `--`; other runners stop option parsing at their command.
+- npm/npx admit `-y`, `--yes`, `-q`, `--quiet`, `--no-install`, `-p` and
+  `--package`; pnpm/yarn admit `-q`, `--quiet`, `-p` and `--package`; uvx
+  admits only `--from`. Long package selectors may use `=value`. npm global
+  options admit its boolean flags and `--prefix`; pnpm globals admit `-q`,
+  `--quiet`, `--dir` and `-C`; yarn globals admit `-q`, `--quiet` and `--cwd`.
+  Directory options precede the required subcommand and consume exactly one
+  value (long forms may use `=value`); package selectors follow the subcommand.
+- `env [--] launcher` may wrap the same grammar, without environment assignments
+  or other options. `sh`, `bash`, `dash`, `ash`, `zsh`, `ksh` and `fish` may
+  wrap exactly one static `-c`, `-lc` or `-cl` payload inspected recursively;
+  shell escapes, expansion and composition are forbidden. `node`, `python`
+  and `python3` admit only a local script, optionally after `--`, then script
+  arguments; inline evaluation/module execution is not admitted. Explicit
+  repository-contained executable paths are also admitted. Unknown bare
+  executable names are not implicitly local-only. Launcher identity recognizes
+  Windows `.cmd`/`.exe` suffixes without bypassing its grammar or containment.
+
+Every fetched executable package MUST name an exact complete version, not an
+omitted version, tag, range, moving URL or malformed version. npm pins use
+`name@major.minor.patch`, Python pins use `name==major.minor.patch`; optional
+dot-separated prerelease/build identifiers MUST be non-empty ASCII
+alphanumeric/hyphen identifiers, with no leading zeros in numeric prerelease
+identifiers. Locally installed tools invoked by the admitted non-fetching
+forms remain permitted; `--no-install` MUST NOT coexist with fetch-enabling
+flags or package selectors. Local executable paths, interpreter script paths,
+configured `cwd` and runner working directories MUST remain within the checked
+repository, including after symlink resolution and `..` traversal. A path on
+another platform that cannot be proven contained MUST fail closed.
+
+MCP servers maps (`mcpServers`, `mcp_servers`, `mcp` and VS Code-style `servers`
+in tracked `mcp.json`) MUST be objects containing server objects. A server
+MUST supply a non-empty string command or an endpoint; a present command MUST
+be a non-empty string and its optional args MUST be an array of strings.
+Missing, null and non-string commands MUST NOT bypass launcher inspection;
+endpoint-only loopback HTTP transports remain permitted. Schema validation
+MUST precede inspecting launcher contents.
+
+An integrity pin MUST be supplied where the runner supports one;
+`npx` exposes no per-invocation expected-integrity option. The repository check
+MUST discover the tracked corpus rather than a single adapter, parse the
+configuration formats, reject malformed/unreadable inputs and empty discovery,
+and never invoke a configured service to inspect it.
+
+**Falsified by:** a tracked agent configuration accepted with a hosted database
+MCP URL, an unversioned `npx -y` package, an equivalent unpinned fetch in another
+adapter or shell wrapper, an unknown launcher silently accepted, a local path
+escaping the repository, a numeric/missing command accepted as a launcher,
+a hosted endpoint hidden in a VS Code `servers` map, an empty prerelease
+identifier accepted as an exact pin, or a missing/unparsable configuration
+silently counted as clean; a clean exact-pinned local documentation tool
+rejected by the check.
+
+**Why:** SEC-016 found hosted Supabase MCP access and an unversioned Context7
+fetch in both `.mcp.json` and `.codex/config.toml`. Pinning one adapter alone
+leaves the same database and supply-chain authority available in another.
+Retirement effects and pin provenance are recorded in
+`docs/audit/SEC_016_AGENT_CONFIG.md`.
+
+**Enforced by:** gate `[8]` of `scripts/ci-local-gates.sh` through the existing
+`scripts/check-direct-db-calls.mjs` gate, its `scripts/agent-tool-config.mjs`
+tracked-configuration check and `scripts/agent-tool-config.test.mjs` hostile and
+preservation self-tests.
 ### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
 
 **Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
@@ -11075,6 +11511,26 @@ password before sibling retirement.
 (`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
 PostgreSQL execution through its PGlite runner), executed by the backend unit and
 repository-contract gates in `scripts/ci-local-gates.sh`.
+
+The legacy `auth_ceremonies` path is covered by
+`backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts` and
+the migration-schema native recovery/setup case in the same PGlite runner.
+Its account-purpose claim and attempt commit together; sibling refusal rolls
+the attempt back, and completed exact intents perform no second provider call.
+
+CTO-RECOVERY-CLAIM-FENCE-001: a claim is the artifact id, reservation counter
+generation and intent id. Claimant cleanup, release and completion MUST compare
+that exact generation and intent; a stale claimant MUST report superseded and
+MUST NOT retire siblings. An overlapping same-intent retry with a live lease is
+a retryable conflict, never exhaustion, and spends no attempt. On both paths,
+an expired pending lease permits the next generation, including on a replacement
+artifact. Native credential I/O MUST abort at 10 seconds, strictly before its
+30-second lease; waiting before provider entry counts against the lease margin.
+The PGlite proof above exercises stale same-intent writes, attempt-two overlap
+and crashed native replacement on the migration schema; the native sibling unit
+suite exercises the deadline and abort boundary. An indeterminate provider
+answer retains exact-intent-only reconciliation rather than authorizing another
+intent to replay ambiguous work.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -14568,6 +15024,34 @@ set `scripts/pglite-whole-chain-replay-baseline.json`. That suite's self-test pl
 a nullability, a type and a missing-column drift and requires each to be reported,
 and requires an unknown type to throw.
 
+### INV-DATA-034 — Application live-row bounds MUST agree with database uniqueness
+
+**Applies to:** application stores and migrations that bound live ceremony,
+invitation, elevation or session rows.
+
+**Normative:** An application rule that bounds live rows MUST agree with every
+database uniqueness rule on those same rows. When multiple live rows are allowed,
+the database MUST NOT retain a narrower one-live-row unique index. A change to
+the application bound MUST include a schema-backed issuance test exercising the
+production store against the ordered migration chain, not just query doubles.
+Recovery and setup links MUST both allow a second issuance below the configured
+issue limit, preserve both links, refuse a spent issue budget and retire only
+the oldest live link when adding one would exceed the live bound. Completion
+exclusivity under INV-SEC-165 remains independent of issuance multiplicity.
+
+**Falsified by:** a second allowed issuance rejected by database uniqueness, a
+live count above the configured bound, or a test that accepts the stale unique
+index when it is restored in the test database.
+
+**Why:** Batch 68 retained live recovery/setup links in the store while the
+original migration still allowed only one. Unit doubles and structural replay
+did not exercise the second production-store insert against that index.
+
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh`, via
+`backend/src/auth/web-ceremonies/ceremony-db-bounds.repo-contract.test.ts`
+(`FR-013` second issuance and oldest-at-limit cases, plus stale-index mutation),
+using `ceremony-db-bounds.pglite-runner.cjs` and the whole migration chain.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in
@@ -15113,6 +15597,35 @@ create path wrote its grade with no action derived from the write at all.
 either path is audited `UPDATE`; a new row stays `CREATE`; a mixed or duplicate-slot
 batch is audited row by row; createOrRestore reports `UPDATE` for a restored tombstone
 and `CREATE` for a new row).
+
+### INV-DATA-033 — Reference dispatch queues MUST NOT duplicate accepted message content
+
+**Applies to:** backend communication reference dispatch acceptance, outbox
+rechecks and provider effects, and the forward comm_outbox schema migration.
+
+**Normative:** A reference-dispatch outbox row naming a recipient operation MUST
+store NULL in its body column and MUST NOT retain message content elsewhere in
+its queue payload. The database MUST reject content-bearing reference inserts
+and updates. The forward migration MUST remove duplicate queue content while
+preserving the accepted message snapshot. At send time, rechecks MUST resolve
+that snapshot by message ID, tenant, school, sender, purpose and accepted state;
+budget checks and the provider effect MUST use the resolved content without
+persisting it back to the queue. Legacy raw-SMS rows retain their separate
+non-null body contract. In-memory concurrency evidence MUST NOT be represented
+as real-PostgreSQL durability or separate-process worker-death evidence.
+
+**Falsified by:** a reference queue insert or update retaining a message body;
+a worker sending content from a mismatched accepted snapshot or using a queued
+body instead; a forward migration removing accepted content or legacy SMS bodies;
+or fixture-only evidence closing the real-database durability acceptance rows.
+
+**Why:** The independent FR-023 verifier reproduced private message content in
+comm_outbox despite the reference-only acceptance contract. Keeping one scoped
+accepted snapshot avoids duplicate private content and preserves revalidation.
+
+**Enforced by:** `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`
+and gate [73] in `scripts/ci-local-gates.sh`, which runs
+`scripts/comm-dispatch-queue-privacy.pglite.test.mjs` with floor 2.
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 
@@ -15742,6 +16255,71 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `scripts/release-evidence/record-ux-evidence.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml` with a floor of 7 executed proofs, and the writer it exercises, `scripts/release-evidence/record-ux-evidence.mjs`.
 
+### INV-VERIFY-099 — A first-school portal screen that holds typed input MUST warn before that input is lost, and a refused save MUST keep it
+
+**Applies to:** every enabled first-school portal screen that holds unsaved
+typed input (attendance, grade entry, learner onboarding, fee drafts, manual
+settlement, corrections, identity and access grants, statements), the shared
+provider
+`apps/portal/src/components/unsaved-input/UnsavedInputGuardProvider.tsx`, and
+the shared hook `apps/portal/src/hooks/useUnsavedInputGuard.ts`.
+
+**Normative:** While a screen's typed input is unsaved, in-app navigation
+(links, `navigate()`, back and forward) and a user-initiated sign-out MUST show
+a modal warning whose default action is Stay, and a confirmed Leave MUST be the
+only path that discards the input. The browser's own prompt MUST be armed for
+tab close and reload. A refused save MUST keep every typed value and MUST show
+the refusal. A saved screen MUST NOT warn. A forced session end (idle timeout,
+dead refresh) MUST NOT be deferred by the warning.
+
+**Falsified by:** a screen with typed input that navigates away without the
+warning; Stay that discards or navigates; a refused save that clears a field; a
+saved screen that still warns; a user-initiated sign-out that signs out without
+the warning; an idle or dead-session sign-out that waits for the warning; or a
+per-screen test deleted, skipped or run without the provider.
+
+**Why:** G5.8 (PREFLIGHT_CHECKLIST) found that only a few portal screens
+disclosed that typed input is lost, and none stopped in-app navigation, so a
+user could lose a half-typed correction or grade entry with one click and no
+warning.
+
+**Enforced by:**
+`apps/portal/src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx` and
+the per-screen `apps/portal/src/tests/pages/**/g58-*-unsaved-input.test.tsx`
+suites, run by `apps/portal` vitest.
+
+### INV-VERIFY-100 — A forced session end MUST tell the user that unsaved input on the screen was not saved
+
+**Applies to:** every portal screen registered with the shared guard
+(`useUnsavedInputGuard`), the notice and forced navigation bypass in
+`apps/portal/src/hooks/useUnsavedInputGuard.ts` (`useForcedLeave`),
+`apps/portal/src/contexts/use-session-end.ts`, and the teardown callback in
+`apps/portal/src/contexts/AuthContext.tsx`.
+
+**Normative:** When a session ends without a user decision (dead refresh,
+hidden-tab or idle expiry) while a registered screen holds unsaved typed input,
+the portal MUST show a notice that the unsaved input was not saved. A clean
+forced end MUST NOT show it. Forced teardown MUST dismiss any pending discard
+warning and its navigation MUST NOT wait for another decision. Confirmed actions
+MUST NOT disarm a different dirty screen that remains mounted. The portal MUST
+NOT write typed input to localStorage, sessionStorage or IndexedDB to preserve
+it across the session end.
+
+**Falsified by:** a forced end with a dirty screen that shows no notice; a
+notice on a clean forced end; a confirmed Leave that also shows the notice;
+typed input persisted to browser storage across a session end; a deleted or
+skipped test of the notice.
+
+**Why:** ADR-005, SECURITY_SPEC and BFF_SESSION_STORAGE_SPEC name idle and
+absolute expiry but require no pre-expiry warning, so a forced end cannot be
+deferred by a dialog. Without the notice a session end would drop typed input
+silently (G5.8 round 2 ruling 2).
+
+**Enforced by:**
+`apps/portal/src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx`, run by
+`apps/portal` vitest. The storage prohibition is review-enforced only; no check
+covers it yet.
+
 ## INV-SCALE — capacity of the shared request path under load
 
 ### INV-SCALE-001 — A signed-in request MUST NOT exceed its measured authorization query ceiling, and duplicates MUST be removed only by request-scoped memoisation
@@ -15829,30 +16407,73 @@ secrets and provider errors MUST NOT escape. The owner MUST delete the bootstrap
 secret after read-back. No HTTP route, release-control exemption, owner
 signature, tenant membership or enabled profile is created by this ceremony.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-2, accepted by the owner 2026-12-08):** the
+local bootstrap (`platform-operator-bootstrap.helper.ts`) MUST also write, in the same
+transaction and under the same lock, the first `platform_release_owner` grant for the same
+principal (PLATFORM scope, delegable false, MFA REQUIRED, no parent, fixed operation list)
+and its own redacted control-plane audit fact (`access.release_owner_grant.bootstrapped`).
+This grant carries ingress accountability only; it is not an owner signature and enables
+no profile. The hosted CLI `backend/scripts/bootstrap-hosted-operator.mjs` MUST write
+the same first release-owner grant and audit fact atomically with the operator grant;
+failure of either grant or audit MUST roll back the entire bootstrap.
+
+**Amendment (ADR-007 Amendment 4 ruling R2, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`platform_release_owner` grant MUST count only while the same principal holds a live
+platform-operator grant effective no later than it (`liveReleaseOwnerGrantRead`), so a
+reissued operator grant never revives ownership. It MUST be revocable only by a different
+current release owner under a `PLATFORM_RELEASE_CONTROL` step-up bound to that revocation,
+audited (`revokeReleaseOwnerGrant`); the revocation fact is append-only and permanent;
+self-revocation and the revocation of the last current release owner MUST be refused, by
+the helper and by the database guard
+(`20261209110300_30_release_owner_grant_revocation.sql`), both under the platform-grant
+advisory lock so two concurrent revocations of the last two owners cannot both commit.
+Recovery when no release owner remains is not provided (a separate owner-signed
+ceremony). It is falsified by a revoked or operator-reissued owner acting; a
+self-revocation or last-owner revocation committing; both of two concurrent mutual
+revocations committing. It is proved by `release-control-operator-session.repo-contract.test.ts`,
+`release-owner-revocation.postgres.integration.spec.ts`,
+`release-owner-grant.helper.spec.ts` and the storage migration test above.
+
 **Falsified by:** a second bootstrap after disable/revoke, a wrong secret
 opening a connection, a tenant-bound profile promoted, an audit failure leaving
 a profile/grant, contact-based lookup, role injection, or a local bootstrap
-reopening a hosted installation.
+reopening a hosted installation; a local bootstrap that commits the operator grant without the release-owner grant or its audit fact.
 
 **Why:** NYP-03 had no production-capable profile/grant ceremony; a live-only
 absence check also reopened after the first operator became inactive.
 
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
-`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
+`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts` and
+`backend/src/cli/bootstrap-platform-operator.BP-GRANT-BOOTSTRAP-001.spec.ts` (mutation
+proof: omitting the release-owner write fails it).
 
 ### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
 
 **Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
-`backend/src/release-authority/release-authority-control.providers.ts` and
-`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`.
+`backend/src/release-authority/release-control-acceptance.helper.ts`,
+`backend/src/release-authority/release-authority-control.providers.ts`,
+`scripts/sign-adr007-amendment-4.py` and
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md`.
 
 **Normative:** The ADR-007 control authority (operator session plus control
 context) MUST be installed only when the boot source is fully installed, its
 policy bytes re-verify against their external anchor and boot observation, and
 EITHER the runtime carries the exact practice-stack marker with a practice
 policy throughout on an observed practice target and no practice-stack finding,
-OR the owner's signed acceptance of ADR-007 Amendment 4 exists. A registered
+OR the owner's signed acceptance of ADR-007 Amendment 4 verifies. That
+acceptance is ONLY the receipt file
+`backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
+the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
+writes (naming the amendment's SHA-256
+`sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`), with a
+detached SSHSIG (`.sig`) over those bytes in namespace
+`brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
+fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's
+registered signing key that signed the TRUST-R2 (`ad4df21b`) and TRUST-R4
+(`e66bf478`) receipt commits. This fingerprint is a runtime trust pin sourced
+from those signed commits; no other key, namespace, receipt byte or environment
+value may stand in for it. A registered
 operator-session source MUST NOT install the authority by itself. Every other
 runtime, including a verified production boot, MUST keep the fail-closed
 authority, so each control operation refuses before the session source or any
@@ -15861,14 +16482,23 @@ marker, and no request input, may select installation.
 
 **Falsified by:** a verified production boot, an uninstalled or tampered boot,
 an unmarked runtime, a Vercel runtime or a production-identified target that
-installs the operator-session adapter while a session source is registered.
+installs the operator-session adapter while a session source is registered; or
+a verified production boot that installs it with an absent, malformed,
+wrong-digest, wrong-namespace or wrong-signer receipt.
 
 **Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
 rehearsed only on disposable practice material; production stays refusing until
 the owner signs.
 
 **Enforced by:** backend Jest runs
-`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`.
+`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
+and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`;
+gate `[84]` in `scripts/ci-local-gates.sh` runs
+`backend/src/release-authority/release-control-acceptance.helper.repo-contract.test.ts`
+(the committed amendment digest pin, which reads docs/ outside the canonical
+mount — INV-VERIFY-097);
+gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/sign-adr007-amendment-4.test.mjs`.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
@@ -15905,6 +16535,7 @@ the runtime build allow-list and provenance.
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-release-shipping.test.mjs` against the compiled production
 loader and HTTP boundary.
+
 ### INV-SEC-145 — First-release system mail needs exact signed child admission; Edge relays stay unreachable
 
 **Applies to:** backend system-email boundary, Resend selection, legacy provisioning,
@@ -15978,6 +16609,29 @@ context, blocking image rebuilds despite passing in a complete checkout.
 `scripts/check-backend-build-hermetic.test.mjs`, registered with an eight-test
 floor in gate `[6]` of `scripts/ci-local-gates.sh`. The existing no-Edge guard
 suite retains its five-test floor and legacy-refusal mutations.
+
+### INV-VERIFY-158 — Tracked root entries MUST have reviewed readers
+
+**Applies to:** the repository Git index, root layout inventory and local CI.
+
+**Normative:** Every tracked top-level file or directory MUST have a KEEP row
+naming its tool, gate, build, workflow or human reader in
+`docs/architecture/REPO_LAYOUT.md`. MOVE and REMOVE rows MUST NOT admit paths.
+The check MUST include staged additions, ignore untracked local files, reject
+missing, empty, malformed or duplicate inventory entries, reject stale KEEP
+rows and fail on an empty tracked corpus. New root names MUST require an
+explicit inventory review rather than silently extending a generated list.
+
+**Falsified by:** staging a stray root file or directory without a reviewed
+KEEP row and receiving a successful layout verdict.
+
+**Why:** Unreferenced scan outputs, private business artifacts, session notes
+and a tracked local environment file accumulated beside product entry points.
+A reviewed inventory preserves actual readers without changing product code.
+
+**Enforced by:** gate `[97]` in `scripts/ci-local-gates.sh`,
+`scripts/check-repo-root-layout.mjs` and the eight-test behavioral and mutation
+suite `scripts/check-repo-root-layout.test.mjs`.
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are

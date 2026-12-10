@@ -18,10 +18,8 @@ part 'learner_membership_batch_counts_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchCountsDto
     implements
-        Built<
-          LearnerMembershipBatchCountsDto,
-          LearnerMembershipBatchCountsDtoBuilder
-        > {
+        Built<LearnerMembershipBatchCountsDto,
+            LearnerMembershipBatchCountsDtoBuilder> {
   @BuiltValueField(wireName: r'succeeded')
   num get succeeded;
 
@@ -38,9 +36,9 @@ abstract class LearnerMembershipBatchCountsDto
 
   LearnerMembershipBatchCountsDto._();
 
-  factory LearnerMembershipBatchCountsDto([
-    void updates(LearnerMembershipBatchCountsDtoBuilder b),
-  ]) = _$LearnerMembershipBatchCountsDto;
+  factory LearnerMembershipBatchCountsDto(
+          [void updates(LearnerMembershipBatchCountsDtoBuilder b)]) =
+      _$LearnerMembershipBatchCountsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchCountsDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LearnerMembershipBatchCountsDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchCountsDto,
-    _$LearnerMembershipBatchCountsDto,
+    _$LearnerMembershipBatchCountsDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$LearnerMembershipBatchCountsDtoSerializer
     LearnerMembershipBatchCountsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

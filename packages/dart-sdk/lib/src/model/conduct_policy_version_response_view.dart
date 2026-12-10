@@ -24,10 +24,8 @@ part 'conduct_policy_version_response_view.g.dart';
 @BuiltValue()
 abstract class ConductPolicyVersionResponseView
     implements
-        Built<
-          ConductPolicyVersionResponseView,
-          ConductPolicyVersionResponseViewBuilder
-        > {
+        Built<ConductPolicyVersionResponseView,
+            ConductPolicyVersionResponseViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class ConductPolicyVersionResponseView
 
   ConductPolicyVersionResponseView._();
 
-  factory ConductPolicyVersionResponseView([
-    void updates(ConductPolicyVersionResponseViewBuilder b),
-  ]) = _$ConductPolicyVersionResponseView;
+  factory ConductPolicyVersionResponseView(
+          [void updates(ConductPolicyVersionResponseViewBuilder b)]) =
+      _$ConductPolicyVersionResponseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductPolicyVersionResponseViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$ConductPolicyVersionResponseViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductPolicyVersionResponseView,
-    _$ConductPolicyVersionResponseView,
+    _$ConductPolicyVersionResponseView
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$ConductPolicyVersionResponseViewSerializer
     ConductPolicyVersionResponseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

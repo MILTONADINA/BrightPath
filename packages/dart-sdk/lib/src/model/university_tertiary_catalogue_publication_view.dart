@@ -19,10 +19,8 @@ part 'university_tertiary_catalogue_publication_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryCataloguePublicationView
     implements
-        Built<
-          UniversityTertiaryCataloguePublicationView,
-          UniversityTertiaryCataloguePublicationViewBuilder
-        > {
+        Built<UniversityTertiaryCataloguePublicationView,
+            UniversityTertiaryCataloguePublicationViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryCataloguePublicationViewStatusEnum get status;
   // enum statusEnum {  published,  replayed,  };
@@ -38,9 +36,9 @@ abstract class UniversityTertiaryCataloguePublicationView
 
   UniversityTertiaryCataloguePublicationView._();
 
-  factory UniversityTertiaryCataloguePublicationView([
-    void updates(UniversityTertiaryCataloguePublicationViewBuilder b),
-  ]) = _$UniversityTertiaryCataloguePublicationView;
+  factory UniversityTertiaryCataloguePublicationView(
+          [void updates(UniversityTertiaryCataloguePublicationViewBuilder b)]) =
+      _$UniversityTertiaryCataloguePublicationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryCataloguePublicationViewBuilder b) =>
@@ -48,7 +46,8 @@ abstract class UniversityTertiaryCataloguePublicationView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryCataloguePublicationView>
-  get serializer => _$UniversityTertiaryCataloguePublicationViewSerializer();
+      get serializer =>
+          _$UniversityTertiaryCataloguePublicationViewSerializer();
 }
 
 class _$UniversityTertiaryCataloguePublicationViewSerializer
@@ -56,7 +55,7 @@ class _$UniversityTertiaryCataloguePublicationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryCataloguePublicationView,
-    _$UniversityTertiaryCataloguePublicationView,
+    _$UniversityTertiaryCataloguePublicationView
   ];
 
   @override
@@ -70,9 +69,8 @@ class _$UniversityTertiaryCataloguePublicationViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryCataloguePublicationViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryCataloguePublicationViewStatusEnum),
     );
     yield r'organization_id';
     yield serializers.serialize(
@@ -97,11 +95,9 @@ class _$UniversityTertiaryCataloguePublicationViewSerializer
     UniversityTertiaryCataloguePublicationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,8 +116,7 @@ class _$UniversityTertiaryCataloguePublicationViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryCataloguePublicationViewStatusEnum,
-            ),
+                UniversityTertiaryCataloguePublicationViewStatusEnum),
           ) as UniversityTertiaryCataloguePublicationViewStatusEnum;
           result.status = valueDes;
           break;
@@ -184,15 +179,16 @@ class UniversityTertiaryCataloguePublicationViewStatusEnum extends EnumClass {
       _$universityTertiaryCataloguePublicationViewStatusEnum_replayed;
 
   static Serializer<UniversityTertiaryCataloguePublicationViewStatusEnum>
-  get serializer =>
-      _$universityTertiaryCataloguePublicationViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryCataloguePublicationViewStatusEnumSerializer;
 
   const UniversityTertiaryCataloguePublicationViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryCataloguePublicationViewStatusEnum>
-  get values => _$universityTertiaryCataloguePublicationViewStatusEnumValues;
+      get values =>
+          _$universityTertiaryCataloguePublicationViewStatusEnumValues;
   static UniversityTertiaryCataloguePublicationViewStatusEnum valueOf(
-    String name,
-  ) => _$universityTertiaryCataloguePublicationViewStatusEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryCataloguePublicationViewStatusEnumValueOf(name);
 }

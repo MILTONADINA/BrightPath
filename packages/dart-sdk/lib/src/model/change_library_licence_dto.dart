@@ -35,9 +35,9 @@ abstract class ChangeLibraryLicenceDto
 
   ChangeLibraryLicenceDto._();
 
-  factory ChangeLibraryLicenceDto([
-    void updates(ChangeLibraryLicenceDtoBuilder b),
-  ]) = _$ChangeLibraryLicenceDto;
+  factory ChangeLibraryLicenceDto(
+          [void updates(ChangeLibraryLicenceDtoBuilder b)]) =
+      _$ChangeLibraryLicenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ChangeLibraryLicenceDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$ChangeLibraryLicenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     ChangeLibraryLicenceDto,
-    _$ChangeLibraryLicenceDto,
+    _$ChangeLibraryLicenceDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$ChangeLibraryLicenceDtoSerializer
     ChangeLibraryLicenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

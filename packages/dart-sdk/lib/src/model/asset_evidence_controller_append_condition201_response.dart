@@ -20,10 +20,8 @@ part 'asset_evidence_controller_append_condition201_response.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceControllerAppendCondition201Response
     implements
-        Built<
-          AssetEvidenceControllerAppendCondition201Response,
-          AssetEvidenceControllerAppendCondition201ResponseBuilder
-        > {
+        Built<AssetEvidenceControllerAppendCondition201Response,
+            AssetEvidenceControllerAppendCondition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetEvidenceControllerAppendCondition201Response
 
   AssetEvidenceControllerAppendCondition201Response._();
 
-  factory AssetEvidenceControllerAppendCondition201Response([
-    void updates(AssetEvidenceControllerAppendCondition201ResponseBuilder b),
-  ]) = _$AssetEvidenceControllerAppendCondition201Response;
+  factory AssetEvidenceControllerAppendCondition201Response(
+          [void updates(
+              AssetEvidenceControllerAppendCondition201ResponseBuilder b)]) =
+      _$AssetEvidenceControllerAppendCondition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetEvidenceControllerAppendCondition201ResponseBuilder b,
-  ) => b;
+          AssetEvidenceControllerAppendCondition201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetEvidenceControllerAppendCondition201Response>
-  get serializer =>
-      _$AssetEvidenceControllerAppendCondition201ResponseSerializer();
+      get serializer =>
+          _$AssetEvidenceControllerAppendCondition201ResponseSerializer();
 }
 
 class _$AssetEvidenceControllerAppendCondition201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetEvidenceControllerAppendCondition201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceControllerAppendCondition201Response,
-    _$AssetEvidenceControllerAppendCondition201Response,
+    _$AssetEvidenceControllerAppendCondition201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetEvidenceControllerAppendCondition201ResponseSerializer
     AssetEvidenceControllerAppendCondition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

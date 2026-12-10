@@ -20,10 +20,8 @@ part 'admissions_evidence_item_controller_confirm_receipt200_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceItemControllerConfirmReceipt200Response
     implements
-        Built<
-          AdmissionsEvidenceItemControllerConfirmReceipt200Response,
-          AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder
-        > {
+        Built<AdmissionsEvidenceItemControllerConfirmReceipt200Response,
+            AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class AdmissionsEvidenceItemControllerConfirmReceipt200Response
 
   AdmissionsEvidenceItemControllerConfirmReceipt200Response._();
 
-  factory AdmissionsEvidenceItemControllerConfirmReceipt200Response([
-    void updates(
-      AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder b,
-    ),
-  ]) = _$AdmissionsEvidenceItemControllerConfirmReceipt200Response;
+  factory AdmissionsEvidenceItemControllerConfirmReceipt200Response(
+          [void updates(
+              AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder
+                  b)]) =
+      _$AdmissionsEvidenceItemControllerConfirmReceipt200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder b,
-  ) => b;
+          AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsEvidenceItemControllerConfirmReceipt200Response>
-  get serializer =>
-      _$AdmissionsEvidenceItemControllerConfirmReceipt200ResponseSerializer();
+      get serializer =>
+          _$AdmissionsEvidenceItemControllerConfirmReceipt200ResponseSerializer();
 }
 
 class _$AdmissionsEvidenceItemControllerConfirmReceipt200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsEvidenceItemControllerConfirmReceipt200Response
-        > {
+            AdmissionsEvidenceItemControllerConfirmReceipt200Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceItemControllerConfirmReceipt200Response,
-    _$AdmissionsEvidenceItemControllerConfirmReceipt200Response,
+    _$AdmissionsEvidenceItemControllerConfirmReceipt200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$AdmissionsEvidenceItemControllerConfirmReceipt200ResponseSerializer
     AdmissionsEvidenceItemControllerConfirmReceipt200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$AdmissionsEvidenceItemControllerConfirmReceipt200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdmissionsEvidenceItemControllerConfirmReceipt200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

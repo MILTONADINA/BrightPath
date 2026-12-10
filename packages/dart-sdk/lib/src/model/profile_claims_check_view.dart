@@ -26,9 +26,9 @@ abstract class ProfileClaimsCheckView
 
   ProfileClaimsCheckView._();
 
-  factory ProfileClaimsCheckView([
-    void updates(ProfileClaimsCheckViewBuilder b),
-  ]) = _$ProfileClaimsCheckView;
+  factory ProfileClaimsCheckView(
+          [void updates(ProfileClaimsCheckViewBuilder b)]) =
+      _$ProfileClaimsCheckView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProfileClaimsCheckViewBuilder b) => b;
@@ -43,7 +43,7 @@ class _$ProfileClaimsCheckViewSerializer
   @override
   final Iterable<Type> types = const [
     ProfileClaimsCheckView,
-    _$ProfileClaimsCheckView,
+    _$ProfileClaimsCheckView
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$ProfileClaimsCheckViewSerializer
     yield r'unsupported';
     yield serializers.serialize(
       object.unsupported,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProfileUnsupportedClaimView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ProfileUnsupportedClaimView)]),
     );
   }
 
@@ -74,11 +73,9 @@ class _$ProfileClaimsCheckViewSerializer
     ProfileClaimsCheckView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +100,8 @@ class _$ProfileClaimsCheckViewSerializer
         case r'unsupported':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProfileUnsupportedClaimView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProfileUnsupportedClaimView)]),
           ) as BuiltList<ProfileUnsupportedClaimView>;
           result.unsupported.replace(valueDes);
           break;

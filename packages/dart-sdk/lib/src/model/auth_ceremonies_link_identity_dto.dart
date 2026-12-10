@@ -18,10 +18,8 @@ part 'auth_ceremonies_link_identity_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesLinkIdentityDto
     implements
-        Built<
-          AuthCeremoniesLinkIdentityDto,
-          AuthCeremoniesLinkIdentityDtoBuilder
-        > {
+        Built<AuthCeremoniesLinkIdentityDto,
+            AuthCeremoniesLinkIdentityDtoBuilder> {
   /// Profile-approved provider kind
   @BuiltValueField(wireName: r'provider')
   AuthCeremoniesLinkIdentityDtoProviderEnum get provider;
@@ -36,9 +34,9 @@ abstract class AuthCeremoniesLinkIdentityDto
 
   AuthCeremoniesLinkIdentityDto._();
 
-  factory AuthCeremoniesLinkIdentityDto([
-    void updates(AuthCeremoniesLinkIdentityDtoBuilder b),
-  ]) = _$AuthCeremoniesLinkIdentityDto;
+  factory AuthCeremoniesLinkIdentityDto(
+          [void updates(AuthCeremoniesLinkIdentityDtoBuilder b)]) =
+      _$AuthCeremoniesLinkIdentityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesLinkIdentityDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AuthCeremoniesLinkIdentityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesLinkIdentityDto,
-    _$AuthCeremoniesLinkIdentityDto,
+    _$AuthCeremoniesLinkIdentityDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$AuthCeremoniesLinkIdentityDtoSerializer
     AuthCeremoniesLinkIdentityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +105,8 @@ class _$AuthCeremoniesLinkIdentityDtoSerializer
         case r'provider':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AuthCeremoniesLinkIdentityDtoProviderEnum,
-            ),
+            specifiedType:
+                const FullType(AuthCeremoniesLinkIdentityDtoProviderEnum),
           ) as AuthCeremoniesLinkIdentityDtoProviderEnum;
           result.provider = valueDes;
           break;

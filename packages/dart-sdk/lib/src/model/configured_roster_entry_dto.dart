@@ -27,9 +27,9 @@ abstract class ConfiguredRosterEntryDto
 
   ConfiguredRosterEntryDto._();
 
-  factory ConfiguredRosterEntryDto([
-    void updates(ConfiguredRosterEntryDtoBuilder b),
-  ]) = _$ConfiguredRosterEntryDto;
+  factory ConfiguredRosterEntryDto(
+          [void updates(ConfiguredRosterEntryDtoBuilder b)]) =
+      _$ConfiguredRosterEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfiguredRosterEntryDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$ConfiguredRosterEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfiguredRosterEntryDto,
-    _$ConfiguredRosterEntryDto,
+    _$ConfiguredRosterEntryDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ConfiguredRosterEntryDtoSerializer
     ConfiguredRosterEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

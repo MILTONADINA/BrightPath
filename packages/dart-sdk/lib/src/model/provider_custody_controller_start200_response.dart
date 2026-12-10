@@ -20,10 +20,8 @@ part 'provider_custody_controller_start200_response.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyControllerStart200Response
     implements
-        Built<
-          ProviderCustodyControllerStart200Response,
-          ProviderCustodyControllerStart200ResponseBuilder
-        > {
+        Built<ProviderCustodyControllerStart200Response,
+            ProviderCustodyControllerStart200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ProviderCustodyControllerStart200Response
 
   ProviderCustodyControllerStart200Response._();
 
-  factory ProviderCustodyControllerStart200Response([
-    void updates(ProviderCustodyControllerStart200ResponseBuilder b),
-  ]) = _$ProviderCustodyControllerStart200Response;
+  factory ProviderCustodyControllerStart200Response(
+          [void updates(ProviderCustodyControllerStart200ResponseBuilder b)]) =
+      _$ProviderCustodyControllerStart200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyControllerStart200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$ProviderCustodyControllerStart200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyControllerStart200Response,
-    _$ProviderCustodyControllerStart200Response,
+    _$ProviderCustodyControllerStart200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$ProviderCustodyControllerStart200ResponseSerializer
     ProviderCustodyControllerStart200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

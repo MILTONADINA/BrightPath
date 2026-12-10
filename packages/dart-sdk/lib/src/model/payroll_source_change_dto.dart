@@ -22,9 +22,9 @@ abstract class PayrollSourceChangeDto
 
   PayrollSourceChangeDto._();
 
-  factory PayrollSourceChangeDto([
-    void updates(PayrollSourceChangeDtoBuilder b),
-  ]) = _$PayrollSourceChangeDto;
+  factory PayrollSourceChangeDto(
+          [void updates(PayrollSourceChangeDtoBuilder b)]) =
+      _$PayrollSourceChangeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollSourceChangeDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$PayrollSourceChangeDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollSourceChangeDto,
-    _$PayrollSourceChangeDto,
+    _$PayrollSourceChangeDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$PayrollSourceChangeDtoSerializer
     PayrollSourceChangeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -85,9 +83,8 @@ class _$PayrollSourceChangeDtoSerializer
         case r'members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollMemberDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PayrollMemberDto)]),
           ) as BuiltList<PayrollMemberDto>;
           result.members.replace(valueDes);
           break;

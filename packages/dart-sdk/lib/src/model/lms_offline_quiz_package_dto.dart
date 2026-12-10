@@ -22,9 +22,9 @@ abstract class LmsOfflineQuizPackageDto
 
   LmsOfflineQuizPackageDto._();
 
-  factory LmsOfflineQuizPackageDto([
-    void updates(LmsOfflineQuizPackageDtoBuilder b),
-  ]) = _$LmsOfflineQuizPackageDto;
+  factory LmsOfflineQuizPackageDto(
+          [void updates(LmsOfflineQuizPackageDtoBuilder b)]) =
+      _$LmsOfflineQuizPackageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineQuizPackageDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$LmsOfflineQuizPackageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineQuizPackageDto,
-    _$LmsOfflineQuizPackageDto,
+    _$LmsOfflineQuizPackageDto
   ];
 
   @override
@@ -65,11 +65,9 @@ class _$LmsOfflineQuizPackageDtoSerializer
     LmsOfflineQuizPackageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

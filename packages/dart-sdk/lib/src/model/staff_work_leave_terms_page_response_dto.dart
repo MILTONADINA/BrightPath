@@ -17,18 +17,16 @@ part 'staff_work_leave_terms_page_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTermsPageResponseDto
     implements
-        Built<
-          StaffWorkLeaveTermsPageResponseDto,
-          StaffWorkLeaveTermsPageResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveTermsPageResponseDto,
+            StaffWorkLeaveTermsPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<StaffWorkLeaveTermVersionDto> get items;
 
   StaffWorkLeaveTermsPageResponseDto._();
 
-  factory StaffWorkLeaveTermsPageResponseDto([
-    void updates(StaffWorkLeaveTermsPageResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveTermsPageResponseDto;
+  factory StaffWorkLeaveTermsPageResponseDto(
+          [void updates(StaffWorkLeaveTermsPageResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveTermsPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTermsPageResponseDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$StaffWorkLeaveTermsPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTermsPageResponseDto,
-    _$StaffWorkLeaveTermsPageResponseDto,
+    _$StaffWorkLeaveTermsPageResponseDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$StaffWorkLeaveTermsPageResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveTermVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(StaffWorkLeaveTermVersionDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$StaffWorkLeaveTermsPageResponseDtoSerializer
     StaffWorkLeaveTermsPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$StaffWorkLeaveTermsPageResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveTermVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveTermVersionDto)]),
           ) as BuiltList<StaffWorkLeaveTermVersionDto>;
           result.items.replace(valueDes);
           break;

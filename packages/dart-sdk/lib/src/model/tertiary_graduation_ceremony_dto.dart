@@ -25,10 +25,8 @@ part 'tertiary_graduation_ceremony_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationCeremonyDto
     implements
-        Built<
-          TertiaryGraduationCeremonyDto,
-          TertiaryGraduationCeremonyDtoBuilder
-        > {
+        Built<TertiaryGraduationCeremonyDto,
+            TertiaryGraduationCeremonyDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class TertiaryGraduationCeremonyDto
 
   TertiaryGraduationCeremonyDto._();
 
-  factory TertiaryGraduationCeremonyDto([
-    void updates(TertiaryGraduationCeremonyDtoBuilder b),
-  ]) = _$TertiaryGraduationCeremonyDto;
+  factory TertiaryGraduationCeremonyDto(
+          [void updates(TertiaryGraduationCeremonyDtoBuilder b)]) =
+      _$TertiaryGraduationCeremonyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationCeremonyDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$TertiaryGraduationCeremonyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationCeremonyDto,
-    _$TertiaryGraduationCeremonyDto,
+    _$TertiaryGraduationCeremonyDto
   ];
 
   @override
@@ -149,11 +147,9 @@ class _$TertiaryGraduationCeremonyDtoSerializer
     TertiaryGraduationCeremonyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -234,9 +230,8 @@ class _$TertiaryGraduationCeremonyDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationCeremonyDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationCeremonyDtoStatusEnum),
           ) as TertiaryGraduationCeremonyDtoStatusEnum;
           result.status = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'employment_response_waiver_record_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentResponseWaiverRecordDto
     implements
-        Built<
-          EmploymentResponseWaiverRecordDto,
-          EmploymentResponseWaiverRecordDtoBuilder
-        > {
+        Built<EmploymentResponseWaiverRecordDto,
+            EmploymentResponseWaiverRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class EmploymentResponseWaiverRecordDto
 
   EmploymentResponseWaiverRecordDto._();
 
-  factory EmploymentResponseWaiverRecordDto([
-    void updates(EmploymentResponseWaiverRecordDtoBuilder b),
-  ]) = _$EmploymentResponseWaiverRecordDto;
+  factory EmploymentResponseWaiverRecordDto(
+          [void updates(EmploymentResponseWaiverRecordDtoBuilder b)]) =
+      _$EmploymentResponseWaiverRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentResponseWaiverRecordDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$EmploymentResponseWaiverRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentResponseWaiverRecordDto,
-    _$EmploymentResponseWaiverRecordDto,
+    _$EmploymentResponseWaiverRecordDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$EmploymentResponseWaiverRecordDtoSerializer
     EmploymentResponseWaiverRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

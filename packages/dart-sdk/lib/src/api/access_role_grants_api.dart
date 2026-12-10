@@ -41,7 +41,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerCandidates200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerCandidates200Response>>
-  roleGrantsControllerCandidates({
+      roleGrantsControllerCandidates({
     required String schoolId,
     int? limit = 25,
     int? page,
@@ -56,10 +56,16 @@ class AccessRoleGrantsApi {
     final _path = r'/api/v1/access/role-grants/candidates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -68,18 +74,12 @@ class AccessRoleGrantsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      r'schoolId': encodeQueryParameter(
-        _serializers,
-        schoolId,
-        const FullType(String),
-      ),
+      r'schoolId':
+          encodeQueryParameter(_serializers, schoolId, const FullType(String)),
       if (q != null)
         r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
     };
@@ -101,9 +101,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerCandidates200Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerCandidates200Response),
             ) as RoleGrantsControllerCandidates200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -142,7 +141,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerIssue201Response>>
-  roleGrantsControllerIssue({
+      roleGrantsControllerIssue({
     required RoleGrantIssueDto roleGrantIssueDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -154,10 +153,16 @@ class AccessRoleGrantsApi {
     final _path = r'/api/v1/access/role-grants';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -169,13 +174,14 @@ class AccessRoleGrantsApi {
 
     try {
       const _type = FullType(RoleGrantIssueDto);
-      _bodyData = _serializers.serialize(
-        roleGrantIssueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(roleGrantIssueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -199,9 +205,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerIssue201Response),
             ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -240,7 +245,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerIssue201Response>>
-  roleGrantsControllerIssuePlatform({
+      roleGrantsControllerIssuePlatform({
     required PlatformGrantIssueDto platformGrantIssueDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -252,10 +257,16 @@ class AccessRoleGrantsApi {
     final _path = r'/api/v1/access/role-grants/platform';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -267,13 +278,14 @@ class AccessRoleGrantsApi {
 
     try {
       const _type = FullType(PlatformGrantIssueDto);
-      _bodyData = _serializers.serialize(
-        platformGrantIssueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(platformGrantIssueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -297,9 +309,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerIssue201Response),
             ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -341,7 +352,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerList200Response>>
-  roleGrantsControllerList({
+      roleGrantsControllerList({
     int? limit = 25,
     int? page,
     String? principalId,
@@ -356,10 +367,16 @@ class AccessRoleGrantsApi {
     final _path = r'/api/v1/access/role-grants';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -368,25 +385,16 @@ class AccessRoleGrantsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (principalId != null)
         r'principalId': encodeQueryParameter(
-          _serializers,
-          principalId,
-          const FullType(String),
-        ),
+            _serializers, principalId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -406,9 +414,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerList200Response),
             ) as RoleGrantsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -448,7 +455,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerIssue201Response>>
-  roleGrantsControllerRevoke({
+      roleGrantsControllerRevoke({
     required String id,
     required RoleGrantRevokeDto roleGrantRevokeDto,
     CancelToken? cancelToken,
@@ -459,17 +466,21 @@ class AccessRoleGrantsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/access/role-grants/{id}/revocations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -481,13 +492,14 @@ class AccessRoleGrantsApi {
 
     try {
       const _type = FullType(RoleGrantRevokeDto);
-      _bodyData = _serializers.serialize(
-        roleGrantRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(roleGrantRevokeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -511,9 +523,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerIssue201Response),
             ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -553,7 +564,7 @@ class AccessRoleGrantsApi {
   /// Returns a [Future] containing a [Response] with a [RoleGrantsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RoleGrantsControllerIssue201Response>>
-  roleGrantsControllerRevokePlatform({
+      roleGrantsControllerRevokePlatform({
     required String id,
     required RoleGrantRevokeDto roleGrantRevokeDto,
     CancelToken? cancelToken,
@@ -565,21 +576,21 @@ class AccessRoleGrantsApi {
   }) async {
     final _path = r'/api/v1/access/role-grants/platform/{id}/revocations'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -591,13 +602,14 @@ class AccessRoleGrantsApi {
 
     try {
       const _type = FullType(RoleGrantRevokeDto);
-      _bodyData = _serializers.serialize(
-        roleGrantRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(roleGrantRevokeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -621,9 +633,8 @@ class AccessRoleGrantsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RoleGrantsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(RoleGrantsControllerIssue201Response),
             ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(

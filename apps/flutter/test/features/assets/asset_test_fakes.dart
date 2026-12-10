@@ -5,7 +5,7 @@ import 'package:brightpath/features/assets/domain/asset_release_admission.dart';
 import 'package:brightpath/features/assets/models/asset_handover_ack.dart';
 import 'package:brightpath/features/assets/models/asset_scan_intent.dart';
 import 'package:brightpath/features/assets/providers/asset_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const testScope = AssetActorScope(

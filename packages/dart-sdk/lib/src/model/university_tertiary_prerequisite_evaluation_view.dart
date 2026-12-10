@@ -24,10 +24,8 @@ part 'university_tertiary_prerequisite_evaluation_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryPrerequisiteEvaluationView
     implements
-        Built<
-          UniversityTertiaryPrerequisiteEvaluationView,
-          UniversityTertiaryPrerequisiteEvaluationViewBuilder
-        > {
+        Built<UniversityTertiaryPrerequisiteEvaluationView,
+            UniversityTertiaryPrerequisiteEvaluationViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryPrerequisiteEvaluationViewStatusEnum get status;
   // enum statusEnum {  evaluated,  replayed,  };
@@ -56,18 +54,20 @@ abstract class UniversityTertiaryPrerequisiteEvaluationView
 
   UniversityTertiaryPrerequisiteEvaluationView._();
 
-  factory UniversityTertiaryPrerequisiteEvaluationView([
-    void updates(UniversityTertiaryPrerequisiteEvaluationViewBuilder b),
-  ]) = _$UniversityTertiaryPrerequisiteEvaluationView;
+  factory UniversityTertiaryPrerequisiteEvaluationView(
+          [void updates(
+              UniversityTertiaryPrerequisiteEvaluationViewBuilder b)]) =
+      _$UniversityTertiaryPrerequisiteEvaluationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityTertiaryPrerequisiteEvaluationViewBuilder b,
-  ) => b;
+          UniversityTertiaryPrerequisiteEvaluationViewBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryPrerequisiteEvaluationView>
-  get serializer => _$UniversityTertiaryPrerequisiteEvaluationViewSerializer();
+      get serializer =>
+          _$UniversityTertiaryPrerequisiteEvaluationViewSerializer();
 }
 
 class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
@@ -76,7 +76,7 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryPrerequisiteEvaluationView,
-    _$UniversityTertiaryPrerequisiteEvaluationView,
+    _$UniversityTertiaryPrerequisiteEvaluationView
   ];
 
   @override
@@ -91,8 +91,7 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
     yield serializers.serialize(
       object.status,
       specifiedType: const FullType(
-        UniversityTertiaryPrerequisiteEvaluationViewStatusEnum,
-      ),
+          UniversityTertiaryPrerequisiteEvaluationViewStatusEnum),
     );
     yield r'decision_id';
     yield serializers.serialize(
@@ -113,8 +112,7 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
     yield serializers.serialize(
       object.outcome,
       specifiedType: const FullType(
-        UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum,
-      ),
+          UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum),
     );
     yield r'catalogue_version';
     yield serializers.serialize(
@@ -129,9 +127,8 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
     yield r'decisions';
     yield serializers.serialize(
       object.decisions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityTertiaryPrerequisiteDecisionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityTertiaryPrerequisiteDecisionView)]),
     );
   }
 
@@ -141,11 +138,9 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
     UniversityTertiaryPrerequisiteEvaluationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -164,8 +159,7 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteEvaluationViewStatusEnum,
-            ),
+                UniversityTertiaryPrerequisiteEvaluationViewStatusEnum),
           ) as UniversityTertiaryPrerequisiteEvaluationViewStatusEnum;
           result.status = valueDes;
           break;
@@ -194,8 +188,7 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum,
-            ),
+                UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum),
           ) as UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -216,9 +209,8 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
         case r'decisions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryPrerequisiteDecisionView),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityTertiaryPrerequisiteDecisionView)]),
           ) as BuiltList<UniversityTertiaryPrerequisiteDecisionView>;
           result.decisions.replace(valueDes);
           break;
@@ -254,24 +246,25 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
 class UniversityTertiaryPrerequisiteEvaluationViewStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'evaluated')
   static const UniversityTertiaryPrerequisiteEvaluationViewStatusEnum
-  evaluated =
+      evaluated =
       _$universityTertiaryPrerequisiteEvaluationViewStatusEnum_evaluated;
   @BuiltValueEnumConst(wireName: r'replayed')
   static const UniversityTertiaryPrerequisiteEvaluationViewStatusEnum replayed =
       _$universityTertiaryPrerequisiteEvaluationViewStatusEnum_replayed;
 
   static Serializer<UniversityTertiaryPrerequisiteEvaluationViewStatusEnum>
-  get serializer =>
-      _$universityTertiaryPrerequisiteEvaluationViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryPrerequisiteEvaluationViewStatusEnumSerializer;
 
   const UniversityTertiaryPrerequisiteEvaluationViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryPrerequisiteEvaluationViewStatusEnum>
-  get values => _$universityTertiaryPrerequisiteEvaluationViewStatusEnumValues;
+      get values =>
+          _$universityTertiaryPrerequisiteEvaluationViewStatusEnumValues;
   static UniversityTertiaryPrerequisiteEvaluationViewStatusEnum valueOf(
-    String name,
-  ) => _$universityTertiaryPrerequisiteEvaluationViewStatusEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryPrerequisiteEvaluationViewStatusEnumValueOf(name);
 }
 
 class UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum
@@ -287,23 +280,24 @@ class UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum
       _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnum_waived;
   @BuiltValueEnumConst(wireName: r'appeal_required')
   static const UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum
-  appealRequired =
+      appealRequired =
       _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnum_appealRequired;
   @BuiltValueEnumConst(wireName: r'stale_catalogue')
   static const UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum
-  staleCatalogue =
+      staleCatalogue =
       _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnum_staleCatalogue;
 
   static Serializer<UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum>
-  get serializer =>
-      _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumSerializer;
+      get serializer =>
+          _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumSerializer;
 
   const UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum>
-  get values => _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumValues;
+      get values =>
+          _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumValues;
   static UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum valueOf(
-    String name,
-  ) => _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryPrerequisiteEvaluationViewOutcomeEnumValueOf(name);
 }

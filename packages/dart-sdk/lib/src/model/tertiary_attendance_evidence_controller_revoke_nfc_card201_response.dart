@@ -20,10 +20,8 @@ part 'tertiary_attendance_evidence_controller_revoke_nfc_card201_response.g.dart
 @BuiltValue()
 abstract class TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
     implements
-        Built<
-          TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response,
-          TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response,
+            TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
 
   TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response._();
 
-  factory TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response([
-    void updates(
-      TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response;
+  factory TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response(
+          [void updates(
+              TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer();
+          TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response>
+      get serializer =>
+          _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
-        > {
+            TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response,
-    _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response,
+    _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer
     TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TertiaryAttendanceEvidenceControllerRevokeNfcCard201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceNfcCardRevocationViewDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceNfcCardRevocationViewDto),
           ) as TertiaryAttendanceNfcCardRevocationViewDto;
           result.data.replace(valueDes);
           break;

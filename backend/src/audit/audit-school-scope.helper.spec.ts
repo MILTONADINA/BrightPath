@@ -54,6 +54,24 @@ describe('INV-TENANCY-002 audit school predicates', () => {
     });
   });
 
+  it('refuses a subject set beyond the materialisation ceiling instead of returning a partial scope', async () => {
+    let page = 0;
+    const findMany = jest.fn(async () => {
+      // Finite on purpose: without the ceiling the read completes and this test fails cleanly.
+      if (page > 2100) return [];
+      const base = page++ * 100;
+      return Array.from({ length: 100 }, (_, index) => ({
+        id: `person-${base + index}`,
+      }));
+    });
+    const prisma = asPrisma({ profiles: { findMany } });
+    await expect(
+      securityAuditSubjectWhere(prisma, 'tenant-a', schoolScope),
+    ).rejects.toMatchObject({ status: 413 });
+    // 200,000 rows are admitted; the page that would cross the ceiling is refused before it is kept.
+    expect(findMany).toHaveBeenCalledTimes(2001);
+  });
+
   it('excludes sibling, foreign-tenant, null-school and missing subjects', async () => {
     const { prisma } = database([
       { id: 'local', tenant_id: 'tenant-a', organization_id: 'org-a' },

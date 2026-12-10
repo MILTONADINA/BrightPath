@@ -29,10 +29,8 @@ part 'durable_process_announcement_version_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAnnouncementVersionDto
     implements
-        Built<
-          DurableProcessAnnouncementVersionDto,
-          DurableProcessAnnouncementVersionDtoBuilder
-        > {
+        Built<DurableProcessAnnouncementVersionDto,
+            DurableProcessAnnouncementVersionDtoBuilder> {
   @BuiltValueField(wireName: r'announcement_id')
   String get announcementId;
 
@@ -77,9 +75,9 @@ abstract class DurableProcessAnnouncementVersionDto
 
   DurableProcessAnnouncementVersionDto._();
 
-  factory DurableProcessAnnouncementVersionDto([
-    void updates(DurableProcessAnnouncementVersionDtoBuilder b),
-  ]) = _$DurableProcessAnnouncementVersionDto;
+  factory DurableProcessAnnouncementVersionDto(
+          [void updates(DurableProcessAnnouncementVersionDtoBuilder b)]) =
+      _$DurableProcessAnnouncementVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAnnouncementVersionDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAnnouncementVersionDto,
-    _$DurableProcessAnnouncementVersionDto,
+    _$DurableProcessAnnouncementVersionDto
   ];
 
   @override
@@ -118,9 +116,8 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        DurableProcessAnnouncementVersionDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessAnnouncementVersionDtoKindEnum),
     );
     yield r'title';
     yield serializers.serialize(
@@ -135,9 +132,8 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
     yield r'audience_ref';
     yield serializers.serialize(
       object.audienceRef,
-      specifiedType: const FullType(
-        DurableProcessAnnouncementVersionDtoAudienceRefEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessAnnouncementVersionDtoAudienceRefEnum),
     );
     if (object.classId != null) {
       yield r'class_id';
@@ -186,11 +182,9 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
     DurableProcessAnnouncementVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -222,9 +216,8 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessAnnouncementVersionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessAnnouncementVersionDtoKindEnum),
           ) as DurableProcessAnnouncementVersionDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -246,8 +239,7 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              DurableProcessAnnouncementVersionDtoAudienceRefEnum,
-            ),
+                DurableProcessAnnouncementVersionDtoAudienceRefEnum),
           ) as DurableProcessAnnouncementVersionDtoAudienceRefEnum;
           result.audienceRef = valueDes;
           break;
@@ -284,9 +276,8 @@ class _$DurableProcessAnnouncementVersionDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessAudienceMaterializationDto,
-            ),
+            specifiedType:
+                const FullType(DurableProcessAudienceMaterializationDto),
           ) as DurableProcessAudienceMaterializationDto;
           result.audience.replace(valueDes);
           break;
@@ -348,10 +339,11 @@ class DurableProcessAnnouncementVersionDtoKindEnum extends EnumClass {
       _$durableProcessAnnouncementVersionDtoKindEnum_REPUBLISH;
 
   static Serializer<DurableProcessAnnouncementVersionDtoKindEnum>
-  get serializer => _$durableProcessAnnouncementVersionDtoKindEnumSerializer;
+      get serializer =>
+          _$durableProcessAnnouncementVersionDtoKindEnumSerializer;
 
   const DurableProcessAnnouncementVersionDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessAnnouncementVersionDtoKindEnum> get values =>
       _$durableProcessAnnouncementVersionDtoKindEnumValues;
@@ -380,15 +372,15 @@ class DurableProcessAnnouncementVersionDtoAudienceRefEnum extends EnumClass {
       _$durableProcessAnnouncementVersionDtoAudienceRefEnum_class_;
 
   static Serializer<DurableProcessAnnouncementVersionDtoAudienceRefEnum>
-  get serializer =>
-      _$durableProcessAnnouncementVersionDtoAudienceRefEnumSerializer;
+      get serializer =>
+          _$durableProcessAnnouncementVersionDtoAudienceRefEnumSerializer;
 
   const DurableProcessAnnouncementVersionDtoAudienceRefEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessAnnouncementVersionDtoAudienceRefEnum>
-  get values => _$durableProcessAnnouncementVersionDtoAudienceRefEnumValues;
+      get values => _$durableProcessAnnouncementVersionDtoAudienceRefEnumValues;
   static DurableProcessAnnouncementVersionDtoAudienceRefEnum valueOf(
-    String name,
-  ) => _$durableProcessAnnouncementVersionDtoAudienceRefEnumValueOf(name);
+          String name) =>
+      _$durableProcessAnnouncementVersionDtoAudienceRefEnumValueOf(name);
 }

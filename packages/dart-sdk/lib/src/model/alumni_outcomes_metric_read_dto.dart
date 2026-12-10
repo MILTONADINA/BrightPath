@@ -52,9 +52,9 @@ abstract class AlumniOutcomesMetricReadDto
 
   AlumniOutcomesMetricReadDto._();
 
-  factory AlumniOutcomesMetricReadDto([
-    void updates(AlumniOutcomesMetricReadDtoBuilder b),
-  ]) = _$AlumniOutcomesMetricReadDto;
+  factory AlumniOutcomesMetricReadDto(
+          [void updates(AlumniOutcomesMetricReadDtoBuilder b)]) =
+      _$AlumniOutcomesMetricReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesMetricReadDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$AlumniOutcomesMetricReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesMetricReadDto,
-    _$AlumniOutcomesMetricReadDto,
+    _$AlumniOutcomesMetricReadDto
   ];
 
   @override
@@ -95,9 +95,8 @@ class _$AlumniOutcomesMetricReadDtoSerializer
     yield r'completeness';
     yield serializers.serialize(
       object.completeness,
-      specifiedType: const FullType(
-        AlumniOutcomesMetricReadDtoCompletenessEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesMetricReadDtoCompletenessEnum),
     );
     yield r'suppressed';
     yield serializers.serialize(
@@ -107,9 +106,8 @@ class _$AlumniOutcomesMetricReadDtoSerializer
     yield r'missing_elements';
     yield serializers.serialize(
       object.missingElements,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum)]),
     );
     yield r'numerator';
     yield object.numerator == null
@@ -140,11 +138,9 @@ class _$AlumniOutcomesMetricReadDtoSerializer
     AlumniOutcomesMetricReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,9 +173,8 @@ class _$AlumniOutcomesMetricReadDtoSerializer
         case r'completeness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesMetricReadDtoCompletenessEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesMetricReadDtoCompletenessEnum),
           ) as AlumniOutcomesMetricReadDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -193,9 +188,8 @@ class _$AlumniOutcomesMetricReadDtoSerializer
         case r'missing_elements':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum)]),
           ) as BuiltList<AlumniOutcomesMetricReadDtoMissingElementsEnum>;
           result.missingElements.replace(valueDes);
           break;
@@ -264,10 +258,10 @@ class AlumniOutcomesMetricReadDtoCompletenessEnum extends EnumClass {
       _$alumniOutcomesMetricReadDtoCompletenessEnum_COMPLETE;
 
   static Serializer<AlumniOutcomesMetricReadDtoCompletenessEnum>
-  get serializer => _$alumniOutcomesMetricReadDtoCompletenessEnumSerializer;
+      get serializer => _$alumniOutcomesMetricReadDtoCompletenessEnumSerializer;
 
   const AlumniOutcomesMetricReadDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesMetricReadDtoCompletenessEnum> get values =>
       _$alumniOutcomesMetricReadDtoCompletenessEnumValues;
@@ -278,7 +272,7 @@ class AlumniOutcomesMetricReadDtoCompletenessEnum extends EnumClass {
 class AlumniOutcomesMetricReadDtoMissingElementsEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'event_inventory_ref')
   static const AlumniOutcomesMetricReadDtoMissingElementsEnum
-  eventInventoryRef =
+      eventInventoryRef =
       _$alumniOutcomesMetricReadDtoMissingElementsEnum_eventInventoryRef;
   @BuiltValueEnumConst(wireName: r'purpose')
   static const AlumniOutcomesMetricReadDtoMissingElementsEnum purpose =
@@ -312,14 +306,15 @@ class AlumniOutcomesMetricReadDtoMissingElementsEnum extends EnumClass {
       _$alumniOutcomesMetricReadDtoMissingElementsEnum_correctionRoute;
   @BuiltValueEnumConst(wireName: r'kill_switch_owner_ref')
   static const AlumniOutcomesMetricReadDtoMissingElementsEnum
-  killSwitchOwnerRef =
+      killSwitchOwnerRef =
       _$alumniOutcomesMetricReadDtoMissingElementsEnum_killSwitchOwnerRef;
 
   static Serializer<AlumniOutcomesMetricReadDtoMissingElementsEnum>
-  get serializer => _$alumniOutcomesMetricReadDtoMissingElementsEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesMetricReadDtoMissingElementsEnumSerializer;
 
   const AlumniOutcomesMetricReadDtoMissingElementsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesMetricReadDtoMissingElementsEnum> get values =>
       _$alumniOutcomesMetricReadDtoMissingElementsEnumValues;

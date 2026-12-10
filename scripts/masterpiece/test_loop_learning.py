@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_loop_learning.LoopLearningTests.test_historical_loop_documents_cannot_override_the_tracked_control_contract
 """Mutation-sensitive tests for the loop's post-detection learning contract."""
 
 import importlib.util
@@ -1035,7 +1036,7 @@ printf '%s' "$prompt" > "$CAPTURE"
 
     def test_historical_loop_documents_cannot_override_the_tracked_control_contract(self):
         repository = MODULE_PATH.parents[2]
-        legacy_engine = (repository / "LOOP_ENGINE.md").read_text(encoding="utf-8")
+        legacy_engine = (repository / "docs/history/LOOP_ENGINE.md").read_text(encoding="utf-8")
         claude_skill = (
             repository / ".claude/skills/masterpiece-round/SKILL.md"
         ).read_text(encoding="utf-8")

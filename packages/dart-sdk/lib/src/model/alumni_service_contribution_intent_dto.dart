@@ -16,10 +16,8 @@ part 'alumni_service_contribution_intent_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionIntentDto
     implements
-        Built<
-          AlumniServiceContributionIntentDto,
-          AlumniServiceContributionIntentDtoBuilder
-        > {
+        Built<AlumniServiceContributionIntentDto,
+            AlumniServiceContributionIntentDtoBuilder> {
   /// Logical mutation id (replay returns the committed fact)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class AlumniServiceContributionIntentDto
 
   AlumniServiceContributionIntentDto._();
 
-  factory AlumniServiceContributionIntentDto([
-    void updates(AlumniServiceContributionIntentDtoBuilder b),
-  ]) = _$AlumniServiceContributionIntentDto;
+  factory AlumniServiceContributionIntentDto(
+          [void updates(AlumniServiceContributionIntentDtoBuilder b)]) =
+      _$AlumniServiceContributionIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniServiceContributionIntentDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniServiceContributionIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionIntentDto,
-    _$AlumniServiceContributionIntentDto,
+    _$AlumniServiceContributionIntentDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AlumniServiceContributionIntentDtoSerializer
     AlumniServiceContributionIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

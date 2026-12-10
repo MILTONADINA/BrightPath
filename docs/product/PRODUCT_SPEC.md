@@ -271,6 +271,13 @@ least-privileged authorized actor can contain/correct/reconcile it, required
 rights and safety access are not stranded, and a revoked principal cannot use
 those exceptional paths.
 
+For tenant-scoped BFF sessions, this criterion also proves both halves of
+`INV-SEC-166`: a session opened before an authority-generation change remains
+refused, while a new sign-in after the last change reaches factor discovery and
+an otherwise authorized read on the first attempt. Refresh or step-up cannot
+rebase an old session, and an older per-principal instance cache cannot make a
+fresh session stale.
+
 `BP-AUTHORITY-AC-002` — Tests use two tenants and, for a network profile, at
 least two sibling school leaves. A single-school production cohort may not stand
 in for cross-school or cross-tenant isolation evidence. Human, callback and

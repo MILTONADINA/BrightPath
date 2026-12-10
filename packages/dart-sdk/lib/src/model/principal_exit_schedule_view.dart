@@ -33,9 +33,9 @@ abstract class PrincipalExitScheduleView
 
   PrincipalExitScheduleView._();
 
-  factory PrincipalExitScheduleView([
-    void updates(PrincipalExitScheduleViewBuilder b),
-  ]) = _$PrincipalExitScheduleView;
+  factory PrincipalExitScheduleView(
+          [void updates(PrincipalExitScheduleViewBuilder b)]) =
+      _$PrincipalExitScheduleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalExitScheduleViewBuilder b) => b;
@@ -50,7 +50,7 @@ class _$PrincipalExitScheduleViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalExitScheduleView,
-    _$PrincipalExitScheduleView,
+    _$PrincipalExitScheduleView
   ];
 
   @override
@@ -74,10 +74,8 @@ class _$PrincipalExitScheduleViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
   }
 
@@ -87,11 +85,9 @@ class _$PrincipalExitScheduleViewSerializer
     PrincipalExitScheduleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,10 +119,8 @@ class _$PrincipalExitScheduleViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.items.replace(valueDes);
           break;

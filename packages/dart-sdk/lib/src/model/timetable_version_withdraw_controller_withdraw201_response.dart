@@ -20,10 +20,8 @@ part 'timetable_version_withdraw_controller_withdraw201_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionWithdrawControllerWithdraw201Response
     implements
-        Built<
-          TimetableVersionWithdrawControllerWithdraw201Response,
-          TimetableVersionWithdrawControllerWithdraw201ResponseBuilder
-        > {
+        Built<TimetableVersionWithdrawControllerWithdraw201Response,
+            TimetableVersionWithdrawControllerWithdraw201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TimetableVersionWithdrawControllerWithdraw201Response
 
   TimetableVersionWithdrawControllerWithdraw201Response._();
 
-  factory TimetableVersionWithdrawControllerWithdraw201Response([
-    void updates(
-      TimetableVersionWithdrawControllerWithdraw201ResponseBuilder b,
-    ),
-  ]) = _$TimetableVersionWithdrawControllerWithdraw201Response;
+  factory TimetableVersionWithdrawControllerWithdraw201Response(
+      [void updates(
+          TimetableVersionWithdrawControllerWithdraw201ResponseBuilder
+              b)]) = _$TimetableVersionWithdrawControllerWithdraw201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionWithdrawControllerWithdraw201ResponseBuilder b,
-  ) => b;
+          TimetableVersionWithdrawControllerWithdraw201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionWithdrawControllerWithdraw201Response>
-  get serializer =>
-      _$TimetableVersionWithdrawControllerWithdraw201ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionWithdrawControllerWithdraw201ResponseSerializer();
 }
 
 class _$TimetableVersionWithdrawControllerWithdraw201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionWithdrawControllerWithdraw201Response
-        > {
+            TimetableVersionWithdrawControllerWithdraw201Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionWithdrawControllerWithdraw201Response,
-    _$TimetableVersionWithdrawControllerWithdraw201Response,
+    _$TimetableVersionWithdrawControllerWithdraw201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TimetableVersionWithdrawControllerWithdraw201ResponseSerializer
     TimetableVersionWithdrawControllerWithdraw201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TimetableVersionWithdrawControllerWithdraw201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TimetableVersionWithdrawControllerWithdraw201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

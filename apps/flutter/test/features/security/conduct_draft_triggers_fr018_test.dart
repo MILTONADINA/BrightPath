@@ -31,7 +31,7 @@ import 'package:brightpath/features/security/conduct_report_draft_types.dart';
 import 'package:brightpath/features/security/screens/conduct_report_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';

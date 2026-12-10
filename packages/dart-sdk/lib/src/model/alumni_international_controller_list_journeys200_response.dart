@@ -20,10 +20,8 @@ part 'alumni_international_controller_list_journeys200_response.g.dart';
 @BuiltValue()
 abstract class AlumniInternationalControllerListJourneys200Response
     implements
-        Built<
-          AlumniInternationalControllerListJourneys200Response,
-          AlumniInternationalControllerListJourneys200ResponseBuilder
-        > {
+        Built<AlumniInternationalControllerListJourneys200Response,
+            AlumniInternationalControllerListJourneys200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniInternationalControllerListJourneys200Response
 
   AlumniInternationalControllerListJourneys200Response._();
 
-  factory AlumniInternationalControllerListJourneys200Response([
-    void updates(AlumniInternationalControllerListJourneys200ResponseBuilder b),
-  ]) = _$AlumniInternationalControllerListJourneys200Response;
+  factory AlumniInternationalControllerListJourneys200Response(
+          [void updates(
+              AlumniInternationalControllerListJourneys200ResponseBuilder b)]) =
+      _$AlumniInternationalControllerListJourneys200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniInternationalControllerListJourneys200ResponseBuilder b,
-  ) => b;
+          AlumniInternationalControllerListJourneys200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniInternationalControllerListJourneys200Response>
-  get serializer =>
-      _$AlumniInternationalControllerListJourneys200ResponseSerializer();
+      get serializer =>
+          _$AlumniInternationalControllerListJourneys200ResponseSerializer();
 }
 
 class _$AlumniInternationalControllerListJourneys200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniInternationalControllerListJourneys200Response
-        > {
+            AlumniInternationalControllerListJourneys200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniInternationalControllerListJourneys200Response,
-    _$AlumniInternationalControllerListJourneys200Response,
+    _$AlumniInternationalControllerListJourneys200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniInternationalControllerListJourneys200ResponseSerializer
     AlumniInternationalControllerListJourneys200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

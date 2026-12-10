@@ -19,10 +19,8 @@ part 'role_grant_candidates_response_dto.g.dart';
 @BuiltValue()
 abstract class RoleGrantCandidatesResponseDto
     implements
-        Built<
-          RoleGrantCandidatesResponseDto,
-          RoleGrantCandidatesResponseDtoBuilder
-        > {
+        Built<RoleGrantCandidatesResponseDto,
+            RoleGrantCandidatesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<GrantPrincipalDto> get data;
 
@@ -31,9 +29,9 @@ abstract class RoleGrantCandidatesResponseDto
 
   RoleGrantCandidatesResponseDto._();
 
-  factory RoleGrantCandidatesResponseDto([
-    void updates(RoleGrantCandidatesResponseDtoBuilder b),
-  ]) = _$RoleGrantCandidatesResponseDto;
+  factory RoleGrantCandidatesResponseDto(
+          [void updates(RoleGrantCandidatesResponseDtoBuilder b)]) =
+      _$RoleGrantCandidatesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RoleGrantCandidatesResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$RoleGrantCandidatesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RoleGrantCandidatesResponseDto,
-    _$RoleGrantCandidatesResponseDto,
+    _$RoleGrantCandidatesResponseDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$RoleGrantCandidatesResponseDtoSerializer
     RoleGrantCandidatesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$RoleGrantCandidatesResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GrantPrincipalDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GrantPrincipalDto)]),
           ) as BuiltList<GrantPrincipalDto>;
           result.data.replace(valueDes);
           break;

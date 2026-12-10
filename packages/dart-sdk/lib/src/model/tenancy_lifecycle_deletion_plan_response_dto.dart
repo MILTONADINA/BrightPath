@@ -26,10 +26,8 @@ part 'tenancy_lifecycle_deletion_plan_response_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleDeletionPlanResponseDto
     implements
-        Built<
-          TenancyLifecycleDeletionPlanResponseDto,
-          TenancyLifecycleDeletionPlanResponseDtoBuilder
-        > {
+        Built<TenancyLifecycleDeletionPlanResponseDto,
+            TenancyLifecycleDeletionPlanResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -66,9 +64,9 @@ abstract class TenancyLifecycleDeletionPlanResponseDto
 
   TenancyLifecycleDeletionPlanResponseDto._();
 
-  factory TenancyLifecycleDeletionPlanResponseDto([
-    void updates(TenancyLifecycleDeletionPlanResponseDtoBuilder b),
-  ]) = _$TenancyLifecycleDeletionPlanResponseDto;
+  factory TenancyLifecycleDeletionPlanResponseDto(
+          [void updates(TenancyLifecycleDeletionPlanResponseDtoBuilder b)]) =
+      _$TenancyLifecycleDeletionPlanResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleDeletionPlanResponseDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleDeletionPlanResponseDto,
-    _$TenancyLifecycleDeletionPlanResponseDto,
+    _$TenancyLifecycleDeletionPlanResponseDto
   ];
 
   @override
@@ -112,9 +110,8 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TenancyLifecycleDeletionPlanResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleDeletionPlanResponseDtoStateEnum),
     );
     yield r'purge_permitted';
     yield serializers.serialize(
@@ -139,15 +136,13 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
     yield serializers.serialize(
       object.holdsStatus,
       specifiedType: const FullType(
-        TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum,
-      ),
+          TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum),
     );
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TenancyLifecycleDeletionPlanItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TenancyLifecycleDeletionPlanItemDto)]),
     );
     yield r'version';
     yield serializers.serialize(
@@ -162,11 +157,9 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
     TenancyLifecycleDeletionPlanResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,8 +199,7 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanResponseDtoStateEnum,
-            ),
+                TenancyLifecycleDeletionPlanResponseDtoStateEnum),
           ) as TenancyLifecycleDeletionPlanResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -238,17 +230,15 @@ class _$TenancyLifecycleDeletionPlanResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum,
-            ),
+                TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum),
           ) as TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum;
           result.holdsStatus = valueDes;
           break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenancyLifecycleDeletionPlanItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TenancyLifecycleDeletionPlanItemDto)]),
           ) as BuiltList<TenancyLifecycleDeletionPlanItemDto>;
           result.items.replace(valueDes);
           break;
@@ -303,17 +293,17 @@ class TenancyLifecycleDeletionPlanResponseDtoStateEnum extends EnumClass {
       _$tenancyLifecycleDeletionPlanResponseDtoStateEnum_completed;
 
   static Serializer<TenancyLifecycleDeletionPlanResponseDtoStateEnum>
-  get serializer =>
-      _$tenancyLifecycleDeletionPlanResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleDeletionPlanResponseDtoStateEnumSerializer;
 
   const TenancyLifecycleDeletionPlanResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleDeletionPlanResponseDtoStateEnum>
-  get values => _$tenancyLifecycleDeletionPlanResponseDtoStateEnumValues;
+      get values => _$tenancyLifecycleDeletionPlanResponseDtoStateEnumValues;
   static TenancyLifecycleDeletionPlanResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleDeletionPlanResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleDeletionPlanResponseDtoStateEnumValueOf(name);
 }
 
 class TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum extends EnumClass {
@@ -325,15 +315,16 @@ class TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum extends EnumClass {
       _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum_unknown;
 
   static Serializer<TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum>
-  get serializer =>
-      _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumSerializer;
 
   const TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum>
-  get values => _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumValues;
+      get values =>
+          _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumValues;
   static TenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleDeletionPlanResponseDtoHoldsStatusEnumValueOf(name);
 }

@@ -80,7 +80,7 @@ class _$EmploymentAppealViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentAppealView,
-    _$EmploymentAppealView,
+    _$EmploymentAppealView
   ];
 
   @override
@@ -165,11 +165,9 @@ class _$EmploymentAppealViewSerializer
     EmploymentAppealView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

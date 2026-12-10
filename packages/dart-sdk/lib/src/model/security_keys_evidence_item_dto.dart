@@ -36,9 +36,9 @@ abstract class SecurityKeysEvidenceItemDto
 
   SecurityKeysEvidenceItemDto._();
 
-  factory SecurityKeysEvidenceItemDto([
-    void updates(SecurityKeysEvidenceItemDtoBuilder b),
-  ]) = _$SecurityKeysEvidenceItemDto;
+  factory SecurityKeysEvidenceItemDto(
+          [void updates(SecurityKeysEvidenceItemDtoBuilder b)]) =
+      _$SecurityKeysEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysEvidenceItemDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$SecurityKeysEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysEvidenceItemDto,
-    _$SecurityKeysEvidenceItemDto,
+    _$SecurityKeysEvidenceItemDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$SecurityKeysEvidenceItemDtoSerializer
     SecurityKeysEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +119,8 @@ class _$SecurityKeysEvidenceItemDtoSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityKeysEvidenceItemDtoResultEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityKeysEvidenceItemDtoResultEnum),
           ) as SecurityKeysEvidenceItemDtoResultEnum;
           result.result = valueDes;
           break;

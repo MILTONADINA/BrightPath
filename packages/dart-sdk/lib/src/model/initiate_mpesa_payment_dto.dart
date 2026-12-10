@@ -28,9 +28,9 @@ abstract class InitiateMpesaPaymentDto
 
   InitiateMpesaPaymentDto._();
 
-  factory InitiateMpesaPaymentDto([
-    void updates(InitiateMpesaPaymentDtoBuilder b),
-  ]) = _$InitiateMpesaPaymentDto;
+  factory InitiateMpesaPaymentDto(
+          [void updates(InitiateMpesaPaymentDtoBuilder b)]) =
+      _$InitiateMpesaPaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InitiateMpesaPaymentDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$InitiateMpesaPaymentDtoSerializer
   @override
   final Iterable<Type> types = const [
     InitiateMpesaPaymentDto,
-    _$InitiateMpesaPaymentDto,
+    _$InitiateMpesaPaymentDto
   ];
 
   @override
@@ -79,11 +79,9 @@ class _$InitiateMpesaPaymentDtoSerializer
     InitiateMpesaPaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

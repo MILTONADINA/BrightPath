@@ -20,10 +20,8 @@ part 'country_profiles_controller_update_labels200_response.g.dart';
 @BuiltValue()
 abstract class CountryProfilesControllerUpdateLabels200Response
     implements
-        Built<
-          CountryProfilesControllerUpdateLabels200Response,
-          CountryProfilesControllerUpdateLabels200ResponseBuilder
-        > {
+        Built<CountryProfilesControllerUpdateLabels200Response,
+            CountryProfilesControllerUpdateLabels200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CountryProfilesControllerUpdateLabels200Response
 
   CountryProfilesControllerUpdateLabels200Response._();
 
-  factory CountryProfilesControllerUpdateLabels200Response([
-    void updates(CountryProfilesControllerUpdateLabels200ResponseBuilder b),
-  ]) = _$CountryProfilesControllerUpdateLabels200Response;
+  factory CountryProfilesControllerUpdateLabels200Response(
+          [void updates(
+              CountryProfilesControllerUpdateLabels200ResponseBuilder b)]) =
+      _$CountryProfilesControllerUpdateLabels200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CountryProfilesControllerUpdateLabels200ResponseBuilder b,
-  ) => b;
+          CountryProfilesControllerUpdateLabels200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CountryProfilesControllerUpdateLabels200Response>
-  get serializer =>
-      _$CountryProfilesControllerUpdateLabels200ResponseSerializer();
+      get serializer =>
+          _$CountryProfilesControllerUpdateLabels200ResponseSerializer();
 }
 
 class _$CountryProfilesControllerUpdateLabels200ResponseSerializer
@@ -59,7 +58,7 @@ class _$CountryProfilesControllerUpdateLabels200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfilesControllerUpdateLabels200Response,
-    _$CountryProfilesControllerUpdateLabels200Response,
+    _$CountryProfilesControllerUpdateLabels200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CountryProfilesControllerUpdateLabels200ResponseSerializer
     CountryProfilesControllerUpdateLabels200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

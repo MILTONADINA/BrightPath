@@ -24,9 +24,9 @@ abstract class AssetStockModelMoneyDto
 
   AssetStockModelMoneyDto._();
 
-  factory AssetStockModelMoneyDto([
-    void updates(AssetStockModelMoneyDtoBuilder b),
-  ]) = _$AssetStockModelMoneyDto;
+  factory AssetStockModelMoneyDto(
+          [void updates(AssetStockModelMoneyDtoBuilder b)]) =
+      _$AssetStockModelMoneyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelMoneyDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$AssetStockModelMoneyDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelMoneyDto,
-    _$AssetStockModelMoneyDto,
+    _$AssetStockModelMoneyDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$AssetStockModelMoneyDtoSerializer
     AssetStockModelMoneyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

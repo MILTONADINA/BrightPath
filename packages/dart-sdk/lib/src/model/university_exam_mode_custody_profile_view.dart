@@ -27,10 +27,8 @@ part 'university_exam_mode_custody_profile_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamModeCustodyProfileView
     implements
-        Built<
-          UniversityExamModeCustodyProfileView,
-          UniversityExamModeCustodyProfileViewBuilder
-        > {
+        Built<UniversityExamModeCustodyProfileView,
+            UniversityExamModeCustodyProfileViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -72,9 +70,9 @@ abstract class UniversityExamModeCustodyProfileView
 
   UniversityExamModeCustodyProfileView._();
 
-  factory UniversityExamModeCustodyProfileView([
-    void updates(UniversityExamModeCustodyProfileViewBuilder b),
-  ]) = _$UniversityExamModeCustodyProfileView;
+  factory UniversityExamModeCustodyProfileView(
+          [void updates(UniversityExamModeCustodyProfileViewBuilder b)]) =
+      _$UniversityExamModeCustodyProfileView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamModeCustodyProfileViewBuilder b) => b;
@@ -89,7 +87,7 @@ class _$UniversityExamModeCustodyProfileViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamModeCustodyProfileView,
-    _$UniversityExamModeCustodyProfileView,
+    _$UniversityExamModeCustodyProfileView
   ];
 
   @override
@@ -173,11 +171,9 @@ class _$UniversityExamModeCustodyProfileViewSerializer
     UniversityExamModeCustodyProfileView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

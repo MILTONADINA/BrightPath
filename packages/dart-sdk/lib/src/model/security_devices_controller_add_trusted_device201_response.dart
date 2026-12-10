@@ -20,10 +20,8 @@ part 'security_devices_controller_add_trusted_device201_response.g.dart';
 @BuiltValue()
 abstract class SecurityDevicesControllerAddTrustedDevice201Response
     implements
-        Built<
-          SecurityDevicesControllerAddTrustedDevice201Response,
-          SecurityDevicesControllerAddTrustedDevice201ResponseBuilder
-        > {
+        Built<SecurityDevicesControllerAddTrustedDevice201Response,
+            SecurityDevicesControllerAddTrustedDevice201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SecurityDevicesControllerAddTrustedDevice201Response
 
   SecurityDevicesControllerAddTrustedDevice201Response._();
 
-  factory SecurityDevicesControllerAddTrustedDevice201Response([
-    void updates(SecurityDevicesControllerAddTrustedDevice201ResponseBuilder b),
-  ]) = _$SecurityDevicesControllerAddTrustedDevice201Response;
+  factory SecurityDevicesControllerAddTrustedDevice201Response(
+          [void updates(
+              SecurityDevicesControllerAddTrustedDevice201ResponseBuilder b)]) =
+      _$SecurityDevicesControllerAddTrustedDevice201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityDevicesControllerAddTrustedDevice201ResponseBuilder b,
-  ) => b;
+          SecurityDevicesControllerAddTrustedDevice201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityDevicesControllerAddTrustedDevice201Response>
-  get serializer =>
-      _$SecurityDevicesControllerAddTrustedDevice201ResponseSerializer();
+      get serializer =>
+          _$SecurityDevicesControllerAddTrustedDevice201ResponseSerializer();
 }
 
 class _$SecurityDevicesControllerAddTrustedDevice201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityDevicesControllerAddTrustedDevice201Response
-        > {
+            SecurityDevicesControllerAddTrustedDevice201Response> {
   @override
   final Iterable<Type> types = const [
     SecurityDevicesControllerAddTrustedDevice201Response,
-    _$SecurityDevicesControllerAddTrustedDevice201Response,
+    _$SecurityDevicesControllerAddTrustedDevice201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$SecurityDevicesControllerAddTrustedDevice201ResponseSerializer
     SecurityDevicesControllerAddTrustedDevice201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

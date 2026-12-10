@@ -20,10 +20,8 @@ part 'tertiary_attendance_decisions_controller_exam_eligibility200_response.g.da
 @BuiltValue()
 abstract class TertiaryAttendanceDecisionsControllerExamEligibility200Response
     implements
-        Built<
-          TertiaryAttendanceDecisionsControllerExamEligibility200Response,
-          TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder
-        > {
+        Built<TertiaryAttendanceDecisionsControllerExamEligibility200Response,
+            TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceDecisionsControllerExamEligibility200Response
 
   TertiaryAttendanceDecisionsControllerExamEligibility200Response._();
 
-  factory TertiaryAttendanceDecisionsControllerExamEligibility200Response([
-    void updates(
-      TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceDecisionsControllerExamEligibility200Response;
+  factory TertiaryAttendanceDecisionsControllerExamEligibility200Response(
+          [void updates(
+              TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceDecisionsControllerExamEligibility200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceDecisionsControllerExamEligibility200Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceDecisionsControllerExamEligibility200ResponseSerializer();
+          TertiaryAttendanceDecisionsControllerExamEligibility200Response>
+      get serializer =>
+          _$TertiaryAttendanceDecisionsControllerExamEligibility200ResponseSerializer();
 }
 
 class _$TertiaryAttendanceDecisionsControllerExamEligibility200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceDecisionsControllerExamEligibility200Response
-        > {
+            TertiaryAttendanceDecisionsControllerExamEligibility200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceDecisionsControllerExamEligibility200Response,
-    _$TertiaryAttendanceDecisionsControllerExamEligibility200Response,
+    _$TertiaryAttendanceDecisionsControllerExamEligibility200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceDecisionsControllerExamEligibility200ResponseSerialize
     TertiaryAttendanceDecisionsControllerExamEligibility200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceDecisionsControllerExamEligibility200ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceDecisionsControllerExamEligibility200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -17,10 +17,8 @@ part 'activity_recognition_withdrawal_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivityRecognitionWithdrawalViewDto
     implements
-        Built<
-          ActivityRecognitionWithdrawalViewDto,
-          ActivityRecognitionWithdrawalViewDtoBuilder
-        > {
+        Built<ActivityRecognitionWithdrawalViewDto,
+            ActivityRecognitionWithdrawalViewDtoBuilder> {
   @BuiltValueField(wireName: r'recognition_id')
   String get recognitionId;
 
@@ -30,9 +28,9 @@ abstract class ActivityRecognitionWithdrawalViewDto
 
   ActivityRecognitionWithdrawalViewDto._();
 
-  factory ActivityRecognitionWithdrawalViewDto([
-    void updates(ActivityRecognitionWithdrawalViewDtoBuilder b),
-  ]) = _$ActivityRecognitionWithdrawalViewDto;
+  factory ActivityRecognitionWithdrawalViewDto(
+          [void updates(ActivityRecognitionWithdrawalViewDtoBuilder b)]) =
+      _$ActivityRecognitionWithdrawalViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityRecognitionWithdrawalViewDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ActivityRecognitionWithdrawalViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityRecognitionWithdrawalViewDto,
-    _$ActivityRecognitionWithdrawalViewDto,
+    _$ActivityRecognitionWithdrawalViewDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$ActivityRecognitionWithdrawalViewDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        ActivityRecognitionWithdrawalViewDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(ActivityRecognitionWithdrawalViewDtoStateEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$ActivityRecognitionWithdrawalViewDtoSerializer
     ActivityRecognitionWithdrawalViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$ActivityRecognitionWithdrawalViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ActivityRecognitionWithdrawalViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(ActivityRecognitionWithdrawalViewDtoStateEnum),
           ) as ActivityRecognitionWithdrawalViewDtoStateEnum;
           result.state = valueDes;
           break;
@@ -148,10 +142,11 @@ class ActivityRecognitionWithdrawalViewDtoStateEnum extends EnumClass {
       _$activityRecognitionWithdrawalViewDtoStateEnum_WITHDRAWN;
 
   static Serializer<ActivityRecognitionWithdrawalViewDtoStateEnum>
-  get serializer => _$activityRecognitionWithdrawalViewDtoStateEnumSerializer;
+      get serializer =>
+          _$activityRecognitionWithdrawalViewDtoStateEnumSerializer;
 
   const ActivityRecognitionWithdrawalViewDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ActivityRecognitionWithdrawalViewDtoStateEnum> get values =>
       _$activityRecognitionWithdrawalViewDtoStateEnumValues;

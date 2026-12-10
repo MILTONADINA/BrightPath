@@ -20,10 +20,8 @@ part 'academic_publication_reads_controller_list_published200_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationReadsControllerListPublished200Response
     implements
-        Built<
-          AcademicPublicationReadsControllerListPublished200Response,
-          AcademicPublicationReadsControllerListPublished200ResponseBuilder
-        > {
+        Built<AcademicPublicationReadsControllerListPublished200Response,
+            AcademicPublicationReadsControllerListPublished200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class AcademicPublicationReadsControllerListPublished200Response
 
   AcademicPublicationReadsControllerListPublished200Response._();
 
-  factory AcademicPublicationReadsControllerListPublished200Response([
-    void updates(
-      AcademicPublicationReadsControllerListPublished200ResponseBuilder b,
-    ),
-  ]) = _$AcademicPublicationReadsControllerListPublished200Response;
+  factory AcademicPublicationReadsControllerListPublished200Response(
+          [void updates(
+              AcademicPublicationReadsControllerListPublished200ResponseBuilder
+                  b)]) =
+      _$AcademicPublicationReadsControllerListPublished200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationReadsControllerListPublished200ResponseBuilder b,
-  ) => b;
+          AcademicPublicationReadsControllerListPublished200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationReadsControllerListPublished200Response>
-  get serializer =>
-      _$AcademicPublicationReadsControllerListPublished200ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationReadsControllerListPublished200ResponseSerializer();
 }
 
 class _$AcademicPublicationReadsControllerListPublished200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationReadsControllerListPublished200Response
-        > {
+            AcademicPublicationReadsControllerListPublished200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReadsControllerListPublished200Response,
-    _$AcademicPublicationReadsControllerListPublished200Response,
+    _$AcademicPublicationReadsControllerListPublished200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$AcademicPublicationReadsControllerListPublished200ResponseSerializer
     AcademicPublicationReadsControllerListPublished200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$AcademicPublicationReadsControllerListPublished200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicPublicationReadsControllerListPublished200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

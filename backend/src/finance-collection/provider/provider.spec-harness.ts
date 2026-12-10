@@ -168,6 +168,9 @@ export function harness(opts: HarnessOptions = {}) {
     provider_evidence: table('provider_evidence', []),
     provider_settlements: table('provider_settlements', []),
     finance_waivers: table('finance_waivers', []),
+    ledger_allocations: table('ledger_allocations', []),
+    ledger_adjustments: table('ledger_adjustments', []),
+    aid_credits: { groupBy: jest.fn(() => Promise.resolve([])) },
     audit_logs: table('audit_logs', []),
     invoices: table('invoices', [
       {

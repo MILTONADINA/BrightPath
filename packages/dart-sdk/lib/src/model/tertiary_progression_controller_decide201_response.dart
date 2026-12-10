@@ -20,10 +20,8 @@ part 'tertiary_progression_controller_decide201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionControllerDecide201Response
     implements
-        Built<
-          TertiaryProgressionControllerDecide201Response,
-          TertiaryProgressionControllerDecide201ResponseBuilder
-        > {
+        Built<TertiaryProgressionControllerDecide201Response,
+            TertiaryProgressionControllerDecide201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryProgressionControllerDecide201Response
 
   TertiaryProgressionControllerDecide201Response._();
 
-  factory TertiaryProgressionControllerDecide201Response([
-    void updates(TertiaryProgressionControllerDecide201ResponseBuilder b),
-  ]) = _$TertiaryProgressionControllerDecide201Response;
+  factory TertiaryProgressionControllerDecide201Response(
+          [void updates(
+              TertiaryProgressionControllerDecide201ResponseBuilder b)]) =
+      _$TertiaryProgressionControllerDecide201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgressionControllerDecide201ResponseBuilder b,
-  ) => b;
+          TertiaryProgressionControllerDecide201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgressionControllerDecide201Response>
-  get serializer =>
-      _$TertiaryProgressionControllerDecide201ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgressionControllerDecide201ResponseSerializer();
 }
 
 class _$TertiaryProgressionControllerDecide201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryProgressionControllerDecide201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionControllerDecide201Response,
-    _$TertiaryProgressionControllerDecide201Response,
+    _$TertiaryProgressionControllerDecide201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryProgressionControllerDecide201ResponseSerializer
     TertiaryProgressionControllerDecide201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

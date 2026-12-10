@@ -57,9 +57,9 @@ abstract class InvoiceListItemResponseDto
 
   InvoiceListItemResponseDto._();
 
-  factory InvoiceListItemResponseDto([
-    void updates(InvoiceListItemResponseDtoBuilder b),
-  ]) = _$InvoiceListItemResponseDto;
+  factory InvoiceListItemResponseDto(
+          [void updates(InvoiceListItemResponseDtoBuilder b)]) =
+      _$InvoiceListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvoiceListItemResponseDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$InvoiceListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InvoiceListItemResponseDto,
-    _$InvoiceListItemResponseDto,
+    _$InvoiceListItemResponseDto
   ];
 
   @override
@@ -149,11 +149,9 @@ class _$InvoiceListItemResponseDtoSerializer
     InvoiceListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'ops_signals_controller_read200_response.g.dart';
 @BuiltValue()
 abstract class OpsSignalsControllerRead200Response
     implements
-        Built<
-          OpsSignalsControllerRead200Response,
-          OpsSignalsControllerRead200ResponseBuilder
-        > {
+        Built<OpsSignalsControllerRead200Response,
+            OpsSignalsControllerRead200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class OpsSignalsControllerRead200Response
 
   OpsSignalsControllerRead200Response._();
 
-  factory OpsSignalsControllerRead200Response([
-    void updates(OpsSignalsControllerRead200ResponseBuilder b),
-  ]) = _$OpsSignalsControllerRead200Response;
+  factory OpsSignalsControllerRead200Response(
+          [void updates(OpsSignalsControllerRead200ResponseBuilder b)]) =
+      _$OpsSignalsControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsSignalsControllerRead200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$OpsSignalsControllerRead200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OpsSignalsControllerRead200Response,
-    _$OpsSignalsControllerRead200Response,
+    _$OpsSignalsControllerRead200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$OpsSignalsControllerRead200ResponseSerializer
     OpsSignalsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

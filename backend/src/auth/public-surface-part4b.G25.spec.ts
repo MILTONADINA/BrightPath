@@ -423,7 +423,8 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
 
     it('recovery complete: wrong, expired and foreign links get the identical generic refusal', async () => {
       // The store finds no artifact for these: the SQL predicates (token hash,
-      // purpose, origin, expiry) match no row, so the attempt UPDATE is a no-op.
+      // purpose, origin, expiry) match no row, so there is no account to lock
+      // and no artifact attempt to write.
       const results = [];
       const writeSets: Write[][] = [];
       for (const token of ['wrong-token', 'expired-token', 'foreign-token']) {
@@ -450,19 +451,23 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
       expect(results[0].status).toBe(400);
       expect(results[1]).toEqual(results[0]);
       expect(results[2]).toEqual(results[0]);
-      // Only the verification counters and the attempt counter are written.
+      // Only verification counters are written for an unresolved artifact.
       for (const writes of writeSets) {
         expect(nonCounterWrites(writes)).toEqual([]);
-        expect(writes).toHaveLength(3);
+        expect(writes).toHaveLength(2);
         expect(writes[0].text).toMatch(
           /INSERT INTO public\.auth_abuse_budgets/,
         );
         expect(writes[1].text).toMatch(
           /INSERT INTO public\.auth_abuse_budgets/,
         );
-        expect(writes[2].text).toMatch(
-          /UPDATE public\.auth_ceremonies SET attempt_count/,
-        );
+        expect(
+          writes.filter((write) =>
+            write.text?.includes(
+              'UPDATE public.auth_ceremonies SET attempt_count',
+            ),
+          ),
+        ).toHaveLength(0);
       }
     });
 

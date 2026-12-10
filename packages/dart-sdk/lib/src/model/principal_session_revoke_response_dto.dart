@@ -15,19 +15,17 @@ part 'principal_session_revoke_response_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalSessionRevokeResponseDto
     implements
-        Built<
-          PrincipalSessionRevokeResponseDto,
-          PrincipalSessionRevokeResponseDtoBuilder
-        > {
+        Built<PrincipalSessionRevokeResponseDto,
+            PrincipalSessionRevokeResponseDtoBuilder> {
   /// Active sessions ended
   @BuiltValueField(wireName: r'count')
   num get count;
 
   PrincipalSessionRevokeResponseDto._();
 
-  factory PrincipalSessionRevokeResponseDto([
-    void updates(PrincipalSessionRevokeResponseDtoBuilder b),
-  ]) = _$PrincipalSessionRevokeResponseDto;
+  factory PrincipalSessionRevokeResponseDto(
+          [void updates(PrincipalSessionRevokeResponseDtoBuilder b)]) =
+      _$PrincipalSessionRevokeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalSessionRevokeResponseDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$PrincipalSessionRevokeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalSessionRevokeResponseDto,
-    _$PrincipalSessionRevokeResponseDto,
+    _$PrincipalSessionRevokeResponseDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$PrincipalSessionRevokeResponseDtoSerializer
     PrincipalSessionRevokeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

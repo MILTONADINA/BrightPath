@@ -33,9 +33,9 @@ abstract class UpdateCalendarSettingsDto
 
   UpdateCalendarSettingsDto._();
 
-  factory UpdateCalendarSettingsDto([
-    void updates(UpdateCalendarSettingsDtoBuilder b),
-  ]) = _$UpdateCalendarSettingsDto;
+  factory UpdateCalendarSettingsDto(
+          [void updates(UpdateCalendarSettingsDtoBuilder b)]) =
+      _$UpdateCalendarSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCalendarSettingsDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$UpdateCalendarSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateCalendarSettingsDto,
-    _$UpdateCalendarSettingsDto,
+    _$UpdateCalendarSettingsDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$UpdateCalendarSettingsDtoSerializer
     UpdateCalendarSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

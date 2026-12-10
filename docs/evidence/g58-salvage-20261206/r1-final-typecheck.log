@@ -1,0 +1,11 @@
+
+> @brightpath/portal@1.0.0 typecheck /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+> bash ../../scripts/portal-typecheck-ratchet.sh
+
+portal source membership: 8251/8253 eligible files (2 reviewed exceptions)
+portal E2E typecheck surface: 154/154 exact files, 0 errors
+portal/Stripe typecheck surface: 5 files compiled, 0 errors
+generated Supabase client typecheck: compiled, 0 errors
+portal typecheck: 0 errors (baseline 0, syntax-class 0)
+portal diagnostic identities: 0 occurrences, 0 identities
+PASS

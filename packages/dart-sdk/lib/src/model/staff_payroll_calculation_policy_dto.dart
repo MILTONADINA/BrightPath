@@ -19,10 +19,8 @@ part 'staff_payroll_calculation_policy_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollCalculationPolicyDto
     implements
-        Built<
-          StaffPayrollCalculationPolicyDto,
-          StaffPayrollCalculationPolicyDtoBuilder
-        > {
+        Built<StaffPayrollCalculationPolicyDto,
+            StaffPayrollCalculationPolicyDtoBuilder> {
   @BuiltValueField(wireName: r'minorUnits')
   int get minorUnits;
 
@@ -38,9 +36,9 @@ abstract class StaffPayrollCalculationPolicyDto
 
   StaffPayrollCalculationPolicyDto._();
 
-  factory StaffPayrollCalculationPolicyDto([
-    void updates(StaffPayrollCalculationPolicyDtoBuilder b),
-  ]) = _$StaffPayrollCalculationPolicyDto;
+  factory StaffPayrollCalculationPolicyDto(
+          [void updates(StaffPayrollCalculationPolicyDtoBuilder b)]) =
+      _$StaffPayrollCalculationPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollCalculationPolicyDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$StaffPayrollCalculationPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollCalculationPolicyDto,
-    _$StaffPayrollCalculationPolicyDto,
+    _$StaffPayrollCalculationPolicyDto
   ];
 
   @override
@@ -74,9 +72,8 @@ class _$StaffPayrollCalculationPolicyDtoSerializer
     yield r'roundingMode';
     yield serializers.serialize(
       object.roundingMode,
-      specifiedType: const FullType(
-        StaffPayrollCalculationPolicyDtoRoundingModeEnum,
-      ),
+      specifiedType:
+          const FullType(StaffPayrollCalculationPolicyDtoRoundingModeEnum),
     );
     yield r'effectiveFrom';
     yield serializers.serialize(
@@ -98,11 +95,9 @@ class _$StaffPayrollCalculationPolicyDtoSerializer
     StaffPayrollCalculationPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,8 +123,7 @@ class _$StaffPayrollCalculationPolicyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              StaffPayrollCalculationPolicyDtoRoundingModeEnum,
-            ),
+                StaffPayrollCalculationPolicyDtoRoundingModeEnum),
           ) as StaffPayrollCalculationPolicyDtoRoundingModeEnum;
           result.roundingMode = valueDes;
           break;
@@ -186,15 +180,15 @@ class StaffPayrollCalculationPolicyDtoRoundingModeEnum extends EnumClass {
       _$staffPayrollCalculationPolicyDtoRoundingModeEnum_HALF_EVEN;
 
   static Serializer<StaffPayrollCalculationPolicyDtoRoundingModeEnum>
-  get serializer =>
-      _$staffPayrollCalculationPolicyDtoRoundingModeEnumSerializer;
+      get serializer =>
+          _$staffPayrollCalculationPolicyDtoRoundingModeEnumSerializer;
 
   const StaffPayrollCalculationPolicyDtoRoundingModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffPayrollCalculationPolicyDtoRoundingModeEnum>
-  get values => _$staffPayrollCalculationPolicyDtoRoundingModeEnumValues;
+      get values => _$staffPayrollCalculationPolicyDtoRoundingModeEnumValues;
   static StaffPayrollCalculationPolicyDtoRoundingModeEnum valueOf(
-    String name,
-  ) => _$staffPayrollCalculationPolicyDtoRoundingModeEnumValueOf(name);
+          String name) =>
+      _$staffPayrollCalculationPolicyDtoRoundingModeEnumValueOf(name);
 }

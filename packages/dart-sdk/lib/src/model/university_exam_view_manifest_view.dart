@@ -24,10 +24,8 @@ part 'university_exam_view_manifest_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamViewManifestView
     implements
-        Built<
-          UniversityExamViewManifestView,
-          UniversityExamViewManifestViewBuilder
-        > {
+        Built<UniversityExamViewManifestView,
+            UniversityExamViewManifestViewBuilder> {
   @BuiltValueField(wireName: r'principal_id')
   String get principalId;
 
@@ -53,14 +51,14 @@ abstract class UniversityExamViewManifestView
 
   @BuiltValueField(wireName: r'uncached_first_load_offline')
   UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum
-  get uncachedFirstLoadOffline;
+      get uncachedFirstLoadOffline;
   // enum uncachedFirstLoadOfflineEnum {  connected_path,  };
 
   UniversityExamViewManifestView._();
 
-  factory UniversityExamViewManifestView([
-    void updates(UniversityExamViewManifestViewBuilder b),
-  ]) = _$UniversityExamViewManifestView;
+  factory UniversityExamViewManifestView(
+          [void updates(UniversityExamViewManifestViewBuilder b)]) =
+      _$UniversityExamViewManifestView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamViewManifestViewBuilder b) => b;
@@ -75,7 +73,7 @@ class _$UniversityExamViewManifestViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamViewManifestView,
-    _$UniversityExamViewManifestView,
+    _$UniversityExamViewManifestView
   ];
 
   @override
@@ -99,9 +97,8 @@ class _$UniversityExamViewManifestViewSerializer
     yield r'school_scope';
     yield serializers.serialize(
       object.schoolScope,
-      specifiedType: const FullType(
-        UniversityExamViewManifestViewSchoolScopeEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamViewManifestViewSchoolScopeEnum),
     );
     yield r'issued_at';
     yield serializers.serialize(
@@ -111,9 +108,8 @@ class _$UniversityExamViewManifestViewSerializer
     yield r'views';
     yield serializers.serialize(
       object.views,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamViewManifestEntryView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamViewManifestEntryView)]),
     );
     yield r'connected_only';
     yield serializers.serialize(
@@ -123,16 +119,14 @@ class _$UniversityExamViewManifestViewSerializer
     yield r'purge_on';
     yield serializers.serialize(
       object.purgeOn,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamViewManifestViewPurgeOnEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamViewManifestViewPurgeOnEnum)]),
     );
     yield r'uncached_first_load_offline';
     yield serializers.serialize(
       object.uncachedFirstLoadOffline,
       specifiedType: const FullType(
-        UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum,
-      ),
+          UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum),
     );
   }
 
@@ -142,11 +136,9 @@ class _$UniversityExamViewManifestViewSerializer
     UniversityExamViewManifestView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,9 +170,8 @@ class _$UniversityExamViewManifestViewSerializer
         case r'school_scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestViewSchoolScopeEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamViewManifestViewSchoolScopeEnum),
           ) as UniversityExamViewManifestViewSchoolScopeEnum;
           result.schoolScope = valueDes;
           break;
@@ -194,9 +185,8 @@ class _$UniversityExamViewManifestViewSerializer
         case r'views':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamViewManifestEntryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamViewManifestEntryView)]),
           ) as BuiltList<UniversityExamViewManifestEntryView>;
           result.views.replace(valueDes);
           break;
@@ -210,9 +200,8 @@ class _$UniversityExamViewManifestViewSerializer
         case r'purge_on':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamViewManifestViewPurgeOnEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityExamViewManifestViewPurgeOnEnum)]),
           ) as BuiltList<UniversityExamViewManifestViewPurgeOnEnum>;
           result.purgeOn.replace(valueDes);
           break;
@@ -220,8 +209,7 @@ class _$UniversityExamViewManifestViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum,
-            ),
+                UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum),
           ) as UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum;
           result.uncachedFirstLoadOffline = valueDes;
           break;
@@ -260,10 +248,11 @@ class UniversityExamViewManifestViewSchoolScopeEnum extends EnumClass {
       _$universityExamViewManifestViewSchoolScopeEnum_tenant;
 
   static Serializer<UniversityExamViewManifestViewSchoolScopeEnum>
-  get serializer => _$universityExamViewManifestViewSchoolScopeEnumSerializer;
+      get serializer =>
+          _$universityExamViewManifestViewSchoolScopeEnumSerializer;
 
   const UniversityExamViewManifestViewSchoolScopeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamViewManifestViewSchoolScopeEnum> get values =>
       _$universityExamViewManifestViewSchoolScopeEnumValues;
@@ -300,22 +289,21 @@ class UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'connected_path')
   static const UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum
-  connectedPath =
+      connectedPath =
       _$universityExamViewManifestViewUncachedFirstLoadOfflineEnum_connectedPath;
 
   static Serializer<UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum>
-  get serializer =>
-      _$universityExamViewManifestViewUncachedFirstLoadOfflineEnumSerializer;
+      get serializer =>
+          _$universityExamViewManifestViewUncachedFirstLoadOfflineEnumSerializer;
 
   const UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum>
-  get values =>
-      _$universityExamViewManifestViewUncachedFirstLoadOfflineEnumValues;
+      get values =>
+          _$universityExamViewManifestViewUncachedFirstLoadOfflineEnumValues;
   static UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$universityExamViewManifestViewUncachedFirstLoadOfflineEnumValueOf(name);
 }

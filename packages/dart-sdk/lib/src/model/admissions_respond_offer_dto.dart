@@ -39,9 +39,9 @@ abstract class AdmissionsRespondOfferDto
 
   AdmissionsRespondOfferDto._();
 
-  factory AdmissionsRespondOfferDto([
-    void updates(AdmissionsRespondOfferDtoBuilder b),
-  ]) = _$AdmissionsRespondOfferDto;
+  factory AdmissionsRespondOfferDto(
+          [void updates(AdmissionsRespondOfferDtoBuilder b)]) =
+      _$AdmissionsRespondOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsRespondOfferDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$AdmissionsRespondOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsRespondOfferDto,
-    _$AdmissionsRespondOfferDto,
+    _$AdmissionsRespondOfferDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$AdmissionsRespondOfferDtoSerializer
     AdmissionsRespondOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +129,8 @@ class _$AdmissionsRespondOfferDtoSerializer
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsRespondOfferDtoResponseEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsRespondOfferDtoResponseEnum),
           ) as AdmissionsRespondOfferDtoResponseEnum;
           result.response = valueDes;
           break;

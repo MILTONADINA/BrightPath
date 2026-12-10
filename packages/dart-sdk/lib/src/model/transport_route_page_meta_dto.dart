@@ -34,9 +34,9 @@ abstract class TransportRoutePageMetaDto
 
   TransportRoutePageMetaDto._();
 
-  factory TransportRoutePageMetaDto([
-    void updates(TransportRoutePageMetaDtoBuilder b),
-  ]) = _$TransportRoutePageMetaDto;
+  factory TransportRoutePageMetaDto(
+          [void updates(TransportRoutePageMetaDtoBuilder b)]) =
+      _$TransportRoutePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRoutePageMetaDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$TransportRoutePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRoutePageMetaDto,
-    _$TransportRoutePageMetaDto,
+    _$TransportRoutePageMetaDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$TransportRoutePageMetaDtoSerializer
     TransportRoutePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

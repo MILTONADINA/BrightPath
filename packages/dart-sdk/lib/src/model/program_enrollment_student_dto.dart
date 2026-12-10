@@ -22,9 +22,9 @@ abstract class ProgramEnrollmentStudentDto
 
   ProgramEnrollmentStudentDto._();
 
-  factory ProgramEnrollmentStudentDto([
-    void updates(ProgramEnrollmentStudentDtoBuilder b),
-  ]) = _$ProgramEnrollmentStudentDto;
+  factory ProgramEnrollmentStudentDto(
+          [void updates(ProgramEnrollmentStudentDtoBuilder b)]) =
+      _$ProgramEnrollmentStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProgramEnrollmentStudentDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$ProgramEnrollmentStudentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProgramEnrollmentStudentDto,
-    _$ProgramEnrollmentStudentDto,
+    _$ProgramEnrollmentStudentDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$ProgramEnrollmentStudentDtoSerializer
     ProgramEnrollmentStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

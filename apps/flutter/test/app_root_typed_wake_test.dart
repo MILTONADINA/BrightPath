@@ -18,7 +18,7 @@ import 'package:brightpath/core/offline/sync_service.dart' show syncQueueProvide
 import 'package:brightpath/core/realtime/event_feed_provider.dart';
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:brightpath/features/offline_preload/providers/offline_preload_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

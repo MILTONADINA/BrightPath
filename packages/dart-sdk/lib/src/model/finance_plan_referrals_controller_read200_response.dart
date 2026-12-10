@@ -20,10 +20,8 @@ part 'finance_plan_referrals_controller_read200_response.g.dart';
 @BuiltValue()
 abstract class FinancePlanReferralsControllerRead200Response
     implements
-        Built<
-          FinancePlanReferralsControllerRead200Response,
-          FinancePlanReferralsControllerRead200ResponseBuilder
-        > {
+        Built<FinancePlanReferralsControllerRead200Response,
+            FinancePlanReferralsControllerRead200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinancePlanReferralsControllerRead200Response
 
   FinancePlanReferralsControllerRead200Response._();
 
-  factory FinancePlanReferralsControllerRead200Response([
-    void updates(FinancePlanReferralsControllerRead200ResponseBuilder b),
-  ]) = _$FinancePlanReferralsControllerRead200Response;
+  factory FinancePlanReferralsControllerRead200Response(
+          [void updates(
+              FinancePlanReferralsControllerRead200ResponseBuilder b)]) =
+      _$FinancePlanReferralsControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePlanReferralsControllerRead200ResponseBuilder b,
-  ) => b;
+          FinancePlanReferralsControllerRead200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePlanReferralsControllerRead200Response>
-  get serializer => _$FinancePlanReferralsControllerRead200ResponseSerializer();
+      get serializer =>
+          _$FinancePlanReferralsControllerRead200ResponseSerializer();
 }
 
 class _$FinancePlanReferralsControllerRead200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinancePlanReferralsControllerRead200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinancePlanReferralsControllerRead200Response,
-    _$FinancePlanReferralsControllerRead200Response,
+    _$FinancePlanReferralsControllerRead200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinancePlanReferralsControllerRead200ResponseSerializer
     FinancePlanReferralsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$FinancePlanReferralsControllerRead200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsReferralDisclosureDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsReferralDisclosureDto),
           ) as FinanceAdjustmentsReferralDisclosureDto;
           result.data.replace(valueDes);
           break;

@@ -32,9 +32,9 @@ abstract class GradesLearnerSummaryDto
 
   GradesLearnerSummaryDto._();
 
-  factory GradesLearnerSummaryDto([
-    void updates(GradesLearnerSummaryDtoBuilder b),
-  ]) = _$GradesLearnerSummaryDto;
+  factory GradesLearnerSummaryDto(
+          [void updates(GradesLearnerSummaryDtoBuilder b)]) =
+      _$GradesLearnerSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradesLearnerSummaryDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$GradesLearnerSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesLearnerSummaryDto,
-    _$GradesLearnerSummaryDto,
+    _$GradesLearnerSummaryDto
   ];
 
   @override
@@ -90,11 +90,9 @@ class _$GradesLearnerSummaryDtoSerializer
     GradesLearnerSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

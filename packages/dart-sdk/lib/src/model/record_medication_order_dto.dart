@@ -42,9 +42,9 @@ abstract class RecordMedicationOrderDto
 
   RecordMedicationOrderDto._();
 
-  factory RecordMedicationOrderDto([
-    void updates(RecordMedicationOrderDtoBuilder b),
-  ]) = _$RecordMedicationOrderDto;
+  factory RecordMedicationOrderDto(
+          [void updates(RecordMedicationOrderDtoBuilder b)]) =
+      _$RecordMedicationOrderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordMedicationOrderDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$RecordMedicationOrderDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordMedicationOrderDto,
-    _$RecordMedicationOrderDto,
+    _$RecordMedicationOrderDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$RecordMedicationOrderDtoSerializer
     RecordMedicationOrderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

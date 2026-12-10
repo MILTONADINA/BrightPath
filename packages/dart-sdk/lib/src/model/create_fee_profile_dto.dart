@@ -53,7 +53,7 @@ class _$CreateFeeProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateFeeProfileDto,
-    _$CreateFeeProfileDto,
+    _$CreateFeeProfileDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$CreateFeeProfileDtoSerializer
     CreateFeeProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

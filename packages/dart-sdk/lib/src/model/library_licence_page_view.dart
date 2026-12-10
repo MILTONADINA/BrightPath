@@ -27,9 +27,9 @@ abstract class LibraryLicencePageView
 
   LibraryLicencePageView._();
 
-  factory LibraryLicencePageView([
-    void updates(LibraryLicencePageViewBuilder b),
-  ]) = _$LibraryLicencePageView;
+  factory LibraryLicencePageView(
+          [void updates(LibraryLicencePageViewBuilder b)]) =
+      _$LibraryLicencePageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryLicencePageViewBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LibraryLicencePageViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLicencePageView,
-    _$LibraryLicencePageView,
+    _$LibraryLicencePageView
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$LibraryLicencePageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryLicenceListItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryLicenceListItemView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +74,9 @@ class _$LibraryLicencePageViewSerializer
     LibraryLicencePageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +94,8 @@ class _$LibraryLicencePageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryLicenceListItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LibraryLicenceListItemView)]),
           ) as BuiltList<LibraryLicenceListItemView>;
           result.data.replace(valueDes);
           break;

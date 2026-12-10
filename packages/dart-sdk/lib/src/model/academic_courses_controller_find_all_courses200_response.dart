@@ -20,10 +20,8 @@ part 'academic_courses_controller_find_all_courses200_response.g.dart';
 @BuiltValue()
 abstract class AcademicCoursesControllerFindAllCourses200Response
     implements
-        Built<
-          AcademicCoursesControllerFindAllCourses200Response,
-          AcademicCoursesControllerFindAllCourses200ResponseBuilder
-        > {
+        Built<AcademicCoursesControllerFindAllCourses200Response,
+            AcademicCoursesControllerFindAllCourses200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicCoursesControllerFindAllCourses200Response
 
   AcademicCoursesControllerFindAllCourses200Response._();
 
-  factory AcademicCoursesControllerFindAllCourses200Response([
-    void updates(AcademicCoursesControllerFindAllCourses200ResponseBuilder b),
-  ]) = _$AcademicCoursesControllerFindAllCourses200Response;
+  factory AcademicCoursesControllerFindAllCourses200Response(
+          [void updates(
+              AcademicCoursesControllerFindAllCourses200ResponseBuilder b)]) =
+      _$AcademicCoursesControllerFindAllCourses200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCoursesControllerFindAllCourses200ResponseBuilder b,
-  ) => b;
+          AcademicCoursesControllerFindAllCourses200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCoursesControllerFindAllCourses200Response>
-  get serializer =>
-      _$AcademicCoursesControllerFindAllCourses200ResponseSerializer();
+      get serializer =>
+          _$AcademicCoursesControllerFindAllCourses200ResponseSerializer();
 }
 
 class _$AcademicCoursesControllerFindAllCourses200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicCoursesControllerFindAllCourses200Response
-        > {
+            AcademicCoursesControllerFindAllCourses200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicCoursesControllerFindAllCourses200Response,
-    _$AcademicCoursesControllerFindAllCourses200Response,
+    _$AcademicCoursesControllerFindAllCourses200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AcademicCoursesControllerFindAllCourses200ResponseSerializer
     AcademicCoursesControllerFindAllCourses200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

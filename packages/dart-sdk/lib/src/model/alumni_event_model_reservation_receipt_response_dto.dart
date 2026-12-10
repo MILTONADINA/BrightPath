@@ -26,10 +26,8 @@ part 'alumni_event_model_reservation_receipt_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelReservationReceiptResponseDto
     implements
-        Built<
-          AlumniEventModelReservationReceiptResponseDto,
-          AlumniEventModelReservationReceiptResponseDtoBuilder
-        > {
+        Built<AlumniEventModelReservationReceiptResponseDto,
+            AlumniEventModelReservationReceiptResponseDtoBuilder> {
   @BuiltValueField(wireName: r'reservation_id')
   String get reservationId;
 
@@ -67,18 +65,20 @@ abstract class AlumniEventModelReservationReceiptResponseDto
 
   AlumniEventModelReservationReceiptResponseDto._();
 
-  factory AlumniEventModelReservationReceiptResponseDto([
-    void updates(AlumniEventModelReservationReceiptResponseDtoBuilder b),
-  ]) = _$AlumniEventModelReservationReceiptResponseDto;
+  factory AlumniEventModelReservationReceiptResponseDto(
+          [void updates(
+              AlumniEventModelReservationReceiptResponseDtoBuilder b)]) =
+      _$AlumniEventModelReservationReceiptResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventModelReservationReceiptResponseDtoBuilder b,
-  ) => b;
+          AlumniEventModelReservationReceiptResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventModelReservationReceiptResponseDto>
-  get serializer => _$AlumniEventModelReservationReceiptResponseDtoSerializer();
+      get serializer =>
+          _$AlumniEventModelReservationReceiptResponseDtoSerializer();
 }
 
 class _$AlumniEventModelReservationReceiptResponseDtoSerializer
@@ -87,7 +87,7 @@ class _$AlumniEventModelReservationReceiptResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelReservationReceiptResponseDto,
-    _$AlumniEventModelReservationReceiptResponseDto,
+    _$AlumniEventModelReservationReceiptResponseDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$AlumniEventModelReservationReceiptResponseDtoSerializer
     AlumniEventModelReservationReceiptResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -26,9 +26,8 @@ abstract class GenerateReportCardDto
 
   GenerateReportCardDto._();
 
-  factory GenerateReportCardDto([
-    void updates(GenerateReportCardDtoBuilder b),
-  ]) = _$GenerateReportCardDto;
+  factory GenerateReportCardDto(
+      [void updates(GenerateReportCardDtoBuilder b)]) = _$GenerateReportCardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GenerateReportCardDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$GenerateReportCardDtoSerializer
   @override
   final Iterable<Type> types = const [
     GenerateReportCardDto,
-    _$GenerateReportCardDto,
+    _$GenerateReportCardDto
   ];
 
   @override
@@ -72,11 +71,9 @@ class _$GenerateReportCardDtoSerializer
     GenerateReportCardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

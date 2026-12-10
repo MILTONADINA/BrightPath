@@ -1,5 +1,5 @@
 import { Throttle } from '@nestjs/throttler';
-import { Controller, Get, UseGuards, Req, Res } from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, Res, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -20,6 +20,7 @@ import {
   loadStudentExportJson,
 } from './export-json.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyExportQueryDto } from './dto/legacy-export-query.dto';
 import {
   ExportLifecycleDataset,
   ExportLifecycleGuard,
@@ -74,6 +75,7 @@ export class ExportController {
   async getStudentsJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res({ passthrough: true }) res: Response,
+    @Query() _query: LegacyExportQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'students');
@@ -102,6 +104,7 @@ export class ExportController {
   async getStaffJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res({ passthrough: true }) res: Response,
+    @Query() _query: LegacyExportQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'staff');

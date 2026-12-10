@@ -1,4 +1,350 @@
-# Batch 58–60 defensive sibling regression review
+# PR #867 / batch 68 sibling patrol — 2026-12-09
+
+This is the current patrol section. The batch-65 and batch-58–60 reports below
+are preserved history, not results re-credited to this session. The CTO note
+limits this run to PR #867, merge
+`2e456586982a3d591b2623a23ca203b8b59878e3`, not the original batch-60 brief.
+
+## Provenance, scope and authority
+
+- Execution began on `test/regression-review-b60-20261207` at `33d91f6398`.
+  This is an older checkout, NOT the batch-68 application tree. The initial
+  status already contained three untracked B67 lab-test/support files and
+  sixteen B67 evidence files. They are left untouched and out of this commit.
+- Reviewed `git log --oneline 90e4486ce5..HEAD` for continuation context and
+  `git log --oneline 2e45658698^1..2e45658698^2` for the actual assignment.
+  The latter has thirteen commits. Per-commit command receipts are in
+  `b68-patrol-merge-review.json`. Three large tool results were truncated;
+  they are retained as excerpts, NOT represented as complete patches. Final
+  production diffs were separately read in bounded groups, including budget
+  admission/release, ceremony issuance/claim/retirement, finance reservation/
+  charge/capture, release-control context/admission and build-guard wiring.
+- The fourteen directly reviewed source/support files in
+  `b68-patrol-source-binding.json` are byte-identical to the merge, verified
+  again by `node docs/evidence/b68-patrol-verify.mjs`. They include both
+  candidate units, their callers, legacy store semantics and containment
+  register/provider contract. This is NOT a whole transitive-tree equivalence
+  claim. The changed budget method is independently mocked in the legacy
+  completion test; its new implementation is not tested on this old checkout.
+- Requirements read: the worker prompt; the external adversarial-loop plan
+  (including part 1 steps 5–8), tracker and findings ledger, read-only;
+  root/backend rules, workflow authority/verification sections, the backend
+  verification battery and INV-VERIFY-013. Applicable merged clauses are
+  INV-MONEY-043 and INV-SEC-165. No product fix, migration, provider call,
+  production action, shared stack, canonical runner or whole backend suite
+  is part of this review.
+- Candidates are recorded locally in `b68-patrol-candidates.json`, with no
+  newly allocated SEC IDs. External ledger/tracker edits are prohibited by
+  the brief. The explicit one-commit/current-branch instruction is followed;
+  the CTO's requested per-sibling branch split and ledger import are left to
+  the orchestrator, rather than moving or rewriting this inherited branch.
+
+## Defect shapes and bounded sibling sweep
+
+Local discovery receipts are in `b68-patrol-searches.json`. The reproducible
+read-only Git-object sweep is `python3 docs/evidence/b68-patrol-target-sweep.py`;
+`b68-patrol-target-searches.json` retains each regex, exact hit count and first
+ten sample hits (explicitly marked truncated where applicable). It reads
+`backend/src` at the merge and excludes named test/support filename patterns.
+Its corpus count is a discovery count, not a proof of production classification
+or exhaustive security review. Search hits alone are not findings.
+
+| Merged fix | Shape of defect | Sibling call paths actually compared / disposition |
+| --- | --- | --- |
+| `efa6e4ceef` / SEC-075, login budgets | Charging a wide shared budget for narrow refusals lets one source deny unrelated sign-ins; charging successful logins similarly spends failure headroom. | Read merged global LoginBudgetGuard/charge helper, PasswordLoginBudgetGuard/ordered charges, request-ledger give-back and BFF release interceptor. Searched `chargeOrdered`, `budgets.charge`, `releaseCharges`, credential writers and controller login routes. The BFF credential route has the interceptor; `auth/session/login` is authenticated audit tracking, not a second password grant; the internal hook is unconditionally ceremony-disabled. No additional reproduced login-budget sibling. |
+| `efa6e4ceef` / account and mail budgets | Address-only guessing limits admit distributed account attacks, while recovery requests can invalidate the mailbox owner's still-live links or flood mail. | Compared familiar-address marker/read, unfamiliar rolling ceiling, boot rate ordering, legacy RecoveryService charge order and both stores' issue paths. The merged BFF store preserves under-bound live links and caps account-wide issuance. Legacy completion is separately reproduced as B68-C2; same-link replay remains U2 below. No mail/provider traffic exercised. |
+| `efa6e4ceef` / lockout facts | Attacker-controlled identifier variation creates unbounded persistent denial facts instead of a bounded fact per scope/window. | Read recordLockoutEvent, its address/account/global dedupe, keyed detail writer and request-ledger paths. Searched `recordLockoutEvent`, `writeControlAudit` and measurement-id consumers. No additional reproduced fact-amplification sibling; no retention/volume or database proof claimed. |
+| `efa6e4ceef` / AE-U2, AE-02 | Interceptor-only observation misses guard refusals, and per-route meters miss a principal spreading enumeration across routes. | Read merged global refusal filter hook, principal aggregate throttler and enumeration interceptor/rolling counter. Compared the separate global budget guard. Guard-origin enumeration refusal coverage is U1, not a claimed PASS. |
+| `efa6e4ceef`, `ac5eca912d` / AE-03 | A bounded first audience page is mistaken for the complete set, silently dropping later recipients. | Read merged teacher parent page query, tenant-bound guardian relation, controller/service propagation and complete internal getClassParents/getParentsByIds joins; compared TeacherClassesService roster/enrollment caps and their ownership gate. The roster caps are U4; no new audience sibling is reproduced. Portal changes were read in commit excerpts but not modified or executed, consistent with backend/docs-only scope. |
+| `ad855cb741` / release control | An authority adapter installed without verified boot/target context or signed owner acceptance could widen a release from request or environment facts. | Read merged bootControlContext, runtimeControlAuthority, releaseControlRuntimeRefusal, closed operator-session adapter and provider wiring. Searched their constructors/callers across target backend blobs. Only the runtime-gated provider factory installs the adapter; its operator source remains absent. No additional reproduced control-authority sibling; no owner acceptance or release state changed. |
+| `0e1b53198e` / B65-C1 | A generic bill write authors collected totals without a recorded collection and transactional audit custody. | Compared merged boarding create/update assertion and BoardingExeatService caller with financial generic invoice PATCH and finance invoice DTO/helper writes. The financial PATCH now explicitly rejects amount_paid. No new generic collection-write sibling reproduced. |
+| `0e1b53198e`, `6e61c97317` / SEC-076/079 | A local total-minus-paid equation omits aid/ledger commitments, reserving or charging value the obligation no longer owes. | Read merged shared chargeable balance, gateway locked/unlocked contexts, pending initiation/resume, provider-operation reservations, write-off headroom, fee-capture quarantine and record-payment finalization. Compared the distinct feature-19 provider_intents load/reserve/audit path: B68-C1. Reminder/reconciliation presentation or finalizer questions remain U3, not additional confirmed charges. |
+| `26c57ca883` | Moving a controller leaves stale route/SDK/catalogue bindings or omits a throttle dependency. | Read the catalogue source relocation and final controller/module wiring. This is verification repair accompanying the parent route split, not evidence of another backend authorization hole. No freshness/census gate was run or credited. |
+| `b437e5ee53` | A success-budget test can pass without asserting each sign-in actually succeeded. | Reviewed fixture/assertion repair; new regressions assert observable money/provider outcomes and keep control assertions. No new runtime path introduced. |
+| `ab7d36bf24`, `7fcfbc036e`, `d83cde46a8` | A bounded live-link scan can fail to retire excess when its cap is smaller than the accepted issue limit. | Read each retirement change and final oldest-first take/retirement arithmetic; compared legacy store issuance and BFF sibling claim/retirement. The ledger already records excessive configured scan size as SEC-083: do not allocate a duplicate. No new scan-bound finding reproduced. |
+| `ad7c5bd97c`, `5421f7b5b8` | A generated digest or casted test fixture can drift from the reviewed contract and hide a build/type failure. | Projection/fixture maintenance, not another backend product security fix. Generated code was not edited; focused strict typecheck and lint of this run's tests are recorded below. |
+| `859bb9a8cc` | A build verifier resolves outside the backend-only context and therefore cannot protect a hermetic image build. | Read verifier guard relocation and INV-VERIFY-138 contract; compared the backend script entry point with its repository wrapper. No additional backend/src runtime defect inferred, and no image/hermetic-build PASS claimed. |
+
+## Reproduced local ledger candidates
+
+### B68-C1 — separate provider_intents reservation remains aid-blind (contained)
+
+- Site: `backend/src/finance-collection/provider/provider-intent-ledger.helper.ts:84–97`;
+  real reservation/audit caller `provider-intent-reserve.helper.ts:58–96`.
+- Shape: total minus recorded paid minus applied waivers minus local provider
+  holds is not the shared aid-aware obligation headroom. Parent fixes:
+  SEC-076/079, `0e1b53198e` / `6e61c97317`; INV-MONEY-043 class sweep.
+- Test: `backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts`.
+  Three red assertions show 100.00 computed/reserved after 80.00 committed
+  aid against 100.00, and a reservation write despite full aid coverage.
+  Three controls cover paid/waiver/hold subtraction, explicit sibling-school
+  refusal and the empty shipped operation register. The invoice double
+  checks id/tenant only; this is not a full relation-predicate security proof.
+- Final red command output: `    Received: "100.00"` and
+  `    +   "writes": 1,`. Verifier output:
+  `B68-C1: aid-blind provider-intent unit reproduced; 3 expected failures, 3 controls passed; shipped register empty`.
+- Containment: synthetic admission is supplied directly to the real reserve
+  unit. The production operation register is empty. This does not prove an
+  enabled provider charge, actual database overcommit, race or live High.
+  Deduplicate/import under SEC-076/079 as appropriate.
+
+### B68-C2 — legacy recovery/setup still permits overlapping sibling completion
+
+- Site: `backend/src/auth-ceremonies/recovery-completion.service.ts:96–112,128–135`;
+  store issuance/claim semantics at `auth-ceremony.store.ts:36–58,103–110`.
+- Shape: an artifact-local claim is not account-purpose exclusivity before
+  password-provider I/O. Parent fix `ac5eca912d`; INV-SEC-165. This is the
+  older auth_ceremonies path, not a failed retest of fixed bff_ceremony_links.
+- Test: `backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts`.
+  The real service runs over the existing module MemoryCeremonyStore and
+  SandboxProvider. After the first completion reaches a deterministic provider
+  barrier, issuance creates another link without superseding the claimed row;
+  its completion enters the provider too. Recovery and setup each fail the
+  one-provider-call assertion. The barrier is always released in finally.
+  Different-account concurrency, different-intent same-artifact refusal and
+  completed exact-intent replay are the three passing controls.
+- Final red output: `    +   "providerCalls": 2,` and
+  `    +   "sibling": "completed",`. Verifier output:
+  `B68-C2: legacy recovery and setup units admit overlapping provider calls; 2 expected failures, 3 controls passed; provider doubled`.
+- Limits: store behavior is the existing in-memory SQL-semantic double, not a
+  real PostgreSQL concurrency execution. Budgets are independently admitted.
+  The default legacy provider binding is UnavailableIdentityProvider. No HTTP
+  profile admission, real credential overwrite or live severity is asserted.
+
+## UNCONFIRMED questions and non-closure
+
+- U1 — `common/security-signals/enumeration-signal.interceptor.ts` at the merge
+  observes downstream HttpException misses, while guards run before it.
+  Tried: read the global filter/guard/interceptor wiring and compare the fixed
+  429 refusal-log path. No exact-merge HTTP guard-denial signal test was built;
+  guard-origin 403/404 enumeration coverage remains UNCONFIRMED.
+- U2 — same-artifact, same-intent overlapping credential completions. Tried:
+  compare legacy replay and the merged BFF claim's same-intent CAS arm with the
+  new sibling exclusion (which explicitly excludes this link's id). No
+  exact-merge BFF provider-overlap test was run. Do not generalize B68-C2 to
+  the patched store or claim that exact-intent concurrency is secured.
+- U3 — reminder delivery and manual reconciliation retain legacy-balance
+  calculations in some preflight/message code. Tried: read reminder claim/
+  balance rendering, validateReconcileAmount and the merged shared-headroom
+  finalizers/capture checks. No aid-aware dunning or real commit/rollback
+  reproducer was built; neither an over-charge nor a new ledger failure is
+  confirmed there.
+- U4 — TeacherClassesService class-roster/enrollment reads have fixed takes.
+  Tried: read their class-ownership gate and compare complete parent-audience
+  joins. No proof that these caller contracts promise a complete roster, nor
+  a downstream failing audience test, was produced. A cap alone is not a
+  security finding; completeness remains UNCONFIRMED, not a PASS.
+
+## Commands and verification receipts
+
+All companion names below are relative to `docs/evidence/`. Each TXT receipt
+records command, cwd, output and exit code. Test processes clear inherited
+application environment and use the documented installed tslib NODE_PATH.
+Jest always has `--maxWorkers=3` and an explicit suite list.
+
+- `b68-patrol-red-final.txt`: expected exit 1,
+  `Test Suites: 2 failed, 2 total` and
+  `Tests:       5 failed, 6 passed, 11 total`; no pending/setup failures in the
+  JSON results. These tests deliberately remain red; this is not suite PASS.
+- `b68-patrol-lint-verified.txt`: scoped eslint, exit 0,
+  `B68_ESLINT_PASS: two review specs, zero warnings`.
+- `b68-patrol-typecheck-verified.txt`: narrow no-emit test config, exit 0,
+  `B68_TYPECHECK_PASS: two review specs and imported production paths`.
+  Neither this check nor transpile-only Jest is a production build.
+- `b68-patrol-preservation.txt`: four adjacent existing suites, exit 0,
+  `Test Suites: 4 passed, 4 total` and `Tests:       41 passed, 41 total`.
+  Negative-case WARN output is retained. Diagnostic preservation on this
+  checkout only, not canonical backend proof or batch-68 gate execution.
+- `node docs/evidence/b68-patrol-verify.mjs`, exit 0, verifies exact per-candidate
+  outcomes/counts, no setup failures/pending tests, fourteen source identities
+  and permitted tracked scope. Output:
+  `B68_EXPECTED_RED_CONFIRMED: 5 security assertions failed; 6 controls passed; zero setup errors or pending tests`.
+  This verifies an expected-red review artifact, not security closure.
+
+Unsuccessful attempts are not credited: initial provider fixture relation
+matching caused NotFound setup/control failures, corrected before the final
+red run; initial lint/typecheck receipts retain formatting/self-referential
+fixture typing diagnostics. The first verifier wrongly expected Jest failure
+message text to contain the test title; it now separately validates candidate
+titles and nonempty assertion failures. No production guard was removed or
+fixed, no assertion in an existing test was deleted, and no threshold or
+baseline was weakened. Central full-suite/staging retest and finding closure
+remain fix-lane/orchestrator responsibilities.
+
+---
+
+# PR #863 / batch 65 follow-up patrol — 2026-12-08
+
+This section is the current patrol deliverable. The original batch-58–60 report
+below is preserved as historical work, not re-executed or credited by this run.
+The CTO continuation narrows this patrol to fixes introduced by PR #863 at
+`53b0e7047607585c6148363c22f7169f61ea6f30`.
+
+## Current provenance and evidence limits
+
+- Starting checkout: clean `test/regression-review-b60-20261207` at
+  `a634c8accdf2206dfa2b30511b3a39d1c9e3259e`. Existing commits `c255d46d4a`
+  and `a634c8accd`, their tests and prior evidence were read and preserved.
+- The checkout is not the batch-65 merge tree. This review reads that merge's
+  Git objects without switching, merging or copying production source. The
+  actual units tested and their directly relevant DTO/scope/money/policy files
+  are byte-identical to that merge: 14 files are checked in
+  `b65-patrol-source-binding.txt` and independently by
+  `node docs/evidence/b65-patrol-verify.mjs` using working-file Git hashes.
+  This establishes the bounded unit findings, NOT an execution of the entire
+  batch-65 application or every transitive module at its merge tree.
+- Requirements read: assigned prompt, the entire external security-adversarial
+  loop plan, read-only defense tracker and findings ledger, root/backend rules,
+  MASTERPIECE_WORKFLOW, verification battery, INV-VERIFY-013, INV-MONEY-018,
+  and PR #863's new INV-MONEY-042/043 clauses.
+- The candidates below are local ledger-import candidates in
+  `b65-patrol-candidates.json`, not edits to the external ledger and not new
+  allocated SEC IDs. No production source, threshold, migration or external
+  system is changed. No provider call, shared stack, hosted service, full backend
+  suite or canonical backend runner is exercised by this patrol.
+- The worker explicitly requires one commit on the current branch. The three
+  sibling groups therefore have independent test files in that one commit;
+  splitting them onto per-finding fix branches remains an orchestrator action
+  under the CTO's branch-per-sibling note. No extra branches are manufactured.
+
+## Defect shapes and sibling sweep
+
+Exact merge history and runtime/security-contract patch excerpts are retained
+in `b65-patrol-merge-review.json` (raw receipt encoded without altering its
+patch-context whitespace); the complete commit list was also inspected
+with `git log --oneline 53b0e70476^1..53b0e70476^2` and `git show --stat`.
+Discovery searches are retained in `b65-patrol-searches.json` and
+`b65-patrol-dispatch-search.json`: regex, root and production hit lines, with
+test hits filtered out. These are discovery receipts, not exhaustive safety
+proofs. Source and call-path reads determine the dispositions below.
+
+| Merged fix | Defect shape | Sibling paths examined / disposition |
+| --- | --- | --- |
+| `36de6fa813` / SEC-023 | A generic invoice metadata PATCH authors collected money without a payment or transactional audit fact. | Compared `finance/invoice-update.helper.ts` plus its whitelist DTO, `financial/financial-payments.service.ts`, and boarding create/update DTO → BoardingMessController → BoardingService/BoardingExeatService → mess-bill helpers. B65-C1 reproduces unaudited collection in the boarding sibling. The finance DTO does not admit amount_paid; an arbitrary direct helper payload is not claimed as an HTTP bypass. |
+| `f916817126` / SEC-026 | An award-local or legacy-only headroom equation omits other writers' obligation value, allowing the same headroom to be spent twice. | Followed new aid validation/shared computation/legacy credit finalization; compared credit-note backstop, financial record-payment credit, write-off headroom, provider reservation and gateway charge-context reads. B65-C2/C3 reproduce two separate aid-blind readers. Canonical charge initiation and the record-payment finalizer remain bounded UNCONFIRMED questions below. |
+| `523eb2af0b` / SEC-027 | A prompt alias has no exact PROMPT decision, trusts school-unfiltered staff roles, or dispatches with different account/environment facts than those admitted. | Reviewed target FinancialMpesaPromptAdmissionGuard, validateMpesaCharge, dispatch resolver and current school-effective payment-role helper. Searched all initiateMpesaPayment, momo.initiate, request-to-pay and prompt decorator paths, including generic provider-operation submission/dispatch. No additional confirmed school/PROMPT-admission sibling in those inspected paths. This is not an all-backend authorization PASS. |
+| `7f55ba8423` / prompt siblings | Passing only a decision ID while reloading mutable configuration permits account/environment drift between admission and provider dispatch. | Read shared bindPromptDispatchGateway and target controller/service argument propagation for canonical M-Pesa, finance MTN/Airtel and the payments Airtel alias. The target snapshots/freeze/binding cover those inspected aliases; no additional confirmed drift bypass. Generic provider dispatch uses its persisted intent tuple and current-decision revalidation, not a second gateway-config lookup. No adapter was exercised. |
+| `5400c178fb` / bank-transfer fixture | A test double omits the real invoice's school/headroom inputs and does not prove the sibling's over-credit refusal. | Fixture/test repair, not another production path; shared credit finalizer and its bank-review caller were compared. No new database or bank-provider proof credited here. |
+| `cda05843f1` / wiring pins | A newly added security proof is omitted from measured migration wiring/counts. | Reviewed commit metadata and gate-file changes; this is verification wiring outside the admitted backend runtime search. No additional backend defect inferred and no migration wiring PASS claimed. |
+| `8a93c5dadd`, `f8bb661802` / restore declarations | A dependent migration is absent from revert-first restore notes or the declaration is not copied into its comment header. | Declaration/header-only maintenance; no backend production security shape. No migration file was edited/applied and no whole-chain migration proof claimed. |
+
+## Reproduced ledger candidates
+
+Each candidate is a synthetic unit/DTO-service regression kept failing. These
+are not current-profile/live exploit confirmations. All source lines refer to
+production files whose blob identities match the batch-65 merge.
+
+### B65-C1 — mess bills still accept unaudited collected totals
+
+- Sites: `backend/src/boarding/mess-bill-payment-state.ts:64,86`, through
+  `backend/src/boarding/boarding-exeat.service.ts:158,173` and
+  `backend/src/boarding/dto/boarding.dto.ts:537,579`.
+- Shape/parent: SEC-023 / `36de6fa813`; changing a bill's collected total through
+  a generic write avoids collection custody. INV-MONEY-018's transactional
+  audit principle is applicable; the boarding-specific collection operation
+  and refusal contract need CTO triage, not a product change in this review.
+- Test: `backend/src/boarding/b65-review-mess-bill-collection.spec.ts`.
+- Real ValidationPipe plus real service/helpers accept creation with 100.00 paid,
+  increasing 0.00 to 100.00 and erasing 50.00 to 0.00. Synthetic payment/audit
+  delegates are never invoked. Notes-only and sibling-school refusal controls
+  pass. Authentication/active-profile admission are not tested.
+- `b65-patrol-final-run.txt`: `    +   "amountPaid": "100.00",` and
+  `    +   "refused": false,`. Verifier output:
+  `B65-C1: 3 expected failing regressions; 2 controls passed`.
+
+### B65-C2 — write-off headroom ignores committed aid (contained)
+
+- Sites: `backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts:120,132`;
+  prepare/approve callers at `finance-writeoff-write.helper.ts:143,234`.
+- Shape/parent: SEC-026 / `f916817126`; a competing reader uses total minus
+  legacy paid minus its own facts, omitting aid. INV-MONEY-043 class sweep and
+  BP-DEBT-WRITEOFF-001 FR-019/020 headroom contract.
+- Test: `backend/src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts`.
+- After 80.00 aid against a 100.00 obligation, the real headroom/admissibility
+  helper reports 100.00 and accepts 21.00. Aid leaves the legacy basis unchanged,
+  so assertSettledBasis does not repair this omission.
+- Current impact is contained: the actual profile function returns false and
+  policy resolution returns null. The test deliberately exercises the dormant
+  unit, not an enabled service or committed database write-off. No live high
+  severity is claimed; this is an activation-conformance candidate.
+- `b65-patrol-final-run.txt`: `    +   "headroom": "100.00",` and
+  `    +   "refusal": null,`. Verifier output:
+  `B65-C2: 1 expected failing regressions; 2 controls passed`.
+
+### B65-C3 — provider reservations have a separate aid-blind equation
+
+- Sites: `backend/src/finance/provider-operation-reservation.helper.ts:192,214,228`.
+  Dispatch calls the reservation inside its claim transaction at
+  `backend/src/finance/provider-operation-dispatch.helper.ts:193–200`.
+- Shape/parent: SEC-026 / `f916817126`; PROMPT and invoice-backed MANDATE reserve
+  invoice value using total minus legacy paid minus provider holds, without aid
+  (or the shared ledger adjustment/allocation equation). INV-MONEY-043 class
+  sweep; feature-75 FR-014 authoritative invoice entitlement.
+- Test: `backend/src/finance/b65-review-provider-reservation-aid-headroom.spec.ts`.
+- Both operations reserve 21.00 after 80.00 aid against a 100.00 invoice, and
+  actually invoke the synthetic reservation insert. Exact 20.00 reservation
+  and refusal when existing provider holds consume 80.00 are passing controls.
+- This proves the reservation unit, not operation admission, an adapter call,
+  a real prompt, a successful charge, a race or a database over-credit commit.
+  The batch-65 aid trigger does not cover provider_operation_reservations;
+  that absence was read in its Git object, not exercised against PostgreSQL.
+- `b65-patrol-final-run.txt`: `    +     "outcome": "reserved",` and
+  `    +   "writes": 1,`. Verifier output:
+  `B65-C3: 2 expected failing regressions; 2 controls passed`.
+
+## UNCONFIRMED and bounded non-findings
+
+- Gateway preflight (`finance/finance-gateway-invoice.helper.ts:76,127`) still
+  derives balance from legacy total/paid rather than shared aid headroom. The
+  full canonical initiation path, later reservations, entitlement gates and
+  delayed-settlement recovery were read/compared but not reproduced at the
+  batch-65 application tree. No additional accepted-charge finding is asserted.
+- `financial/financial-payment-invoice-scope.helper.ts:126` calls the updated
+  finalizer without the positive-credit option. Source inspection alone is not
+  an over-credit finding: the new invoice database trigger independently checks
+  shared headroom and can roll back that transaction. No PostgreSQL acceptance,
+  rollback/error-mapping or provider-recovery attack was run on this path.
+- The generic finance update helper passes a Prisma-shaped data object, but
+  `FinanceUpdateInvoiceDto` does not admit amount_paid. A direct untyped helper
+  call is not a demonstrated whitelisted HTTP collection bypass; no finding.
+- The prior batch-60 candidates, tracker job states and off-branch fixes are not
+  retested or closed by this narrowed patrol. Candidate import/deduplication,
+  per-finding branch split and activation/live severity remain CTO work.
+
+## Current command receipts
+
+Companions are under `docs/evidence/`; exact commands, cwd, stdout/stderr and exit
+codes are retained in each TXT receipt. Jest always uses `--maxWorkers=3`,
+clears inherited application environment, and supplies the repository-documented
+installed tslib NODE_PATH. Its `--json` result is `b65-patrol-results.json`.
+
+- Final review execution, `b65-patrol-final-run.txt`: expected exit 1,
+  `Test Suites: 3 failed, 3 total` and
+  `Tests:       6 failed, 6 passed, 12 total`. All failures are security
+  assertions, with no skipped tests or runtime/setup failures.
+- Final focused lint/typecheck, `b65-patrol-final-checks.txt`: exit 0,
+  `B65_ESLINT_PASS: three review specs, zero warnings` and
+  `B65_TYPECHECK_PASS: three review specs and imported production paths`.
+  This is the narrow test config, not a full production typecheck/build.
+- Four adjacent existing suites, `b65-patrol-preservation.txt`: exit 0,
+  `Test Suites: 4 passed, 4 total` and `Tests:       50 passed, 50 total`.
+  Diagnostic preservation only, not canonical backend proof.
+- `node docs/evidence/b65-patrol-verify.mjs`, `b65-patrol-verification.txt`:
+  validates exact candidate/test counts and outcomes, no setup failures, current
+  source identities against PR #863 and the permitted diff. It verifies an
+  EXPECTED RED artifact; its success is not a security-suite PASS.
+- Earlier red receipts are retained rather than replaced: `red.txt` and
+  `red-final.txt` predate the create-path case and have five failures; the final
+  case set has six. `lint-initial.txt` records formatting errors subsequently
+  corrected. `checks-complete.txt` records one formatting error introduced while
+  adding the create-path test; the final checks include its correction.
+
+No fix, mutation of a production guard, release/convergence claim or live finding
+closure is made. The requested regressions intentionally remain red.
+
+---
+
+# Historical batch 58–60 defensive sibling regression review
 
 Scope: `90e4486ce5..744c0648c6`; roadmap item 51 / INV-VERIFY-013. This is a source review and synthetic unit/controller reproduction, not a staging retest, release approval, canonical backend receipt, or claim that the backend is free of other defects. Production code is deliberately left unchanged. The new regressions are deliberately red.
 

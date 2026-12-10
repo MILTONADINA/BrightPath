@@ -28,10 +28,8 @@ part 'conduct_hearing_fair_process_dto.g.dart';
 @BuiltValue()
 abstract class ConductHearingFairProcessDto
     implements
-        Built<
-          ConductHearingFairProcessDto,
-          ConductHearingFairProcessDtoBuilder
-        > {
+        Built<ConductHearingFairProcessDto,
+            ConductHearingFairProcessDtoBuilder> {
   @BuiltValueField(wireName: r'hearing_id')
   String get hearingId;
 
@@ -77,9 +75,9 @@ abstract class ConductHearingFairProcessDto
 
   ConductHearingFairProcessDto._();
 
-  factory ConductHearingFairProcessDto([
-    void updates(ConductHearingFairProcessDtoBuilder b),
-  ]) = _$ConductHearingFairProcessDto;
+  factory ConductHearingFairProcessDto(
+          [void updates(ConductHearingFairProcessDtoBuilder b)]) =
+      _$ConductHearingFairProcessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductHearingFairProcessDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$ConductHearingFairProcessDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductHearingFairProcessDto,
-    _$ConductHearingFairProcessDto,
+    _$ConductHearingFairProcessDto
   ];
 
   @override
@@ -123,9 +121,8 @@ class _$ConductHearingFairProcessDtoSerializer
     yield r'receipts';
     yield serializers.serialize(
       object.receipts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductHearingReceiptViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConductHearingReceiptViewDto)]),
     );
     yield r'receipts_truncated';
     yield serializers.serialize(
@@ -181,11 +178,9 @@ class _$ConductHearingFairProcessDtoSerializer
     ConductHearingFairProcessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -224,9 +219,8 @@ class _$ConductHearingFairProcessDtoSerializer
         case r'receipts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductHearingReceiptViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductHearingReceiptViewDto)]),
           ) as BuiltList<ConductHearingReceiptViewDto>;
           result.receipts.replace(valueDes);
           break;

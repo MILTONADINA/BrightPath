@@ -17,10 +17,8 @@ part 'participation_contest_review_view.g.dart';
 @BuiltValue()
 abstract class ParticipationContestReviewView
     implements
-        Built<
-          ParticipationContestReviewView,
-          ParticipationContestReviewViewBuilder
-        > {
+        Built<ParticipationContestReviewView,
+            ParticipationContestReviewViewBuilder> {
   @BuiltValueField(wireName: r'state')
   ParticipationContestReviewViewStateEnum get state;
   // enum stateEnum {  OPEN,  REVIEWED,  };
@@ -31,9 +29,9 @@ abstract class ParticipationContestReviewView
 
   ParticipationContestReviewView._();
 
-  factory ParticipationContestReviewView([
-    void updates(ParticipationContestReviewViewBuilder b),
-  ]) = _$ParticipationContestReviewView;
+  factory ParticipationContestReviewView(
+          [void updates(ParticipationContestReviewViewBuilder b)]) =
+      _$ParticipationContestReviewView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParticipationContestReviewViewBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ParticipationContestReviewViewSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationContestReviewView,
-    _$ParticipationContestReviewView,
+    _$ParticipationContestReviewView
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$ParticipationContestReviewViewSerializer
     ParticipationContestReviewView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,18 +95,16 @@ class _$ParticipationContestReviewViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ParticipationContestReviewViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(ParticipationContestReviewViewStateEnum),
           ) as ParticipationContestReviewViewStateEnum;
           result.state = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ParticipationContestReviewViewOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ParticipationContestReviewViewOutcomeEnum),
           ) as ParticipationContestReviewViewOutcomeEnum;
           result.outcome = valueDes;
           break;

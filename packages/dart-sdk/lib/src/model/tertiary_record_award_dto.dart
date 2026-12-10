@@ -40,9 +40,9 @@ abstract class TertiaryRecordAwardDto
 
   TertiaryRecordAwardDto._();
 
-  factory TertiaryRecordAwardDto([
-    void updates(TertiaryRecordAwardDtoBuilder b),
-  ]) = _$TertiaryRecordAwardDto;
+  factory TertiaryRecordAwardDto(
+          [void updates(TertiaryRecordAwardDtoBuilder b)]) =
+      _$TertiaryRecordAwardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordAwardDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$TertiaryRecordAwardDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordAwardDto,
-    _$TertiaryRecordAwardDto,
+    _$TertiaryRecordAwardDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$TertiaryRecordAwardDtoSerializer
     TertiaryRecordAwardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for Prisma calls */
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleGrantActor } from './role-grant-rules.helper';
 import type { RoleGrantRoot } from './role-grant-issue.helper';
 
@@ -163,6 +165,56 @@ export function grantStoreFake() {
 }
 
 export type GrantStoreFake = ReturnType<typeof grantStoreFake>;
+
+/** Typed Prisma surface backed by the same predicate-aware grant tables. */
+export function grantPrisma(db: GrantStoreFake): PrismaService {
+  const prisma = unitPrisma();
+  const tables = [
+    [prisma.access_grants, db.access_grants],
+    [prisma.platform_grant_revocations, db.platform_grant_revocations],
+    [prisma.profiles, db.profiles],
+    [prisma.control_plane_audit_facts, db.control_plane_audit_facts],
+  ] as const;
+  for (const [delegate, fake] of tables) {
+    jest
+      .spyOn(delegate, 'findMany')
+      .mockImplementation(jest.fn().mockImplementation(fake.findMany));
+    jest
+      .spyOn(delegate, 'findFirst')
+      .mockImplementation(jest.fn().mockImplementation(fake.findFirst));
+    jest
+      .spyOn(delegate, 'create')
+      .mockImplementation(jest.fn().mockImplementation(fake.create));
+  }
+  jest
+    .spyOn(prisma, '$executeRaw')
+    .mockImplementation(jest.fn().mockImplementation(db.$executeRaw));
+  jest.spyOn(prisma, '$transaction').mockImplementation(
+    jest
+      .fn()
+      .mockImplementation(
+        (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+          return db.$transaction(() => fn(prisma));
+        },
+      ),
+  );
+  return prisma;
+}
+
+/** No ambient credentials and no soft-delete transaction proxy around spies. */
+export function unitPrisma(): PrismaService {
+  return Object.assign(
+    new PrismaClient({
+      adapter: new PrismaPg({
+        connectionString: 'postgresql://test@127.0.0.1:1/test',
+      }),
+    }),
+    {
+      onModuleInit: () => Promise.resolve(),
+      onModuleDestroy: () => Promise.resolve(),
+    },
+  );
+}
 
 export function asRoot(db: GrantStoreFake): RoleGrantRoot {
   return db as unknown as RoleGrantRoot;

@@ -76,9 +76,9 @@ abstract class OwnerSchoolResponseDto
 
   OwnerSchoolResponseDto._();
 
-  factory OwnerSchoolResponseDto([
-    void updates(OwnerSchoolResponseDtoBuilder b),
-  ]) = _$OwnerSchoolResponseDto;
+  factory OwnerSchoolResponseDto(
+          [void updates(OwnerSchoolResponseDtoBuilder b)]) =
+      _$OwnerSchoolResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerSchoolResponseDtoBuilder b) => b;
@@ -93,7 +93,7 @@ class _$OwnerSchoolResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerSchoolResponseDto,
-    _$OwnerSchoolResponseDto,
+    _$OwnerSchoolResponseDto
   ];
 
   @override
@@ -209,11 +209,9 @@ class _$OwnerSchoolResponseDtoSerializer
     OwnerSchoolResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

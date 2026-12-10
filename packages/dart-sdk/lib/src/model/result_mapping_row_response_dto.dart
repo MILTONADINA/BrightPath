@@ -85,9 +85,9 @@ abstract class ResultMappingRowResponseDto
 
   ResultMappingRowResponseDto._();
 
-  factory ResultMappingRowResponseDto([
-    void updates(ResultMappingRowResponseDtoBuilder b),
-  ]) = _$ResultMappingRowResponseDto;
+  factory ResultMappingRowResponseDto(
+          [void updates(ResultMappingRowResponseDtoBuilder b)]) =
+      _$ResultMappingRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResultMappingRowResponseDtoBuilder b) => b;
@@ -102,7 +102,7 @@ class _$ResultMappingRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResultMappingRowResponseDto,
-    _$ResultMappingRowResponseDto,
+    _$ResultMappingRowResponseDto
   ];
 
   @override
@@ -205,11 +205,9 @@ class _$ResultMappingRowResponseDtoSerializer
     ResultMappingRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

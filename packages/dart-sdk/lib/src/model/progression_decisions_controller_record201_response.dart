@@ -20,10 +20,8 @@ part 'progression_decisions_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class ProgressionDecisionsControllerRecord201Response
     implements
-        Built<
-          ProgressionDecisionsControllerRecord201Response,
-          ProgressionDecisionsControllerRecord201ResponseBuilder
-        > {
+        Built<ProgressionDecisionsControllerRecord201Response,
+            ProgressionDecisionsControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProgressionDecisionsControllerRecord201Response
 
   ProgressionDecisionsControllerRecord201Response._();
 
-  factory ProgressionDecisionsControllerRecord201Response([
-    void updates(ProgressionDecisionsControllerRecord201ResponseBuilder b),
-  ]) = _$ProgressionDecisionsControllerRecord201Response;
+  factory ProgressionDecisionsControllerRecord201Response(
+          [void updates(
+              ProgressionDecisionsControllerRecord201ResponseBuilder b)]) =
+      _$ProgressionDecisionsControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProgressionDecisionsControllerRecord201ResponseBuilder b,
-  ) => b;
+          ProgressionDecisionsControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProgressionDecisionsControllerRecord201Response>
-  get serializer =>
-      _$ProgressionDecisionsControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$ProgressionDecisionsControllerRecord201ResponseSerializer();
 }
 
 class _$ProgressionDecisionsControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProgressionDecisionsControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProgressionDecisionsControllerRecord201Response,
-    _$ProgressionDecisionsControllerRecord201Response,
+    _$ProgressionDecisionsControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProgressionDecisionsControllerRecord201ResponseSerializer
     ProgressionDecisionsControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

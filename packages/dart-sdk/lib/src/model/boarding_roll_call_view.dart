@@ -49,7 +49,7 @@ class _$BoardingRollCallViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRollCallView,
-    _$BoardingRollCallView,
+    _$BoardingRollCallView
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$BoardingRollCallViewSerializer
     BoardingRollCallView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

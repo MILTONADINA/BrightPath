@@ -1,5 +1,5 @@
 /**
- * CTO-RELEASE-CONTROL-PROPOSAL-001 (ADR-007 Amendment 4, DRAFT): the
+ * CTO-RELEASE-CONTROL-PROPOSAL-001 (ADR-007 Amendment 4, accepted in chat, receipt pending): the
  * release-control operator authority is installed only in a verified practice
  * runtime on a marked practice target. A production-identified runtime, an
  * unverified boot and a practice policy outside its target stay uninstalled
@@ -33,10 +33,8 @@ import {
   PRACTICE_STACK_MARKER,
   PRACTICE_STACK_MARKER_VALUE,
 } from './practice-release-stack.helper';
-import {
-  RELEASE_CONTROL_AMENDMENT_ACCEPTED,
-  releaseControlRuntimeRefusal,
-} from './release-control-runtime-admission.helper';
+import { releaseControlAmendmentAccepted } from './release-control-acceptance.helper';
+import { releaseControlRuntimeRefusal } from './release-control-runtime-admission.helper';
 import type { BootPolicy, DeploymentTarget } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
@@ -93,8 +91,8 @@ const practiceBoot = () => installed(practicePolicy(), PRACTICE_TARGET);
 const productionBoot = () => installed(productionPolicy(), TEST_TARGET);
 
 describe('releaseControlRuntimeRefusal (the one installation predicate)', () => {
-  it('the owner acceptance of Amendment 4 does not exist', () => {
-    expect(RELEASE_CONTROL_AMENDMENT_ACCEPTED).toBe(false);
+  it('no signed owner acceptance receipt of Amendment 4 exists in this tree', () => {
+    expect(releaseControlAmendmentAccepted()).toBe(false);
   });
 
   it('admits only a verified practice policy on a marked practice target', () => {

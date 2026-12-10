@@ -18,10 +18,8 @@ part 'payroll_run_export_ref_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollRunExportRefResponseDto
     implements
-        Built<
-          PayrollRunExportRefResponseDto,
-          PayrollRunExportRefResponseDtoBuilder
-        > {
+        Built<PayrollRunExportRefResponseDto,
+            PayrollRunExportRefResponseDtoBuilder> {
   @BuiltValueField(wireName: r'exportId')
   String get exportId;
 
@@ -36,9 +34,9 @@ abstract class PayrollRunExportRefResponseDto
 
   PayrollRunExportRefResponseDto._();
 
-  factory PayrollRunExportRefResponseDto([
-    void updates(PayrollRunExportRefResponseDtoBuilder b),
-  ]) = _$PayrollRunExportRefResponseDto;
+  factory PayrollRunExportRefResponseDto(
+          [void updates(PayrollRunExportRefResponseDtoBuilder b)]) =
+      _$PayrollRunExportRefResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollRunExportRefResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$PayrollRunExportRefResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunExportRefResponseDto,
-    _$PayrollRunExportRefResponseDto,
+    _$PayrollRunExportRefResponseDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$PayrollRunExportRefResponseDtoSerializer
     PayrollRunExportRefResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

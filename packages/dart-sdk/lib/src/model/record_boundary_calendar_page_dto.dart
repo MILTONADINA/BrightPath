@@ -19,10 +19,8 @@ part 'record_boundary_calendar_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCalendarPageDto
     implements
-        Built<
-          RecordBoundaryCalendarPageDto,
-          RecordBoundaryCalendarPageDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarPageDto,
+            RecordBoundaryCalendarPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryCalendarViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class RecordBoundaryCalendarPageDto
 
   RecordBoundaryCalendarPageDto._();
 
-  factory RecordBoundaryCalendarPageDto([
-    void updates(RecordBoundaryCalendarPageDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarPageDto;
+  factory RecordBoundaryCalendarPageDto(
+          [void updates(RecordBoundaryCalendarPageDtoBuilder b)]) =
+      _$RecordBoundaryCalendarPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$RecordBoundaryCalendarPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarPageDto,
-    _$RecordBoundaryCalendarPageDto,
+    _$RecordBoundaryCalendarPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$RecordBoundaryCalendarPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryCalendarViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecordBoundaryCalendarViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$RecordBoundaryCalendarPageDtoSerializer
     RecordBoundaryCalendarPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$RecordBoundaryCalendarPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCalendarViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryCalendarViewDto)]),
           ) as BuiltList<RecordBoundaryCalendarViewDto>;
           result.data.replace(valueDes);
           break;

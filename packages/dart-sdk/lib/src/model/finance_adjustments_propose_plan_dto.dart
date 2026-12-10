@@ -21,10 +21,8 @@ part 'finance_adjustments_propose_plan_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsProposePlanDto
     implements
-        Built<
-          FinanceAdjustmentsProposePlanDto,
-          FinanceAdjustmentsProposePlanDtoBuilder
-        > {
+        Built<FinanceAdjustmentsProposePlanDto,
+            FinanceAdjustmentsProposePlanDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -44,9 +42,9 @@ abstract class FinanceAdjustmentsProposePlanDto
 
   FinanceAdjustmentsProposePlanDto._();
 
-  factory FinanceAdjustmentsProposePlanDto([
-    void updates(FinanceAdjustmentsProposePlanDtoBuilder b),
-  ]) = _$FinanceAdjustmentsProposePlanDto;
+  factory FinanceAdjustmentsProposePlanDto(
+          [void updates(FinanceAdjustmentsProposePlanDtoBuilder b)]) =
+      _$FinanceAdjustmentsProposePlanDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsProposePlanDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$FinanceAdjustmentsProposePlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsProposePlanDto,
-    _$FinanceAdjustmentsProposePlanDto,
+    _$FinanceAdjustmentsProposePlanDto
   ];
 
   @override
@@ -90,16 +88,14 @@ class _$FinanceAdjustmentsProposePlanDtoSerializer
     yield r'currency';
     yield serializers.serialize(
       object.currency,
-      specifiedType: const FullType(
-        FinanceAdjustmentsProposePlanDtoCurrencyEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsProposePlanDtoCurrencyEnum),
     );
     yield r'installments';
     yield serializers.serialize(
       object.installments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsPlanInstallmentDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceAdjustmentsPlanInstallmentDto)]),
     );
   }
 
@@ -109,11 +105,9 @@ class _$FinanceAdjustmentsProposePlanDtoSerializer
     FinanceAdjustmentsProposePlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,18 +146,16 @@ class _$FinanceAdjustmentsProposePlanDtoSerializer
         case r'currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsProposePlanDtoCurrencyEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsProposePlanDtoCurrencyEnum),
           ) as FinanceAdjustmentsProposePlanDtoCurrencyEnum;
           result.currency = valueDes;
           break;
         case r'installments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsPlanInstallmentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsPlanInstallmentDto)]),
           ) as BuiltList<FinanceAdjustmentsPlanInstallmentDto>;
           result.installments.replace(valueDes);
           break;
@@ -334,10 +326,11 @@ class FinanceAdjustmentsProposePlanDtoCurrencyEnum extends EnumClass {
       _$financeAdjustmentsProposePlanDtoCurrencyEnum_ZWG;
 
   static Serializer<FinanceAdjustmentsProposePlanDtoCurrencyEnum>
-  get serializer => _$financeAdjustmentsProposePlanDtoCurrencyEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsProposePlanDtoCurrencyEnumSerializer;
 
   const FinanceAdjustmentsProposePlanDtoCurrencyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsProposePlanDtoCurrencyEnum> get values =>
       _$financeAdjustmentsProposePlanDtoCurrencyEnumValues;

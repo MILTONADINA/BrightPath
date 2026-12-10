@@ -20,10 +20,8 @@ part 'upsert_admission_number_settings_dto.g.dart';
 @BuiltValue()
 abstract class UpsertAdmissionNumberSettingsDto
     implements
-        Built<
-          UpsertAdmissionNumberSettingsDto,
-          UpsertAdmissionNumberSettingsDtoBuilder
-        > {
+        Built<UpsertAdmissionNumberSettingsDto,
+            UpsertAdmissionNumberSettingsDtoBuilder> {
   /// Admission number prefix
   @BuiltValueField(wireName: r'prefix')
   String? get prefix;
@@ -50,9 +48,9 @@ abstract class UpsertAdmissionNumberSettingsDto
 
   UpsertAdmissionNumberSettingsDto._();
 
-  factory UpsertAdmissionNumberSettingsDto([
-    void updates(UpsertAdmissionNumberSettingsDtoBuilder b),
-  ]) = _$UpsertAdmissionNumberSettingsDto;
+  factory UpsertAdmissionNumberSettingsDto(
+          [void updates(UpsertAdmissionNumberSettingsDtoBuilder b)]) =
+      _$UpsertAdmissionNumberSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertAdmissionNumberSettingsDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$UpsertAdmissionNumberSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertAdmissionNumberSettingsDto,
-    _$UpsertAdmissionNumberSettingsDto,
+    _$UpsertAdmissionNumberSettingsDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$UpsertAdmissionNumberSettingsDtoSerializer
     UpsertAdmissionNumberSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

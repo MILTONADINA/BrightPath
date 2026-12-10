@@ -20,10 +20,8 @@ part 'work_leave_leave_admin_controller_record_emergency201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveAdminControllerRecordEmergency201Response
     implements
-        Built<
-          WorkLeaveLeaveAdminControllerRecordEmergency201Response,
-          WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder
-        > {
+        Built<WorkLeaveLeaveAdminControllerRecordEmergency201Response,
+            WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class WorkLeaveLeaveAdminControllerRecordEmergency201Response
 
   WorkLeaveLeaveAdminControllerRecordEmergency201Response._();
 
-  factory WorkLeaveLeaveAdminControllerRecordEmergency201Response([
-    void updates(
-      WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder b,
-    ),
-  ]) = _$WorkLeaveLeaveAdminControllerRecordEmergency201Response;
+  factory WorkLeaveLeaveAdminControllerRecordEmergency201Response(
+      [void updates(
+          WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder
+              b)]) = _$WorkLeaveLeaveAdminControllerRecordEmergency201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder b,
-  ) => b;
+          WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveLeaveAdminControllerRecordEmergency201Response>
-  get serializer =>
-      _$WorkLeaveLeaveAdminControllerRecordEmergency201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveLeaveAdminControllerRecordEmergency201ResponseSerializer();
 }
 
 class _$WorkLeaveLeaveAdminControllerRecordEmergency201ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkLeaveLeaveAdminControllerRecordEmergency201Response
-        > {
+            WorkLeaveLeaveAdminControllerRecordEmergency201Response> {
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveAdminControllerRecordEmergency201Response,
-    _$WorkLeaveLeaveAdminControllerRecordEmergency201Response,
+    _$WorkLeaveLeaveAdminControllerRecordEmergency201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$WorkLeaveLeaveAdminControllerRecordEmergency201ResponseSerializer
     WorkLeaveLeaveAdminControllerRecordEmergency201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$WorkLeaveLeaveAdminControllerRecordEmergency201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required WorkLeaveLeaveAdminControllerRecordEmergency201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

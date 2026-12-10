@@ -113,7 +113,7 @@ class _$IctSupportTicketDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportTicketDto,
-    _$IctSupportTicketDto,
+    _$IctSupportTicketDto
   ];
 
   @override
@@ -229,11 +229,9 @@ class _$IctSupportTicketDtoSerializer
     IctSupportTicketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

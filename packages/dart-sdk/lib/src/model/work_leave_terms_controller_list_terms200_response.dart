@@ -20,10 +20,8 @@ part 'work_leave_terms_controller_list_terms200_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTermsControllerListTerms200Response
     implements
-        Built<
-          WorkLeaveTermsControllerListTerms200Response,
-          WorkLeaveTermsControllerListTerms200ResponseBuilder
-        > {
+        Built<WorkLeaveTermsControllerListTerms200Response,
+            WorkLeaveTermsControllerListTerms200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class WorkLeaveTermsControllerListTerms200Response
 
   WorkLeaveTermsControllerListTerms200Response._();
 
-  factory WorkLeaveTermsControllerListTerms200Response([
-    void updates(WorkLeaveTermsControllerListTerms200ResponseBuilder b),
-  ]) = _$WorkLeaveTermsControllerListTerms200Response;
+  factory WorkLeaveTermsControllerListTerms200Response(
+          [void updates(
+              WorkLeaveTermsControllerListTerms200ResponseBuilder b)]) =
+      _$WorkLeaveTermsControllerListTerms200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTermsControllerListTerms200ResponseBuilder b,
-  ) => b;
+          WorkLeaveTermsControllerListTerms200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTermsControllerListTerms200Response>
-  get serializer => _$WorkLeaveTermsControllerListTerms200ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTermsControllerListTerms200ResponseSerializer();
 }
 
 class _$WorkLeaveTermsControllerListTerms200ResponseSerializer
@@ -58,7 +58,7 @@ class _$WorkLeaveTermsControllerListTerms200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTermsControllerListTerms200Response,
-    _$WorkLeaveTermsControllerListTerms200Response,
+    _$WorkLeaveTermsControllerListTerms200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$WorkLeaveTermsControllerListTerms200ResponseSerializer
     WorkLeaveTermsControllerListTerms200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

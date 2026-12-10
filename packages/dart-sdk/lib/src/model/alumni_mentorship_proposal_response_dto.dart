@@ -24,10 +24,8 @@ part 'alumni_mentorship_proposal_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipProposalResponseDto
     implements
-        Built<
-          AlumniMentorshipProposalResponseDto,
-          AlumniMentorshipProposalResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipProposalResponseDto,
+            AlumniMentorshipProposalResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class AlumniMentorshipProposalResponseDto
 
   AlumniMentorshipProposalResponseDto._();
 
-  factory AlumniMentorshipProposalResponseDto([
-    void updates(AlumniMentorshipProposalResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipProposalResponseDto;
+  factory AlumniMentorshipProposalResponseDto(
+          [void updates(AlumniMentorshipProposalResponseDtoBuilder b)]) =
+      _$AlumniMentorshipProposalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipProposalResponseDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$AlumniMentorshipProposalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipProposalResponseDto,
-    _$AlumniMentorshipProposalResponseDto,
+    _$AlumniMentorshipProposalResponseDto
   ];
 
   @override
@@ -138,11 +136,9 @@ class _$AlumniMentorshipProposalResponseDtoSerializer
     AlumniMentorshipProposalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -195,9 +191,8 @@ class _$AlumniMentorshipProposalResponseDtoSerializer
         case r'factors':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipProposalFactorsResponseDto),
           ) as AlumniMentorshipProposalFactorsResponseDto;
           result.factors.replace(valueDes);
           break;

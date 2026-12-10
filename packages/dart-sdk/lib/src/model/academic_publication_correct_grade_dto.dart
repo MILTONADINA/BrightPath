@@ -17,10 +17,8 @@ part 'academic_publication_correct_grade_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationCorrectGradeDto
     implements
-        Built<
-          AcademicPublicationCorrectGradeDto,
-          AcademicPublicationCorrectGradeDtoBuilder
-        > {
+        Built<AcademicPublicationCorrectGradeDto,
+            AcademicPublicationCorrectGradeDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -33,9 +31,9 @@ abstract class AcademicPublicationCorrectGradeDto
 
   AcademicPublicationCorrectGradeDto._();
 
-  factory AcademicPublicationCorrectGradeDto([
-    void updates(AcademicPublicationCorrectGradeDtoBuilder b),
-  ]) = _$AcademicPublicationCorrectGradeDto;
+  factory AcademicPublicationCorrectGradeDto(
+          [void updates(AcademicPublicationCorrectGradeDtoBuilder b)]) =
+      _$AcademicPublicationCorrectGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationCorrectGradeDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$AcademicPublicationCorrectGradeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationCorrectGradeDto,
-    _$AcademicPublicationCorrectGradeDto,
+    _$AcademicPublicationCorrectGradeDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$AcademicPublicationCorrectGradeDtoSerializer
     AcademicPublicationCorrectGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

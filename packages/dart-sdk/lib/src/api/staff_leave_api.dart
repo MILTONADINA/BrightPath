@@ -36,7 +36,7 @@ class StaffLeaveApi {
   /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveRequestsControllerAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkLeaveLeaveRequestsControllerAppeal201Response>>
-  workLeaveLeaveRequestsControllerAppeal({
+      workLeaveLeaveRequestsControllerAppeal({
     required String id,
     required WorkLeaveLeaveAppealDto workLeaveLeaveAppealDto,
     CancelToken? cancelToken,
@@ -47,17 +47,21 @@ class StaffLeaveApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/staff/leave/requests/{id}/appeals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -69,13 +73,14 @@ class StaffLeaveApi {
 
     try {
       const _type = FullType(WorkLeaveLeaveAppealDto);
-      _bodyData = _serializers.serialize(
-        workLeaveLeaveAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(workLeaveLeaveAppealDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -100,8 +105,7 @@ class StaffLeaveApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkLeaveLeaveRequestsControllerAppeal201Response,
-              ),
+                  WorkLeaveLeaveRequestsControllerAppeal201Response),
             ) as WorkLeaveLeaveRequestsControllerAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,7 +144,7 @@ class StaffLeaveApi {
   /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveRequestsControllerEvidence200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkLeaveLeaveRequestsControllerEvidence200Response>>
-  workLeaveLeaveRequestsControllerEvidence({
+      workLeaveLeaveRequestsControllerEvidence({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -150,17 +154,21 @@ class StaffLeaveApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/staff/leave/requests/{id}/evidence'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -184,8 +192,7 @@ class StaffLeaveApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkLeaveLeaveRequestsControllerEvidence200Response,
-              ),
+                  WorkLeaveLeaveRequestsControllerEvidence200Response),
             ) as WorkLeaveLeaveRequestsControllerEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(

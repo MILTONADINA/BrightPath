@@ -20,10 +20,8 @@ part 'library_licence_seats_controller_grant_seat201_response.g.dart';
 @BuiltValue()
 abstract class LibraryLicenceSeatsControllerGrantSeat201Response
     implements
-        Built<
-          LibraryLicenceSeatsControllerGrantSeat201Response,
-          LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder
-        > {
+        Built<LibraryLicenceSeatsControllerGrantSeat201Response,
+            LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryLicenceSeatsControllerGrantSeat201Response
 
   LibraryLicenceSeatsControllerGrantSeat201Response._();
 
-  factory LibraryLicenceSeatsControllerGrantSeat201Response([
-    void updates(LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder b),
-  ]) = _$LibraryLicenceSeatsControllerGrantSeat201Response;
+  factory LibraryLicenceSeatsControllerGrantSeat201Response(
+          [void updates(
+              LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder b)]) =
+      _$LibraryLicenceSeatsControllerGrantSeat201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder b,
-  ) => b;
+          LibraryLicenceSeatsControllerGrantSeat201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryLicenceSeatsControllerGrantSeat201Response>
-  get serializer =>
-      _$LibraryLicenceSeatsControllerGrantSeat201ResponseSerializer();
+      get serializer =>
+          _$LibraryLicenceSeatsControllerGrantSeat201ResponseSerializer();
 }
 
 class _$LibraryLicenceSeatsControllerGrantSeat201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryLicenceSeatsControllerGrantSeat201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLicenceSeatsControllerGrantSeat201Response,
-    _$LibraryLicenceSeatsControllerGrantSeat201Response,
+    _$LibraryLicenceSeatsControllerGrantSeat201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryLicenceSeatsControllerGrantSeat201ResponseSerializer
     LibraryLicenceSeatsControllerGrantSeat201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

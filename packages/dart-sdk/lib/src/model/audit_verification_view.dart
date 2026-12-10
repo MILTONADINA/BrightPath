@@ -48,9 +48,8 @@ abstract class AuditVerificationView
 
   AuditVerificationView._();
 
-  factory AuditVerificationView([
-    void updates(AuditVerificationViewBuilder b),
-  ]) = _$AuditVerificationView;
+  factory AuditVerificationView(
+      [void updates(AuditVerificationViewBuilder b)]) = _$AuditVerificationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditVerificationViewBuilder b) => b;
@@ -65,7 +64,7 @@ class _$AuditVerificationViewSerializer
   @override
   final Iterable<Type> types = const [
     AuditVerificationView,
-    _$AuditVerificationView,
+    _$AuditVerificationView
   ];
 
   @override
@@ -124,11 +123,9 @@ class _$AuditVerificationViewSerializer
     AuditVerificationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

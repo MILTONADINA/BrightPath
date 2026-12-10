@@ -20,10 +20,8 @@ part 'identity_contact_change_controller_start202_response.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeControllerStart202Response
     implements
-        Built<
-          IdentityContactChangeControllerStart202Response,
-          IdentityContactChangeControllerStart202ResponseBuilder
-        > {
+        Built<IdentityContactChangeControllerStart202Response,
+            IdentityContactChangeControllerStart202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IdentityContactChangeControllerStart202Response
 
   IdentityContactChangeControllerStart202Response._();
 
-  factory IdentityContactChangeControllerStart202Response([
-    void updates(IdentityContactChangeControllerStart202ResponseBuilder b),
-  ]) = _$IdentityContactChangeControllerStart202Response;
+  factory IdentityContactChangeControllerStart202Response(
+          [void updates(
+              IdentityContactChangeControllerStart202ResponseBuilder b)]) =
+      _$IdentityContactChangeControllerStart202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IdentityContactChangeControllerStart202ResponseBuilder b,
-  ) => b;
+          IdentityContactChangeControllerStart202ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IdentityContactChangeControllerStart202Response>
-  get serializer =>
-      _$IdentityContactChangeControllerStart202ResponseSerializer();
+      get serializer =>
+          _$IdentityContactChangeControllerStart202ResponseSerializer();
 }
 
 class _$IdentityContactChangeControllerStart202ResponseSerializer
@@ -59,7 +58,7 @@ class _$IdentityContactChangeControllerStart202ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeControllerStart202Response,
-    _$IdentityContactChangeControllerStart202Response,
+    _$IdentityContactChangeControllerStart202Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IdentityContactChangeControllerStart202ResponseSerializer
     IdentityContactChangeControllerStart202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

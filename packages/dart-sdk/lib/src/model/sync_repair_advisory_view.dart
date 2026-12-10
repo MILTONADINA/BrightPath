@@ -46,9 +46,9 @@ abstract class SyncRepairAdvisoryView
 
   SyncRepairAdvisoryView._();
 
-  factory SyncRepairAdvisoryView([
-    void updates(SyncRepairAdvisoryViewBuilder b),
-  ]) = _$SyncRepairAdvisoryView;
+  factory SyncRepairAdvisoryView(
+          [void updates(SyncRepairAdvisoryViewBuilder b)]) =
+      _$SyncRepairAdvisoryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncRepairAdvisoryViewBuilder b) => b;
@@ -63,7 +63,7 @@ class _$SyncRepairAdvisoryViewSerializer
   @override
   final Iterable<Type> types = const [
     SyncRepairAdvisoryView,
-    _$SyncRepairAdvisoryView,
+    _$SyncRepairAdvisoryView
   ];
 
   @override
@@ -107,9 +107,8 @@ class _$SyncRepairAdvisoryViewSerializer
     yield r'recovery_of_lost_bytes';
     yield serializers.serialize(
       object.recoveryOfLostBytes,
-      specifiedType: const FullType(
-        SyncRepairAdvisoryViewRecoveryOfLostBytesEnum,
-      ),
+      specifiedType:
+          const FullType(SyncRepairAdvisoryViewRecoveryOfLostBytesEnum),
     );
   }
 
@@ -119,11 +118,9 @@ class _$SyncRepairAdvisoryViewSerializer
     SyncRepairAdvisoryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -183,9 +180,8 @@ class _$SyncRepairAdvisoryViewSerializer
         case r'recovery_of_lost_bytes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SyncRepairAdvisoryViewRecoveryOfLostBytesEnum,
-            ),
+            specifiedType:
+                const FullType(SyncRepairAdvisoryViewRecoveryOfLostBytesEnum),
           ) as SyncRepairAdvisoryViewRecoveryOfLostBytesEnum;
           result.recoveryOfLostBytes = valueDes;
           break;
@@ -224,10 +220,11 @@ class SyncRepairAdvisoryViewRecoveryOfLostBytesEnum extends EnumClass {
       _$syncRepairAdvisoryViewRecoveryOfLostBytesEnum_NOT_CLAIMED;
 
   static Serializer<SyncRepairAdvisoryViewRecoveryOfLostBytesEnum>
-  get serializer => _$syncRepairAdvisoryViewRecoveryOfLostBytesEnumSerializer;
+      get serializer =>
+          _$syncRepairAdvisoryViewRecoveryOfLostBytesEnumSerializer;
 
   const SyncRepairAdvisoryViewRecoveryOfLostBytesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SyncRepairAdvisoryViewRecoveryOfLostBytesEnum> get values =>
       _$syncRepairAdvisoryViewRecoveryOfLostBytesEnumValues;

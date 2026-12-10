@@ -33,9 +33,9 @@ abstract class AssetStockCountResultDto
 
   AssetStockCountResultDto._();
 
-  factory AssetStockCountResultDto([
-    void updates(AssetStockCountResultDtoBuilder b),
-  ]) = _$AssetStockCountResultDto;
+  factory AssetStockCountResultDto(
+          [void updates(AssetStockCountResultDtoBuilder b)]) =
+      _$AssetStockCountResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockCountResultDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$AssetStockCountResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockCountResultDto,
-    _$AssetStockCountResultDto,
+    _$AssetStockCountResultDto
   ];
 
   @override
@@ -71,9 +71,8 @@ class _$AssetStockCountResultDtoSerializer
         ? null
         : serializers.serialize(
             object.variance,
-            specifiedType: const FullType.nullable(
-              AssetStockCountVarianceRowDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetStockCountVarianceRowDto),
           );
     yield r'replayed';
     yield serializers.serialize(
@@ -88,11 +87,9 @@ class _$AssetStockCountResultDtoSerializer
     AssetStockCountResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +114,8 @@ class _$AssetStockCountResultDtoSerializer
         case r'variance':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AssetStockCountVarianceRowDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetStockCountVarianceRowDto),
           ) as AssetStockCountVarianceRowDto?;
           if (valueDes == null) continue;
           result.variance.replace(valueDes);

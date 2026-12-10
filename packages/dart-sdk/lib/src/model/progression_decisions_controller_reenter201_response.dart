@@ -20,10 +20,8 @@ part 'progression_decisions_controller_reenter201_response.g.dart';
 @BuiltValue()
 abstract class ProgressionDecisionsControllerReenter201Response
     implements
-        Built<
-          ProgressionDecisionsControllerReenter201Response,
-          ProgressionDecisionsControllerReenter201ResponseBuilder
-        > {
+        Built<ProgressionDecisionsControllerReenter201Response,
+            ProgressionDecisionsControllerReenter201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProgressionDecisionsControllerReenter201Response
 
   ProgressionDecisionsControllerReenter201Response._();
 
-  factory ProgressionDecisionsControllerReenter201Response([
-    void updates(ProgressionDecisionsControllerReenter201ResponseBuilder b),
-  ]) = _$ProgressionDecisionsControllerReenter201Response;
+  factory ProgressionDecisionsControllerReenter201Response(
+          [void updates(
+              ProgressionDecisionsControllerReenter201ResponseBuilder b)]) =
+      _$ProgressionDecisionsControllerReenter201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProgressionDecisionsControllerReenter201ResponseBuilder b,
-  ) => b;
+          ProgressionDecisionsControllerReenter201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProgressionDecisionsControllerReenter201Response>
-  get serializer =>
-      _$ProgressionDecisionsControllerReenter201ResponseSerializer();
+      get serializer =>
+          _$ProgressionDecisionsControllerReenter201ResponseSerializer();
 }
 
 class _$ProgressionDecisionsControllerReenter201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProgressionDecisionsControllerReenter201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProgressionDecisionsControllerReenter201Response,
-    _$ProgressionDecisionsControllerReenter201Response,
+    _$ProgressionDecisionsControllerReenter201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProgressionDecisionsControllerReenter201ResponseSerializer
     ProgressionDecisionsControllerReenter201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

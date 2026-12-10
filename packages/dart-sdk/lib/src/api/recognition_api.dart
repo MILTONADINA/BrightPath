@@ -40,7 +40,7 @@ class RecognitionApi {
   /// Returns a [Future] containing a [Response] with a [RecognitionAudienceControllerListStudentAwards200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecognitionAudienceControllerListStudentAwards200Response>>
-  recognitionAudienceControllerListStudentAwards({
+      recognitionAudienceControllerListStudentAwards({
     required String studentId,
     num? limit = 25,
     String? after,
@@ -52,21 +52,21 @@ class RecognitionApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/recognition/students/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -75,17 +75,11 @@ class RecognitionApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -106,8 +100,7 @@ class RecognitionApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecognitionAudienceControllerListStudentAwards200Response,
-              ),
+                  RecognitionAudienceControllerListStudentAwards200Response),
             ) as RecognitionAudienceControllerListStudentAwards200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -147,7 +140,7 @@ class RecognitionApi {
   /// Returns a [Future] containing a [Response] with a [RecognitionControllerPublishAward201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecognitionControllerPublishAward201Response>>
-  recognitionControllerCorrectAward({
+      recognitionControllerCorrectAward({
     required String awardId,
     required CorrectRecognitionAwardDto correctRecognitionAwardDto,
     CancelToken? cancelToken,
@@ -159,21 +152,21 @@ class RecognitionApi {
   }) async {
     final _path = r'/api/v1/recognition/awards/{awardId}/corrections'
         .replaceAll(
-          '{'
-          r'awardId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            awardId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'awardId' '}',
+            encodeQueryParameter(_serializers, awardId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -185,13 +178,14 @@ class RecognitionApi {
 
     try {
       const _type = FullType(CorrectRecognitionAwardDto);
-      _bodyData = _serializers.serialize(
-        correctRecognitionAwardDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(correctRecognitionAwardDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -215,9 +209,8 @@ class RecognitionApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RecognitionControllerPublishAward201Response,
-              ),
+              specifiedType:
+                  const FullType(RecognitionControllerPublishAward201Response),
             ) as RecognitionControllerPublishAward201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -256,7 +249,7 @@ class RecognitionApi {
   /// Returns a [Future] containing a [Response] with a [RecognitionControllerPublishAward201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecognitionControllerPublishAward201Response>>
-  recognitionControllerPublishAward({
+      recognitionControllerPublishAward({
     required PublishRecognitionAwardDto publishRecognitionAwardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -268,10 +261,16 @@ class RecognitionApi {
     final _path = r'/api/v1/recognition/awards';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -283,13 +282,14 @@ class RecognitionApi {
 
     try {
       const _type = FullType(PublishRecognitionAwardDto);
-      _bodyData = _serializers.serialize(
-        publishRecognitionAwardDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(publishRecognitionAwardDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -313,9 +313,8 @@ class RecognitionApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RecognitionControllerPublishAward201Response,
-              ),
+              specifiedType:
+                  const FullType(RecognitionControllerPublishAward201Response),
             ) as RecognitionControllerPublishAward201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -354,7 +353,7 @@ class RecognitionApi {
   /// Returns a [Future] containing a [Response] with a [RecognitionDefinitionsControllerCreateDefinition201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecognitionDefinitionsControllerCreateDefinition201Response>>
-  recognitionDefinitionsControllerCreateDefinition({
+      recognitionDefinitionsControllerCreateDefinition({
     required CreateRecognitionDefinitionDto createRecognitionDefinitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -366,10 +365,16 @@ class RecognitionApi {
     final _path = r'/api/v1/recognition/definitions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -381,13 +386,14 @@ class RecognitionApi {
 
     try {
       const _type = FullType(CreateRecognitionDefinitionDto);
-      _bodyData = _serializers.serialize(
-        createRecognitionDefinitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createRecognitionDefinitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -412,8 +418,7 @@ class RecognitionApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecognitionDefinitionsControllerCreateDefinition201Response,
-              ),
+                  RecognitionDefinitionsControllerCreateDefinition201Response),
             ) as RecognitionDefinitionsControllerCreateDefinition201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -426,8 +431,7 @@ class RecognitionApi {
     }
 
     return Response<
-      RecognitionDefinitionsControllerCreateDefinition201Response
-    >(
+        RecognitionDefinitionsControllerCreateDefinition201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

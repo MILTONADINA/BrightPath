@@ -26,9 +26,9 @@ abstract class LmsQuizAttemptAllocateDto
 
   LmsQuizAttemptAllocateDto._();
 
-  factory LmsQuizAttemptAllocateDto([
-    void updates(LmsQuizAttemptAllocateDtoBuilder b),
-  ]) = _$LmsQuizAttemptAllocateDto;
+  factory LmsQuizAttemptAllocateDto(
+          [void updates(LmsQuizAttemptAllocateDtoBuilder b)]) =
+      _$LmsQuizAttemptAllocateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizAttemptAllocateDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$LmsQuizAttemptAllocateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizAttemptAllocateDto,
-    _$LmsQuizAttemptAllocateDto,
+    _$LmsQuizAttemptAllocateDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$LmsQuizAttemptAllocateDtoSerializer
     LmsQuizAttemptAllocateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

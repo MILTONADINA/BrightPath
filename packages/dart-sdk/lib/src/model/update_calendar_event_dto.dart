@@ -76,9 +76,9 @@ abstract class UpdateCalendarEventDto
 
   UpdateCalendarEventDto._();
 
-  factory UpdateCalendarEventDto([
-    void updates(UpdateCalendarEventDtoBuilder b),
-  ]) = _$UpdateCalendarEventDto;
+  factory UpdateCalendarEventDto(
+          [void updates(UpdateCalendarEventDtoBuilder b)]) =
+      _$UpdateCalendarEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCalendarEventDtoBuilder b) => b;
@@ -93,7 +93,7 @@ class _$UpdateCalendarEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateCalendarEventDto,
-    _$UpdateCalendarEventDto,
+    _$UpdateCalendarEventDto
   ];
 
   @override
@@ -164,9 +164,8 @@ class _$UpdateCalendarEventDtoSerializer
       yield r'meetingPlatform';
       yield serializers.serialize(
         object.meetingPlatform,
-        specifiedType: const FullType(
-          UpdateCalendarEventDtoMeetingPlatformEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateCalendarEventDtoMeetingPlatformEnum),
       );
     }
     if (object.syncToCalendar != null) {
@@ -198,11 +197,9 @@ class _$UpdateCalendarEventDtoSerializer
     UpdateCalendarEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -276,9 +273,8 @@ class _$UpdateCalendarEventDtoSerializer
         case r'meetingPlatform':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateCalendarEventDtoMeetingPlatformEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateCalendarEventDtoMeetingPlatformEnum),
           ) as UpdateCalendarEventDtoMeetingPlatformEnum;
           result.meetingPlatform = valueDes;
           break;

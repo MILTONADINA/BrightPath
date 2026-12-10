@@ -78,7 +78,7 @@ class _$ActivateAwardRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivateAwardRuleDto,
-    _$ActivateAwardRuleDto,
+    _$ActivateAwardRuleDto
   ];
 
   @override
@@ -142,11 +142,9 @@ class _$ActivateAwardRuleDtoSerializer
     ActivateAwardRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

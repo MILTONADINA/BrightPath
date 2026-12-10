@@ -26,10 +26,8 @@ part 'asset_evidence_condition_record_dto.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceConditionRecordDto
     implements
-        Built<
-          AssetEvidenceConditionRecordDto,
-          AssetEvidenceConditionRecordDtoBuilder
-        > {
+        Built<AssetEvidenceConditionRecordDto,
+            AssetEvidenceConditionRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -67,9 +65,9 @@ abstract class AssetEvidenceConditionRecordDto
 
   AssetEvidenceConditionRecordDto._();
 
-  factory AssetEvidenceConditionRecordDto([
-    void updates(AssetEvidenceConditionRecordDtoBuilder b),
-  ]) = _$AssetEvidenceConditionRecordDto;
+  factory AssetEvidenceConditionRecordDto(
+          [void updates(AssetEvidenceConditionRecordDtoBuilder b)]) =
+      _$AssetEvidenceConditionRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceConditionRecordDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$AssetEvidenceConditionRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceConditionRecordDto,
-    _$AssetEvidenceConditionRecordDto,
+    _$AssetEvidenceConditionRecordDto
   ];
 
   @override
@@ -115,9 +113,8 @@ class _$AssetEvidenceConditionRecordDtoSerializer
     yield r'event_type';
     yield serializers.serialize(
       object.eventType,
-      specifiedType: const FullType(
-        AssetEvidenceConditionRecordDtoEventTypeEnum,
-      ),
+      specifiedType:
+          const FullType(AssetEvidenceConditionRecordDtoEventTypeEnum),
     );
     yield r'condition';
     yield object.condition == null
@@ -170,11 +167,9 @@ class _$AssetEvidenceConditionRecordDtoSerializer
     AssetEvidenceConditionRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,9 +209,8 @@ class _$AssetEvidenceConditionRecordDtoSerializer
         case r'event_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetEvidenceConditionRecordDtoEventTypeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetEvidenceConditionRecordDtoEventTypeEnum),
           ) as AssetEvidenceConditionRecordDtoEventTypeEnum;
           result.eventType = valueDes;
           break;
@@ -311,10 +305,11 @@ class AssetEvidenceConditionRecordDtoEventTypeEnum extends EnumClass {
       _$assetEvidenceConditionRecordDtoEventTypeEnum_CHANGED;
 
   static Serializer<AssetEvidenceConditionRecordDtoEventTypeEnum>
-  get serializer => _$assetEvidenceConditionRecordDtoEventTypeEnumSerializer;
+      get serializer =>
+          _$assetEvidenceConditionRecordDtoEventTypeEnumSerializer;
 
   const AssetEvidenceConditionRecordDtoEventTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetEvidenceConditionRecordDtoEventTypeEnum> get values =>
       _$assetEvidenceConditionRecordDtoEventTypeEnumValues;

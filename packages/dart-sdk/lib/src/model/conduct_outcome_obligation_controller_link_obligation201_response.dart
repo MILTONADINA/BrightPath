@@ -20,10 +20,8 @@ part 'conduct_outcome_obligation_controller_link_obligation201_response.g.dart';
 @BuiltValue()
 abstract class ConductOutcomeObligationControllerLinkObligation201Response
     implements
-        Built<
-          ConductOutcomeObligationControllerLinkObligation201Response,
-          ConductOutcomeObligationControllerLinkObligation201ResponseBuilder
-        > {
+        Built<ConductOutcomeObligationControllerLinkObligation201Response,
+            ConductOutcomeObligationControllerLinkObligation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class ConductOutcomeObligationControllerLinkObligation201Response
 
   ConductOutcomeObligationControllerLinkObligation201Response._();
 
-  factory ConductOutcomeObligationControllerLinkObligation201Response([
-    void updates(
-      ConductOutcomeObligationControllerLinkObligation201ResponseBuilder b,
-    ),
-  ]) = _$ConductOutcomeObligationControllerLinkObligation201Response;
+  factory ConductOutcomeObligationControllerLinkObligation201Response(
+          [void updates(
+              ConductOutcomeObligationControllerLinkObligation201ResponseBuilder
+                  b)]) =
+      _$ConductOutcomeObligationControllerLinkObligation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductOutcomeObligationControllerLinkObligation201ResponseBuilder b,
-  ) => b;
+          ConductOutcomeObligationControllerLinkObligation201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductOutcomeObligationControllerLinkObligation201Response>
-  get serializer =>
-      _$ConductOutcomeObligationControllerLinkObligation201ResponseSerializer();
+      get serializer =>
+          _$ConductOutcomeObligationControllerLinkObligation201ResponseSerializer();
 }
 
 class _$ConductOutcomeObligationControllerLinkObligation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductOutcomeObligationControllerLinkObligation201Response
-        > {
+            ConductOutcomeObligationControllerLinkObligation201Response> {
   @override
   final Iterable<Type> types = const [
     ConductOutcomeObligationControllerLinkObligation201Response,
-    _$ConductOutcomeObligationControllerLinkObligation201Response,
+    _$ConductOutcomeObligationControllerLinkObligation201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$ConductOutcomeObligationControllerLinkObligation201ResponseSerializer
     ConductOutcomeObligationControllerLinkObligation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$ConductOutcomeObligationControllerLinkObligation201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductOutcomeObligationControllerLinkObligation201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

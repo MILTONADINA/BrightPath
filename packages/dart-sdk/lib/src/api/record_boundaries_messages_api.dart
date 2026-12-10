@@ -40,7 +40,7 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesReadControllerInbox200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesReadControllerInbox200Response>>
-  recordBoundariesMessagesReadControllerInbox({
+      recordBoundariesMessagesReadControllerInbox({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -53,10 +53,16 @@ class RecordBoundariesMessagesApi {
     final _path = r'/api/v1/messages/audience-inbox';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -65,17 +71,11 @@ class RecordBoundariesMessagesApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -96,8 +96,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerInbox200Response,
-              ),
+                  RecordBoundariesMessagesReadControllerInbox200Response),
             ) as RecordBoundariesMessagesReadControllerInbox200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -136,7 +135,7 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesReadControllerMarkRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesReadControllerMarkRead200Response>>
-  recordBoundariesMessagesReadControllerMarkRead({
+      recordBoundariesMessagesReadControllerMarkRead({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -146,17 +145,21 @@ class RecordBoundariesMessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/audience-inbox/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -180,8 +183,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerMarkRead200Response,
-              ),
+                  RecordBoundariesMessagesReadControllerMarkRead200Response),
             ) as RecordBoundariesMessagesReadControllerMarkRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -222,7 +224,7 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesReadControllerOperation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesReadControllerOperation200Response>>
-  recordBoundariesMessagesReadControllerOperation({
+      recordBoundariesMessagesReadControllerOperation({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -234,17 +236,21 @@ class RecordBoundariesMessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/audience-operations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -253,17 +259,11 @@ class RecordBoundariesMessagesApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -284,8 +284,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerOperation200Response,
-              ),
+                  RecordBoundariesMessagesReadControllerOperation200Response),
             ) as RecordBoundariesMessagesReadControllerOperation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -325,9 +324,9 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesSendControllerSendClass202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesSendControllerSendClass202Response>>
-  recordBoundariesMessagesSendControllerSendClass({
+      recordBoundariesMessagesSendControllerSendClass({
     required RecordBoundariesMessageClassSendDto
-    recordBoundariesMessageClassSendDto,
+        recordBoundariesMessageClassSendDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -345,7 +344,11 @@ class RecordBoundariesMessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -357,13 +360,14 @@ class RecordBoundariesMessagesApi {
 
     try {
       const _type = FullType(RecordBoundariesMessageClassSendDto);
-      _bodyData = _serializers.serialize(
-        recordBoundariesMessageClassSendDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordBoundariesMessageClassSendDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -388,8 +392,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
+                  RecordBoundariesMessagesSendControllerSendClass202Response),
             ) as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -429,9 +432,9 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesSendControllerSendClass202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesSendControllerSendClass202Response>>
-  recordBoundariesMessagesSendControllerSendDirect({
+      recordBoundariesMessagesSendControllerSendDirect({
     required RecordBoundariesMessageDirectSendDto
-    recordBoundariesMessageDirectSendDto,
+        recordBoundariesMessageDirectSendDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -449,7 +452,11 @@ class RecordBoundariesMessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -461,13 +468,14 @@ class RecordBoundariesMessagesApi {
 
     try {
       const _type = FullType(RecordBoundariesMessageDirectSendDto);
-      _bodyData = _serializers.serialize(
-        recordBoundariesMessageDirectSendDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordBoundariesMessageDirectSendDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -492,8 +500,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
+                  RecordBoundariesMessagesSendControllerSendClass202Response),
             ) as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -533,9 +540,9 @@ class RecordBoundariesMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesMessagesSendControllerSendClass202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesMessagesSendControllerSendClass202Response>>
-  recordBoundariesMessagesSendControllerSendGroup({
+      recordBoundariesMessagesSendControllerSendGroup({
     required RecordBoundariesMessageGroupSendDto
-    recordBoundariesMessageGroupSendDto,
+        recordBoundariesMessageGroupSendDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -553,7 +560,11 @@ class RecordBoundariesMessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -565,13 +576,14 @@ class RecordBoundariesMessagesApi {
 
     try {
       const _type = FullType(RecordBoundariesMessageGroupSendDto);
-      _bodyData = _serializers.serialize(
-        recordBoundariesMessageGroupSendDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordBoundariesMessageGroupSendDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -596,8 +608,7 @@ class RecordBoundariesMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
+                  RecordBoundariesMessagesSendControllerSendClass202Response),
             ) as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(

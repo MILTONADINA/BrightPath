@@ -20,10 +20,8 @@ part 'file_lifecycle_controller_reacquire200_response.g.dart';
 @BuiltValue()
 abstract class FileLifecycleControllerReacquire200Response
     implements
-        Built<
-          FileLifecycleControllerReacquire200Response,
-          FileLifecycleControllerReacquire200ResponseBuilder
-        > {
+        Built<FileLifecycleControllerReacquire200Response,
+            FileLifecycleControllerReacquire200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class FileLifecycleControllerReacquire200Response
 
   FileLifecycleControllerReacquire200Response._();
 
-  factory FileLifecycleControllerReacquire200Response([
-    void updates(FileLifecycleControllerReacquire200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerReacquire200Response;
+  factory FileLifecycleControllerReacquire200Response(
+          [void updates(
+              FileLifecycleControllerReacquire200ResponseBuilder b)]) =
+      _$FileLifecycleControllerReacquire200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileLifecycleControllerReacquire200ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class FileLifecycleControllerReacquire200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FileLifecycleControllerReacquire200Response>
-  get serializer => _$FileLifecycleControllerReacquire200ResponseSerializer();
+      get serializer =>
+          _$FileLifecycleControllerReacquire200ResponseSerializer();
 }
 
 class _$FileLifecycleControllerReacquire200ResponseSerializer
@@ -57,7 +57,7 @@ class _$FileLifecycleControllerReacquire200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FileLifecycleControllerReacquire200Response,
-    _$FileLifecycleControllerReacquire200Response,
+    _$FileLifecycleControllerReacquire200Response
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$FileLifecycleControllerReacquire200ResponseSerializer
     FileLifecycleControllerReacquire200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +127,8 @@ class _$FileLifecycleControllerReacquire200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessFileReservationResponseDto,
-            ),
+            specifiedType:
+                const FullType(DurableProcessFileReservationResponseDto),
           ) as DurableProcessFileReservationResponseDto;
           result.data.replace(valueDes);
           break;

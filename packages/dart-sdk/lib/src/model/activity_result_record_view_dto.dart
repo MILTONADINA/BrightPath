@@ -31,9 +31,9 @@ abstract class ActivityResultRecordViewDto
 
   ActivityResultRecordViewDto._();
 
-  factory ActivityResultRecordViewDto([
-    void updates(ActivityResultRecordViewDtoBuilder b),
-  ]) = _$ActivityResultRecordViewDto;
+  factory ActivityResultRecordViewDto(
+          [void updates(ActivityResultRecordViewDtoBuilder b)]) =
+      _$ActivityResultRecordViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityResultRecordViewDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ActivityResultRecordViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityResultRecordViewDto,
-    _$ActivityResultRecordViewDto,
+    _$ActivityResultRecordViewDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$ActivityResultRecordViewDtoSerializer
     ActivityResultRecordViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +116,8 @@ class _$ActivityResultRecordViewDtoSerializer
         case r'recognition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ActivityResultRecordViewDtoRecognitionEnum,
-            ),
+            specifiedType:
+                const FullType(ActivityResultRecordViewDtoRecognitionEnum),
           ) as ActivityResultRecordViewDtoRecognitionEnum;
           result.recognition = valueDes;
           break;
@@ -159,7 +156,7 @@ class ActivityResultRecordViewDtoRecognitionEnum extends EnumClass {
       _$activityResultRecordViewDtoRecognitionEnum_WITHHELD;
 
   static Serializer<ActivityResultRecordViewDtoRecognitionEnum>
-  get serializer => _$activityResultRecordViewDtoRecognitionEnumSerializer;
+      get serializer => _$activityResultRecordViewDtoRecognitionEnumSerializer;
 
   const ActivityResultRecordViewDtoRecognitionEnum._(String name) : super(name);
 

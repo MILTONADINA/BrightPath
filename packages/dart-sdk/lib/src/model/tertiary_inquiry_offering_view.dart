@@ -37,9 +37,9 @@ abstract class TertiaryInquiryOfferingView
 
   TertiaryInquiryOfferingView._();
 
-  factory TertiaryInquiryOfferingView([
-    void updates(TertiaryInquiryOfferingViewBuilder b),
-  ]) = _$TertiaryInquiryOfferingView;
+  factory TertiaryInquiryOfferingView(
+          [void updates(TertiaryInquiryOfferingViewBuilder b)]) =
+      _$TertiaryInquiryOfferingView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryInquiryOfferingViewBuilder b) => b;
@@ -54,7 +54,7 @@ class _$TertiaryInquiryOfferingViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryInquiryOfferingView,
-    _$TertiaryInquiryOfferingView,
+    _$TertiaryInquiryOfferingView
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$TertiaryInquiryOfferingViewSerializer
     TertiaryInquiryOfferingView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

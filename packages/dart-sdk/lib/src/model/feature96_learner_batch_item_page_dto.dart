@@ -19,10 +19,8 @@ part 'feature96_learner_batch_item_page_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchItemPageDto
     implements
-        Built<
-          Feature96LearnerBatchItemPageDto,
-          Feature96LearnerBatchItemPageDtoBuilder
-        > {
+        Built<Feature96LearnerBatchItemPageDto,
+            Feature96LearnerBatchItemPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<Feature96LearnerBatchItemViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class Feature96LearnerBatchItemPageDto
 
   Feature96LearnerBatchItemPageDto._();
 
-  factory Feature96LearnerBatchItemPageDto([
-    void updates(Feature96LearnerBatchItemPageDtoBuilder b),
-  ]) = _$Feature96LearnerBatchItemPageDto;
+  factory Feature96LearnerBatchItemPageDto(
+          [void updates(Feature96LearnerBatchItemPageDtoBuilder b)]) =
+      _$Feature96LearnerBatchItemPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchItemPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchItemPageDto,
-    _$Feature96LearnerBatchItemPageDto,
+    _$Feature96LearnerBatchItemPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(Feature96LearnerBatchItemViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(Feature96LearnerBatchItemViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
     Feature96LearnerBatchItemPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(Feature96LearnerBatchItemViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(Feature96LearnerBatchItemViewDto)]),
           ) as BuiltList<Feature96LearnerBatchItemViewDto>;
           result.data.replace(valueDes);
           break;

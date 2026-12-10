@@ -51,10 +51,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/activity-feed';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,17 +69,11 @@ class TeacherApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (offset != null)
-        r'offset': encodeQueryParameter(
-          _serializers,
-          offset,
-          const FullType(num),
-        ),
+        r'offset':
+            encodeQueryParameter(_serializers, offset, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -116,10 +116,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/parents';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -128,17 +134,11 @@ class TeacherApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -177,10 +177,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/analytics/classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -222,10 +228,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/analytics/performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -267,10 +279,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/analytics/assignment-stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -312,10 +330,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/lms/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -359,10 +383,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/parents/by-ids';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -374,13 +404,14 @@ class TeacherApi {
 
     try {
       const _type = FullType(GetParentsByIdsDto);
-      _bodyData = _serializers.serialize(
-        getParentsByIdsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(getParentsByIdsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -423,10 +454,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/materials';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -468,10 +505,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/students';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -513,21 +556,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/assessments/{assessmentId}'.replaceAll(
-      '{'
-      r'assessmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        assessmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'assessmentId' '}',
+        encodeQueryParameter(_serializers, assessmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -569,10 +612,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/assessments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -614,10 +663,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/term-assessments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -661,10 +716,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/assessments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -676,13 +737,14 @@ class TeacherApi {
 
     try {
       const _type = FullType(CreateTeacherAssessmentDto);
-      _bodyData = _serializers.serialize(
-        createTeacherAssessmentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createTeacherAssessmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -725,21 +787,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/assessments/{assessmentId}'.replaceAll(
-      '{'
-      r'assessmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        assessmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'assessmentId' '}',
+        encodeQueryParameter(_serializers, assessmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -774,7 +836,7 @@ class TeacherApi {
   /// Returns a [Future] containing a [Response] with a [TeacherAssessmentsControllerGetAssessmentRoster200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TeacherAssessmentsControllerGetAssessmentRoster200Response>>
-  teacherAssessmentsControllerGetAssessmentRoster({
+      teacherAssessmentsControllerGetAssessmentRoster({
     required String assessmentId,
     num? limit = 100,
     String? after,
@@ -787,21 +849,22 @@ class TeacherApi {
   }) async {
     final _path = r'/api/v1/teacher/assessments/{assessmentId}/roster'
         .replaceAll(
-          '{'
-          r'assessmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            assessmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'assessmentId' '}',
+            encodeQueryParameter(
+                    _serializers, assessmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -810,17 +873,11 @@ class TeacherApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -841,8 +898,7 @@ class TeacherApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TeacherAssessmentsControllerGetAssessmentRoster200Response,
-              ),
+                  TeacherAssessmentsControllerGetAssessmentRoster200Response),
             ) as TeacherAssessmentsControllerGetAssessmentRoster200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -893,21 +949,22 @@ class TeacherApi {
   }) async {
     final _path = r'/api/v1/teacher/assessments/{assessmentId}/grades'
         .replaceAll(
-          '{'
-          r'assessmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            assessmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'assessmentId' '}',
+            encodeQueryParameter(
+                    _serializers, assessmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -922,7 +979,10 @@ class TeacherApi {
       _bodyData = _serializers.serialize(saveGradesDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -967,10 +1027,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/classes/student-count';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -982,13 +1048,14 @@ class TeacherApi {
 
     try {
       const _type = FullType(ClassStudentCountsDto);
-      _bodyData = _serializers.serialize(
-        classStudentCountsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(classStudentCountsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1031,21 +1098,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/classes/{classId}/enrollments'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1087,21 +1154,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/classes/{classId}/parents'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1143,21 +1210,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/classes/{classId}/roster'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1199,21 +1266,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/classes/{classId}/count'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1255,10 +1322,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/my-classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1300,10 +1373,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1345,10 +1424,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/term';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1390,10 +1475,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/profile';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1435,10 +1526,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1482,10 +1579,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/timetable';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1532,10 +1635,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/classes-subjects';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1577,10 +1686,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/courses';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1622,10 +1737,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/subjects';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1671,10 +1792,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/cats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1682,16 +1809,10 @@ class TeacherApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'classId':
+          encodeQueryParameter(_serializers, classId, const FullType(String)),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1736,31 +1857,27 @@ class TeacherApi {
     final _path =
         r'/api/v1/teacher/classes/{classId}/subjects/{subjectId}/grades'
             .replaceAll(
-              '{'
-              r'classId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                classId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'classId' '}',
+                encodeQueryParameter(
+                        _serializers, classId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'subjectId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                subjectId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'subjectId' '}',
+                encodeQueryParameter(
+                        _serializers, subjectId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1768,11 +1885,8 @@ class TeacherApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1815,10 +1929,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/grade-status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1826,16 +1946,10 @@ class TeacherApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
-      r'subjectId': encodeQueryParameter(
-        _serializers,
-        subjectId,
-        const FullType(String),
-      ),
+      r'classId':
+          encodeQueryParameter(_serializers, classId, const FullType(String)),
+      r'subjectId':
+          encodeQueryParameter(_serializers, subjectId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1876,10 +1990,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/homework';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1891,13 +2011,14 @@ class TeacherApi {
 
     try {
       const _type = FullType(CreateHomeworkDto);
-      _bodyData = _serializers.serialize(
-        createHomeworkDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createHomeworkDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1942,10 +2063,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/homework';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1953,11 +2080,8 @@ class TeacherApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
+      r'classId':
+          encodeQueryParameter(_serializers, classId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1998,10 +2122,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/assignments/recent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2050,10 +2180,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/submissions/recent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2100,10 +2236,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/assignments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2147,10 +2289,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/messages';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2159,11 +2307,8 @@ class TeacherApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2202,10 +2347,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/notifications/sent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2247,10 +2398,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/lms/dashboard';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2292,10 +2449,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/materials/with-courses';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2339,10 +2502,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/lms/assignments/recent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2351,11 +2520,8 @@ class TeacherApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2394,21 +2560,21 @@ class TeacherApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/teacher/{teacherId}/assignment-stats'.replaceAll(
-      '{'
-      r'teacherId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        teacherId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'teacherId' '}',
+        encodeQueryParameter(_serializers, teacherId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2450,10 +2616,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/widgets/class-performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2495,10 +2667,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/widgets/grading-tasks';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2540,10 +2718,16 @@ class TeacherApi {
     final _path = r'/api/v1/teacher/widgets/upcoming-classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

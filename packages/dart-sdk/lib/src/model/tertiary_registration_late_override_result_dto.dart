@@ -20,10 +20,8 @@ part 'tertiary_registration_late_override_result_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationLateOverrideResultDto
     implements
-        Built<
-          TertiaryRegistrationLateOverrideResultDto,
-          TertiaryRegistrationLateOverrideResultDtoBuilder
-        > {
+        Built<TertiaryRegistrationLateOverrideResultDto,
+            TertiaryRegistrationLateOverrideResultDtoBuilder> {
   @BuiltValueField(wireName: r'permission_id')
   String get permissionId;
 
@@ -37,20 +35,20 @@ abstract class TertiaryRegistrationLateOverrideResultDto
   /// Notice decision, recorded separately from the transition
   @BuiltValueField(wireName: r'notice_decision')
   TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum?
-  get noticeDecision;
+      get noticeDecision;
   // enum noticeDecisionEnum {  pending,  not_required,  };
 
   /// Refund decision, recorded separately; no money is applied
   @BuiltValueField(wireName: r'refund_decision')
   TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum?
-  get refundDecision;
+      get refundDecision;
   // enum refundDecisionEnum {  pending,  not_required,  };
 
   TertiaryRegistrationLateOverrideResultDto._();
 
-  factory TertiaryRegistrationLateOverrideResultDto([
-    void updates(TertiaryRegistrationLateOverrideResultDtoBuilder b),
-  ]) = _$TertiaryRegistrationLateOverrideResultDto;
+  factory TertiaryRegistrationLateOverrideResultDto(
+          [void updates(TertiaryRegistrationLateOverrideResultDtoBuilder b)]) =
+      _$TertiaryRegistrationLateOverrideResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationLateOverrideResultDtoBuilder b) =>
@@ -66,7 +64,7 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationLateOverrideResultDto,
-    _$TertiaryRegistrationLateOverrideResultDto,
+    _$TertiaryRegistrationLateOverrideResultDto
   ];
 
   @override
@@ -100,8 +98,7 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
         : serializers.serialize(
             object.noticeDecision,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum,
-            ),
+                TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum),
           );
     yield r'refund_decision';
     yield object.refundDecision == null
@@ -109,8 +106,7 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
         : serializers.serialize(
             object.refundDecision,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum,
-            ),
+                TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum),
           );
   }
 
@@ -120,11 +116,9 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
     TertiaryRegistrationLateOverrideResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,8 +159,7 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum,
-            ),
+                TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum),
           ) as TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum?;
           if (valueDes == null) continue;
           result.noticeDecision = valueDes;
@@ -175,8 +168,7 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum,
-            ),
+                TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum),
           ) as TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum?;
           if (valueDes == null) continue;
           result.refundDecision = valueDes;
@@ -215,31 +207,30 @@ class TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum
   /// Notice decision, recorded separately from the transition
   @BuiltValueEnumConst(wireName: r'pending')
   static const TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum
-  pending =
+      pending =
       _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum_pending;
 
   /// Notice decision, recorded separately from the transition
   @BuiltValueEnumConst(wireName: r'not_required')
   static const TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum
-  notRequired =
+      notRequired =
       _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum_notRequired;
 
   static Serializer<TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum>
-  get serializer =>
-      _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumSerializer;
 
   const TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum>
-  get values =>
-      _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumValues;
+      get values =>
+          _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumValues;
   static TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$tertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnumValueOf(
+          name);
 }
 
 class TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum
@@ -247,29 +238,28 @@ class TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum
   /// Refund decision, recorded separately; no money is applied
   @BuiltValueEnumConst(wireName: r'pending')
   static const TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum
-  pending =
+      pending =
       _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum_pending;
 
   /// Refund decision, recorded separately; no money is applied
   @BuiltValueEnumConst(wireName: r'not_required')
   static const TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum
-  notRequired =
+      notRequired =
       _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum_notRequired;
 
   static Serializer<TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum>
-  get serializer =>
-      _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumSerializer;
 
   const TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum>
-  get values =>
-      _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumValues;
+      get values =>
+          _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumValues;
   static TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$tertiaryRegistrationLateOverrideResultDtoRefundDecisionEnumValueOf(
+          name);
 }

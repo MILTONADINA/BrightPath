@@ -43,7 +43,8 @@ services:
         published: '0'
         host_ip: 127.0.0.1
     volumes:
-      - proof-storage:/var/lib/storage
+      # Same selectable named-volume form as the operator's production model.
+      - ${STORAGE_DATA_VOLUME:-storage-data}:/var/lib/storage:z
     environment:
       ANON_KEY: ${BP_BUCKET_PROOF_ANON_KEY:?runtime only}
       SERVICE_KEY: ${BP_BUCKET_PROOF_SERVICE_KEY:?runtime only}
@@ -66,4 +67,4 @@ services:
 volumes:
   proof-db:
   proof-config:
-  proof-storage:
+  storage-data:

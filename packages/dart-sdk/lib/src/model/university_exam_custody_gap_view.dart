@@ -24,10 +24,8 @@ part 'university_exam_custody_gap_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamCustodyGapView
     implements
-        Built<
-          UniversityExamCustodyGapView,
-          UniversityExamCustodyGapViewBuilder
-        > {
+        Built<UniversityExamCustodyGapView,
+            UniversityExamCustodyGapViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class UniversityExamCustodyGapView
 
   UniversityExamCustodyGapView._();
 
-  factory UniversityExamCustodyGapView([
-    void updates(UniversityExamCustodyGapViewBuilder b),
-  ]) = _$UniversityExamCustodyGapView;
+  factory UniversityExamCustodyGapView(
+          [void updates(UniversityExamCustodyGapViewBuilder b)]) =
+      _$UniversityExamCustodyGapView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamCustodyGapViewBuilder b) => b;
@@ -77,7 +75,7 @@ class _$UniversityExamCustodyGapViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamCustodyGapView,
-    _$UniversityExamCustodyGapView,
+    _$UniversityExamCustodyGapView
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$UniversityExamCustodyGapViewSerializer
     UniversityExamCustodyGapView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

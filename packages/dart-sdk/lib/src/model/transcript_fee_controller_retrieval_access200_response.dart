@@ -20,10 +20,8 @@ part 'transcript_fee_controller_retrieval_access200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptFeeControllerRetrievalAccess200Response
     implements
-        Built<
-          TranscriptFeeControllerRetrievalAccess200Response,
-          TranscriptFeeControllerRetrievalAccess200ResponseBuilder
-        > {
+        Built<TranscriptFeeControllerRetrievalAccess200Response,
+            TranscriptFeeControllerRetrievalAccess200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TranscriptFeeControllerRetrievalAccess200Response
 
   TranscriptFeeControllerRetrievalAccess200Response._();
 
-  factory TranscriptFeeControllerRetrievalAccess200Response([
-    void updates(TranscriptFeeControllerRetrievalAccess200ResponseBuilder b),
-  ]) = _$TranscriptFeeControllerRetrievalAccess200Response;
+  factory TranscriptFeeControllerRetrievalAccess200Response(
+          [void updates(
+              TranscriptFeeControllerRetrievalAccess200ResponseBuilder b)]) =
+      _$TranscriptFeeControllerRetrievalAccess200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptFeeControllerRetrievalAccess200ResponseBuilder b,
-  ) => b;
+          TranscriptFeeControllerRetrievalAccess200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptFeeControllerRetrievalAccess200Response>
-  get serializer =>
-      _$TranscriptFeeControllerRetrievalAccess200ResponseSerializer();
+      get serializer =>
+          _$TranscriptFeeControllerRetrievalAccess200ResponseSerializer();
 }
 
 class _$TranscriptFeeControllerRetrievalAccess200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TranscriptFeeControllerRetrievalAccess200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptFeeControllerRetrievalAccess200Response,
-    _$TranscriptFeeControllerRetrievalAccess200Response,
+    _$TranscriptFeeControllerRetrievalAccess200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TranscriptFeeControllerRetrievalAccess200ResponseSerializer
     TranscriptFeeControllerRetrievalAccess200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,6 +16,7 @@ import {
   registerConfirmedFile,
 } from './file-confirmation.helper';
 import { inspectForQuarantine } from './file-quarantine.helper';
+import { verifyLegacyReservedContent } from './upload-content-policy.helper';
 import {
   FileRecord,
   SIGNED_DOWNLOAD_TTL_SECONDS,
@@ -94,6 +95,18 @@ export class FilesStorageService {
       STORAGE_BUCKET,
       dto.path,
       fileList,
+    );
+    await verifyLegacyReservedContent(
+      this.prisma,
+      {
+        tenantId,
+        requestedBy: userId,
+        path: dto.path,
+        category: dto.category,
+        intentId: dto.intentId,
+      },
+      staged.bytes,
+      { mimeType: resolvedMime, sizeBytes: resolvedSize },
     );
     // The DB transaction consumes the caller-bound one-use intent and claims
     // the path permanently. Deleted rows are tombstones, never new uploads.

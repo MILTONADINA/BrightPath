@@ -10,8 +10,16 @@
  * local name as irrelevant (an injected/wrapped client is still a bypass).
  */
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import ts from 'typescript';
+import { fileURLToPath } from 'node:url';
+import { checkAgentToolConfig } from './agent-tool-config.mjs';
+import { summaryProblems } from './run-governance-bootstrap-proof.mjs';
+
+// Focused configuration fixtures need neither the TypeScript parser nor client
+// source proofs. Avoid loading that compiler in every isolated attack process.
+const agentConfigOnly = process.argv.includes('--agent-config-only');
+const ts = agentConfigOnly ? undefined : (await import('typescript')).default;
 
 const ROOTS = [
   ['apps/portal/src', 2_000],
@@ -308,16 +316,55 @@ export function selftest() {
 }
 
 function main() {
-  const proofFailures = selftest();
+  const proofFailures = agentConfigOnly ? [] : selftest();
   if (proofFailures.length > 0) {
     console.error('FAIL: direct-database detector self-test failed:');
     proofFailures.forEach((failure) => console.error(`  ${failure}`));
     process.exit(1);
   }
   if (process.argv.includes('--selftest')) {
+    const proof = spawnSync(
+      process.execPath,
+      [
+        '--test',
+        '--test-concurrency=1',
+        '--test-reporter=tap',
+        fileURLToPath(new URL('./agent-tool-config.test.mjs', import.meta.url)),
+      ],
+      { encoding: 'utf8', maxBuffer: 2 ** 24, timeout: 600_000 }
+    );
+    const output = `${proof.stdout ?? ''}${proof.stderr ?? ''}`;
+    const problem = summaryProblems(output, proof.status, 11);
+    if (proof.error || problem) {
+      console.error(`FAIL: INV-SEC-127 self-test: ${proof.error?.message ?? problem}`);
+      console.error(output);
+      process.exit(1);
+    }
     console.log('PASS: canonical-client-boundary detector (17 mutation shapes)');
+    const count = [...output.matchAll(/^# tests (\d+)$/gm)].at(-1)[1];
+    console.log(
+      `PASS: INV-SEC-127 tracked agent configuration attack self-test (${count} tests; floor 11)`
+    );
     return;
   }
+
+  try {
+    const rootFlag = process.argv.indexOf('--agent-config-root');
+    const { files: configs, findings: configFindings } = checkAgentToolConfig(
+      rootFlag < 0 ? undefined : process.argv[rootFlag + 1]
+    );
+    if (configFindings.length > 0) {
+      configFindings.forEach((finding) => console.error(`FAIL: ${finding}`));
+      process.exit(1);
+    }
+    console.log(
+      `PASS: INV-SEC-127 ${configs.length} tracked agent configuration files; no hosted database MCP or unpinned fetched tool`
+    );
+  } catch (error) {
+    console.error(`FAIL: INV-SEC-127: ${error.message}`);
+    process.exit(1);
+  }
+  if (agentConfigOnly) return;
 
   const files = [];
   for (const [root, floor] of ROOTS) {

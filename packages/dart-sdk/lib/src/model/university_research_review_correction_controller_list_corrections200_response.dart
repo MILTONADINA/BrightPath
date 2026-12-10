@@ -21,9 +21,8 @@ part 'university_research_review_correction_controller_list_corrections200_respo
 abstract class UniversityResearchReviewCorrectionControllerListCorrections200Response
     implements
         Built<
-          UniversityResearchReviewCorrectionControllerListCorrections200Response,
-          UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
-        > {
+            UniversityResearchReviewCorrectionControllerListCorrections200Response,
+            UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityResearchReviewCorrectionControllerListCorrections200Res
 
   UniversityResearchReviewCorrectionControllerListCorrections200Response._();
 
-  factory UniversityResearchReviewCorrectionControllerListCorrections200Response([
-    void updates(
-      UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityResearchReviewCorrectionControllerListCorrections200Response;
+  factory UniversityResearchReviewCorrectionControllerListCorrections200Response(
+          [void updates(
+              UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
+                  b)]) =
+      _$UniversityResearchReviewCorrectionControllerListCorrections200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
-    b,
-  ) => b;
+          UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchReviewCorrectionControllerListCorrections200Response
-  >
-  get serializer =>
-      _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSerializer();
+          UniversityResearchReviewCorrectionControllerListCorrections200Response>
+      get serializer =>
+          _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSerializer();
 }
 
 class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchReviewCorrectionControllerListCorrections200Response
-        > {
+            UniversityResearchReviewCorrectionControllerListCorrections200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewCorrectionControllerListCorrections200Response,
-    _$UniversityResearchReviewCorrectionControllerListCorrections200Response,
+    _$UniversityResearchReviewCorrectionControllerListCorrections200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSe
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityResearchReviewCorrectionControllerListCorrections200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSe
   Object serialize(
     Serializers serializers,
     UniversityResearchReviewCorrectionControllerListCorrections200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSe
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchReviewCorrectionControllerListCorrections200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSe
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchReviewCorrectionPageView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchReviewCorrectionPageView),
           ) as UniversityResearchReviewCorrectionPageView;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$UniversityResearchReviewCorrectionControllerListCorrections200ResponseSe
 
   @override
   UniversityResearchReviewCorrectionControllerListCorrections200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

@@ -25,10 +25,8 @@ part 'tertiary_attendance_capture_time_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureTimeDto
     implements
-        Built<
-          TertiaryAttendanceCaptureTimeDto,
-          TertiaryAttendanceCaptureTimeDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureTimeDto,
+            TertiaryAttendanceCaptureTimeDtoBuilder> {
   /// Device-claimed instant (UTC)
   @BuiltValueField(wireName: r'captured_at_utc')
   DateTime get capturedAtUtc;
@@ -67,9 +65,9 @@ abstract class TertiaryAttendanceCaptureTimeDto
 
   TertiaryAttendanceCaptureTimeDto._();
 
-  factory TertiaryAttendanceCaptureTimeDto([
-    void updates(TertiaryAttendanceCaptureTimeDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureTimeDto;
+  factory TertiaryAttendanceCaptureTimeDto(
+          [void updates(TertiaryAttendanceCaptureTimeDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureTimeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureTimeDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$TertiaryAttendanceCaptureTimeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureTimeDto,
-    _$TertiaryAttendanceCaptureTimeDto,
+    _$TertiaryAttendanceCaptureTimeDto
   ];
 
   @override
@@ -128,9 +126,8 @@ class _$TertiaryAttendanceCaptureTimeDtoSerializer
     yield r'capture_source';
     yield serializers.serialize(
       object.captureSource,
-      specifiedType: const FullType(
-        TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum),
     );
     yield r'capture_authoritative';
     yield serializers.serialize(
@@ -150,11 +147,9 @@ class _$TertiaryAttendanceCaptureTimeDtoSerializer
     TertiaryAttendanceCaptureTimeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -215,8 +210,7 @@ class _$TertiaryAttendanceCaptureTimeDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum,
-            ),
+                TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum),
           ) as TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum;
           result.captureSource = valueDes;
           break;
@@ -278,15 +272,15 @@ class TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum extends EnumClass {
       _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnum_biometric;
 
   static Serializer<TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum>
-  get serializer =>
-      _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumSerializer;
 
   const TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum>
-  get values => _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumValues;
+      get values => _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumValues;
   static TertiaryAttendanceCaptureTimeDtoCaptureSourceEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceCaptureTimeDtoCaptureSourceEnumValueOf(name);
 }

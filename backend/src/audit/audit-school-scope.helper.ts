@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -37,6 +38,12 @@ export async function securityAuditSubjectWhere(
       take: 100,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
+    // INV-TRUTH-006: a school too large to enumerate is refused, never silently cut short.
+    assertMaterializationWithinLimit(
+      ids.length,
+      rows.length,
+      'security-audit subject scope',
+    );
     ids.push(...rows.map((row) => row.id));
     if (rows.length < 100) break;
     cursor = rows[rows.length - 1].id;

@@ -20,10 +20,8 @@ part 'university_exam_results_publication_controller_publish_mark201_response.g.
 @BuiltValue()
 abstract class UniversityExamResultsPublicationControllerPublishMark201Response
     implements
-        Built<
-          UniversityExamResultsPublicationControllerPublishMark201Response,
-          UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder
-        > {
+        Built<UniversityExamResultsPublicationControllerPublishMark201Response,
+            UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamResultsPublicationControllerPublishMark201Response
 
   UniversityExamResultsPublicationControllerPublishMark201Response._();
 
-  factory UniversityExamResultsPublicationControllerPublishMark201Response([
-    void updates(
-      UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamResultsPublicationControllerPublishMark201Response;
+  factory UniversityExamResultsPublicationControllerPublishMark201Response(
+          [void updates(
+              UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder
+                  b)]) =
+      _$UniversityExamResultsPublicationControllerPublishMark201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder b,
-  ) => b;
+          UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamResultsPublicationControllerPublishMark201Response
-  >
-  get serializer =>
-      _$UniversityExamResultsPublicationControllerPublishMark201ResponseSerializer();
+          UniversityExamResultsPublicationControllerPublishMark201Response>
+      get serializer =>
+          _$UniversityExamResultsPublicationControllerPublishMark201ResponseSerializer();
 }
 
 class _$UniversityExamResultsPublicationControllerPublishMark201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamResultsPublicationControllerPublishMark201Response
-        > {
+            UniversityExamResultsPublicationControllerPublishMark201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamResultsPublicationControllerPublishMark201Response,
-    _$UniversityExamResultsPublicationControllerPublishMark201Response,
+    _$UniversityExamResultsPublicationControllerPublishMark201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamResultsPublicationControllerPublishMark201ResponseSerializ
     UniversityExamResultsPublicationControllerPublishMark201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamResultsPublicationControllerPublishMark201ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamResultsPublicationControllerPublishMark201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

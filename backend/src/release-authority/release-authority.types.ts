@@ -85,6 +85,8 @@ export interface BootPolicy {
   max_clock_skew_ms: number;
   tcb_components: { component: ReleaseAuthorityTcbComponent; digest: string }[];
   control_plane_operations: string[];
+  /** Amendment 4: present only in the separately verified v2 contract. */
+  runtime?: unknown;
 }
 
 export interface ManifestSignature {

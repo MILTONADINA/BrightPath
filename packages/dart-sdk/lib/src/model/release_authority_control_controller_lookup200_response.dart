@@ -20,10 +20,8 @@ part 'release_authority_control_controller_lookup200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseAuthorityControlControllerLookup200Response
     implements
-        Built<
-          ReleaseAuthorityControlControllerLookup200Response,
-          ReleaseAuthorityControlControllerLookup200ResponseBuilder
-        > {
+        Built<ReleaseAuthorityControlControllerLookup200Response,
+            ReleaseAuthorityControlControllerLookup200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ReleaseAuthorityControlControllerLookup200Response
 
   ReleaseAuthorityControlControllerLookup200Response._();
 
-  factory ReleaseAuthorityControlControllerLookup200Response([
-    void updates(ReleaseAuthorityControlControllerLookup200ResponseBuilder b),
-  ]) = _$ReleaseAuthorityControlControllerLookup200Response;
+  factory ReleaseAuthorityControlControllerLookup200Response(
+          [void updates(
+              ReleaseAuthorityControlControllerLookup200ResponseBuilder b)]) =
+      _$ReleaseAuthorityControlControllerLookup200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseAuthorityControlControllerLookup200ResponseBuilder b,
-  ) => b;
+          ReleaseAuthorityControlControllerLookup200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseAuthorityControlControllerLookup200Response>
-  get serializer =>
-      _$ReleaseAuthorityControlControllerLookup200ResponseSerializer();
+      get serializer =>
+          _$ReleaseAuthorityControlControllerLookup200ResponseSerializer();
 }
 
 class _$ReleaseAuthorityControlControllerLookup200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReleaseAuthorityControlControllerLookup200Response
-        > {
+            ReleaseAuthorityControlControllerLookup200Response> {
   @override
   final Iterable<Type> types = const [
     ReleaseAuthorityControlControllerLookup200Response,
-    _$ReleaseAuthorityControlControllerLookup200Response,
+    _$ReleaseAuthorityControlControllerLookup200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ReleaseAuthorityControlControllerLookup200ResponseSerializer
     ReleaseAuthorityControlControllerLookup200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

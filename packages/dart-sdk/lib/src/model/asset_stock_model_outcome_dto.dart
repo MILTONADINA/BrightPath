@@ -32,9 +32,9 @@ abstract class AssetStockModelOutcomeDto
 
   AssetStockModelOutcomeDto._();
 
-  factory AssetStockModelOutcomeDto([
-    void updates(AssetStockModelOutcomeDtoBuilder b),
-  ]) = _$AssetStockModelOutcomeDto;
+  factory AssetStockModelOutcomeDto(
+          [void updates(AssetStockModelOutcomeDtoBuilder b)]) =
+      _$AssetStockModelOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelOutcomeDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$AssetStockModelOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelOutcomeDto,
-    _$AssetStockModelOutcomeDto,
+    _$AssetStockModelOutcomeDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$AssetStockModelOutcomeDtoSerializer
     AssetStockModelOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

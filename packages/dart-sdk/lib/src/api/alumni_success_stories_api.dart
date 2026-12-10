@@ -42,7 +42,7 @@ class AlumniSuccessStoriesApi {
   /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniSuccessStoriesControllerDraft201Response>>
-  alumniSuccessStoriesControllerDraft({
+      alumniSuccessStoriesControllerDraft({
     required AlumniStoryDraftDto alumniStoryDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -54,10 +54,16 @@ class AlumniSuccessStoriesApi {
     final _path = r'/api/v1/alumni/success-stories';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -69,13 +75,14 @@ class AlumniSuccessStoriesApi {
 
     try {
       const _type = FullType(AlumniStoryDraftDto);
-      _bodyData = _serializers.serialize(
-        alumniStoryDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(alumniStoryDraftDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -100,8 +107,7 @@ class AlumniSuccessStoriesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniSuccessStoriesControllerDraft201Response,
-              ),
+                  AlumniSuccessStoriesControllerDraft201Response),
             ) as AlumniSuccessStoriesControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -141,7 +147,7 @@ class AlumniSuccessStoriesApi {
   /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniSuccessStoriesControllerPublish201Response>>
-  alumniSuccessStoriesControllerPublish({
+      alumniSuccessStoriesControllerPublish({
     required String id,
     required AlumniStoryPublishDto alumniStoryPublishDto,
     CancelToken? cancelToken,
@@ -153,21 +159,21 @@ class AlumniSuccessStoriesApi {
   }) async {
     final _path = r'/api/v1/alumni/success-stories/{id}/publications'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -179,13 +185,14 @@ class AlumniSuccessStoriesApi {
 
     try {
       const _type = FullType(AlumniStoryPublishDto);
-      _bodyData = _serializers.serialize(
-        alumniStoryPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(alumniStoryPublishDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -210,8 +217,7 @@ class AlumniSuccessStoriesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniSuccessStoriesControllerPublish201Response,
-              ),
+                  AlumniSuccessStoriesControllerPublish201Response),
             ) as AlumniSuccessStoriesControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -251,7 +257,7 @@ class AlumniSuccessStoriesApi {
   /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerSubject201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniSuccessStoriesControllerSubject201Response>>
-  alumniSuccessStoriesControllerSubject({
+      alumniSuccessStoriesControllerSubject({
     required String id,
     required AlumniStorySubjectAuthorityDto alumniStorySubjectAuthorityDto,
     CancelToken? cancelToken,
@@ -263,21 +269,21 @@ class AlumniSuccessStoriesApi {
   }) async {
     final _path = r'/api/v1/alumni/success-stories/{id}/subject-authorities'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -289,13 +295,14 @@ class AlumniSuccessStoriesApi {
 
     try {
       const _type = FullType(AlumniStorySubjectAuthorityDto);
-      _bodyData = _serializers.serialize(
-        alumniStorySubjectAuthorityDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniStorySubjectAuthorityDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -320,8 +327,7 @@ class AlumniSuccessStoriesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniSuccessStoriesControllerSubject201Response,
-              ),
+                  AlumniSuccessStoriesControllerSubject201Response),
             ) as AlumniSuccessStoriesControllerSubject201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -361,7 +367,7 @@ class AlumniSuccessStoriesApi {
   /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerVerify201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniSuccessStoriesControllerVerify201Response>>
-  alumniSuccessStoriesControllerVerify({
+      alumniSuccessStoriesControllerVerify({
     required String id,
     required AlumniStoryClaimDto alumniStoryClaimDto,
     CancelToken? cancelToken,
@@ -373,21 +379,21 @@ class AlumniSuccessStoriesApi {
   }) async {
     final _path = r'/api/v1/alumni/success-stories/{id}/claim-verifications'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -399,13 +405,14 @@ class AlumniSuccessStoriesApi {
 
     try {
       const _type = FullType(AlumniStoryClaimDto);
-      _bodyData = _serializers.serialize(
-        alumniStoryClaimDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(alumniStoryClaimDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -430,8 +437,7 @@ class AlumniSuccessStoriesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniSuccessStoriesControllerVerify201Response,
-              ),
+                  AlumniSuccessStoriesControllerVerify201Response),
             ) as AlumniSuccessStoriesControllerVerify201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -471,7 +477,7 @@ class AlumniSuccessStoriesApi {
   /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerWithdraw201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniSuccessStoriesControllerWithdraw201Response>>
-  alumniSuccessStoriesControllerWithdraw({
+      alumniSuccessStoriesControllerWithdraw({
     required String id,
     required AlumniStoryWithdrawDto alumniStoryWithdrawDto,
     CancelToken? cancelToken,
@@ -482,17 +488,21 @@ class AlumniSuccessStoriesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/alumni/success-stories/{id}/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -504,13 +514,14 @@ class AlumniSuccessStoriesApi {
 
     try {
       const _type = FullType(AlumniStoryWithdrawDto);
-      _bodyData = _serializers.serialize(
-        alumniStoryWithdrawDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(alumniStoryWithdrawDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -535,8 +546,7 @@ class AlumniSuccessStoriesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniSuccessStoriesControllerWithdraw201Response,
-              ),
+                  AlumniSuccessStoriesControllerWithdraw201Response),
             ) as AlumniSuccessStoriesControllerWithdraw201Response;
     } catch (error, stackTrace) {
       throw DioException(

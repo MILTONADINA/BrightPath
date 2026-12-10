@@ -22,10 +22,8 @@ part 'record_boundaries_issue_report_card_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesIssueReportCardDto
     implements
-        Built<
-          RecordBoundariesIssueReportCardDto,
-          RecordBoundariesIssueReportCardDtoBuilder
-        > {
+        Built<RecordBoundariesIssueReportCardDto,
+            RecordBoundariesIssueReportCardDtoBuilder> {
   /// Client intent; a replay returns the same issue
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -56,9 +54,9 @@ abstract class RecordBoundariesIssueReportCardDto
 
   RecordBoundariesIssueReportCardDto._();
 
-  factory RecordBoundariesIssueReportCardDto([
-    void updates(RecordBoundariesIssueReportCardDtoBuilder b),
-  ]) = _$RecordBoundariesIssueReportCardDto;
+  factory RecordBoundariesIssueReportCardDto(
+          [void updates(RecordBoundariesIssueReportCardDtoBuilder b)]) =
+      _$RecordBoundariesIssueReportCardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesIssueReportCardDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$RecordBoundariesIssueReportCardDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesIssueReportCardDto,
-    _$RecordBoundariesIssueReportCardDto,
+    _$RecordBoundariesIssueReportCardDto
   ];
 
   @override
@@ -107,16 +105,14 @@ class _$RecordBoundariesIssueReportCardDtoSerializer
     yield r'template_id';
     yield serializers.serialize(
       object.templateId,
-      specifiedType: const FullType(
-        RecordBoundariesIssueReportCardDtoTemplateIdEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesIssueReportCardDtoTemplateIdEnum),
     );
     yield r'locale';
     yield serializers.serialize(
       object.locale,
-      specifiedType: const FullType(
-        RecordBoundariesIssueReportCardDtoLocaleEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesIssueReportCardDtoLocaleEnum),
     );
     if (object.fields != null) {
       yield r'fields';
@@ -133,11 +129,9 @@ class _$RecordBoundariesIssueReportCardDtoSerializer
     RecordBoundariesIssueReportCardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -184,17 +178,15 @@ class _$RecordBoundariesIssueReportCardDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesIssueReportCardDtoTemplateIdEnum,
-            ),
+                RecordBoundariesIssueReportCardDtoTemplateIdEnum),
           ) as RecordBoundariesIssueReportCardDtoTemplateIdEnum;
           result.templateId = valueDes;
           break;
         case r'locale':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesIssueReportCardDtoLocaleEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesIssueReportCardDtoLocaleEnum),
           ) as RecordBoundariesIssueReportCardDtoLocaleEnum;
           result.locale = valueDes;
           break;
@@ -237,21 +229,21 @@ class _$RecordBoundariesIssueReportCardDtoSerializer
 class RecordBoundariesIssueReportCardDtoTemplateIdEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'report-card-standard-v1')
   static const RecordBoundariesIssueReportCardDtoTemplateIdEnum
-  reportCardStandardV1 =
+      reportCardStandardV1 =
       _$recordBoundariesIssueReportCardDtoTemplateIdEnum_reportCardStandardV1;
 
   static Serializer<RecordBoundariesIssueReportCardDtoTemplateIdEnum>
-  get serializer =>
-      _$recordBoundariesIssueReportCardDtoTemplateIdEnumSerializer;
+      get serializer =>
+          _$recordBoundariesIssueReportCardDtoTemplateIdEnumSerializer;
 
   const RecordBoundariesIssueReportCardDtoTemplateIdEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesIssueReportCardDtoTemplateIdEnum>
-  get values => _$recordBoundariesIssueReportCardDtoTemplateIdEnumValues;
+      get values => _$recordBoundariesIssueReportCardDtoTemplateIdEnumValues;
   static RecordBoundariesIssueReportCardDtoTemplateIdEnum valueOf(
-    String name,
-  ) => _$recordBoundariesIssueReportCardDtoTemplateIdEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesIssueReportCardDtoTemplateIdEnumValueOf(name);
 }
 
 class RecordBoundariesIssueReportCardDtoLocaleEnum extends EnumClass {
@@ -260,10 +252,11 @@ class RecordBoundariesIssueReportCardDtoLocaleEnum extends EnumClass {
       _$recordBoundariesIssueReportCardDtoLocaleEnum_en;
 
   static Serializer<RecordBoundariesIssueReportCardDtoLocaleEnum>
-  get serializer => _$recordBoundariesIssueReportCardDtoLocaleEnumSerializer;
+      get serializer =>
+          _$recordBoundariesIssueReportCardDtoLocaleEnumSerializer;
 
   const RecordBoundariesIssueReportCardDtoLocaleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesIssueReportCardDtoLocaleEnum> get values =>
       _$recordBoundariesIssueReportCardDtoLocaleEnumValues;

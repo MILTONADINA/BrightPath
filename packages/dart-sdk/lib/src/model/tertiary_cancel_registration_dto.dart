@@ -16,10 +16,8 @@ part 'tertiary_cancel_registration_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryCancelRegistrationDto
     implements
-        Built<
-          TertiaryCancelRegistrationDto,
-          TertiaryCancelRegistrationDtoBuilder
-        > {
+        Built<TertiaryCancelRegistrationDto,
+            TertiaryCancelRegistrationDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -30,9 +28,9 @@ abstract class TertiaryCancelRegistrationDto
 
   TertiaryCancelRegistrationDto._();
 
-  factory TertiaryCancelRegistrationDto([
-    void updates(TertiaryCancelRegistrationDtoBuilder b),
-  ]) = _$TertiaryCancelRegistrationDto;
+  factory TertiaryCancelRegistrationDto(
+          [void updates(TertiaryCancelRegistrationDtoBuilder b)]) =
+      _$TertiaryCancelRegistrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCancelRegistrationDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TertiaryCancelRegistrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCancelRegistrationDto,
-    _$TertiaryCancelRegistrationDto,
+    _$TertiaryCancelRegistrationDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TertiaryCancelRegistrationDtoSerializer
     TertiaryCancelRegistrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

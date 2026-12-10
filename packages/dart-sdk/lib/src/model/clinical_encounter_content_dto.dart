@@ -62,9 +62,9 @@ abstract class ClinicalEncounterContentDto
 
   ClinicalEncounterContentDto._();
 
-  factory ClinicalEncounterContentDto([
-    void updates(ClinicalEncounterContentDtoBuilder b),
-  ]) = _$ClinicalEncounterContentDto;
+  factory ClinicalEncounterContentDto(
+          [void updates(ClinicalEncounterContentDtoBuilder b)]) =
+      _$ClinicalEncounterContentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalEncounterContentDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$ClinicalEncounterContentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncounterContentDto,
-    _$ClinicalEncounterContentDto,
+    _$ClinicalEncounterContentDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$ClinicalEncounterContentDtoSerializer
     ClinicalEncounterContentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'identity_learner_relationship_revoke_dto.g.dart';
 @BuiltValue()
 abstract class IdentityLearnerRelationshipRevokeDto
     implements
-        Built<
-          IdentityLearnerRelationshipRevokeDto,
-          IdentityLearnerRelationshipRevokeDtoBuilder
-        > {
+        Built<IdentityLearnerRelationshipRevokeDto,
+            IdentityLearnerRelationshipRevokeDtoBuilder> {
   /// Client intent id (zero-or-one effect)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class IdentityLearnerRelationshipRevokeDto
 
   IdentityLearnerRelationshipRevokeDto._();
 
-  factory IdentityLearnerRelationshipRevokeDto([
-    void updates(IdentityLearnerRelationshipRevokeDtoBuilder b),
-  ]) = _$IdentityLearnerRelationshipRevokeDto;
+  factory IdentityLearnerRelationshipRevokeDto(
+          [void updates(IdentityLearnerRelationshipRevokeDtoBuilder b)]) =
+      _$IdentityLearnerRelationshipRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLearnerRelationshipRevokeDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$IdentityLearnerRelationshipRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLearnerRelationshipRevokeDto,
-    _$IdentityLearnerRelationshipRevokeDto,
+    _$IdentityLearnerRelationshipRevokeDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$IdentityLearnerRelationshipRevokeDtoSerializer
     IdentityLearnerRelationshipRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

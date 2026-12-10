@@ -20,10 +20,8 @@ part 'boarding_welfare_event_controller_record_welfare_event201_response.g.dart'
 @BuiltValue()
 abstract class BoardingWelfareEventControllerRecordWelfareEvent201Response
     implements
-        Built<
-          BoardingWelfareEventControllerRecordWelfareEvent201Response,
-          BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder
-        > {
+        Built<BoardingWelfareEventControllerRecordWelfareEvent201Response,
+            BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class BoardingWelfareEventControllerRecordWelfareEvent201Response
 
   BoardingWelfareEventControllerRecordWelfareEvent201Response._();
 
-  factory BoardingWelfareEventControllerRecordWelfareEvent201Response([
-    void updates(
-      BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder b,
-    ),
-  ]) = _$BoardingWelfareEventControllerRecordWelfareEvent201Response;
+  factory BoardingWelfareEventControllerRecordWelfareEvent201Response(
+          [void updates(
+              BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder
+                  b)]) =
+      _$BoardingWelfareEventControllerRecordWelfareEvent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder b,
-  ) => b;
+          BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingWelfareEventControllerRecordWelfareEvent201Response>
-  get serializer =>
-      _$BoardingWelfareEventControllerRecordWelfareEvent201ResponseSerializer();
+      get serializer =>
+          _$BoardingWelfareEventControllerRecordWelfareEvent201ResponseSerializer();
 }
 
 class _$BoardingWelfareEventControllerRecordWelfareEvent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingWelfareEventControllerRecordWelfareEvent201Response
-        > {
+            BoardingWelfareEventControllerRecordWelfareEvent201Response> {
   @override
   final Iterable<Type> types = const [
     BoardingWelfareEventControllerRecordWelfareEvent201Response,
-    _$BoardingWelfareEventControllerRecordWelfareEvent201Response,
+    _$BoardingWelfareEventControllerRecordWelfareEvent201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$BoardingWelfareEventControllerRecordWelfareEvent201ResponseSerializer
     BoardingWelfareEventControllerRecordWelfareEvent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$BoardingWelfareEventControllerRecordWelfareEvent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingWelfareEventControllerRecordWelfareEvent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

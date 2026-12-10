@@ -44,6 +44,10 @@ jobs:
           VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: ESLint Check (zero warnings, fail closed)
+        # One production-only TS program (4,905 roots) still peaks above 4 GB RSS locally.
+        # A 2 GiB heap reproduces CI's SIGABRT; 6 GiB leaves room in the 10 GiB runner.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
 
       - name: Success

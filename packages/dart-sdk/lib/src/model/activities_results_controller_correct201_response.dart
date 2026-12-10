@@ -20,10 +20,8 @@ part 'activities_results_controller_correct201_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesResultsControllerCorrect201Response
     implements
-        Built<
-          ActivitiesResultsControllerCorrect201Response,
-          ActivitiesResultsControllerCorrect201ResponseBuilder
-        > {
+        Built<ActivitiesResultsControllerCorrect201Response,
+            ActivitiesResultsControllerCorrect201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ActivitiesResultsControllerCorrect201Response
 
   ActivitiesResultsControllerCorrect201Response._();
 
-  factory ActivitiesResultsControllerCorrect201Response([
-    void updates(ActivitiesResultsControllerCorrect201ResponseBuilder b),
-  ]) = _$ActivitiesResultsControllerCorrect201Response;
+  factory ActivitiesResultsControllerCorrect201Response(
+          [void updates(
+              ActivitiesResultsControllerCorrect201ResponseBuilder b)]) =
+      _$ActivitiesResultsControllerCorrect201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesResultsControllerCorrect201ResponseBuilder b,
-  ) => b;
+          ActivitiesResultsControllerCorrect201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesResultsControllerCorrect201Response>
-  get serializer => _$ActivitiesResultsControllerCorrect201ResponseSerializer();
+      get serializer =>
+          _$ActivitiesResultsControllerCorrect201ResponseSerializer();
 }
 
 class _$ActivitiesResultsControllerCorrect201ResponseSerializer
@@ -58,7 +58,7 @@ class _$ActivitiesResultsControllerCorrect201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ActivitiesResultsControllerCorrect201Response,
-    _$ActivitiesResultsControllerCorrect201Response,
+    _$ActivitiesResultsControllerCorrect201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ActivitiesResultsControllerCorrect201ResponseSerializer
     ActivitiesResultsControllerCorrect201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

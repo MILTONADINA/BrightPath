@@ -41,10 +41,8 @@ part 'lms_assignment_policy_version_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentPolicyVersionViewDto
     implements
-        Built<
-          LmsAssignmentPolicyVersionViewDto,
-          LmsAssignmentPolicyVersionViewDtoBuilder
-        > {
+        Built<LmsAssignmentPolicyVersionViewDto,
+            LmsAssignmentPolicyVersionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -127,9 +125,9 @@ abstract class LmsAssignmentPolicyVersionViewDto
 
   LmsAssignmentPolicyVersionViewDto._();
 
-  factory LmsAssignmentPolicyVersionViewDto([
-    void updates(LmsAssignmentPolicyVersionViewDtoBuilder b),
-  ]) = _$LmsAssignmentPolicyVersionViewDto;
+  factory LmsAssignmentPolicyVersionViewDto(
+          [void updates(LmsAssignmentPolicyVersionViewDtoBuilder b)]) =
+      _$LmsAssignmentPolicyVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentPolicyVersionViewDtoBuilder b) => b;
@@ -144,7 +142,7 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentPolicyVersionViewDto,
-    _$LmsAssignmentPolicyVersionViewDto,
+    _$LmsAssignmentPolicyVersionViewDto
   ];
 
   @override
@@ -241,9 +239,8 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
     yield r'submission_format';
     yield serializers.serialize(
       object.submissionFormat,
-      specifiedType: const FullType(
-        LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum),
     );
     yield r'text_max_chars';
     yield object.textMaxChars == null
@@ -262,10 +259,8 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.filePolicy,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'accommodation_rule_ref';
     yield serializers.serialize(
@@ -305,11 +300,9 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
     LmsAssignmentPolicyVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -348,9 +341,8 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentPolicyVersionViewDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentPolicyVersionViewDtoKindEnum),
           ) as LmsAssignmentPolicyVersionViewDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -439,8 +431,7 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum,
-            ),
+                LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum),
           ) as LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum;
           result.submissionFormat = valueDes;
           break;
@@ -462,10 +453,8 @@ class _$LmsAssignmentPolicyVersionViewDtoSerializer
         case r'file_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.filePolicy.replace(valueDes);
@@ -569,27 +558,28 @@ class LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum extends EnumClass {
       _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum_textEntry;
   @BuiltValueEnumConst(wireName: r'external_link')
   static const LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum
-  externalLink =
+      externalLink =
       _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum_externalLink;
   @BuiltValueEnumConst(wireName: r'file_upload')
   static const LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum
-  fileUpload =
+      fileUpload =
       _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum_fileUpload;
   @BuiltValueEnumConst(wireName: r'online_quiz')
   static const LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum
-  onlineQuiz =
+      onlineQuiz =
       _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum_onlineQuiz;
 
   static Serializer<LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum>
-  get serializer =>
-      _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumSerializer;
 
   const LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum>
-  get values => _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumValues;
+      get values =>
+          _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumValues;
   static LmsAssignmentPolicyVersionViewDtoSubmissionFormatEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentPolicyVersionViewDtoSubmissionFormatEnumValueOf(name);
 }

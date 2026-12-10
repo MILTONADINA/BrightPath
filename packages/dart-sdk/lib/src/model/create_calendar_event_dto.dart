@@ -76,9 +76,9 @@ abstract class CreateCalendarEventDto
 
   CreateCalendarEventDto._();
 
-  factory CreateCalendarEventDto([
-    void updates(CreateCalendarEventDtoBuilder b),
-  ]) = _$CreateCalendarEventDto;
+  factory CreateCalendarEventDto(
+          [void updates(CreateCalendarEventDtoBuilder b)]) =
+      _$CreateCalendarEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCalendarEventDtoBuilder b) => b
@@ -97,7 +97,7 @@ class _$CreateCalendarEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCalendarEventDto,
-    _$CreateCalendarEventDto,
+    _$CreateCalendarEventDto
   ];
 
   @override
@@ -162,9 +162,8 @@ class _$CreateCalendarEventDtoSerializer
       yield r'meetingPlatform';
       yield serializers.serialize(
         object.meetingPlatform,
-        specifiedType: const FullType(
-          CreateCalendarEventDtoMeetingPlatformEnum,
-        ),
+        specifiedType:
+            const FullType(CreateCalendarEventDtoMeetingPlatformEnum),
       );
     }
     if (object.syncToCalendar != null) {
@@ -196,11 +195,9 @@ class _$CreateCalendarEventDtoSerializer
     CreateCalendarEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -274,9 +271,8 @@ class _$CreateCalendarEventDtoSerializer
         case r'meetingPlatform':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateCalendarEventDtoMeetingPlatformEnum,
-            ),
+            specifiedType:
+                const FullType(CreateCalendarEventDtoMeetingPlatformEnum),
           ) as CreateCalendarEventDtoMeetingPlatformEnum;
           result.meetingPlatform = valueDes;
           break;

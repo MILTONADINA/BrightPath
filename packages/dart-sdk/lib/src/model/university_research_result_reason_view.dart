@@ -16,10 +16,8 @@ part 'university_research_result_reason_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchResultReasonView
     implements
-        Built<
-          UniversityResearchResultReasonView,
-          UniversityResearchResultReasonViewBuilder
-        > {
+        Built<UniversityResearchResultReasonView,
+            UniversityResearchResultReasonViewBuilder> {
   @BuiltValueField(wireName: r'text')
   String get text;
 
@@ -28,9 +26,9 @@ abstract class UniversityResearchResultReasonView
 
   UniversityResearchResultReasonView._();
 
-  factory UniversityResearchResultReasonView([
-    void updates(UniversityResearchResultReasonViewBuilder b),
-  ]) = _$UniversityResearchResultReasonView;
+  factory UniversityResearchResultReasonView(
+          [void updates(UniversityResearchResultReasonViewBuilder b)]) =
+      _$UniversityResearchResultReasonView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchResultReasonViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$UniversityResearchResultReasonViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchResultReasonView,
-    _$UniversityResearchResultReasonView,
+    _$UniversityResearchResultReasonView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$UniversityResearchResultReasonViewSerializer
     UniversityResearchResultReasonView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

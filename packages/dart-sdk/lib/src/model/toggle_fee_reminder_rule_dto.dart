@@ -21,9 +21,9 @@ abstract class ToggleFeeReminderRuleDto
 
   ToggleFeeReminderRuleDto._();
 
-  factory ToggleFeeReminderRuleDto([
-    void updates(ToggleFeeReminderRuleDtoBuilder b),
-  ]) = _$ToggleFeeReminderRuleDto;
+  factory ToggleFeeReminderRuleDto(
+          [void updates(ToggleFeeReminderRuleDtoBuilder b)]) =
+      _$ToggleFeeReminderRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ToggleFeeReminderRuleDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$ToggleFeeReminderRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     ToggleFeeReminderRuleDto,
-    _$ToggleFeeReminderRuleDto,
+    _$ToggleFeeReminderRuleDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$ToggleFeeReminderRuleDtoSerializer
     ToggleFeeReminderRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'provider_data_exchange_submission_page_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeSubmissionPageDto
     implements
-        Built<
-          ProviderDataExchangeSubmissionPageDto,
-          ProviderDataExchangeSubmissionPageDtoBuilder
-        > {
+        Built<ProviderDataExchangeSubmissionPageDto,
+            ProviderDataExchangeSubmissionPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ProviderDataExchangeSubmissionSummaryDto> get items;
 
@@ -30,9 +28,9 @@ abstract class ProviderDataExchangeSubmissionPageDto
 
   ProviderDataExchangeSubmissionPageDto._();
 
-  factory ProviderDataExchangeSubmissionPageDto([
-    void updates(ProviderDataExchangeSubmissionPageDtoBuilder b),
-  ]) = _$ProviderDataExchangeSubmissionPageDto;
+  factory ProviderDataExchangeSubmissionPageDto(
+          [void updates(ProviderDataExchangeSubmissionPageDtoBuilder b)]) =
+      _$ProviderDataExchangeSubmissionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeSubmissionPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ProviderDataExchangeSubmissionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeSubmissionPageDto,
-    _$ProviderDataExchangeSubmissionPageDto,
+    _$ProviderDataExchangeSubmissionPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ProviderDataExchangeSubmissionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeSubmissionSummaryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeSubmissionSummaryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$ProviderDataExchangeSubmissionPageDtoSerializer
     ProviderDataExchangeSubmissionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ProviderDataExchangeSubmissionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeSubmissionSummaryDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ProviderDataExchangeSubmissionSummaryDto)]),
           ) as BuiltList<ProviderDataExchangeSubmissionSummaryDto>;
           result.items.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'lms_materials_write_controller_edit_draft200_response.g.dart';
 @BuiltValue()
 abstract class LmsMaterialsWriteControllerEditDraft200Response
     implements
-        Built<
-          LmsMaterialsWriteControllerEditDraft200Response,
-          LmsMaterialsWriteControllerEditDraft200ResponseBuilder
-        > {
+        Built<LmsMaterialsWriteControllerEditDraft200Response,
+            LmsMaterialsWriteControllerEditDraft200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsMaterialsWriteControllerEditDraft200Response
 
   LmsMaterialsWriteControllerEditDraft200Response._();
 
-  factory LmsMaterialsWriteControllerEditDraft200Response([
-    void updates(LmsMaterialsWriteControllerEditDraft200ResponseBuilder b),
-  ]) = _$LmsMaterialsWriteControllerEditDraft200Response;
+  factory LmsMaterialsWriteControllerEditDraft200Response(
+          [void updates(
+              LmsMaterialsWriteControllerEditDraft200ResponseBuilder b)]) =
+      _$LmsMaterialsWriteControllerEditDraft200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsMaterialsWriteControllerEditDraft200ResponseBuilder b,
-  ) => b;
+          LmsMaterialsWriteControllerEditDraft200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsMaterialsWriteControllerEditDraft200Response>
-  get serializer =>
-      _$LmsMaterialsWriteControllerEditDraft200ResponseSerializer();
+      get serializer =>
+          _$LmsMaterialsWriteControllerEditDraft200ResponseSerializer();
 }
 
 class _$LmsMaterialsWriteControllerEditDraft200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsMaterialsWriteControllerEditDraft200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialsWriteControllerEditDraft200Response,
-    _$LmsMaterialsWriteControllerEditDraft200Response,
+    _$LmsMaterialsWriteControllerEditDraft200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsMaterialsWriteControllerEditDraft200ResponseSerializer
     LmsMaterialsWriteControllerEditDraft200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

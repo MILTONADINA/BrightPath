@@ -20,10 +20,8 @@ part 'asset_stock_model_controller_record_outcome201_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelControllerRecordOutcome201Response
     implements
-        Built<
-          AssetStockModelControllerRecordOutcome201Response,
-          AssetStockModelControllerRecordOutcome201ResponseBuilder
-        > {
+        Built<AssetStockModelControllerRecordOutcome201Response,
+            AssetStockModelControllerRecordOutcome201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetStockModelControllerRecordOutcome201Response
 
   AssetStockModelControllerRecordOutcome201Response._();
 
-  factory AssetStockModelControllerRecordOutcome201Response([
-    void updates(AssetStockModelControllerRecordOutcome201ResponseBuilder b),
-  ]) = _$AssetStockModelControllerRecordOutcome201Response;
+  factory AssetStockModelControllerRecordOutcome201Response(
+          [void updates(
+              AssetStockModelControllerRecordOutcome201ResponseBuilder b)]) =
+      _$AssetStockModelControllerRecordOutcome201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelControllerRecordOutcome201ResponseBuilder b,
-  ) => b;
+          AssetStockModelControllerRecordOutcome201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelControllerRecordOutcome201Response>
-  get serializer =>
-      _$AssetStockModelControllerRecordOutcome201ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelControllerRecordOutcome201ResponseSerializer();
 }
 
 class _$AssetStockModelControllerRecordOutcome201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetStockModelControllerRecordOutcome201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelControllerRecordOutcome201Response,
-    _$AssetStockModelControllerRecordOutcome201Response,
+    _$AssetStockModelControllerRecordOutcome201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetStockModelControllerRecordOutcome201ResponseSerializer
     AssetStockModelControllerRecordOutcome201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

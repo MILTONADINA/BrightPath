@@ -1,0 +1,747 @@
+[
+  {
+    "name": "money-writers",
+    "pattern": "amount_paid:|amountPaid:",
+    "path": "backend/src",
+    "production_hits": [
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 13,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 55,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 112,
+        "content": "            amount_paid: {"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 119,
+        "content": "    data: { amount_paid: { increment: amount } },"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 62,
+        "content": "    select: { total_amount: true, status: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 82,
+        "content": "  const { amount_paid: rawPaid, ...rest } = data;"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 112,
+        "content": "    amount_paid: newPaid,"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 163,
+        "content": "          amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,"
+      },
+      {
+        "path": "backend/src/financial/invoice-balance.helper.ts",
+        "line": 13,
+        "content": "  amountPaid: Prisma.Decimal | number | string | null = 0,"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-self.helper.ts",
+        "line": 89,
+        "content": "      amount_paid: i.amount_paid,"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 68,
+        "content": "  amount_paid: string | null;"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 116,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 280,
+        "content": "      amount_paid: decimalString(inv.amount_paid),"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 317,
+        "content": "  amount_paid: true,"
+      },
+      {
+        "path": "backend/src/analytics/stats-trends.service.ts",
+        "line": 117,
+        "content": "      select: { created_at: true, total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-dashboard.service.ts",
+        "line": 119,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-dashboard.helper.ts",
+        "line": 32,
+        "content": "    amount_paid: Prisma.Decimal | number | bigint | string | null;"
+      },
+      {
+        "path": "backend/src/owner/owner-aggregated-report.service.ts",
+        "line": 105,
+        "content": "      _sum: { amount_paid: true, total_amount: true },"
+      },
+      {
+        "path": "backend/src/analytics/advanced-analytics-overview.helper.ts",
+        "line": 205,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-analytics.service.ts",
+        "line": 87,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/analytics-dashboard-stats.helper.ts",
+        "line": 141,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/insights-tenant-data.helper.ts",
+        "line": 67,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/boarding/boarding-exeat.service.ts",
+        "line": 186,
+        "content": "      amount_paid: data.amount_paid ?? existing.amount_paid,"
+      },
+      {
+        "path": "backend/src/boarding/mess-bill-payment-state.ts",
+        "line": 15,
+        "content": "  amountPaid: unknown,"
+      },
+      {
+        "path": "backend/src/boarding/mess-bill-payment-state.ts",
+        "line": 80,
+        "content": "  existing: { total_amount: unknown; amount_paid: unknown },"
+      },
+      {
+        "path": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts",
+        "line": 154,
+        "content": "      amount_paid: new Prisma.Decimal(0),"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 20,
+        "content": "  amount_paid: string;"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 107,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 124,
+        "content": "        amount_paid: (group._sum.amount_paid ?? zero).toFixed(2),"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 56,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 84,
+        "content": "    amountPaid: invoice.amount_paid,"
+      },
+      {
+        "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+        "line": 84,
+        "content": "    amount_paid: Prisma.Decimal | null;"
+      },
+      {
+        "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+        "line": 158,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider.spec-harness.ts",
+        "line": 179,
+        "content": "        amount_paid: new Prisma.Decimal('0.00'),"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 42,
+        "content": "  /** Pre-ledger invoices.amount_paid: counted against headroom, never settlement. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 82,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 111,
+        "content": "    amountPaid: invoice.amount_paid,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 165,
+        "content": "    amountPaid: Prisma.Decimal.Value | null;"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 63,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 46,
+        "content": "  basis_amount_paid: true,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 71,
+        "content": "    basis_amount_paid: moneyString(row.basis_amount_paid),"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 163,
+        "content": "      basis_amount_paid: obligation.amountPaid,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 24,
+        "content": "  amountPaid: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 76,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 87,
+        "content": "    amountPaid: decimalFromUnknown(fresh.amount_paid ?? 0),"
+      },
+      {
+        "path": "backend/src/finance/finance-dashboard.service.ts",
+        "line": 148,
+        "content": "          amount_paid: paid.toFixed(2),"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-amount.ts",
+        "line": 19,
+        "content": "  invoice: { amount_paid: unknown; total_amount: unknown },"
+      },
+      {
+        "path": "backend/src/finance/payments-export-generation.helper.ts",
+        "line": 103,
+        "content": "        export_invoice.total_amount::text, export_invoice.amount_paid::text,"
+      },
+      {
+        "path": "backend/src/finance/invoice-status.ts",
+        "line": 116,
+        "content": "  amountPaid: Prisma.Decimal.Value | null | undefined,"
+      },
+      {
+        "path": "backend/src/finance/invoice-status.ts",
+        "line": 160,
+        "content": "  amountPaid: Prisma.Decimal.Value | null | undefined,"
+      },
+      {
+        "path": "backend/src/finance/finance-analytics.util.ts",
+        "line": 103,
+        "content": "        _sum: { total_amount: true, amount_paid: true },"
+      }
+    ],
+    "raw_count": 400
+  },
+  {
+    "name": "headroom-readers",
+    "pattern": "total_amount.*amount_paid|totalAmount.*amountPaid|minus\\(.*amount_paid|obligationHeadroom",
+    "path": "backend/src",
+    "production_hits": [
+      {
+        "path": "backend/src/boarding/mess-bill-payment-state.ts",
+        "line": 80,
+        "content": "  existing: { total_amount: unknown; amount_paid: unknown },"
+      },
+      {
+        "path": "backend/src/boarding/mess-bill-payment-state.ts",
+        "line": 90,
+        "content": "        payment_status: deriveMessBillPaymentStatus(totalAmount, amountPaid),"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-amount.ts",
+        "line": 9,
+        "content": " * nor the invoice's remaining balance (`total_amount - amount_paid`). The"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-amount.ts",
+        "line": 28,
+        "content": "    .minus((invoice.amount_paid ?? 0) as Prisma.Decimal.Value)"
+      },
+      {
+        "path": "backend/src/finance/payments-export-generation.helper.ts",
+        "line": 103,
+        "content": "        export_invoice.total_amount::text, export_invoice.amount_paid::text,"
+      },
+      {
+        "path": "backend/src/finance/finance-analytics.util.ts",
+        "line": 67,
+        "content": " * total_amount>0 with amount_paid=0) stops them inflating total_invoiced and"
+      },
+      {
+        "path": "backend/src/finance/finance-analytics.util.ts",
+        "line": 103,
+        "content": "        _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/invoices-analytics.service.ts",
+        "line": 70,
+        "content": "            COALESCE(SUM(i.total_amount - COALESCE(i.amount_paid, 0)) FILTER ("
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 150,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 302,
+        "content": "    _sum: { total_amount: unknown; amount_paid: unknown };"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 95,
+        "content": "    .minus(invoice.amount_paid ?? 0)"
+      },
+      {
+        "path": "backend/src/finance/payment-analytics.helper.ts",
+        "line": 112,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/payment-analytics.helper.ts",
+        "line": 116,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/mobile-money-settlement.queries.ts",
+        "line": 466,
+        "content": "      invoice.total_amount - COALESCE(invoice.amount_paid, 0) <= 0 AS no_balance,"
+      },
+      {
+        "path": "backend/src/finance/mobile-money-settlement.queries.ts",
+        "line": 468,
+        "content": "        invoice.total_amount - COALESCE(invoice.amount_paid, 0) AS exceeds_balance,"
+      },
+      {
+        "path": "backend/src/analytics/analytics-dashboard-stats.helper.ts",
+        "line": 141,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/overdue-invoice-ledger.helper.ts",
+        "line": 44,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
+        "line": 179,
+        "content": "    SELECT status, total_amount, amount_paid"
+      },
+      {
+        "path": "backend/src/analytics/insights-tenant-data.helper.ts",
+        "line": 67,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/stats-trends.service.ts",
+        "line": 117,
+        "content": "      select: { created_at: true, total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/finance-invoice-ops.service.ts",
+        "line": 141,
+        "content": "        .minus(i.amount_paid ?? 0)"
+      },
+      {
+        "path": "backend/src/analytics/advanced-analytics-overview.helper.ts",
+        "line": 205,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 132,
+        "content": "  return obligation.totalAmount.minus(obligation.amountPaid).minus(approved);"
+      },
+      {
+        "path": "backend/src/finance/finance-organization-scope.helper.ts",
+        "line": 856,
+        "content": "    AND i.balance = i.total_amount - COALESCE(i.amount_paid, 0)"
+      },
+      {
+        "path": "backend/src/finance/report-currency.helper.ts",
+        "line": 28,
+        "content": "  _sum: { total_amount: unknown; amount_paid: unknown };"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
+        "line": 77,
+        "content": "    new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
+        "line": 128,
+        "content": "      new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),"
+      },
+      {
+        "path": "backend/src/finance/finance-reminder-delivery.helper.ts",
+        "line": 593,
+        "content": "    SELECT student_id, status, invoice_number, total_amount, amount_paid, currency,"
+      },
+      {
+        "path": "backend/src/finance/finance-reminder-delivery.helper.ts",
+        "line": 607,
+        "content": "        .minus(invoice.amount_paid ?? 0)"
+      },
+      {
+        "path": "backend/src/finance/term-financial-report.helper.ts",
+        "line": 165,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/subscription-billing-summary.helper.ts",
+        "line": 69,
+        "content": "               SUM(GREATEST(i.total_amount - COALESCE(p.amount_paid, 0), 0)) AS pending_amount"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-multi-apply.ts",
+        "line": 23,
+        "content": " * Remaining balance owed on a candidate invoice (total_amount - amount_paid),"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-multi-apply.ts",
+        "line": 164,
+        "content": "      select: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-dashboard.service.ts",
+        "line": 119,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-aggregated-report.service.ts",
+        "line": 99,
+        "content": "        // off\", which retain total_amount while amount_paid is reset to 0). Both"
+      },
+      {
+        "path": "backend/src/owner/owner-analytics.service.ts",
+        "line": 81,
+        "content": "        // off\", which retain total_amount while amount_paid is reset to 0). Both"
+      },
+      {
+        "path": "backend/src/owner/owner-analytics.service.ts",
+        "line": 87,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 107,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 62,
+        "content": "    select: { total_amount: true, status: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/financial/invoice-balance.helper.ts",
+        "line": 15,
+        "content": "  return new Prisma.Decimal(totalAmount).minus(amountPaid ?? 0);"
+      }
+    ],
+    "raw_count": 161
+  },
+  {
+    "name": "recovery-issue",
+    "pattern": "claim_intent_id|ACCOUNT_SETUP|PASSWORD_RECOVERY",
+    "path": "backend/src/auth",
+    "production_hits": [
+      {
+        "path": "backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite-runner.cjs",
+        "line": 196,
+        "content": "    const issued = await runtime.recovery.deps.links.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, Date.now());"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite-runner.cjs",
+        "line": 197,
+        "content": "    const complete = () => runtime.recovery.complete('PASSWORD_RECOVERY', issued.token, NEW, intent, ORIGIN);"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 16,
+        "content": "export const LINK_CEREMONIES = ['PASSWORD_RECOVERY', 'ACCOUNT_SETUP'] as const;"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 49,
+        "content": " * password login; recovery and initial password (PASSWORD_RECOVERY);"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 50,
+        "content": " * invitation acceptance (ACCOUNT_SETUP: the setup link sets the initial"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 61,
+        "content": "    'PASSWORD_RECOVERY',"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 62,
+        "content": "    'ACCOUNT_SETUP',"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
+        "line": 100,
+        "content": "  return ceremony === 'PASSWORD_RECOVERY' ? 'RECOVERY' : 'SETUP';"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/invitation-setup.helper.ts",
+        "line": 25,
+        "content": " * is the ACCOUNT_SETUP ceremony URL carrying the invitation's own single-use"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/invitation-setup.helper.ts",
+        "line": 52,
+        "content": "/** True when the value is an invitation token (the ACCOUNT_SETUP reference). */"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/invitation-setup.helper.ts",
+        "line": 136,
+        "content": "          ceremony: 'ACCOUNT_SETUP',"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link-mailer.helper.ts",
+        "line": 45,
+        "content": "  RECOVERY: 'PASSWORD_RECOVERY_LINK',"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link-mailer.helper.ts",
+        "line": 46,
+        "content": "  SETUP: 'ACCOUNT_SETUP_LINK',"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/fr-016-recovery-followups.pglite-runner.cjs",
+        "line": 209,
+        "content": "    return (await runtime.recovery.deps.links.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, Date.now())).token;"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/fr-016-recovery-followups.pglite-runner.cjs",
+        "line": 212,
+        "content": "    runtime.recovery.complete('PASSWORD_RECOVERY', token, password, intent, ORIGIN).then(() => 'COMPLETED', (e) => e);"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/dto/web-ceremony-link.dto.ts",
+        "line": 31,
+        "content": "/** The invitation token an ACCOUNT_SETUP link carries (feature 21). */"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link.store.ts",
+        "line": 161,
+        "content": "            { claim_intent_id: null },"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link.store.ts",
+        "line": 162,
+        "content": "            { claim_intent_id: intentId },"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link.store.ts",
+        "line": 168,
+        "content": "          claim_intent_id: intentId,"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-link.store.ts",
+        "line": 199,
+        "content": "          claim_intent_id: intentId,"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/ceremony-limits.config.ts",
+        "line": 123,
+        "content": "  return ceremony === 'PASSWORD_RECOVERY'"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts",
+        "line": 100,
+        "content": "    return this.complete('PASSWORD_RECOVERY', dto, req);"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts",
+        "line": 129,
+        "content": "    await this.complete('ACCOUNT_SETUP', dto, req);"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/recovery-ceremony.helper.ts",
+        "line": 100,
+        "content": "    void this.issueAndDeliver(userId, 'PASSWORD_RECOVERY');"
+      },
+      {
+        "path": "backend/src/auth/web-ceremonies/recovery-ceremony.helper.ts",
+        "line": 105,
+        "content": "    await this.issueAndDeliver(userId, 'ACCOUNT_SETUP');"
+      }
+    ],
+    "raw_count": 70
+  },
+  {
+    "name": "bounded-audiences",
+    "pattern": "take: (100|500|1000)|getClassParents|guardiansForStudents",
+    "path": "backend/src/teacher",
+    "production_hits": [
+      {
+        "path": "backend/src/teacher/teacher-lms.service.ts",
+        "line": 69,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-lms.service.ts",
+        "line": 130,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-lms-dashboard.service.ts",
+        "line": 123,
+        "content": "      take: 1000,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-grades.service.ts",
+        "line": 56,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-grades-reads.service.ts",
+        "line": 34,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-parents.service.ts",
+        "line": 56,
+        "content": "  private async guardiansForStudents("
+      },
+      {
+        "path": "backend/src/teacher/teacher-parents.service.ts",
+        "line": 105,
+        "content": "  async getClassParents("
+      },
+      {
+        "path": "backend/src/teacher/teacher-parents.service.ts",
+        "line": 121,
+        "content": "    return this.guardiansForStudents(studentIds, tenantId);"
+      },
+      {
+        "path": "backend/src/teacher/teacher-parents.service.ts",
+        "line": 135,
+        "content": "    return this.guardiansForStudents(studentIds, tenantId);"
+      },
+      {
+        "path": "backend/src/teacher/teacher-parents.service.ts",
+        "line": 153,
+        "content": "    return this.guardiansForStudents(studentIds, tenantId, ids);"
+      },
+      {
+        "path": "backend/src/teacher/teacher-widgets.service.ts",
+        "line": 117,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-widgets.service.ts",
+        "line": 170,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher.service.ts",
+        "line": 178,
+        "content": "  getClassParents("
+      },
+      {
+        "path": "backend/src/teacher/teacher.service.ts",
+        "line": 184,
+        "content": "    return this.parents.getClassParents(classId, userId, tenantId, caller);"
+      },
+      {
+        "path": "backend/src/teacher/teacher-classes.controller.ts",
+        "line": 130,
+        "content": "  async getClassParents("
+      },
+      {
+        "path": "backend/src/teacher/teacher-classes.controller.ts",
+        "line": 136,
+        "content": "    return this.teacherService.getClassParents("
+      },
+      {
+        "path": "backend/src/teacher/teacher-assessment-reads.helper.ts",
+        "line": 35,
+        "content": "    take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-classes.service.ts",
+        "line": 104,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-classes.service.ts",
+        "line": 131,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-classes.service.ts",
+        "line": 191,
+        "content": "      take: 100,"
+      },
+      {
+        "path": "backend/src/teacher/teacher-assessments.service.ts",
+        "line": 48,
+        "content": "      take: 100,"
+      }
+    ],
+    "raw_count": 58
+  },
+  {
+    "name": "budgets",
+    "pattern": "charge\\(|chargeOrdered\\(|credentialBearing",
+    "path": "backend/src/auth-ceremonies",
+    "production_hits": [
+      {
+        "path": "backend/src/auth-ceremonies/recovery-completion.service.ts",
+        "line": 80,
+        "content": "    const allowed = await this.budgets.charge(config, ["
+      },
+      {
+        "path": "backend/src/auth-ceremonies/recovery.service.ts",
+        "line": 105,
+        "content": "    const allowed = await this.budgets.charge(config, ["
+      },
+      {
+        "path": "backend/src/auth-ceremonies/auth-abuse-budget.service.ts",
+        "line": 33,
+        "content": "  async charge("
+      },
+      {
+        "path": "backend/src/auth-ceremonies/password-login-budget.helper.ts",
+        "line": 169,
+        "content": "      allowed = await this.budgets.charge("
+      }
+    ],
+    "raw_count": 17
+  }
+]

@@ -16,10 +16,8 @@ part 'durable_process_read_capability_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReadCapabilityDto
     implements
-        Built<
-          DurableProcessReadCapabilityDto,
-          DurableProcessReadCapabilityDtoBuilder
-        > {
+        Built<DurableProcessReadCapabilityDto,
+            DurableProcessReadCapabilityDtoBuilder> {
   /// Short-lived provider URL (never persist it)
   @BuiltValueField(wireName: r'url')
   String get url;
@@ -29,9 +27,9 @@ abstract class DurableProcessReadCapabilityDto
 
   DurableProcessReadCapabilityDto._();
 
-  factory DurableProcessReadCapabilityDto([
-    void updates(DurableProcessReadCapabilityDtoBuilder b),
-  ]) = _$DurableProcessReadCapabilityDto;
+  factory DurableProcessReadCapabilityDto(
+          [void updates(DurableProcessReadCapabilityDtoBuilder b)]) =
+      _$DurableProcessReadCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReadCapabilityDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$DurableProcessReadCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReadCapabilityDto,
-    _$DurableProcessReadCapabilityDto,
+    _$DurableProcessReadCapabilityDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$DurableProcessReadCapabilityDtoSerializer
     DurableProcessReadCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

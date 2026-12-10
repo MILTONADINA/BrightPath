@@ -21,10 +21,8 @@ part 'finance_analytics_controller_monthly_revenue200_response.g.dart';
 @BuiltValue()
 abstract class FinanceAnalyticsControllerMonthlyRevenue200Response
     implements
-        Built<
-          FinanceAnalyticsControllerMonthlyRevenue200Response,
-          FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder
-        > {
+        Built<FinanceAnalyticsControllerMonthlyRevenue200Response,
+            FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,30 +37,30 @@ abstract class FinanceAnalyticsControllerMonthlyRevenue200Response
 
   FinanceAnalyticsControllerMonthlyRevenue200Response._();
 
-  factory FinanceAnalyticsControllerMonthlyRevenue200Response([
-    void updates(FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder b),
-  ]) = _$FinanceAnalyticsControllerMonthlyRevenue200Response;
+  factory FinanceAnalyticsControllerMonthlyRevenue200Response(
+          [void updates(
+              FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder b)]) =
+      _$FinanceAnalyticsControllerMonthlyRevenue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder b,
-  ) => b;
+          FinanceAnalyticsControllerMonthlyRevenue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAnalyticsControllerMonthlyRevenue200Response>
-  get serializer =>
-      _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer();
+      get serializer =>
+          _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer();
 }
 
 class _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceAnalyticsControllerMonthlyRevenue200Response
-        > {
+            FinanceAnalyticsControllerMonthlyRevenue200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceAnalyticsControllerMonthlyRevenue200Response,
-    _$FinanceAnalyticsControllerMonthlyRevenue200Response,
+    _$FinanceAnalyticsControllerMonthlyRevenue200Response
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(MonthlyRevenueResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(MonthlyRevenueResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -108,11 +105,9 @@ class _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer
     FinanceAnalyticsControllerMonthlyRevenue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$FinanceAnalyticsControllerMonthlyRevenue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MonthlyRevenueResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(MonthlyRevenueResponseDto)]),
           ) as BuiltList<MonthlyRevenueResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -22,10 +22,8 @@ part 'alumni_event_ops_check_in_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsCheckInResponseDto
     implements
-        Built<
-          AlumniEventOpsCheckInResponseDto,
-          AlumniEventOpsCheckInResponseDtoBuilder
-        > {
+        Built<AlumniEventOpsCheckInResponseDto,
+            AlumniEventOpsCheckInResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -51,9 +49,9 @@ abstract class AlumniEventOpsCheckInResponseDto
 
   AlumniEventOpsCheckInResponseDto._();
 
-  factory AlumniEventOpsCheckInResponseDto([
-    void updates(AlumniEventOpsCheckInResponseDtoBuilder b),
-  ]) = _$AlumniEventOpsCheckInResponseDto;
+  factory AlumniEventOpsCheckInResponseDto(
+          [void updates(AlumniEventOpsCheckInResponseDtoBuilder b)]) =
+      _$AlumniEventOpsCheckInResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsCheckInResponseDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$AlumniEventOpsCheckInResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsCheckInResponseDto,
-    _$AlumniEventOpsCheckInResponseDto,
+    _$AlumniEventOpsCheckInResponseDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$AlumniEventOpsCheckInResponseDtoSerializer
     AlumniEventOpsCheckInResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,9 +185,8 @@ class _$AlumniEventOpsCheckInResponseDtoSerializer
         case r'derived_permissions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventOpsDisclosurePermissionsDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventOpsDisclosurePermissionsDto),
           ) as AlumniEventOpsDisclosurePermissionsDto;
           result.derivedPermissions.replace(valueDes);
           break;

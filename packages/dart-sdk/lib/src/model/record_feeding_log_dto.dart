@@ -72,7 +72,7 @@ class _$RecordFeedingLogDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordFeedingLogDto,
-    _$RecordFeedingLogDto,
+    _$RecordFeedingLogDto
   ];
 
   @override
@@ -139,11 +139,9 @@ class _$RecordFeedingLogDtoSerializer
     RecordFeedingLogDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

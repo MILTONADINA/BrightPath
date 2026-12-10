@@ -11,10 +11,23 @@ import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { decideCorrection, getSettlement, prepareCorrection } from '@/lib/api/financial/finance-adjustments/client';
-import { offlineFailure, type FinanceAdjustmentsFailure } from '@/lib/api/financial/finance-adjustments/errors';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
+import { hasTypedInput } from '@/components/unsaved-input/typed-input';
+import {
+  decideCorrection,
+  getSettlement,
+  prepareCorrection,
+} from '@/lib/api/financial/finance-adjustments/client';
+import {
+  offlineFailure,
+  type FinanceAdjustmentsFailure,
+} from '@/lib/api/financial/finance-adjustments/errors';
 import { IntentLedger } from '@/lib/api/financial/finance-adjustments/intent';
-import type { CorrectionRecord, DecideCorrectionInput, SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
+import type {
+  CorrectionRecord,
+  DecideCorrectionInput,
+  SettlementRecord,
+} from '@/lib/api/financial/finance-adjustments/types';
 import { AdjustmentsPageShell, FailureNotice, StatusLabel } from './components/AdjustmentsStatus';
 import { CorrectionPrepareForm } from './components/CorrectionPrepareForm';
 import { CorrectionResultPanel } from './components/CorrectionResultPanel';
@@ -42,6 +55,11 @@ export default function CorrectionsPage() {
   const [record, setRecord] = useState<CorrectionRecord | null>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<FinanceAdjustmentsFailure | null>(null);
+  useUnsavedInputGuard(
+    source !== null && record === null && hasTypedInput(values),
+    JSON.stringify(values)
+  );
+  const guardedLeave = useGuardedLeave();
 
   const loadSource = async (id: string) => {
     if (!online) return setFailure(offlineFailure());
@@ -109,25 +127,42 @@ export default function CorrectionsPage() {
           <FailureNotice failure={failure} />
         </Box>
       ) : null}
-      <CorrectionSourceStep source={source} loading={loadingSource} online={online} onLoad={(id) => { void loadSource(id); }} />
+      <CorrectionSourceStep
+        source={source}
+        loading={loadingSource}
+        online={online}
+        onLoad={(id) => {
+          void guardedLeave(() => loadSource(id));
+        }}
+      />
       {source && !record ? (
         <CorrectionPrepareForm
           source={source}
           values={values}
           errors={errors}
           onChange={onChange}
-          onSubmit={(event) => { void prepare(event); }}
+          onSubmit={(event) => {
+            void prepare(event);
+          }}
           pending={pending}
           online={online}
           retryLabel={failure?.kind === 'indeterminate'}
         />
       ) : null}
       {record ? (
-        <CorrectionResultPanel record={record} pending={pending} online={online} onDecide={(input) => { void decide(input); }} />
+        <CorrectionResultPanel
+          record={record}
+          pending={pending}
+          online={online}
+          onDecide={(input) => {
+            void decide(input);
+          }}
+        />
       ) : null}
       <Box component="nav" aria-label="Correction approvals" sx={{ mt: 3 }}>
         <Typography>
-          To approve or refuse a correction prepared by someone else, open the list of corrections waiting for approval.
+          To approve or refuse a correction prepared by someone else, open the list of corrections
+          waiting for approval.
         </Typography>
         <Link href={APPROVALS_PATH} sx={{ display: 'inline-block', py: 1.5 }}>
           Corrections waiting for approval

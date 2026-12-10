@@ -19,10 +19,8 @@ part 'communication_operational_permission_response_dto.g.dart';
 @BuiltValue()
 abstract class CommunicationOperationalPermissionResponseDto
     implements
-        Built<
-          CommunicationOperationalPermissionResponseDto,
-          CommunicationOperationalPermissionResponseDtoBuilder
-        > {
+        Built<CommunicationOperationalPermissionResponseDto,
+            CommunicationOperationalPermissionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'role')
   String get role;
 
@@ -40,18 +38,20 @@ abstract class CommunicationOperationalPermissionResponseDto
 
   CommunicationOperationalPermissionResponseDto._();
 
-  factory CommunicationOperationalPermissionResponseDto([
-    void updates(CommunicationOperationalPermissionResponseDtoBuilder b),
-  ]) = _$CommunicationOperationalPermissionResponseDto;
+  factory CommunicationOperationalPermissionResponseDto(
+          [void updates(
+              CommunicationOperationalPermissionResponseDtoBuilder b)]) =
+      _$CommunicationOperationalPermissionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationOperationalPermissionResponseDtoBuilder b,
-  ) => b;
+          CommunicationOperationalPermissionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationOperationalPermissionResponseDto>
-  get serializer => _$CommunicationOperationalPermissionResponseDtoSerializer();
+      get serializer =>
+          _$CommunicationOperationalPermissionResponseDtoSerializer();
 }
 
 class _$CommunicationOperationalPermissionResponseDtoSerializer
@@ -60,7 +60,7 @@ class _$CommunicationOperationalPermissionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommunicationOperationalPermissionResponseDto,
-    _$CommunicationOperationalPermissionResponseDto,
+    _$CommunicationOperationalPermissionResponseDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$CommunicationOperationalPermissionResponseDtoSerializer
     CommunicationOperationalPermissionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -24,9 +24,9 @@ abstract class AlumniDirectoryCountDto
 
   AlumniDirectoryCountDto._();
 
-  factory AlumniDirectoryCountDto([
-    void updates(AlumniDirectoryCountDtoBuilder b),
-  ]) = _$AlumniDirectoryCountDto;
+  factory AlumniDirectoryCountDto(
+          [void updates(AlumniDirectoryCountDtoBuilder b)]) =
+      _$AlumniDirectoryCountDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniDirectoryCountDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$AlumniDirectoryCountDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniDirectoryCountDto,
-    _$AlumniDirectoryCountDto,
+    _$AlumniDirectoryCountDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$AlumniDirectoryCountDtoSerializer
     AlumniDirectoryCountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

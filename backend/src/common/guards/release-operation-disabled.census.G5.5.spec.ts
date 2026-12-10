@@ -46,9 +46,12 @@ import {
  */
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
 // contract-only unless explicitly enabled in dev/test, not a compiled binding.
-const COMPILED_BINDINGS = 3232;
+// Merged-tree census: one dispatch binding adds to 3232 compiled routes;
+// dispatch plus 13 existing timetable routes add 14 typed catalogue bindings.
+// Verified by this suite against the full AppModule graph after both picks.
+const COMPILED_BINDINGS = 3233;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 103;
+const TYPED_CATALOGUE_BINDINGS = 117;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

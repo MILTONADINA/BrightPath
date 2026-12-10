@@ -48,7 +48,7 @@ export async function admitErasureCase(
 ): Promise<ErasureCounts | null> {
   await lockErasureCase(tx, tenantId, caseId);
   await assertApprovedErasureCase(tx, tenantId, subjectUserId, caseId, actor);
-  return recordedErasureCounts(tx, tenantId, caseId);
+  return recordedErasureCounts(tx, tenantId, caseId, subjectUserId);
 }
 
 /** Serialise runs of one case: a concurrent twin waits, then sees the record. */
@@ -69,10 +69,12 @@ export async function recordedErasureCounts(
   tx: CaseOutcomeTx,
   tenantId: string,
   caseId: string,
+  subjectUserId: string,
 ): Promise<ErasureCounts | null> {
   const row = await tx.security_audit_events.findFirst({
     where: {
       tenant_id: tenantId,
+      user_id: subjectUserId,
       event_type: ERASURE_COMPLETED_EVENT,
       metadata: { path: ['rights_case_id'], equals: caseId },
     },

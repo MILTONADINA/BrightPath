@@ -28,10 +28,8 @@ part 'institution_rules_vocabulary_version_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesVocabularyVersionResponseDto
     implements
-        Built<
-          InstitutionRulesVocabularyVersionResponseDto,
-          InstitutionRulesVocabularyVersionResponseDtoBuilder
-        > {
+        Built<InstitutionRulesVocabularyVersionResponseDto,
+            InstitutionRulesVocabularyVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,18 +66,20 @@ abstract class InstitutionRulesVocabularyVersionResponseDto
 
   InstitutionRulesVocabularyVersionResponseDto._();
 
-  factory InstitutionRulesVocabularyVersionResponseDto([
-    void updates(InstitutionRulesVocabularyVersionResponseDtoBuilder b),
-  ]) = _$InstitutionRulesVocabularyVersionResponseDto;
+  factory InstitutionRulesVocabularyVersionResponseDto(
+          [void updates(
+              InstitutionRulesVocabularyVersionResponseDtoBuilder b)]) =
+      _$InstitutionRulesVocabularyVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesVocabularyVersionResponseDtoBuilder b,
-  ) => b;
+          InstitutionRulesVocabularyVersionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionRulesVocabularyVersionResponseDto>
-  get serializer => _$InstitutionRulesVocabularyVersionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionRulesVocabularyVersionResponseDtoSerializer();
 }
 
 class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
@@ -88,7 +88,7 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesVocabularyVersionResponseDto,
-    _$InstitutionRulesVocabularyVersionResponseDto,
+    _$InstitutionRulesVocabularyVersionResponseDto
   ];
 
   @override
@@ -149,16 +149,14 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
     yield r'competencies';
     yield serializers.serialize(
       object.competencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesCompetencyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InstitutionRulesCompetencyDto)]),
     );
     yield r'result_terms';
     yield serializers.serialize(
       object.resultTerms,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesResultTermDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InstitutionRulesResultTermDto)]),
     );
   }
 
@@ -168,11 +166,9 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
     InstitutionRulesVocabularyVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -254,18 +250,16 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
         case r'competencies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesCompetencyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionRulesCompetencyDto)]),
           ) as BuiltList<InstitutionRulesCompetencyDto>;
           result.competencies.replace(valueDes);
           break;
         case r'result_terms':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesResultTermDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionRulesResultTermDto)]),
           ) as BuiltList<InstitutionRulesResultTermDto>;
           result.resultTerms.replace(valueDes);
           break;

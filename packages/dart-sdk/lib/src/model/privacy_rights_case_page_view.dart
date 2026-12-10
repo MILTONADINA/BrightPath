@@ -28,9 +28,9 @@ abstract class PrivacyRightsCasePageView
 
   PrivacyRightsCasePageView._();
 
-  factory PrivacyRightsCasePageView([
-    void updates(PrivacyRightsCasePageViewBuilder b),
-  ]) = _$PrivacyRightsCasePageView;
+  factory PrivacyRightsCasePageView(
+          [void updates(PrivacyRightsCasePageViewBuilder b)]) =
+      _$PrivacyRightsCasePageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsCasePageViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PrivacyRightsCasePageViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsCasePageView,
-    _$PrivacyRightsCasePageView,
+    _$PrivacyRightsCasePageView
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$PrivacyRightsCasePageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyRightsCaseViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyRightsCaseViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$PrivacyRightsCasePageViewSerializer
     PrivacyRightsCasePageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$PrivacyRightsCasePageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRightsCaseViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrivacyRightsCaseViewDto)]),
           ) as BuiltList<PrivacyRightsCaseViewDto>;
           result.data.replace(valueDes);
           break;

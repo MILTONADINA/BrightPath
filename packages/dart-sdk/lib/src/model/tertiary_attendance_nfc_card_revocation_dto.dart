@@ -18,10 +18,8 @@ part 'tertiary_attendance_nfc_card_revocation_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNfcCardRevocationDto
     implements
-        Built<
-          TertiaryAttendanceNfcCardRevocationDto,
-          TertiaryAttendanceNfcCardRevocationDtoBuilder
-        > {
+        Built<TertiaryAttendanceNfcCardRevocationDto,
+            TertiaryAttendanceNfcCardRevocationDtoBuilder> {
   /// Client intent; a replay returns the same revocation
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class TertiaryAttendanceNfcCardRevocationDto
 
   TertiaryAttendanceNfcCardRevocationDto._();
 
-  factory TertiaryAttendanceNfcCardRevocationDto([
-    void updates(TertiaryAttendanceNfcCardRevocationDtoBuilder b),
-  ]) = _$TertiaryAttendanceNfcCardRevocationDto;
+  factory TertiaryAttendanceNfcCardRevocationDto(
+          [void updates(TertiaryAttendanceNfcCardRevocationDtoBuilder b)]) =
+      _$TertiaryAttendanceNfcCardRevocationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceNfcCardRevocationDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$TertiaryAttendanceNfcCardRevocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNfcCardRevocationDto,
-    _$TertiaryAttendanceNfcCardRevocationDto,
+    _$TertiaryAttendanceNfcCardRevocationDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$TertiaryAttendanceNfcCardRevocationDtoSerializer
     yield r'reason';
     yield serializers.serialize(
       object.reason,
-      specifiedType: const FullType(
-        TertiaryAttendanceNfcCardRevocationDtoReasonEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceNfcCardRevocationDtoReasonEnum),
     );
   }
 
@@ -88,11 +85,9 @@ class _$TertiaryAttendanceNfcCardRevocationDtoSerializer
     TertiaryAttendanceNfcCardRevocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,8 +120,7 @@ class _$TertiaryAttendanceNfcCardRevocationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceNfcCardRevocationDtoReasonEnum,
-            ),
+                TertiaryAttendanceNfcCardRevocationDtoReasonEnum),
           ) as TertiaryAttendanceNfcCardRevocationDtoReasonEnum;
           result.reason = valueDes;
           break;
@@ -168,15 +162,15 @@ class TertiaryAttendanceNfcCardRevocationDtoReasonEnum extends EnumClass {
       _$tertiaryAttendanceNfcCardRevocationDtoReasonEnum_shared;
 
   static Serializer<TertiaryAttendanceNfcCardRevocationDtoReasonEnum>
-  get serializer =>
-      _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumSerializer;
 
   const TertiaryAttendanceNfcCardRevocationDtoReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceNfcCardRevocationDtoReasonEnum>
-  get values => _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumValues;
+      get values => _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumValues;
   static TertiaryAttendanceNfcCardRevocationDtoReasonEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceNfcCardRevocationDtoReasonEnumValueOf(name);
 }

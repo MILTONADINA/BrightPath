@@ -81,9 +81,10 @@ export async function inspectForQuarantine(
   bucket: string,
   path: string,
   listing: ReadonlyArray<{ name?: string; metadata?: unknown }> | null,
-): Promise<{ sha256: string; version: string | null }> {
+): Promise<{ sha256: string; version: string | null; bytes: Buffer }> {
   const bytes = await readObject(client, bucket, path);
   return {
+    bytes,
     sha256: sha256Hex(bytes),
     version: versionFromListing(
       listing,

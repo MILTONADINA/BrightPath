@@ -20,10 +20,8 @@ part 'profile_evidence_controller_record_budget201_response.g.dart';
 @BuiltValue()
 abstract class ProfileEvidenceControllerRecordBudget201Response
     implements
-        Built<
-          ProfileEvidenceControllerRecordBudget201Response,
-          ProfileEvidenceControllerRecordBudget201ResponseBuilder
-        > {
+        Built<ProfileEvidenceControllerRecordBudget201Response,
+            ProfileEvidenceControllerRecordBudget201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProfileEvidenceControllerRecordBudget201Response
 
   ProfileEvidenceControllerRecordBudget201Response._();
 
-  factory ProfileEvidenceControllerRecordBudget201Response([
-    void updates(ProfileEvidenceControllerRecordBudget201ResponseBuilder b),
-  ]) = _$ProfileEvidenceControllerRecordBudget201Response;
+  factory ProfileEvidenceControllerRecordBudget201Response(
+          [void updates(
+              ProfileEvidenceControllerRecordBudget201ResponseBuilder b)]) =
+      _$ProfileEvidenceControllerRecordBudget201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProfileEvidenceControllerRecordBudget201ResponseBuilder b,
-  ) => b;
+          ProfileEvidenceControllerRecordBudget201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProfileEvidenceControllerRecordBudget201Response>
-  get serializer =>
-      _$ProfileEvidenceControllerRecordBudget201ResponseSerializer();
+      get serializer =>
+          _$ProfileEvidenceControllerRecordBudget201ResponseSerializer();
 }
 
 class _$ProfileEvidenceControllerRecordBudget201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProfileEvidenceControllerRecordBudget201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProfileEvidenceControllerRecordBudget201Response,
-    _$ProfileEvidenceControllerRecordBudget201Response,
+    _$ProfileEvidenceControllerRecordBudget201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProfileEvidenceControllerRecordBudget201ResponseSerializer
     ProfileEvidenceControllerRecordBudget201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

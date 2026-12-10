@@ -17,10 +17,8 @@ part 'tertiary_progression_evidence_summary_view.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionEvidenceSummaryView
     implements
-        Built<
-          TertiaryProgressionEvidenceSummaryView,
-          TertiaryProgressionEvidenceSummaryViewBuilder
-        > {
+        Built<TertiaryProgressionEvidenceSummaryView,
+            TertiaryProgressionEvidenceSummaryViewBuilder> {
   @BuiltValueField(wireName: r'calculation_version')
   String? get calculationVersion;
 
@@ -33,9 +31,9 @@ abstract class TertiaryProgressionEvidenceSummaryView
 
   TertiaryProgressionEvidenceSummaryView._();
 
-  factory TertiaryProgressionEvidenceSummaryView([
-    void updates(TertiaryProgressionEvidenceSummaryViewBuilder b),
-  ]) = _$TertiaryProgressionEvidenceSummaryView;
+  factory TertiaryProgressionEvidenceSummaryView(
+          [void updates(TertiaryProgressionEvidenceSummaryViewBuilder b)]) =
+      _$TertiaryProgressionEvidenceSummaryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgressionEvidenceSummaryViewBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TertiaryProgressionEvidenceSummaryViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionEvidenceSummaryView,
-    _$TertiaryProgressionEvidenceSummaryView,
+    _$TertiaryProgressionEvidenceSummaryView
   ];
 
   @override
@@ -90,11 +88,9 @@ class _$TertiaryProgressionEvidenceSummaryViewSerializer
     TertiaryProgressionEvidenceSummaryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

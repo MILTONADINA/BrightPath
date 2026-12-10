@@ -20,10 +20,8 @@ part 'lms_video_participation_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class LmsVideoParticipationControllerList200Response
     implements
-        Built<
-          LmsVideoParticipationControllerList200Response,
-          LmsVideoParticipationControllerList200ResponseBuilder
-        > {
+        Built<LmsVideoParticipationControllerList200Response,
+            LmsVideoParticipationControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsVideoParticipationControllerList200Response
 
   LmsVideoParticipationControllerList200Response._();
 
-  factory LmsVideoParticipationControllerList200Response([
-    void updates(LmsVideoParticipationControllerList200ResponseBuilder b),
-  ]) = _$LmsVideoParticipationControllerList200Response;
+  factory LmsVideoParticipationControllerList200Response(
+          [void updates(
+              LmsVideoParticipationControllerList200ResponseBuilder b)]) =
+      _$LmsVideoParticipationControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsVideoParticipationControllerList200ResponseBuilder b,
-  ) => b;
+          LmsVideoParticipationControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsVideoParticipationControllerList200Response>
-  get serializer =>
-      _$LmsVideoParticipationControllerList200ResponseSerializer();
+      get serializer =>
+          _$LmsVideoParticipationControllerList200ResponseSerializer();
 }
 
 class _$LmsVideoParticipationControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsVideoParticipationControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoParticipationControllerList200Response,
-    _$LmsVideoParticipationControllerList200Response,
+    _$LmsVideoParticipationControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsVideoParticipationControllerList200ResponseSerializer
     LmsVideoParticipationControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

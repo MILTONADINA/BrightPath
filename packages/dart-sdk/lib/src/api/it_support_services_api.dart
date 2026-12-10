@@ -37,7 +37,7 @@ class ITSupportServicesApi {
   /// Returns a [Future] containing a [Response] with a [IctServicesControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctServicesControllerCreate201Response>>
-  ictServicesControllerCreate({
+      ictServicesControllerCreate({
     required String idempotencyKey,
     required IctServiceCreateDto ictServiceCreateDto,
     CancelToken? cancelToken,
@@ -56,7 +56,11 @@ class ITSupportServicesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -68,13 +72,14 @@ class ITSupportServicesApi {
 
     try {
       const _type = FullType(IctServiceCreateDto);
-      _bodyData = _serializers.serialize(
-        ictServiceCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(ictServiceCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -98,9 +103,8 @@ class ITSupportServicesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(IctServicesControllerCreate201Response),
             ) as IctServicesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,7 +144,7 @@ class ITSupportServicesApi {
   /// Returns a [Future] containing a [Response] with a [IctServicesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctServicesControllerList200Response>>
-  ictServicesControllerList({
+      ictServicesControllerList({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -153,10 +157,16 @@ class ITSupportServicesApi {
     final _path = r'/api/v1/it-support/services';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -165,17 +175,11 @@ class ITSupportServicesApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -195,9 +199,8 @@ class ITSupportServicesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(IctServicesControllerList200Response),
             ) as IctServicesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -238,7 +241,7 @@ class ITSupportServicesApi {
   /// Returns a [Future] containing a [Response] with a [IctServicesControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctServicesControllerCreate201Response>>
-  ictServicesControllerUpdate({
+      ictServicesControllerUpdate({
     required String serviceId,
     required String idempotencyKey,
     required IctServiceUpdateDto ictServiceUpdateDto,
@@ -250,15 +253,9 @@ class ITSupportServicesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/it-support/services/{serviceId}'.replaceAll(
-      '{'
-      r'serviceId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        serviceId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'serviceId' '}',
+        encodeQueryParameter(_serializers, serviceId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -267,7 +264,11 @@ class ITSupportServicesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -279,13 +280,14 @@ class ITSupportServicesApi {
 
     try {
       const _type = FullType(IctServiceUpdateDto);
-      _bodyData = _serializers.serialize(
-        ictServiceUpdateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(ictServiceUpdateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -309,9 +311,8 @@ class ITSupportServicesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(IctServicesControllerCreate201Response),
             ) as IctServicesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(

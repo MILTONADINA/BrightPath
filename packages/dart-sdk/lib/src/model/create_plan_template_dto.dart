@@ -49,9 +49,8 @@ abstract class CreatePlanTemplateDto
 
   CreatePlanTemplateDto._();
 
-  factory CreatePlanTemplateDto([
-    void updates(CreatePlanTemplateDtoBuilder b),
-  ]) = _$CreatePlanTemplateDto;
+  factory CreatePlanTemplateDto(
+      [void updates(CreatePlanTemplateDtoBuilder b)]) = _$CreatePlanTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePlanTemplateDtoBuilder b) => b
@@ -68,7 +67,7 @@ class _$CreatePlanTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePlanTemplateDto,
-    _$CreatePlanTemplateDto,
+    _$CreatePlanTemplateDto
   ];
 
   @override
@@ -127,11 +126,9 @@ class _$CreatePlanTemplateDtoSerializer
     CreatePlanTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

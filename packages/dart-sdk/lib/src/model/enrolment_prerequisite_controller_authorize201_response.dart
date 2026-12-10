@@ -20,10 +20,8 @@ part 'enrolment_prerequisite_controller_authorize201_response.g.dart';
 @BuiltValue()
 abstract class EnrolmentPrerequisiteControllerAuthorize201Response
     implements
-        Built<
-          EnrolmentPrerequisiteControllerAuthorize201Response,
-          EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder
-        > {
+        Built<EnrolmentPrerequisiteControllerAuthorize201Response,
+            EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EnrolmentPrerequisiteControllerAuthorize201Response
 
   EnrolmentPrerequisiteControllerAuthorize201Response._();
 
-  factory EnrolmentPrerequisiteControllerAuthorize201Response([
-    void updates(EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder b),
-  ]) = _$EnrolmentPrerequisiteControllerAuthorize201Response;
+  factory EnrolmentPrerequisiteControllerAuthorize201Response(
+          [void updates(
+              EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder b)]) =
+      _$EnrolmentPrerequisiteControllerAuthorize201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder b,
-  ) => b;
+          EnrolmentPrerequisiteControllerAuthorize201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrolmentPrerequisiteControllerAuthorize201Response>
-  get serializer =>
-      _$EnrolmentPrerequisiteControllerAuthorize201ResponseSerializer();
+      get serializer =>
+          _$EnrolmentPrerequisiteControllerAuthorize201ResponseSerializer();
 }
 
 class _$EnrolmentPrerequisiteControllerAuthorize201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EnrolmentPrerequisiteControllerAuthorize201Response
-        > {
+            EnrolmentPrerequisiteControllerAuthorize201Response> {
   @override
   final Iterable<Type> types = const [
     EnrolmentPrerequisiteControllerAuthorize201Response,
-    _$EnrolmentPrerequisiteControllerAuthorize201Response,
+    _$EnrolmentPrerequisiteControllerAuthorize201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EnrolmentPrerequisiteControllerAuthorize201ResponseSerializer
     EnrolmentPrerequisiteControllerAuthorize201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

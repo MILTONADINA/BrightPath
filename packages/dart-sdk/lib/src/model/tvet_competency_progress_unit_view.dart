@@ -22,10 +22,8 @@ part 'tvet_competency_progress_unit_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyProgressUnitView
     implements
-        Built<
-          TvetCompetencyProgressUnitView,
-          TvetCompetencyProgressUnitViewBuilder
-        > {
+        Built<TvetCompetencyProgressUnitView,
+            TvetCompetencyProgressUnitViewBuilder> {
   @BuiltValueField(wireName: r'unitKey')
   String get unitKey;
 
@@ -47,9 +45,9 @@ abstract class TvetCompetencyProgressUnitView
 
   TvetCompetencyProgressUnitView._();
 
-  factory TvetCompetencyProgressUnitView([
-    void updates(TvetCompetencyProgressUnitViewBuilder b),
-  ]) = _$TvetCompetencyProgressUnitView;
+  factory TvetCompetencyProgressUnitView(
+          [void updates(TvetCompetencyProgressUnitViewBuilder b)]) =
+      _$TvetCompetencyProgressUnitView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyProgressUnitViewBuilder b) => b;
@@ -64,7 +62,7 @@ class _$TvetCompetencyProgressUnitViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyProgressUnitView,
-    _$TvetCompetencyProgressUnitView,
+    _$TvetCompetencyProgressUnitView
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$TvetCompetencyProgressUnitViewSerializer
     TvetCompetencyProgressUnitView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +147,8 @@ class _$TvetCompetencyProgressUnitViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyProgressUnitViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyProgressUnitViewStateEnum),
           ) as TvetCompetencyProgressUnitViewStateEnum;
           result.state = valueDes;
           break;

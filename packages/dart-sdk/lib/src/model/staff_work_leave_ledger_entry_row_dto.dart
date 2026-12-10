@@ -27,10 +27,8 @@ part 'staff_work_leave_ledger_entry_row_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveLedgerEntryRowDto
     implements
-        Built<
-          StaffWorkLeaveLedgerEntryRowDto,
-          StaffWorkLeaveLedgerEntryRowDtoBuilder
-        > {
+        Built<StaffWorkLeaveLedgerEntryRowDto,
+            StaffWorkLeaveLedgerEntryRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -73,9 +71,9 @@ abstract class StaffWorkLeaveLedgerEntryRowDto
 
   StaffWorkLeaveLedgerEntryRowDto._();
 
-  factory StaffWorkLeaveLedgerEntryRowDto([
-    void updates(StaffWorkLeaveLedgerEntryRowDtoBuilder b),
-  ]) = _$StaffWorkLeaveLedgerEntryRowDto;
+  factory StaffWorkLeaveLedgerEntryRowDto(
+          [void updates(StaffWorkLeaveLedgerEntryRowDtoBuilder b)]) =
+      _$StaffWorkLeaveLedgerEntryRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveLedgerEntryRowDtoBuilder b) => b;
@@ -90,7 +88,7 @@ class _$StaffWorkLeaveLedgerEntryRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveLedgerEntryRowDto,
-    _$StaffWorkLeaveLedgerEntryRowDto,
+    _$StaffWorkLeaveLedgerEntryRowDto
   ];
 
   @override
@@ -182,11 +180,9 @@ class _$StaffWorkLeaveLedgerEntryRowDtoSerializer
     StaffWorkLeaveLedgerEntryRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

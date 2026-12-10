@@ -16,10 +16,8 @@ part 'privacy_correction_propagation_view.g.dart';
 @BuiltValue()
 abstract class PrivacyCorrectionPropagationView
     implements
-        Built<
-          PrivacyCorrectionPropagationView,
-          PrivacyCorrectionPropagationViewBuilder
-        > {
+        Built<PrivacyCorrectionPropagationView,
+            PrivacyCorrectionPropagationViewBuilder> {
   @BuiltValueField(wireName: r'target')
   String get target;
 
@@ -28,9 +26,9 @@ abstract class PrivacyCorrectionPropagationView
 
   PrivacyCorrectionPropagationView._();
 
-  factory PrivacyCorrectionPropagationView([
-    void updates(PrivacyCorrectionPropagationViewBuilder b),
-  ]) = _$PrivacyCorrectionPropagationView;
+  factory PrivacyCorrectionPropagationView(
+          [void updates(PrivacyCorrectionPropagationViewBuilder b)]) =
+      _$PrivacyCorrectionPropagationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyCorrectionPropagationViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$PrivacyCorrectionPropagationViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyCorrectionPropagationView,
-    _$PrivacyCorrectionPropagationView,
+    _$PrivacyCorrectionPropagationView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$PrivacyCorrectionPropagationViewSerializer
     PrivacyCorrectionPropagationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

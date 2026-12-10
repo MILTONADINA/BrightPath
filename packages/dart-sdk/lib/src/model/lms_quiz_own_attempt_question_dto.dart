@@ -23,10 +23,8 @@ part 'lms_quiz_own_attempt_question_dto.g.dart';
 @BuiltValue()
 abstract class LmsQuizOwnAttemptQuestionDto
     implements
-        Built<
-          LmsQuizOwnAttemptQuestionDto,
-          LmsQuizOwnAttemptQuestionDtoBuilder
-        > {
+        Built<LmsQuizOwnAttemptQuestionDto,
+            LmsQuizOwnAttemptQuestionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class LmsQuizOwnAttemptQuestionDto
 
   LmsQuizOwnAttemptQuestionDto._();
 
-  factory LmsQuizOwnAttemptQuestionDto([
-    void updates(LmsQuizOwnAttemptQuestionDtoBuilder b),
-  ]) = _$LmsQuizOwnAttemptQuestionDto;
+  factory LmsQuizOwnAttemptQuestionDto(
+          [void updates(LmsQuizOwnAttemptQuestionDtoBuilder b)]) =
+      _$LmsQuizOwnAttemptQuestionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizOwnAttemptQuestionDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$LmsQuizOwnAttemptQuestionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizOwnAttemptQuestionDto,
-    _$LmsQuizOwnAttemptQuestionDto,
+    _$LmsQuizOwnAttemptQuestionDto
   ];
 
   @override
@@ -135,11 +133,9 @@ class _$LmsQuizOwnAttemptQuestionDtoSerializer
     LmsQuizOwnAttemptQuestionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

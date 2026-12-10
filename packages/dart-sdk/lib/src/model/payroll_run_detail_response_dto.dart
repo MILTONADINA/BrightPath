@@ -85,9 +85,9 @@ abstract class PayrollRunDetailResponseDto
 
   PayrollRunDetailResponseDto._();
 
-  factory PayrollRunDetailResponseDto([
-    void updates(PayrollRunDetailResponseDtoBuilder b),
-  ]) = _$PayrollRunDetailResponseDto;
+  factory PayrollRunDetailResponseDto(
+          [void updates(PayrollRunDetailResponseDtoBuilder b)]) =
+      _$PayrollRunDetailResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollRunDetailResponseDtoBuilder b) => b;
@@ -102,7 +102,7 @@ class _$PayrollRunDetailResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunDetailResponseDto,
-    _$PayrollRunDetailResponseDto,
+    _$PayrollRunDetailResponseDto
   ];
 
   @override
@@ -180,16 +180,14 @@ class _$PayrollRunDetailResponseDtoSerializer
     yield r'approvals';
     yield serializers.serialize(
       object.approvals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollRunApprovalResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PayrollRunApprovalResponseDto)]),
     );
     yield r'exports';
     yield serializers.serialize(
       object.exports,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollRunExportRefResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PayrollRunExportRefResponseDto)]),
     );
     yield r'instructionCount';
     yield serializers.serialize(
@@ -209,11 +207,9 @@ class _$PayrollRunDetailResponseDtoSerializer
     PayrollRunDetailResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -245,9 +241,8 @@ class _$PayrollRunDetailResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PayrollRunDetailResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PayrollRunDetailResponseDtoStatusEnum),
           ) as PayrollRunDetailResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -319,18 +314,16 @@ class _$PayrollRunDetailResponseDtoSerializer
         case r'approvals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollRunApprovalResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PayrollRunApprovalResponseDto)]),
           ) as BuiltList<PayrollRunApprovalResponseDto>;
           result.approvals.replace(valueDes);
           break;
         case r'exports':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollRunExportRefResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PayrollRunExportRefResponseDto)]),
           ) as BuiltList<PayrollRunExportRefResponseDto>;
           result.exports.replace(valueDes);
           break;

@@ -93,10 +93,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/context';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -129,7 +135,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthControllerCheckPermission201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthControllerCheckPermission201Response>>
-  authControllerCheckPermission({
+      authControllerCheckPermission({
     required CheckPermissionDto checkPermissionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -141,10 +147,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/permissions/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -156,13 +168,14 @@ class AuthApi {
 
     try {
       const _type = FullType(CheckPermissionDto);
-      _bodyData = _serializers.serialize(
-        checkPermissionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkPermissionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -186,9 +199,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuthControllerCheckPermission201Response,
-              ),
+              specifiedType:
+                  const FullType(AuthControllerCheckPermission201Response),
             ) as AuthControllerCheckPermission201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -226,7 +238,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthControllerGetCurrentUserRoles200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthControllerGetCurrentUserRoles200Response>>
-  authControllerGetCurrentUserRoles({
+      authControllerGetCurrentUserRoles({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -237,10 +249,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/roles';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -263,9 +281,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuthControllerGetCurrentUserRoles200Response,
-              ),
+              specifiedType:
+                  const FullType(AuthControllerGetCurrentUserRoles200Response),
             ) as AuthControllerGetCurrentUserRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -304,7 +321,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsDevAssignRoleResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsDevAssignRoleResponseDto>>
-  authDevControllerDevAssignRole({
+      authDevControllerDevAssignRole({
     required DevAssignRoleDto devAssignRoleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -316,10 +333,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/dev/assign-role';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -331,13 +354,14 @@ class AuthApi {
 
     try {
       const _type = FullType(DevAssignRoleDto);
-      _bodyData = _serializers.serialize(
-        devAssignRoleDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(devAssignRoleDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -361,9 +385,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsDevAssignRoleResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsDevAssignRoleResponseDto),
             ) as ApiDtoErrorsDevAssignRoleResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -402,7 +425,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthIdentityControllerGetIdentityById200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthIdentityControllerGetIdentityById200Response>>
-  authIdentityControllerGetIdentityById({
+      authIdentityControllerGetIdentityById({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -412,21 +435,21 @@ class AuthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/identity/{userId}'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -450,8 +473,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuthIdentityControllerGetIdentityById200Response,
-              ),
+                  AuthIdentityControllerGetIdentityById200Response),
             ) as AuthIdentityControllerGetIdentityById200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -490,7 +512,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthIdentityControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthIdentityControllerGetIdentityByUsername200Response>>
-  authIdentityControllerGetIdentityByUsername({
+      authIdentityControllerGetIdentityByUsername({
     required String username,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -502,10 +524,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/identity/by-username';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -513,11 +541,8 @@ class AuthApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'username': encodeQueryParameter(
-        _serializers,
-        username,
-        const FullType(String),
-      ),
+      r'username':
+          encodeQueryParameter(_serializers, username, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -538,8 +563,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuthIdentityControllerGetIdentityByUsername200Response,
-              ),
+                  AuthIdentityControllerGetIdentityByUsername200Response),
             ) as AuthIdentityControllerGetIdentityByUsername200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -578,7 +602,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsSuccessResponseDto>>
-  authIdentityControllerSetUsername({
+      authIdentityControllerSetUsername({
     required SetUsernameDto setUsernameDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -590,10 +614,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/identity/set-username';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -608,7 +638,10 @@ class AuthApi {
       _bodyData = _serializers.serialize(setUsernameDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -671,7 +704,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessMessageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsSuccessMessageResponseDto>>
-  authIdentityControllerTriggerReauth({
+      authIdentityControllerTriggerReauth({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -681,21 +714,21 @@ class AuthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/identity/{userId}/reauth'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -718,9 +751,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsSuccessMessageResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsSuccessMessageResponseDto),
             ) as ApiDtoErrorsSuccessMessageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -768,10 +800,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/session/login';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -804,7 +842,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSessionSettingsResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsSessionSettingsResponseDto>>
-  authSessionControllerUpdateSessionSettings({
+      authSessionControllerUpdateSessionSettings({
     required UpdateSessionSettingsDto updateSessionSettingsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -816,10 +854,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/session-settings';
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -831,13 +875,14 @@ class AuthApi {
 
     try {
       const _type = FullType(UpdateSessionSettingsDto);
-      _bodyData = _serializers.serialize(
-        updateSessionSettingsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateSessionSettingsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -861,9 +906,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsSessionSettingsResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsSessionSettingsResponseDto),
             ) as ApiDtoErrorsSessionSettingsResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -903,7 +947,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthUsernameControllerCheckUsernameExists200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthUsernameControllerCheckUsernameExists200Response>>
-  authUsernameControllerCheckUsernameExists({
+      authUsernameControllerCheckUsernameExists({
     required String username,
     String? tenantId,
     CancelToken? cancelToken,
@@ -916,10 +960,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/username/exists';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -927,17 +977,11 @@ class AuthApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'username': encodeQueryParameter(
-        _serializers,
-        username,
-        const FullType(String),
-      ),
+      r'username':
+          encodeQueryParameter(_serializers, username, const FullType(String)),
       if (tenantId != null)
         r'tenantId': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -958,8 +1002,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuthUsernameControllerCheckUsernameExists200Response,
-              ),
+                  AuthUsernameControllerCheckUsernameExists200Response),
             ) as AuthUsernameControllerCheckUsernameExists200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1009,10 +1052,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/username/lookup-email';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1024,13 +1073,14 @@ class AuthApi {
 
     try {
       const _type = FullType(LookupEmailByUsernameDto);
-      _bodyData = _serializers.serialize(
-        lookupEmailByUsernameDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lookupEmailByUsernameDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1073,21 +1123,21 @@ class AuthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/resolve-username/{username}'.replaceAll(
-      '{'
-      r'username'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        username,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'username' '}',
+        encodeQueryParameter(_serializers, username, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1120,7 +1170,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [AuthUsernameControllerValidateUsername201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuthUsernameControllerValidateUsername201Response>>
-  authUsernameControllerValidateUsername({
+      authUsernameControllerValidateUsername({
     required ValidateUsernameDto validateUsernameDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1132,10 +1182,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/username/validate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1147,13 +1203,14 @@ class AuthApi {
 
     try {
       const _type = FullType(ValidateUsernameDto);
-      _bodyData = _serializers.serialize(
-        validateUsernameDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(validateUsernameDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1178,8 +1235,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuthUsernameControllerValidateUsername201Response,
-              ),
+                  AuthUsernameControllerValidateUsername201Response),
             ) as AuthUsernameControllerValidateUsername201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1218,7 +1274,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsGenerateVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsGenerateVerificationResponseDto>>
-  authVerificationControllerGenerate({
+      authVerificationControllerGenerate({
     required GenerateVerificationDto generateVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1230,8 +1286,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/verification/generate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1240,13 +1301,14 @@ class AuthApi {
 
     try {
       const _type = FullType(GenerateVerificationDto);
-      _bodyData = _serializers.serialize(
-        generateVerificationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(generateVerificationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1270,9 +1332,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsGenerateVerificationResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsGenerateVerificationResponseDto),
             ) as ApiDtoErrorsGenerateVerificationResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1311,7 +1372,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsResendVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsResendVerificationResponseDto>>
-  authVerificationControllerResend({
+      authVerificationControllerResend({
     required ResendVerificationDto resendVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1323,8 +1384,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/verification/resend';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1333,13 +1399,14 @@ class AuthApi {
 
     try {
       const _type = FullType(ResendVerificationDto);
-      _bodyData = _serializers.serialize(
-        resendVerificationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(resendVerificationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1363,9 +1430,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsResendVerificationResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsResendVerificationResponseDto),
             ) as ApiDtoErrorsResendVerificationResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1404,7 +1470,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsVerifyVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsVerifyVerificationResponseDto>>
-  authVerificationControllerVerify({
+      authVerificationControllerVerify({
     required VerifyVerificationDto verifyVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1416,8 +1482,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/verification/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1426,13 +1497,14 @@ class AuthApi {
 
     try {
       const _type = FullType(VerifyVerificationDto);
-      _bodyData = _serializers.serialize(
-        verifyVerificationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(verifyVerificationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1456,9 +1528,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiDtoErrorsVerifyVerificationResponseDto,
-              ),
+              specifiedType:
+                  const FullType(ApiDtoErrorsVerifyVerificationResponseDto),
             ) as ApiDtoErrorsVerifyVerificationResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1497,7 +1568,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffMfaChallengeControllerChallenge200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffMfaChallengeControllerChallenge200Response>>
-  bffMfaChallengeControllerChallenge({
+      bffMfaChallengeControllerChallenge({
     required WebCeremonyMfaChallengeDto webCeremonyMfaChallengeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1509,7 +1580,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/mfa/challenge';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -1529,13 +1602,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyMfaChallengeDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyMfaChallengeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyMfaChallengeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1559,9 +1633,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffMfaChallengeControllerChallenge200Response,
-              ),
+              specifiedType:
+                  const FullType(BffMfaChallengeControllerChallenge200Response),
             ) as BffMfaChallengeControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1599,7 +1672,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffMfaChallengeControllerFactors200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffMfaChallengeControllerFactors200Response>>
-  bffMfaChallengeControllerFactors({
+      bffMfaChallengeControllerFactors({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1610,7 +1683,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/mfa/factors';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -1641,9 +1716,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffMfaChallengeControllerFactors200Response,
-              ),
+              specifiedType:
+                  const FullType(BffMfaChallengeControllerFactors200Response),
             ) as BffMfaChallengeControllerFactors200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1682,7 +1756,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerLogin200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffWebSessionControllerLogin200Response>>
-  bffWebSessionControllerLogin({
+      bffWebSessionControllerLogin({
     required BffLoginDto bffLoginDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1694,8 +1768,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/login';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1707,7 +1786,10 @@ class AuthApi {
       _bodyData = _serializers.serialize(bffLoginDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1731,9 +1813,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffWebSessionControllerLogin200Response,
-              ),
+              specifiedType:
+                  const FullType(BffWebSessionControllerLogin200Response),
             ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1781,7 +1862,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/logout';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -1821,7 +1904,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerLogin200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffWebSessionControllerLogin200Response>>
-  bffWebSessionControllerRefresh({
+      bffWebSessionControllerRefresh({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1832,7 +1915,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/refresh';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -1863,9 +1948,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffWebSessionControllerLogin200Response,
-              ),
+              specifiedType:
+                  const FullType(BffWebSessionControllerLogin200Response),
             ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1903,7 +1987,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffWebSessionControllerStatus200Response>>
-  bffWebSessionControllerStatus({
+      bffWebSessionControllerStatus({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1914,7 +1998,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -1945,9 +2031,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffWebSessionControllerStatus200Response,
-              ),
+              specifiedType:
+                  const FullType(BffWebSessionControllerStatus200Response),
             ) as BffWebSessionControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1986,7 +2071,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ElevationCeremonyControllerElevate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ElevationCeremonyControllerElevate200Response>>
-  elevationCeremonyControllerElevate({
+      elevationCeremonyControllerElevate({
     required WebCeremonyElevateDto webCeremonyElevateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1998,7 +2083,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/elevate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -2018,13 +2105,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyElevateDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyElevateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(webCeremonyElevateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2048,9 +2136,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ElevationCeremonyControllerElevate200Response,
-              ),
+              specifiedType:
+                  const FullType(ElevationCeremonyControllerElevate200Response),
             ) as ElevationCeremonyControllerElevate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2089,7 +2176,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [NativeSessionControllerBind200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeSessionControllerBind200Response>>
-  nativeSessionControllerBind({
+      nativeSessionControllerBind({
     required NativeBindDto nativeBindDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2101,10 +2188,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/native/session/bind';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2119,7 +2212,10 @@ class AuthApi {
       _bodyData = _serializers.serialize(nativeBindDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2143,9 +2239,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                NativeSessionControllerBind200Response,
-              ),
+              specifiedType:
+                  const FullType(NativeSessionControllerBind200Response),
             ) as NativeSessionControllerBind200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2184,7 +2279,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [NativeSessionControllerLogout200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeSessionControllerLogout200Response>>
-  nativeSessionControllerLogout({
+      nativeSessionControllerLogout({
     required NativeLogoutDto nativeLogoutDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2196,10 +2291,16 @@ class AuthApi {
     final _path = r'/api/v1/auth/native/session/logout';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2214,7 +2315,10 @@ class AuthApi {
       _bodyData = _serializers.serialize(nativeLogoutDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2238,9 +2342,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                NativeSessionControllerLogout200Response,
-              ),
+              specifiedType:
+                  const FullType(NativeSessionControllerLogout200Response),
             ) as NativeSessionControllerLogout200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2279,7 +2382,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [NativeSessionControllerLogout200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeSessionControllerLogout200Response>>
-  nativeSessionControllerRevoke({
+      nativeSessionControllerRevoke({
     required NativeRevocationDto nativeRevocationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2291,8 +2394,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/native/session/revoke';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2301,13 +2409,14 @@ class AuthApi {
 
     try {
       const _type = FullType(NativeRevocationDto);
-      _bodyData = _serializers.serialize(
-        nativeRevocationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(nativeRevocationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2331,9 +2440,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                NativeSessionControllerLogout200Response,
-              ),
+              specifiedType:
+                  const FullType(NativeSessionControllerLogout200Response),
             ) as NativeSessionControllerLogout200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2372,7 +2480,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerLogin200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BffWebSessionControllerLogin200Response>>
-  providerCeremonyControllerCallback({
+      providerCeremonyControllerCallback({
     required WebCeremonyProviderCallbackDto webCeremonyProviderCallbackDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2384,8 +2492,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/provider/callback';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2394,13 +2507,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyProviderCallbackDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyProviderCallbackDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyProviderCallbackDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2424,9 +2538,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BffWebSessionControllerLogin200Response,
-              ),
+              specifiedType:
+                  const FullType(BffWebSessionControllerLogin200Response),
             ) as BffWebSessionControllerLogin200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2465,7 +2578,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCeremonyControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCeremonyControllerStart200Response>>
-  providerCeremonyControllerStart({
+      providerCeremonyControllerStart({
     required WebCeremonyProviderStartDto webCeremonyProviderStartDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2477,8 +2590,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/provider/start';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2487,13 +2605,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyProviderStartDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyProviderStartDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyProviderStartDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2517,9 +2636,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProviderCeremonyControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(ProviderCeremonyControllerStart200Response),
             ) as ProviderCeremonyControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2558,7 +2676,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerCompleteRecovery200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryCeremonyControllerCompleteRecovery200Response>>
-  recoveryCeremonyControllerCompleteRecovery({
+      recoveryCeremonyControllerCompleteRecovery({
     required WebCeremonyLinkCompleteDto webCeremonyLinkCompleteDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2570,8 +2688,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/recovery/complete';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2580,13 +2703,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyLinkCompleteDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyLinkCompleteDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyLinkCompleteDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2611,8 +2735,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecoveryCeremonyControllerCompleteRecovery200Response,
-              ),
+                  RecoveryCeremonyControllerCompleteRecovery200Response),
             ) as RecoveryCeremonyControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2651,7 +2774,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerCompleteRecovery200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryCeremonyControllerCompleteRecovery200Response>>
-  recoveryCeremonyControllerCompleteSetup({
+      recoveryCeremonyControllerCompleteSetup({
     required WebCeremonyLinkCompleteDto webCeremonyLinkCompleteDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2663,8 +2786,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/setup/complete';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2673,13 +2801,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyLinkCompleteDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyLinkCompleteDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyLinkCompleteDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2704,8 +2833,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecoveryCeremonyControllerCompleteRecovery200Response,
-              ),
+                  RecoveryCeremonyControllerCompleteRecovery200Response),
             ) as RecoveryCeremonyControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2744,7 +2872,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerStartRecovery202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryCeremonyControllerStartRecovery202Response>>
-  recoveryCeremonyControllerStartRecovery({
+      recoveryCeremonyControllerStartRecovery({
     required WebCeremonyRecoveryStartDto webCeremonyRecoveryStartDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2756,8 +2884,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/recovery/start';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2766,13 +2899,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyRecoveryStartDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyRecoveryStartDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyRecoveryStartDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2797,8 +2931,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecoveryCeremonyControllerStartRecovery202Response,
-              ),
+                  RecoveryCeremonyControllerStartRecovery202Response),
             ) as RecoveryCeremonyControllerStartRecovery202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2837,7 +2970,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [SignupIntentsControllerFindByToken200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SignupIntentsControllerFindByToken200Response>>
-  signupIntentsControllerFindByToken({
+      signupIntentsControllerFindByToken({
     required String token,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2847,19 +2980,18 @@ class AuthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/signup-intents/{token}'.replaceAll(
-      '{'
-      r'token'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        token,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'token' '}',
+        encodeQueryParameter(_serializers, token, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -2879,9 +3011,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SignupIntentsControllerFindByToken200Response,
-              ),
+              specifiedType:
+                  const FullType(SignupIntentsControllerFindByToken200Response),
             ) as SignupIntentsControllerFindByToken200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2920,7 +3051,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsSuccessResponseDto>>
-  signupIntentsControllerSendResume({
+      signupIntentsControllerSendResume({
     required SendResumeSignupDto sendResumeSignupDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2932,8 +3063,13 @@ class AuthApi {
     final _path = r'/api/v1/auth/signup-intents/send-resume';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -2942,13 +3078,14 @@ class AuthApi {
 
     try {
       const _type = FullType(SendResumeSignupDto);
-      _bodyData = _serializers.serialize(
-        sendResumeSignupDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(sendResumeSignupDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3014,7 +3151,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebNativeCredentialsControllerList200Response>>
-  webNativeCredentialsControllerList({
+      webNativeCredentialsControllerList({
     String? cursor,
     num? limit = 25,
     String? targetUserId,
@@ -3029,7 +3166,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/sessions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -3046,29 +3185,17 @@ class AuthApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (targetUserId != null)
         r'target_user_id': encodeQueryParameter(
-          _serializers,
-          targetUserId,
-          const FullType(String),
-        ),
+            _serializers, targetUserId, const FullType(String)),
       if (reason != null)
-        r'reason': encodeQueryParameter(
-          _serializers,
-          reason,
-          const FullType(String),
-        ),
+        r'reason':
+            encodeQueryParameter(_serializers, reason, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3088,9 +3215,8 @@ class AuthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                WebNativeCredentialsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(WebNativeCredentialsControllerList200Response),
             ) as WebNativeCredentialsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3130,7 +3256,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerRevokeAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebNativeCredentialsControllerRevokeAll200Response>>
-  webNativeCredentialsControllerRevokeAll({
+      webNativeCredentialsControllerRevokeAll({
     required String idempotencyKey,
     required WebNativeCredentialsRevokeDto webNativeCredentialsRevokeDto,
     CancelToken? cancelToken,
@@ -3166,13 +3292,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebNativeCredentialsRevokeDto);
-      _bodyData = _serializers.serialize(
-        webNativeCredentialsRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webNativeCredentialsRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3197,8 +3324,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WebNativeCredentialsControllerRevokeAll200Response,
-              ),
+                  WebNativeCredentialsControllerRevokeAll200Response),
             ) as WebNativeCredentialsControllerRevokeAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3239,7 +3365,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerRevokeAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebNativeCredentialsControllerRevokeAll200Response>>
-  webNativeCredentialsControllerRevokeOne({
+      webNativeCredentialsControllerRevokeOne({
     required String ref,
     required String idempotencyKey,
     required WebNativeCredentialsRevokeDto webNativeCredentialsRevokeDto,
@@ -3251,15 +3377,9 @@ class AuthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/web-session/sessions/{ref}/revoke'.replaceAll(
-      '{'
-      r'ref'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        ref,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'ref' '}',
+        encodeQueryParameter(_serializers, ref, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -3285,13 +3405,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebNativeCredentialsRevokeDto);
-      _bodyData = _serializers.serialize(
-        webNativeCredentialsRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webNativeCredentialsRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3316,8 +3437,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WebNativeCredentialsControllerRevokeAll200Response,
-              ),
+                  WebNativeCredentialsControllerRevokeAll200Response),
             ) as WebNativeCredentialsControllerRevokeAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3356,7 +3476,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerEnroll200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebSessionMfaCeremonyControllerEnroll200Response>>
-  webSessionMfaCeremonyControllerEnroll({
+      webSessionMfaCeremonyControllerEnroll({
     required WebCeremonyMfaEnrollDto webCeremonyMfaEnrollDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3368,7 +3488,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/mfa/enroll';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -3388,13 +3510,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyMfaEnrollDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyMfaEnrollDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(webCeremonyMfaEnrollDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3419,8 +3542,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WebSessionMfaCeremonyControllerEnroll200Response,
-              ),
+                  WebSessionMfaCeremonyControllerEnroll200Response),
             ) as WebSessionMfaCeremonyControllerEnroll200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3459,7 +3581,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerEnroll200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebSessionMfaCeremonyControllerEnroll200Response>>
-  webSessionMfaCeremonyControllerReplace({
+      webSessionMfaCeremonyControllerReplace({
     required WebCeremonyMfaReplaceDto webCeremonyMfaReplaceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3471,7 +3593,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/mfa/replace';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -3491,13 +3615,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyMfaReplaceDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyMfaReplaceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webCeremonyMfaReplaceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3522,8 +3647,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WebSessionMfaCeremonyControllerEnroll200Response,
-              ),
+                  WebSessionMfaCeremonyControllerEnroll200Response),
             ) as WebSessionMfaCeremonyControllerEnroll200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3562,7 +3686,7 @@ class AuthApi {
   /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WebSessionMfaCeremonyControllerVerify200Response>>
-  webSessionMfaCeremonyControllerVerify({
+      webSessionMfaCeremonyControllerVerify({
     required WebCeremonyMfaVerifyDto webCeremonyMfaVerifyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3574,7 +3698,9 @@ class AuthApi {
     final _path = r'/api/v1/auth/web-session/mfa/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {
@@ -3594,13 +3720,14 @@ class AuthApi {
 
     try {
       const _type = FullType(WebCeremonyMfaVerifyDto);
-      _bodyData = _serializers.serialize(
-        webCeremonyMfaVerifyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(webCeremonyMfaVerifyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3625,8 +3752,7 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WebSessionMfaCeremonyControllerVerify200Response,
-              ),
+                  WebSessionMfaCeremonyControllerVerify200Response),
             ) as WebSessionMfaCeremonyControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(

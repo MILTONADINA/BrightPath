@@ -43,9 +43,9 @@ abstract class PrivacyVerifyRightsCaseDto
 
   PrivacyVerifyRightsCaseDto._();
 
-  factory PrivacyVerifyRightsCaseDto([
-    void updates(PrivacyVerifyRightsCaseDtoBuilder b),
-  ]) = _$PrivacyVerifyRightsCaseDto;
+  factory PrivacyVerifyRightsCaseDto(
+          [void updates(PrivacyVerifyRightsCaseDtoBuilder b)]) =
+      _$PrivacyVerifyRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyVerifyRightsCaseDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$PrivacyVerifyRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyVerifyRightsCaseDto,
-    _$PrivacyVerifyRightsCaseDto,
+    _$PrivacyVerifyRightsCaseDto
   ];
 
   @override
@@ -79,9 +79,8 @@ class _$PrivacyVerifyRightsCaseDtoSerializer
     yield r'requester_authority';
     yield serializers.serialize(
       object.requesterAuthority,
-      specifiedType: const FullType(
-        PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum,
-      ),
+      specifiedType:
+          const FullType(PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum),
     );
     yield r'subject_ref';
     yield serializers.serialize(
@@ -110,11 +109,9 @@ class _$PrivacyVerifyRightsCaseDtoSerializer
     PrivacyVerifyRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,8 +137,7 @@ class _$PrivacyVerifyRightsCaseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum,
-            ),
+                PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum),
           ) as PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum;
           result.requesterAuthority = valueDes;
           break;
@@ -204,7 +200,7 @@ class PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum extends EnumClass {
       _$privacyVerifyRightsCaseDtoRequesterAuthorityEnum_REPRESENTATIVE;
   @BuiltValueEnumConst(wireName: r'CONTROLLER_INSTRUCTION')
   static const PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum
-  CONTROLLER_INSTRUCTION =
+      CONTROLLER_INSTRUCTION =
       _$privacyVerifyRightsCaseDtoRequesterAuthorityEnum_CONTROLLER_INSTRUCTION;
   @BuiltValueEnumConst(wireName: r'UNRELATED')
   static const PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum UNRELATED =
@@ -214,15 +210,15 @@ class PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum extends EnumClass {
       _$privacyVerifyRightsCaseDtoRequesterAuthorityEnum_UNVERIFIED;
 
   static Serializer<PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum>
-  get serializer =>
-      _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumSerializer;
+      get serializer =>
+          _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumSerializer;
 
   const PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum>
-  get values => _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumValues;
+      get values => _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumValues;
   static PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum valueOf(
-    String name,
-  ) => _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumValueOf(name);
+          String name) =>
+      _$privacyVerifyRightsCaseDtoRequesterAuthorityEnumValueOf(name);
 }

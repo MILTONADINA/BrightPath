@@ -140,7 +140,7 @@ class _$CommercialOfferViewSerializer
   @override
   final Iterable<Type> types = const [
     CommercialOfferView,
-    _$CommercialOfferView,
+    _$CommercialOfferView
   ];
 
   @override
@@ -218,10 +218,8 @@ class _$CommercialOfferViewSerializer
     yield r'entitlements';
     yield serializers.serialize(
       object.entitlements,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'trial_days';
     yield object.trialDays == null
@@ -306,11 +304,9 @@ class _$CommercialOfferViewSerializer
     CommercialOfferView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -414,10 +410,8 @@ class _$CommercialOfferViewSerializer
         case r'entitlements':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.entitlements.replace(valueDes);
           break;

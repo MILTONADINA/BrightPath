@@ -16,10 +16,8 @@ part 'academic_publication_grade_cohort_learner_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationGradeCohortLearnerDto
     implements
-        Built<
-          AcademicPublicationGradeCohortLearnerDto,
-          AcademicPublicationGradeCohortLearnerDtoBuilder
-        > {
+        Built<AcademicPublicationGradeCohortLearnerDto,
+            AcademicPublicationGradeCohortLearnerDtoBuilder> {
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
 
@@ -28,9 +26,9 @@ abstract class AcademicPublicationGradeCohortLearnerDto
 
   AcademicPublicationGradeCohortLearnerDto._();
 
-  factory AcademicPublicationGradeCohortLearnerDto([
-    void updates(AcademicPublicationGradeCohortLearnerDtoBuilder b),
-  ]) = _$AcademicPublicationGradeCohortLearnerDto;
+  factory AcademicPublicationGradeCohortLearnerDto(
+          [void updates(AcademicPublicationGradeCohortLearnerDtoBuilder b)]) =
+      _$AcademicPublicationGradeCohortLearnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationGradeCohortLearnerDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AcademicPublicationGradeCohortLearnerDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationGradeCohortLearnerDto,
-    _$AcademicPublicationGradeCohortLearnerDto,
+    _$AcademicPublicationGradeCohortLearnerDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AcademicPublicationGradeCohortLearnerDtoSerializer
     AcademicPublicationGradeCohortLearnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

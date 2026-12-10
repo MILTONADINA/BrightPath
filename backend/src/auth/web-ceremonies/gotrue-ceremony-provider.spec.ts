@@ -12,6 +12,7 @@
  *  - expired link: refused generically and no provider call is made.
  */
 import { ceremonyDigest, createCeremonyToken } from './ceremony-digest.helper';
+import { providerRequestPrincipal } from '../provider-principal-request.helper';
 import type { LinkCeremony } from './ceremony-catalogue';
 import {
   linkLifetimeMs,
@@ -90,6 +91,7 @@ describe('GoTrueCeremonyProvider.setPassword', () => {
     expect(transport).toHaveBeenCalledTimes(1);
     const [url, init] = transport.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${ORIGIN}/auth/v1/admin/users/${USER}`);
+    expect(providerRequestPrincipal(init)).toEqual({ userId: USER });
     expect(init.method).toBe('PUT');
     expect(init.redirect).toBe('error');
     expect(init.cache).toBe('no-store');
@@ -333,7 +335,12 @@ class MemoryLinks {
       return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
     row.attempts += 1;
     row.intent = intentId;
-    return { outcome: 'CLAIMED', linkId: row.id, userId: USER };
+    return {
+      outcome: 'CLAIMED',
+      linkId: row.id,
+      userId: USER,
+      generation: row.attempts,
+    };
   }
 
   async complete(

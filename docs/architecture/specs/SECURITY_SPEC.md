@@ -32,6 +32,17 @@ on the actual Vercel path, including its proxy/CDN behavior:
   isolation/resource policy. COOP, COEP and CORP are not enabled or weakened
   merely because a native client exists—native HTTP clients do not depend on
   browser cross-origin resource policy;
+- the static portal host policy is `Cross-Origin-Embedder-Policy:
+  credentialless`, matching repository-root `vercel.json` on both self-hosted
+  origins (CTO T03 decision). It applies to portal HTML, SPA fallbacks, assets
+  and portal-host error/service-worker responses, not proxied JSON API, Auth
+  or Storage responses. No broader `require-corp` requirement is inferred.
+  Enforced by the FR-009/FR-012 evaluator and drift tests in
+  `backend/src/common/security-content/fr-009-header-policy.spec.ts`, the
+  self-hosted inventory in gate `[29]`, real Caddy portal response probes in
+  `deploy/selfhost/tests/regression.sh`, and local browser preservation cases
+  in `apps/portal/e2e/selfhost-headers.spec.ts`. This is policy, not deployed
+  release evidence;
 - HSTS is enabled only for approved HTTPS hostnames. `includeSubDomains` and
   preload eligibility require evidence that every affected hostname is HTTPS
   owned and recoverable; sending a header is not proof of preload enrollment;
@@ -85,8 +96,9 @@ attacker cannot evade or globally exhaust the bound.
 
 The login per-address ceiling is the configured abuse budget, never a generic
 per-request throttle (`INV-SEC-080`). The BFF portal login charges the durable
-per-identifier (5 per 900 s), per-address (60 per 60 s) and global (300 per
-minute) password-login budgets before the provider call, with
+per-(identifier, source) (5 per 900 s), cross-source identifier ceiling (100 per
+900 s, INV-SEC-123), per-address (60 per 60 s) and global (300 per minute)
+password-login budgets before the provider call, with
 `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning 60 per minute) binding once the
 LB-34 measurement is recorded, and skips every module throttler tier by name.
 The release pre-gate per-address budget (`ReleasePreGateThrottlerGuard`,
@@ -98,6 +110,88 @@ tighter. The address budget is a fixed calendar window, so up to twice its
 limit (120 provider-bound attempts at planning values) can fall across a
 window boundary. A morning rush of staff behind one school NAT must reach the
 credential check; a single identifier stays bounded.
+
+### 1.2.2 Backend provider limiter attribution (SEC-087, INV-SEC-196)
+
+Backend password, refresh, recovery, setup, invitation, step-up and online
+native logout use SUPABASE_INTERNAL_URL when configured. SUPABASE_URL remains
+the public issuer; it is not replaced with a private issuer. On the private
+transport, X-BP-Client-IP is a 64-hex HMAC-SHA-256, domain-separated under the
+existing AUTH_CEREMONY_HASH_KEY (32+ random bytes, base64url), never an IP or
+plaintext identifier. Password and unknown-account probe attribution uses the
+SEC-008 normalizeBudgetIdentifier helper (NFKC, trim, lowercase), independently
+of tenant. Refresh and authenticated ceremonies use the provider subject id;
+invitation subject creation uses the normalized identifier until an id exists.
+Server-only request metadata supplies attribution, not an incoming header.
+Private exchanges without that metadata or the derivation key fail closed. The
+external proxy keeps overwriting X-BP-Client-IP; no client selects a key.
+
+Before and after, at planning configuration, one (identifier, source) can spend
+5 failed password attempts per fixed 900-second window; one identifier across
+sources has a 100-attempt ceiling per 900 seconds; one source can spend 60 per
+fixed 60 seconds; the platform ceiling is 300 per fixed 60 seconds. Success
+returns the application budget charges. Refusals stop narrow-to-wide and return
+wider charges (INV-SEC-123); boundary bursts may span two windows. No
+application budget, release pre-gate or provider limit is raised by SEC-087.
+Before, all backend token exchanges also spent one provider bucket: refill 10
+per 300 seconds, burst 30. After, those same provider numbers apply separately
+to each normalized sign-in identifier / provider subject, not the platform or a
+school NAT. There is no new platform-wide provider quota; the unchanged NestJS
+global ceiling still bounds failed password work. Refresh keeps its existing
+session CAS/attempt guard and is not a password-budget charge. Separate
+identifier/subject namespaces do not promise one combined login-plus-refresh
+bucket for the account. Anonymous callers can still target one account's bucket;
+the fix prevents collateral platform denial, not all account-targeted denial.
+
+Managed deployments omit SUPABASE_INTERNAL_URL and use the same transport to the
+provider URL directly, without the self-host-only limiter header. The current
+managed documentation offers IP attribution, not arbitrary account keys, and
+configurable rate_limit_token_refresh / rate_limit_verify / rate_limit_otp
+settings. Deployment owners must size and read back these settings and prove the
+cohort's sign-in/refresh burst; a documented burst cap and non-adjustable MFA
+limits can still cause shared-egress denial. This is a deployment-only
+prerequisite, not established hosted isolation. See DEPLOYMENT_GUIDE section
+4.2.3 and docs/ops/PROVIDER_AUTH_SETTINGS.md.
+
+### 1.2.1 Provider-direct Auth controls (SEC-058..065)
+
+Native password and refresh grants remain provider-direct; the BFF's counters
+and login events do not cover them. INV-SEC-146 and
+[`PROVIDER_AUTH_SETTINGS.md`](../../ops/PROVIDER_AUTH_SETTINGS.md) define the
+required self-host literals, hosted configuration, outside-in probe, independent
+per-identifier failure alert and residual risks. Provider per-address limits have
+a burst of 30 and are not an account-keyed five-attempt lockout. Before native
+activation, the security-operations owner MUST prove a provider-log alert for
+five failures per normalized identifier in 900 s across addresses, without PII
+or credentials in the alert. An alert detects but does not block distributed
+guessing; its delivery is not established by BFF login telemetry or config tests.
+
+Production Bearer requests MUST consult provider-owned `auth.sessions` by the
+verified subject AND session UUID before business scope, in addition to uncached
+BrightPath revocation. Feature 42 FR-015 prohibits a cross-request positive
+liveness cache. Read failure or a 1000 ms application wait timeout denies access;
+provider-only logout is refused at the next check, not at JWT expiry. Native
+logout keeps using the backend cutoff before provider I/O (ADR-012 F10).
+The O2 recorded access lifetime remains 3600 s; it is not a revocation control.
+
+Self-host public Auth MUST be an exact method/path allowlist for native token,
+logout and user hydration, verification JWKS and deployment settings only.
+Recovery/OTP/factor/admin ceremonies go through NestJS and its private provider
+transport; public provider password update is refused. Case variants/unknown
+routes MUST NOT reach a dashboard or a Basic-auth challenge. Foreign and literal
+null Origins on Auth/Storage are refused without CORS grants; absent Origin
+preserves native HTTP and the exact portal origin preserves same-origin byte
+capabilities. Hosted uniform recovery replies and CORS restrictions are not
+claimed when the provider exposes no supported setting. Hosted enumeration,
+distributed guessing and provider refresh-parent reuse exceptions remain named
+owner-gated residuals; CAPTCHA cannot be claimed without an approved native flow.
+Provider MFA-level claims alone MUST NOT establish backend step-up (section 1.6).
+
+Acceptance: parsed compose/Envoy tests plus real isolated Caddy HTTP tests,
+the bounded probe/parser suite, production bearer liveness and provider-only
+MFA-claim tests MUST fail when each respective protection is removed. Stack-only
+behavior, provider alert delivery and p50/p95 added latency require the exact
+synthetic-principal probes in the settings runbook before release.
 
 ### 1.3 Surface-Specific Session and CSRF Boundary
 
@@ -224,7 +318,34 @@ authenticator and all release, operation and resource predicates.
 | --- | --- | --- |
 | Scheduled jobs and identity hooks | The configured bearer reaches an enabled handler through the production global chain; wrong, absent, duplicate, cookie and valid user-JWT credentials do not. Disabled operations stay disabled. | `backend/src/common/guards/machine-routes.http.spec.ts` |
 | Feature 55 FR-002/003, feature 09 FR-013, feature 72 FR-003 | Provider-owned Bearer headers never invoke user-session verification. Wire authentication/intake refusals project internal reason codes to the registered fixed-size 401 `AUTH.MACHINE.REFUSED`; provider constant ACKs, verified conflicts, rate limits and internal retry failures retain their contracts. | `backend/src/common/guards/machine-routes.http.spec.ts` |
-| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts` |
+| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. This provider-protocol receiver publishes no application-client JSON request DTO in OpenAPI; the post-authentication DTO is internal to the adapter path. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts`; `scripts/check-endpoint-dto-binding.mjs` |
+
+#### First-cohort upload decision (production concern 33)
+
+CTO-delegated decision, 2026-12-08: the first release does not use a third-party
+malware-scanning service. This is not a claim that a magic-byte check detects
+malware, validates an entire document, or distinguishes every ZIP/OOXML subtype.
+Existing scan/promotion admission remains fail-closed; this decision does not
+enable a scanner adapter or make quarantined files usable.
+
+Uploads are restricted to the purpose-specific allowed types and size ceilings.
+Confirmation checks actual byte signatures against the declared type and exact
+reserved size, rechecks purpose admission, and normalizes display filenames
+without changing canonical request digests or bytes (INV-STORAGE-031). Files
+must be served only as attachments with `X-Content-Type-Options: nosniff` from
+a separate private storage origin/bucket, never rendered inline as HTML.
+
+| Acceptance criterion | Proof / remaining work |
+| --- | --- |
+| SEC-UPLOAD-AC-001: HTML/executable/wrong raster declared as PNG cannot confirm | `backend/src/files/upload-content-contract.spec.ts`; `backend/src/files/lifecycle/upload-content-contract.spec.ts` |
+| SEC-UPLOAD-AC-002: exact size and current purpose limits hold at confirmation | Same behavioural suites; INV-STORAGE-031 |
+| SEC-UPLOAD-AC-003: filename is normalized display metadata, not a storage address | `backend/src/files/upload-content-contract.spec.ts`, both filename-bearing reservations |
+| SEC-UPLOAD-AC-004: attachment plus nosniff on byte responses | Existing `backend/src/files/files-proxy.controller.spec.ts` exercises streamed bytes and both headers; provider-hosted header parity and all-path separate-origin enforcement remain OPEN |
+
+OPEN serving gaps are recorded in `docs/audit/PC_JOBS_UPLOAD_20261208.md`.
+Local proxy-header evidence is not proof of the provider's hosted response.
+The separate storage authorization/lifecycle work is not changed by this decision.
+
 
 ### 1.5 Idempotency Keys
 

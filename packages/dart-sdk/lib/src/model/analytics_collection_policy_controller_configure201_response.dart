@@ -20,10 +20,8 @@ part 'analytics_collection_policy_controller_configure201_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsCollectionPolicyControllerConfigure201Response
     implements
-        Built<
-          AnalyticsCollectionPolicyControllerConfigure201Response,
-          AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder
-        > {
+        Built<AnalyticsCollectionPolicyControllerConfigure201Response,
+            AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AnalyticsCollectionPolicyControllerConfigure201Response
 
   AnalyticsCollectionPolicyControllerConfigure201Response._();
 
-  factory AnalyticsCollectionPolicyControllerConfigure201Response([
-    void updates(
-      AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder b,
-    ),
-  ]) = _$AnalyticsCollectionPolicyControllerConfigure201Response;
+  factory AnalyticsCollectionPolicyControllerConfigure201Response(
+      [void updates(
+          AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder
+              b)]) = _$AnalyticsCollectionPolicyControllerConfigure201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder b,
-  ) => b;
+          AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnalyticsCollectionPolicyControllerConfigure201Response>
-  get serializer =>
-      _$AnalyticsCollectionPolicyControllerConfigure201ResponseSerializer();
+      get serializer =>
+          _$AnalyticsCollectionPolicyControllerConfigure201ResponseSerializer();
 }
 
 class _$AnalyticsCollectionPolicyControllerConfigure201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AnalyticsCollectionPolicyControllerConfigure201Response
-        > {
+            AnalyticsCollectionPolicyControllerConfigure201Response> {
   @override
   final Iterable<Type> types = const [
     AnalyticsCollectionPolicyControllerConfigure201Response,
-    _$AnalyticsCollectionPolicyControllerConfigure201Response,
+    _$AnalyticsCollectionPolicyControllerConfigure201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AnalyticsCollectionPolicyControllerConfigure201ResponseSerializer
     AnalyticsCollectionPolicyControllerConfigure201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AnalyticsCollectionPolicyControllerConfigure201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AnalyticsCollectionPolicyControllerConfigure201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

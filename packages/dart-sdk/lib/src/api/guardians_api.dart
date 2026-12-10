@@ -52,10 +52,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians/import-link';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -67,13 +73,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(ImportGuardianLinkDto);
-      _bodyData = _serializers.serialize(
-        importGuardianLinkDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(importGuardianLinkDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -118,10 +125,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -133,13 +146,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(CreateGuardianDto);
-      _bodyData = _serializers.serialize(
-        createGuardianDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createGuardianDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -194,10 +208,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -206,37 +226,22 @@ class GuardiansApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -275,21 +280,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/phone/{phone}'.replaceAll(
-      '{'
-      r'phone'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        phone,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'phone' '}',
+        encodeQueryParameter(_serializers, phone, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -331,21 +336,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/student/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -387,17 +392,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -439,17 +448,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -493,17 +506,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -515,13 +532,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(UpdateGuardianDto);
-      _bodyData = _serializers.serialize(
-        updateGuardianDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateGuardianDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -564,21 +582,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/link/{linkId}'.replaceAll(
-      '{'
-      r'linkId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        linkId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'linkId' '}',
+        encodeQueryParameter(_serializers, linkId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -620,21 +638,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/{guardianId}/students'.replaceAll(
-      '{'
-      r'guardianId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        guardianId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'guardianId' '}',
+        encodeQueryParameter(_serializers, guardianId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -678,10 +696,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians/link';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -693,13 +717,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(LinkGuardianToStudentDto);
-      _bodyData = _serializers.serialize(
-        linkGuardianToStudentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(linkGuardianToStudentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -745,31 +770,27 @@ class GuardiansApi {
   }) async {
     final _path = r'/api/v1/guardians/link/{studentId}/{guardianId}'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'guardianId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            guardianId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'guardianId' '}',
+            encodeQueryParameter(
+                    _serializers, guardianId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -813,21 +834,21 @@ class GuardiansApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/guardians/link/{linkId}'.replaceAll(
-      '{'
-      r'linkId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        linkId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'linkId' '}',
+        encodeQueryParameter(_serializers, linkId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -839,13 +860,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(UpdateGuardianLinkDto);
-      _bodyData = _serializers.serialize(
-        updateGuardianLinkDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateGuardianLinkDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -890,10 +912,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -905,13 +933,14 @@ class GuardiansApi {
 
     try {
       const _type = FullType(CreateParentVerificationDto);
-      _bodyData = _serializers.serialize(
-        createParentVerificationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createParentVerificationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -945,7 +974,7 @@ class GuardiansApi {
   /// Returns a [Future] containing a [Response] with a [MiscGuardianVerifyControllerSendOtp200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MiscGuardianVerifyControllerSendOtp200Response>>
-  miscGuardianVerifyControllerSendOtp({
+      miscGuardianVerifyControllerSendOtp({
     required SendOtpDto sendOtpDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -957,10 +986,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians/verify/otp';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -975,7 +1010,10 @@ class GuardiansApi {
       _bodyData = _serializers.serialize(sendOtpDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1000,8 +1038,7 @@ class GuardiansApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                MiscGuardianVerifyControllerSendOtp200Response,
-              ),
+                  MiscGuardianVerifyControllerSendOtp200Response),
             ) as MiscGuardianVerifyControllerSendOtp200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1051,10 +1088,16 @@ class GuardiansApi {
     final _path = r'/api/v1/guardians/verify/otp/validate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1069,7 +1112,10 @@ class GuardiansApi {
       _bodyData = _serializers.serialize(validateOtpDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

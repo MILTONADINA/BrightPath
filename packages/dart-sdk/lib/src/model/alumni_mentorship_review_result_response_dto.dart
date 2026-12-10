@@ -18,10 +18,8 @@ part 'alumni_mentorship_review_result_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipReviewResultResponseDto
     implements
-        Built<
-          AlumniMentorshipReviewResultResponseDto,
-          AlumniMentorshipReviewResultResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipReviewResultResponseDto,
+            AlumniMentorshipReviewResultResponseDtoBuilder> {
   @BuiltValueField(wireName: r'review')
   AlumniMentorshipReviewRowResponseDto get review;
 
@@ -30,9 +28,9 @@ abstract class AlumniMentorshipReviewResultResponseDto
 
   AlumniMentorshipReviewResultResponseDto._();
 
-  factory AlumniMentorshipReviewResultResponseDto([
-    void updates(AlumniMentorshipReviewResultResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipReviewResultResponseDto;
+  factory AlumniMentorshipReviewResultResponseDto(
+          [void updates(AlumniMentorshipReviewResultResponseDtoBuilder b)]) =
+      _$AlumniMentorshipReviewResultResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipReviewResultResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniMentorshipReviewResultResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipReviewResultResponseDto,
-    _$AlumniMentorshipReviewResultResponseDto,
+    _$AlumniMentorshipReviewResultResponseDto
   ];
 
   @override
@@ -69,8 +67,7 @@ class _$AlumniMentorshipReviewResultResponseDtoSerializer
         : serializers.serialize(
             object.relationship,
             specifiedType: const FullType.nullable(
-              AlumniMentorshipRelationshipRowResponseDto,
-            ),
+                AlumniMentorshipRelationshipRowResponseDto),
           );
   }
 
@@ -80,11 +77,9 @@ class _$AlumniMentorshipReviewResultResponseDtoSerializer
     AlumniMentorshipReviewResultResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,8 +105,7 @@ class _$AlumniMentorshipReviewResultResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniMentorshipRelationshipRowResponseDto,
-            ),
+                AlumniMentorshipRelationshipRowResponseDto),
           ) as AlumniMentorshipRelationshipRowResponseDto?;
           if (valueDes == null) continue;
           result.relationship.replace(valueDes);

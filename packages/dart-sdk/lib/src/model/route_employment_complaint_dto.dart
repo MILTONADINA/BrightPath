@@ -27,9 +27,9 @@ abstract class RouteEmploymentComplaintDto
 
   RouteEmploymentComplaintDto._();
 
-  factory RouteEmploymentComplaintDto([
-    void updates(RouteEmploymentComplaintDtoBuilder b),
-  ]) = _$RouteEmploymentComplaintDto;
+  factory RouteEmploymentComplaintDto(
+          [void updates(RouteEmploymentComplaintDtoBuilder b)]) =
+      _$RouteEmploymentComplaintDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RouteEmploymentComplaintDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$RouteEmploymentComplaintDtoSerializer
   @override
   final Iterable<Type> types = const [
     RouteEmploymentComplaintDto,
-    _$RouteEmploymentComplaintDto,
+    _$RouteEmploymentComplaintDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$RouteEmploymentComplaintDtoSerializer
     RouteEmploymentComplaintDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'audit_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class AuditControllerCreate201Response
     implements
-        Built<
-          AuditControllerCreate201Response,
-          AuditControllerCreate201ResponseBuilder
-        > {
+        Built<AuditControllerCreate201Response,
+            AuditControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AuditControllerCreate201Response
 
   AuditControllerCreate201Response._();
 
-  factory AuditControllerCreate201Response([
-    void updates(AuditControllerCreate201ResponseBuilder b),
-  ]) = _$AuditControllerCreate201Response;
+  factory AuditControllerCreate201Response(
+          [void updates(AuditControllerCreate201ResponseBuilder b)]) =
+      _$AuditControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AuditControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditControllerCreate201Response,
-    _$AuditControllerCreate201Response,
+    _$AuditControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$AuditControllerCreate201ResponseSerializer
     AuditControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

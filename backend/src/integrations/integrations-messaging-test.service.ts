@@ -1,7 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import * as nodemailer from 'nodemailer';
-import { firstValueFrom } from 'rxjs';
+import { providerHttp } from '../common/provider-http-deadline.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDecisionsService } from './provider-decisions.service';
 import {
@@ -19,6 +19,7 @@ type TestResult = {
 };
 
 const SMTP_CONNECTION_TIMEOUT_MS = 5000;
+const MESSAGING_TEST_TIMEOUT_MS = 10000;
 
 @Injectable()
 export class IntegrationsMessagingTestService {
@@ -76,11 +77,10 @@ export class IntegrationsMessagingTestService {
       : 'https://api.africastalking.com';
     const url = `${baseUrl}/version1/user?username=${username}`;
     try {
-      const response = await firstValueFrom(
-        this.httpService.get(url, {
-          headers: { apiKey, Accept: 'application/json' },
-        }),
-      );
+      const response = await providerHttp.get(this.httpService, url, {
+        headers: { apiKey, Accept: 'application/json' },
+        timeout: MESSAGING_TEST_TIMEOUT_MS,
+      });
       const atResponse = response.data as {
         UserData?: { balance?: string };
       } | null;
@@ -162,11 +162,10 @@ export class IntegrationsMessagingTestService {
     }
     try {
       const url = `https://graph.facebook.com/v17.0/${encodeURIComponent(phoneNumberId)}`;
-      const response = await firstValueFrom(
-        this.httpService.get(url, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }),
-      );
+      const response = await providerHttp.get(this.httpService, url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        timeout: MESSAGING_TEST_TIMEOUT_MS,
+      });
       const waResponse = response.data as { id?: string } | null;
       if (waResponse?.id === phoneNumberId) {
         return { success: true, message: 'WhatsApp Connection Verified' };

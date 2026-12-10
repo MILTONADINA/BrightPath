@@ -20,10 +20,8 @@ part 'work_leave_terms_controller_change_terms201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTermsControllerChangeTerms201Response
     implements
-        Built<
-          WorkLeaveTermsControllerChangeTerms201Response,
-          WorkLeaveTermsControllerChangeTerms201ResponseBuilder
-        > {
+        Built<WorkLeaveTermsControllerChangeTerms201Response,
+            WorkLeaveTermsControllerChangeTerms201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveTermsControllerChangeTerms201Response
 
   WorkLeaveTermsControllerChangeTerms201Response._();
 
-  factory WorkLeaveTermsControllerChangeTerms201Response([
-    void updates(WorkLeaveTermsControllerChangeTerms201ResponseBuilder b),
-  ]) = _$WorkLeaveTermsControllerChangeTerms201Response;
+  factory WorkLeaveTermsControllerChangeTerms201Response(
+          [void updates(
+              WorkLeaveTermsControllerChangeTerms201ResponseBuilder b)]) =
+      _$WorkLeaveTermsControllerChangeTerms201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTermsControllerChangeTerms201ResponseBuilder b,
-  ) => b;
+          WorkLeaveTermsControllerChangeTerms201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTermsControllerChangeTerms201Response>
-  get serializer =>
-      _$WorkLeaveTermsControllerChangeTerms201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTermsControllerChangeTerms201ResponseSerializer();
 }
 
 class _$WorkLeaveTermsControllerChangeTerms201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveTermsControllerChangeTerms201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTermsControllerChangeTerms201Response,
-    _$WorkLeaveTermsControllerChangeTerms201Response,
+    _$WorkLeaveTermsControllerChangeTerms201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveTermsControllerChangeTerms201ResponseSerializer
     WorkLeaveTermsControllerChangeTerms201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

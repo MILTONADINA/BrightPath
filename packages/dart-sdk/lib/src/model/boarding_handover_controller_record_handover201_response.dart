@@ -20,10 +20,8 @@ part 'boarding_handover_controller_record_handover201_response.g.dart';
 @BuiltValue()
 abstract class BoardingHandoverControllerRecordHandover201Response
     implements
-        Built<
-          BoardingHandoverControllerRecordHandover201Response,
-          BoardingHandoverControllerRecordHandover201ResponseBuilder
-        > {
+        Built<BoardingHandoverControllerRecordHandover201Response,
+            BoardingHandoverControllerRecordHandover201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class BoardingHandoverControllerRecordHandover201Response
 
   BoardingHandoverControllerRecordHandover201Response._();
 
-  factory BoardingHandoverControllerRecordHandover201Response([
-    void updates(BoardingHandoverControllerRecordHandover201ResponseBuilder b),
-  ]) = _$BoardingHandoverControllerRecordHandover201Response;
+  factory BoardingHandoverControllerRecordHandover201Response(
+          [void updates(
+              BoardingHandoverControllerRecordHandover201ResponseBuilder b)]) =
+      _$BoardingHandoverControllerRecordHandover201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingHandoverControllerRecordHandover201ResponseBuilder b,
-  ) => b;
+          BoardingHandoverControllerRecordHandover201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingHandoverControllerRecordHandover201Response>
-  get serializer =>
-      _$BoardingHandoverControllerRecordHandover201ResponseSerializer();
+      get serializer =>
+          _$BoardingHandoverControllerRecordHandover201ResponseSerializer();
 }
 
 class _$BoardingHandoverControllerRecordHandover201ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingHandoverControllerRecordHandover201Response
-        > {
+            BoardingHandoverControllerRecordHandover201Response> {
   @override
   final Iterable<Type> types = const [
     BoardingHandoverControllerRecordHandover201Response,
-    _$BoardingHandoverControllerRecordHandover201Response,
+    _$BoardingHandoverControllerRecordHandover201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$BoardingHandoverControllerRecordHandover201ResponseSerializer
     BoardingHandoverControllerRecordHandover201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

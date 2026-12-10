@@ -27,10 +27,8 @@ part 'recruitment_application_inbox_item_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationInboxItemDto
     implements
-        Built<
-          RecruitmentApplicationInboxItemDto,
-          RecruitmentApplicationInboxItemDtoBuilder
-        > {
+        Built<RecruitmentApplicationInboxItemDto,
+            RecruitmentApplicationInboxItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -72,9 +70,9 @@ abstract class RecruitmentApplicationInboxItemDto
 
   RecruitmentApplicationInboxItemDto._();
 
-  factory RecruitmentApplicationInboxItemDto([
-    void updates(RecruitmentApplicationInboxItemDtoBuilder b),
-  ]) = _$RecruitmentApplicationInboxItemDto;
+  factory RecruitmentApplicationInboxItemDto(
+          [void updates(RecruitmentApplicationInboxItemDtoBuilder b)]) =
+      _$RecruitmentApplicationInboxItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationInboxItemDtoBuilder b) => b;
@@ -89,7 +87,7 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationInboxItemDto,
-    _$RecruitmentApplicationInboxItemDto,
+    _$RecruitmentApplicationInboxItemDto
   ];
 
   @override
@@ -128,9 +126,8 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        RecruitmentApplicationInboxItemDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentApplicationInboxItemDtoStatusEnum),
     );
     if (object.fullName != null) {
       yield r'full_name';
@@ -160,9 +157,8 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
       yield r'completeness';
       yield serializers.serialize(
         object.completeness,
-        specifiedType: const FullType.nullable(
-          RecruitmentApplicationInboxCompletenessDto,
-        ),
+        specifiedType:
+            const FullType.nullable(RecruitmentApplicationInboxCompletenessDto),
       );
     }
   }
@@ -173,11 +169,9 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
     RecruitmentApplicationInboxItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -230,9 +224,8 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentApplicationInboxItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentApplicationInboxItemDtoStatusEnum),
           ) as RecruitmentApplicationInboxItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -270,8 +263,7 @@ class _$RecruitmentApplicationInboxItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              RecruitmentApplicationInboxCompletenessDto,
-            ),
+                RecruitmentApplicationInboxCompletenessDto),
           ) as RecruitmentApplicationInboxCompletenessDto?;
           if (valueDes == null) continue;
           result.completeness.replace(valueDes);
@@ -317,10 +309,11 @@ class RecruitmentApplicationInboxItemDtoStatusEnum extends EnumClass {
       _$recruitmentApplicationInboxItemDtoStatusEnum_withdrawn;
 
   static Serializer<RecruitmentApplicationInboxItemDtoStatusEnum>
-  get serializer => _$recruitmentApplicationInboxItemDtoStatusEnumSerializer;
+      get serializer =>
+          _$recruitmentApplicationInboxItemDtoStatusEnumSerializer;
 
   const RecruitmentApplicationInboxItemDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentApplicationInboxItemDtoStatusEnum> get values =>
       _$recruitmentApplicationInboxItemDtoStatusEnumValues;

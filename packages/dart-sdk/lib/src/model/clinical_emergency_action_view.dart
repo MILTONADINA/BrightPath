@@ -33,9 +33,9 @@ abstract class ClinicalEmergencyActionView
 
   ClinicalEmergencyActionView._();
 
-  factory ClinicalEmergencyActionView([
-    void updates(ClinicalEmergencyActionViewBuilder b),
-  ]) = _$ClinicalEmergencyActionView;
+  factory ClinicalEmergencyActionView(
+          [void updates(ClinicalEmergencyActionViewBuilder b)]) =
+      _$ClinicalEmergencyActionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalEmergencyActionViewBuilder b) => b;
@@ -50,7 +50,7 @@ class _$ClinicalEmergencyActionViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEmergencyActionView,
-    _$ClinicalEmergencyActionView,
+    _$ClinicalEmergencyActionView
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$ClinicalEmergencyActionViewSerializer
     ClinicalEmergencyActionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

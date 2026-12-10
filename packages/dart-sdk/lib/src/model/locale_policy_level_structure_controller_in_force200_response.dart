@@ -20,10 +20,8 @@ part 'locale_policy_level_structure_controller_in_force200_response.g.dart';
 @BuiltValue()
 abstract class LocalePolicyLevelStructureControllerInForce200Response
     implements
-        Built<
-          LocalePolicyLevelStructureControllerInForce200Response,
-          LocalePolicyLevelStructureControllerInForce200ResponseBuilder
-        > {
+        Built<LocalePolicyLevelStructureControllerInForce200Response,
+            LocalePolicyLevelStructureControllerInForce200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class LocalePolicyLevelStructureControllerInForce200Response
 
   LocalePolicyLevelStructureControllerInForce200Response._();
 
-  factory LocalePolicyLevelStructureControllerInForce200Response([
-    void updates(
-      LocalePolicyLevelStructureControllerInForce200ResponseBuilder b,
-    ),
-  ]) = _$LocalePolicyLevelStructureControllerInForce200Response;
+  factory LocalePolicyLevelStructureControllerInForce200Response(
+      [void updates(
+          LocalePolicyLevelStructureControllerInForce200ResponseBuilder
+              b)]) = _$LocalePolicyLevelStructureControllerInForce200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LocalePolicyLevelStructureControllerInForce200ResponseBuilder b,
-  ) => b;
+          LocalePolicyLevelStructureControllerInForce200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LocalePolicyLevelStructureControllerInForce200Response>
-  get serializer =>
-      _$LocalePolicyLevelStructureControllerInForce200ResponseSerializer();
+      get serializer =>
+          _$LocalePolicyLevelStructureControllerInForce200ResponseSerializer();
 }
 
 class _$LocalePolicyLevelStructureControllerInForce200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LocalePolicyLevelStructureControllerInForce200Response
-        > {
+            LocalePolicyLevelStructureControllerInForce200Response> {
   @override
   final Iterable<Type> types = const [
     LocalePolicyLevelStructureControllerInForce200Response,
-    _$LocalePolicyLevelStructureControllerInForce200Response,
+    _$LocalePolicyLevelStructureControllerInForce200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$LocalePolicyLevelStructureControllerInForce200ResponseSerializer
     LocalePolicyLevelStructureControllerInForce200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$LocalePolicyLevelStructureControllerInForce200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LocalePolicyLevelStructureControllerInForce200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

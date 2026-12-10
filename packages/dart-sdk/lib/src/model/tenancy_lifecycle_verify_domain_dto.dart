@@ -16,10 +16,8 @@ part 'tenancy_lifecycle_verify_domain_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleVerifyDomainDto
     implements
-        Built<
-          TenancyLifecycleVerifyDomainDto,
-          TenancyLifecycleVerifyDomainDtoBuilder
-        > {
+        Built<TenancyLifecycleVerifyDomainDto,
+            TenancyLifecycleVerifyDomainDtoBuilder> {
   /// The outstanding challenge reference issued for this claim
   @BuiltValueField(wireName: r'challenge_ref')
   String get challengeRef;
@@ -30,9 +28,9 @@ abstract class TenancyLifecycleVerifyDomainDto
 
   TenancyLifecycleVerifyDomainDto._();
 
-  factory TenancyLifecycleVerifyDomainDto([
-    void updates(TenancyLifecycleVerifyDomainDtoBuilder b),
-  ]) = _$TenancyLifecycleVerifyDomainDto;
+  factory TenancyLifecycleVerifyDomainDto(
+          [void updates(TenancyLifecycleVerifyDomainDtoBuilder b)]) =
+      _$TenancyLifecycleVerifyDomainDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleVerifyDomainDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TenancyLifecycleVerifyDomainDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleVerifyDomainDto,
-    _$TenancyLifecycleVerifyDomainDto,
+    _$TenancyLifecycleVerifyDomainDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TenancyLifecycleVerifyDomainDtoSerializer
     TenancyLifecycleVerifyDomainDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

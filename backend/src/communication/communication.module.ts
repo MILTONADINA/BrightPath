@@ -81,6 +81,9 @@ import {
 } from './outbox/comm-capability-grants';
 import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
 import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
+import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
+import { CommDispatchAcceptController } from './outbox/comm-dispatch-accept.controller';
+import { CommDispatchCapabilityGuard } from './outbox/comm-dispatch-capability.guard';
 import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
 import { CommProviderCallbackController } from './provider-callback/comm-provider-callback.controller';
 import {
@@ -142,6 +145,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
       useClass: EmergencyWorkflowNotAdmitted,
     },
     CommDispatchStateService,
+    CommDispatchAcceptService,
+    CommDispatchCapabilityGuard,
     CommProviderCallbackService,
     // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
     {
@@ -191,6 +196,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommModerationDecisionsController,
     CommEmergencyController,
     CommDispatchStateController,
+    CommDispatchAcceptController,
     CommProviderCallbackController,
     CommSignalsController,
   ],

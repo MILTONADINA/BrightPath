@@ -30,10 +30,8 @@ part 'finance_ledger_refund_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerRefundResponseDto
     implements
-        Built<
-          FinanceLedgerRefundResponseDto,
-          FinanceLedgerRefundResponseDtoBuilder
-        > {
+        Built<FinanceLedgerRefundResponseDto,
+            FinanceLedgerRefundResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -86,9 +84,9 @@ abstract class FinanceLedgerRefundResponseDto
 
   FinanceLedgerRefundResponseDto._();
 
-  factory FinanceLedgerRefundResponseDto([
-    void updates(FinanceLedgerRefundResponseDtoBuilder b),
-  ]) = _$FinanceLedgerRefundResponseDto;
+  factory FinanceLedgerRefundResponseDto(
+          [void updates(FinanceLedgerRefundResponseDtoBuilder b)]) =
+      _$FinanceLedgerRefundResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerRefundResponseDtoBuilder b) => b;
@@ -103,7 +101,7 @@ class _$FinanceLedgerRefundResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerRefundResponseDto,
-    _$FinanceLedgerRefundResponseDto,
+    _$FinanceLedgerRefundResponseDto
   ];
 
   @override
@@ -157,9 +155,8 @@ class _$FinanceLedgerRefundResponseDtoSerializer
     yield r'destination_kind';
     yield serializers.serialize(
       object.destinationKind,
-      specifiedType: const FullType(
-        FinanceLedgerRefundResponseDtoDestinationKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceLedgerRefundResponseDtoDestinationKindEnum),
     );
     yield r'destination_ref';
     yield object.destinationRef == null
@@ -207,11 +204,9 @@ class _$FinanceLedgerRefundResponseDtoSerializer
     FinanceLedgerRefundResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -236,18 +231,16 @@ class _$FinanceLedgerRefundResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerRefundResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerRefundResponseDtoKindEnum),
           ) as FinanceLedgerRefundResponseDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'origin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerRefundResponseDtoOriginEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerRefundResponseDtoOriginEnum),
           ) as FinanceLedgerRefundResponseDtoOriginEnum;
           result.origin = valueDes;
           break;
@@ -282,9 +275,8 @@ class _$FinanceLedgerRefundResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerRefundResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerRefundResponseDtoStatusEnum),
           ) as FinanceLedgerRefundResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -292,8 +284,7 @@ class _$FinanceLedgerRefundResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceLedgerRefundResponseDtoDestinationKindEnum,
-            ),
+                FinanceLedgerRefundResponseDtoDestinationKindEnum),
           ) as FinanceLedgerRefundResponseDtoDestinationKindEnum;
           result.destinationKind = valueDes;
           break;
@@ -435,15 +426,15 @@ class FinanceLedgerRefundResponseDtoDestinationKindEnum extends EnumClass {
       _$financeLedgerRefundResponseDtoDestinationKindEnum_bank;
 
   static Serializer<FinanceLedgerRefundResponseDtoDestinationKindEnum>
-  get serializer =>
-      _$financeLedgerRefundResponseDtoDestinationKindEnumSerializer;
+      get serializer =>
+          _$financeLedgerRefundResponseDtoDestinationKindEnumSerializer;
 
   const FinanceLedgerRefundResponseDtoDestinationKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceLedgerRefundResponseDtoDestinationKindEnum>
-  get values => _$financeLedgerRefundResponseDtoDestinationKindEnumValues;
+      get values => _$financeLedgerRefundResponseDtoDestinationKindEnumValues;
   static FinanceLedgerRefundResponseDtoDestinationKindEnum valueOf(
-    String name,
-  ) => _$financeLedgerRefundResponseDtoDestinationKindEnumValueOf(name);
+          String name) =>
+      _$financeLedgerRefundResponseDtoDestinationKindEnumValueOf(name);
 }

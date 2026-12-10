@@ -23,10 +23,8 @@ part 'employment_relationships_linkage_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsLinkageDto
     implements
-        Built<
-          EmploymentRelationshipsLinkageDto,
-          EmploymentRelationshipsLinkageDtoBuilder
-        > {
+        Built<EmploymentRelationshipsLinkageDto,
+            EmploymentRelationshipsLinkageDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -58,9 +56,9 @@ abstract class EmploymentRelationshipsLinkageDto
 
   EmploymentRelationshipsLinkageDto._();
 
-  factory EmploymentRelationshipsLinkageDto([
-    void updates(EmploymentRelationshipsLinkageDtoBuilder b),
-  ]) = _$EmploymentRelationshipsLinkageDto;
+  factory EmploymentRelationshipsLinkageDto(
+          [void updates(EmploymentRelationshipsLinkageDtoBuilder b)]) =
+      _$EmploymentRelationshipsLinkageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsLinkageDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$EmploymentRelationshipsLinkageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsLinkageDto,
-    _$EmploymentRelationshipsLinkageDto,
+    _$EmploymentRelationshipsLinkageDto
   ];
 
   @override
@@ -99,9 +97,8 @@ class _$EmploymentRelationshipsLinkageDtoSerializer
     yield r'scope_kind';
     yield serializers.serialize(
       object.scopeKind,
-      specifiedType: const FullType(
-        EmploymentRelationshipsLinkageDtoScopeKindEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentRelationshipsLinkageDtoScopeKindEnum),
     );
     yield r'organization_id';
     yield serializers.serialize(
@@ -136,11 +133,9 @@ class _$EmploymentRelationshipsLinkageDtoSerializer
     EmploymentRelationshipsLinkageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,18 +160,16 @@ class _$EmploymentRelationshipsLinkageDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkageDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsLinkageDtoKindEnum),
           ) as EmploymentRelationshipsLinkageDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'scope_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkageDtoScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsLinkageDtoScopeKindEnum),
           ) as EmploymentRelationshipsLinkageDtoScopeKindEnum;
           result.scopeKind = valueDes;
           break;
@@ -275,10 +268,11 @@ class EmploymentRelationshipsLinkageDtoScopeKindEnum extends EnumClass {
       _$employmentRelationshipsLinkageDtoScopeKindEnum_TENANT;
 
   static Serializer<EmploymentRelationshipsLinkageDtoScopeKindEnum>
-  get serializer => _$employmentRelationshipsLinkageDtoScopeKindEnumSerializer;
+      get serializer =>
+          _$employmentRelationshipsLinkageDtoScopeKindEnumSerializer;
 
   const EmploymentRelationshipsLinkageDtoScopeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentRelationshipsLinkageDtoScopeKindEnum> get values =>
       _$employmentRelationshipsLinkageDtoScopeKindEnumValues;

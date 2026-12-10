@@ -20,10 +20,8 @@ part 'alumni_staff_consent_controller_grant_states200_response.g.dart';
 @BuiltValue()
 abstract class AlumniStaffConsentControllerGrantStates200Response
     implements
-        Built<
-          AlumniStaffConsentControllerGrantStates200Response,
-          AlumniStaffConsentControllerGrantStates200ResponseBuilder
-        > {
+        Built<AlumniStaffConsentControllerGrantStates200Response,
+            AlumniStaffConsentControllerGrantStates200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniStaffConsentControllerGrantStates200Response
 
   AlumniStaffConsentControllerGrantStates200Response._();
 
-  factory AlumniStaffConsentControllerGrantStates200Response([
-    void updates(AlumniStaffConsentControllerGrantStates200ResponseBuilder b),
-  ]) = _$AlumniStaffConsentControllerGrantStates200Response;
+  factory AlumniStaffConsentControllerGrantStates200Response(
+          [void updates(
+              AlumniStaffConsentControllerGrantStates200ResponseBuilder b)]) =
+      _$AlumniStaffConsentControllerGrantStates200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniStaffConsentControllerGrantStates200ResponseBuilder b,
-  ) => b;
+          AlumniStaffConsentControllerGrantStates200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniStaffConsentControllerGrantStates200Response>
-  get serializer =>
-      _$AlumniStaffConsentControllerGrantStates200ResponseSerializer();
+      get serializer =>
+          _$AlumniStaffConsentControllerGrantStates200ResponseSerializer();
 }
 
 class _$AlumniStaffConsentControllerGrantStates200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniStaffConsentControllerGrantStates200Response
-        > {
+            AlumniStaffConsentControllerGrantStates200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniStaffConsentControllerGrantStates200Response,
-    _$AlumniStaffConsentControllerGrantStates200Response,
+    _$AlumniStaffConsentControllerGrantStates200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AlumniStaffConsentControllerGrantStates200ResponseSerializer
     AlumniStaffConsentControllerGrantStates200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

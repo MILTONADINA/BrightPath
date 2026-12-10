@@ -39,11 +39,11 @@ class AnnouncementsApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementVersionsControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementVersionsControllerPublish201Response>>
-  announcementVersionsControllerCorrect({
+      announcementVersionsControllerCorrect({
     required String id,
     required String idempotencyKey,
     required DurableProcessCorrectAnnouncementDto
-    durableProcessCorrectAnnouncementDto,
+        durableProcessCorrectAnnouncementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -52,11 +52,9 @@ class AnnouncementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/announcements/{id}/corrections'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -65,7 +63,11 @@ class AnnouncementsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -77,13 +79,14 @@ class AnnouncementsApi {
 
     try {
       const _type = FullType(DurableProcessCorrectAnnouncementDto);
-      _bodyData = _serializers.serialize(
-        durableProcessCorrectAnnouncementDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessCorrectAnnouncementDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -108,8 +111,7 @@ class AnnouncementsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnnouncementVersionsControllerPublish201Response,
-              ),
+                  AnnouncementVersionsControllerPublish201Response),
             ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -150,7 +152,7 @@ class AnnouncementsApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementVersionsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementVersionsControllerHistory200Response>>
-  announcementVersionsControllerHistory({
+      announcementVersionsControllerHistory({
     required String id,
     num? beforeVersion,
     num? limit = 25,
@@ -162,17 +164,21 @@ class AnnouncementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/announcements/{id}/versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -182,16 +188,10 @@ class AnnouncementsApi {
     final _queryParameters = <String, dynamic>{
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(num),
-        ),
+            _serializers, beforeVersion, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -212,8 +212,7 @@ class AnnouncementsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnnouncementVersionsControllerHistory200Response,
-              ),
+                  AnnouncementVersionsControllerHistory200Response),
             ) as AnnouncementVersionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -253,10 +252,10 @@ class AnnouncementsApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementVersionsControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementVersionsControllerPublish201Response>>
-  announcementVersionsControllerPublish({
+      announcementVersionsControllerPublish({
     required String idempotencyKey,
     required DurableProcessPublishAnnouncementDto
-    durableProcessPublishAnnouncementDto,
+        durableProcessPublishAnnouncementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -273,7 +272,11 @@ class AnnouncementsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -285,13 +288,14 @@ class AnnouncementsApi {
 
     try {
       const _type = FullType(DurableProcessPublishAnnouncementDto);
-      _bodyData = _serializers.serialize(
-        durableProcessPublishAnnouncementDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessPublishAnnouncementDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -316,8 +320,7 @@ class AnnouncementsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnnouncementVersionsControllerPublish201Response,
-              ),
+                  AnnouncementVersionsControllerPublish201Response),
             ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -358,11 +361,11 @@ class AnnouncementsApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementVersionsControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementVersionsControllerPublish201Response>>
-  announcementVersionsControllerRepublish({
+      announcementVersionsControllerRepublish({
     required String id,
     required String idempotencyKey,
     required DurableProcessAnnouncementLifecycleDto
-    durableProcessAnnouncementLifecycleDto,
+        durableProcessAnnouncementLifecycleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -371,11 +374,9 @@ class AnnouncementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/announcements/{id}/republish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -384,7 +385,11 @@ class AnnouncementsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,13 +401,14 @@ class AnnouncementsApi {
 
     try {
       const _type = FullType(DurableProcessAnnouncementLifecycleDto);
-      _bodyData = _serializers.serialize(
-        durableProcessAnnouncementLifecycleDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessAnnouncementLifecycleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -427,8 +433,7 @@ class AnnouncementsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnnouncementVersionsControllerPublish201Response,
-              ),
+                  AnnouncementVersionsControllerPublish201Response),
             ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -469,11 +474,11 @@ class AnnouncementsApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementVersionsControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementVersionsControllerPublish201Response>>
-  announcementVersionsControllerWithdraw({
+      announcementVersionsControllerWithdraw({
     required String id,
     required String idempotencyKey,
     required DurableProcessAnnouncementLifecycleDto
-    durableProcessAnnouncementLifecycleDto,
+        durableProcessAnnouncementLifecycleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -482,11 +487,9 @@ class AnnouncementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/announcements/{id}/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -495,7 +498,11 @@ class AnnouncementsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -507,13 +514,14 @@ class AnnouncementsApi {
 
     try {
       const _type = FullType(DurableProcessAnnouncementLifecycleDto);
-      _bodyData = _serializers.serialize(
-        durableProcessAnnouncementLifecycleDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessAnnouncementLifecycleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -538,8 +546,7 @@ class AnnouncementsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AnnouncementVersionsControllerPublish201Response,
-              ),
+                  AnnouncementVersionsControllerPublish201Response),
             ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(

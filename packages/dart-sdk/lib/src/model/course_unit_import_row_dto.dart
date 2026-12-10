@@ -43,9 +43,9 @@ abstract class CourseUnitImportRowDto
 
   CourseUnitImportRowDto._();
 
-  factory CourseUnitImportRowDto([
-    void updates(CourseUnitImportRowDtoBuilder b),
-  ]) = _$CourseUnitImportRowDto;
+  factory CourseUnitImportRowDto(
+          [void updates(CourseUnitImportRowDtoBuilder b)]) =
+      _$CourseUnitImportRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CourseUnitImportRowDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$CourseUnitImportRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     CourseUnitImportRowDto,
-    _$CourseUnitImportRowDto,
+    _$CourseUnitImportRowDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$CourseUnitImportRowDtoSerializer
     CourseUnitImportRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -24,10 +24,8 @@ part 'finance_due_evaluation_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceDueEvaluationResponseDto
     implements
-        Built<
-          FinanceDueEvaluationResponseDto,
-          FinanceDueEvaluationResponseDtoBuilder
-        > {
+        Built<FinanceDueEvaluationResponseDto,
+            FinanceDueEvaluationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'invoice_id')
   String get invoiceId;
 
@@ -56,9 +54,9 @@ abstract class FinanceDueEvaluationResponseDto
 
   FinanceDueEvaluationResponseDto._();
 
-  factory FinanceDueEvaluationResponseDto([
-    void updates(FinanceDueEvaluationResponseDtoBuilder b),
-  ]) = _$FinanceDueEvaluationResponseDto;
+  factory FinanceDueEvaluationResponseDto(
+          [void updates(FinanceDueEvaluationResponseDtoBuilder b)]) =
+      _$FinanceDueEvaluationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceDueEvaluationResponseDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$FinanceDueEvaluationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDueEvaluationResponseDto,
-    _$FinanceDueEvaluationResponseDto,
+    _$FinanceDueEvaluationResponseDto
   ];
 
   @override
@@ -134,11 +132,9 @@ class _$FinanceDueEvaluationResponseDtoSerializer
     FinanceDueEvaluationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

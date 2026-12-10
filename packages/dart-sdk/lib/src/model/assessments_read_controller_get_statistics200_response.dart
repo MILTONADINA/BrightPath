@@ -20,10 +20,8 @@ part 'assessments_read_controller_get_statistics200_response.g.dart';
 @BuiltValue()
 abstract class AssessmentsReadControllerGetStatistics200Response
     implements
-        Built<
-          AssessmentsReadControllerGetStatistics200Response,
-          AssessmentsReadControllerGetStatistics200ResponseBuilder
-        > {
+        Built<AssessmentsReadControllerGetStatistics200Response,
+            AssessmentsReadControllerGetStatistics200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssessmentsReadControllerGetStatistics200Response
 
   AssessmentsReadControllerGetStatistics200Response._();
 
-  factory AssessmentsReadControllerGetStatistics200Response([
-    void updates(AssessmentsReadControllerGetStatistics200ResponseBuilder b),
-  ]) = _$AssessmentsReadControllerGetStatistics200Response;
+  factory AssessmentsReadControllerGetStatistics200Response(
+          [void updates(
+              AssessmentsReadControllerGetStatistics200ResponseBuilder b)]) =
+      _$AssessmentsReadControllerGetStatistics200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssessmentsReadControllerGetStatistics200ResponseBuilder b,
-  ) => b;
+          AssessmentsReadControllerGetStatistics200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssessmentsReadControllerGetStatistics200Response>
-  get serializer =>
-      _$AssessmentsReadControllerGetStatistics200ResponseSerializer();
+      get serializer =>
+          _$AssessmentsReadControllerGetStatistics200ResponseSerializer();
 }
 
 class _$AssessmentsReadControllerGetStatistics200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssessmentsReadControllerGetStatistics200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentsReadControllerGetStatistics200Response,
-    _$AssessmentsReadControllerGetStatistics200Response,
+    _$AssessmentsReadControllerGetStatistics200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssessmentsReadControllerGetStatistics200ResponseSerializer
     AssessmentsReadControllerGetStatistics200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

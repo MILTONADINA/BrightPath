@@ -43,7 +43,7 @@ class _$LibraryTitlePageViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryTitlePageView,
-    _$LibraryTitlePageView,
+    _$LibraryTitlePageView
   ];
 
   @override
@@ -57,9 +57,8 @@ class _$LibraryTitlePageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryTitleDetailDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryTitleDetailDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -74,11 +73,9 @@ class _$LibraryTitlePageViewSerializer
     LibraryTitlePageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -96,9 +93,8 @@ class _$LibraryTitlePageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryTitleDetailDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryTitleDetailDto)]),
           ) as BuiltList<LibraryTitleDetailDto>;
           result.data.replace(valueDes);
           break;

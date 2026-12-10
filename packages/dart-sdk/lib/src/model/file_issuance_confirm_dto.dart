@@ -26,9 +26,9 @@ abstract class FileIssuanceConfirmDto
 
   FileIssuanceConfirmDto._();
 
-  factory FileIssuanceConfirmDto([
-    void updates(FileIssuanceConfirmDtoBuilder b),
-  ]) = _$FileIssuanceConfirmDto;
+  factory FileIssuanceConfirmDto(
+          [void updates(FileIssuanceConfirmDtoBuilder b)]) =
+      _$FileIssuanceConfirmDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceConfirmDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$FileIssuanceConfirmDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceConfirmDto,
-    _$FileIssuanceConfirmDto,
+    _$FileIssuanceConfirmDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$FileIssuanceConfirmDtoSerializer
     FileIssuanceConfirmDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

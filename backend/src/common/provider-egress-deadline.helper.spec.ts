@@ -51,7 +51,9 @@ describe('absolute provider egress deadline', () => {
       else await expect(pending).rejects.toBeInstanceOf(Error);
       expect(jest.getTimerCount()).toBe(0);
       await jest.advanceTimersByTimeAsync(100);
-      expect(destroy).toHaveBeenCalledTimes(mode === 'oversize' ? 1 : 0);
+      expect(destroy).toHaveBeenCalledTimes(
+        mode === 'oversize' || mode === 'redirect' ? 1 : 0,
+      );
     },
   );
 

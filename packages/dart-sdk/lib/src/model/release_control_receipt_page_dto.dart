@@ -18,10 +18,8 @@ part 'release_control_receipt_page_dto.g.dart';
 @BuiltValue()
 abstract class ReleaseControlReceiptPageDto
     implements
-        Built<
-          ReleaseControlReceiptPageDto,
-          ReleaseControlReceiptPageDtoBuilder
-        > {
+        Built<ReleaseControlReceiptPageDto,
+            ReleaseControlReceiptPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ReleaseControlReceiptDto> get items;
 
@@ -30,9 +28,9 @@ abstract class ReleaseControlReceiptPageDto
 
   ReleaseControlReceiptPageDto._();
 
-  factory ReleaseControlReceiptPageDto([
-    void updates(ReleaseControlReceiptPageDtoBuilder b),
-  ]) = _$ReleaseControlReceiptPageDto;
+  factory ReleaseControlReceiptPageDto(
+          [void updates(ReleaseControlReceiptPageDtoBuilder b)]) =
+      _$ReleaseControlReceiptPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlReceiptPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ReleaseControlReceiptPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlReceiptPageDto,
-    _$ReleaseControlReceiptPageDto,
+    _$ReleaseControlReceiptPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ReleaseControlReceiptPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReleaseControlReceiptDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ReleaseControlReceiptDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -80,11 +77,9 @@ class _$ReleaseControlReceiptPageDtoSerializer
     ReleaseControlReceiptPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ReleaseControlReceiptPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseControlReceiptDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ReleaseControlReceiptDto)]),
           ) as BuiltList<ReleaseControlReceiptDto>;
           result.items.replace(valueDes);
           break;

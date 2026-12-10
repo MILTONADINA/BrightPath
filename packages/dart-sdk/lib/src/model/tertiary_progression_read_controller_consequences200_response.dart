@@ -20,10 +20,8 @@ part 'tertiary_progression_read_controller_consequences200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionReadControllerConsequences200Response
     implements
-        Built<
-          TertiaryProgressionReadControllerConsequences200Response,
-          TertiaryProgressionReadControllerConsequences200ResponseBuilder
-        > {
+        Built<TertiaryProgressionReadControllerConsequences200Response,
+            TertiaryProgressionReadControllerConsequences200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryProgressionReadControllerConsequences200Response
 
   TertiaryProgressionReadControllerConsequences200Response._();
 
-  factory TertiaryProgressionReadControllerConsequences200Response([
-    void updates(
-      TertiaryProgressionReadControllerConsequences200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryProgressionReadControllerConsequences200Response;
+  factory TertiaryProgressionReadControllerConsequences200Response(
+      [void updates(
+          TertiaryProgressionReadControllerConsequences200ResponseBuilder
+              b)]) = _$TertiaryProgressionReadControllerConsequences200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgressionReadControllerConsequences200ResponseBuilder b,
-  ) => b;
+          TertiaryProgressionReadControllerConsequences200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgressionReadControllerConsequences200Response>
-  get serializer =>
-      _$TertiaryProgressionReadControllerConsequences200ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgressionReadControllerConsequences200ResponseSerializer();
 }
 
 class _$TertiaryProgressionReadControllerConsequences200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryProgressionReadControllerConsequences200Response
-        > {
+            TertiaryProgressionReadControllerConsequences200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionReadControllerConsequences200Response,
-    _$TertiaryProgressionReadControllerConsequences200Response,
+    _$TertiaryProgressionReadControllerConsequences200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryProgressionReadControllerConsequences200ResponseSerializer
     TertiaryProgressionReadControllerConsequences200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryProgressionReadControllerConsequences200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryProgressionReadControllerConsequences200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

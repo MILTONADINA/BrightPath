@@ -5,7 +5,7 @@
 // changes access, and sends nothing to the server (it has no network or
 // telemetry dependency at all). A "clean" or "not checked" signal shows
 // nothing, so a false negative is never presented as a security guarantee.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/security/transport_trust.dart';
 import 'security_trust_copy.dart';

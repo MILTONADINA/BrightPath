@@ -2667,6 +2667,22 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
   src/common/emailed-link-inventory.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-SEC-216 / SEC-041: concurrent legacy and current backup-code claims.
+# SEC-048 HTTP rotation and sibling proofs run in the existing gate [83]
+# auth--bff-mfa.pglite contract (20 scenarios; no external provider or database).
+(cd backend && npx jest --runTestsByPath \
+  src/security/security.service.spec.ts \
+  src/security/mfa-backup-code-hardening.spec.ts \
+  src/auth-ceremonies/mfa-ceremony.controller.spec.ts \
+  src/auth/web-ceremonies/bff-mfa-challenge.controller.spec.ts \
+  src/auth/web-ceremonies/bff-mfa-custody.helper.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+# Explicit runner binding for the traceability graph; gate [83] also asserts
+# its complete scenario count through the registered cross-repo wrapper.
+TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commonjs"}' \
+  node backend/src/auth/web-ceremonies/bff-mfa.pglite-runner.cjs
+[ $? -ne 0 ] && fail=1
+
 # INV-TENANCY-089 / SEC-089: consent subject authority and shared-table kind.
 (cd backend && npx jest --runTestsByPath \
   src/gdpr/gdpr-consents-scope.SEC-089.spec.ts \

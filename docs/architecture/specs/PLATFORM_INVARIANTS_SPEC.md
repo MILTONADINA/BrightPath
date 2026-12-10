@@ -3488,6 +3488,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs `scripts/check-emailed-link-inventory.mjs` and its registered test (non-empty source census, missing/stale/duplicate entries, reasons and frozen findings), separately from `backend/src/common/emailed-link-inventory.spec.ts` (executed ceremony and invitation builders, issuer-to-message token continuity, fragment-only delivery, secret-free messages and the preserved signup finding). The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs; source matching is not behavioural proof.
 
+### INV-SEC-216 — Single-use proofs and rising browser assurance MUST fence prior credentials atomically
+
+**Applies to:** legacy backup-code consumption and all BFF provider-TOTP assurance writers, including enrolment verification, sign-in challenge and purpose step-up.
+
+**Normative:** An unused backup code MUST be claimed by a conditional write that includes its owner and unused state; only one affected row may establish success. Concurrent attempts MUST NOT both succeed. This legacy hardening does not authorize a new backup-code route or replace the provider-owned MFA contract. A BFF assurance grant MUST rotate the opaque handle and encrypted credential generation in the same transaction as its session-bound elevation, single-use proof and audit event. The old handle MUST immediately fail authentication, and old-generation purpose proofs MUST not survive. The replacement handle MUST be published only after commit, only in the existing Secure HttpOnly cookie with unchanged scope and bounded expiry, never in response JSON. A fresh purpose proof MUST bind to the rotated generation. The native-only challenge MUST refuse cookie-session callers before consuming provider proof. Audit or proof failure MUST roll back the rotation and elevation together.
+
+**Falsified by:** two successful concurrent claims of one backup code; a pre-step-up handle authenticating after verified MFA; enrolment or purpose step-up omitting the replacement cookie; an old-generation purpose grant being reused; or audit failure leaving a rotated handle or elevated session.
+
+**Why:** SEC-041 used read-then-update-by-id without unused-state CAS. SEC-048 elevated the session behind an unchanged browser handle; sibling enrolment verification and purpose step-up shared the same writer.
+
+**Enforced by:** `backend/src/security/security.service.spec.ts` and `backend/src/security/mfa-backup-code-hardening.spec.ts` (concurrent service attacks), registered explicitly in gate `[84]`; `scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs` in gate `[83]` executes `backend/src/auth/web-ceremonies/bff-mfa.pglite-runner.cjs` (real Nest HTTP controllers/intake guards, parameterized assurance SQL in isolated PostgreSQL, synthetic provider and identity/store ports, old-cookie replay, stale CSRF, new-cookie continuity, enrolment/purpose siblings and audit rollback). These are local regression proofs, not live-provider, release or deployment approval.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

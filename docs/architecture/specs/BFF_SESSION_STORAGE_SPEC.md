@@ -73,6 +73,19 @@ backup/retention policy require operational approval and evidence before this
 secret-bearing storage is activated. Existing native/session tables are not
 backfilled or changed by this migration.
 
+## MFA assurance transition (INV-SEC-216)
+
+| Feature boundary | Required transition | Regression proof |
+| --- | --- | --- |
+| Feature 05 FR-004 sign-in challenge; Feature 42 FR-009/010 enrolment and purpose step-up | Lock principal then exact live pre-verification session; consume proof; rotate handle and encrypted generation with elevation and audit atomically; publish only the committed HttpOnly cookie. Bind the new purpose grant to the new generation; refuse browser callers on the native-only challenge. | `scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs` executes HTTP old-handle replay, new-cookie continuity, old-CSRF refusal and rollback through the shared custody writer. |
+
+Rotation preserves the session id, subject, tenant, scope and absolute expiry;
+it does not carry any old-generation purpose grant forward. After receiving
+the cookie, a client obtains its new CSRF proof from no-store session status.
+An interrupted response never makes the old handle valid again: sign in again
+if the replacement cookie was lost. This local implementation evidence does
+not activate a route, a release profile or legacy backup codes.
+
 ## Backend adapter and identity validation
 
 ### Provider exchange and orchestration

@@ -23,6 +23,7 @@ import {
   type CeremonySignalSink,
 } from './ceremony-signals.helper';
 import type { MfaBindingStore } from './mfa-binding.store';
+import { mfaSessionGeneration } from './mfa-handle-rotation.helper';
 
 export interface ElevationProofDeps {
   readonly bindings: MfaBindingStore;
@@ -172,7 +173,7 @@ export class ElevationProofCeremony {
         tenantId: ctx.tenantId,
         userId: ctx.userId,
         sessionId: ctx.sessionId,
-        sessionGeneration: ctx.generation,
+        sessionGeneration: mfaSessionGeneration(ctx),
       },
       purpose,
       { id: factor.providerFactorId, version: factor.factorVersion },

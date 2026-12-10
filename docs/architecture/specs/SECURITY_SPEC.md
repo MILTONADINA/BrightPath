@@ -458,6 +458,13 @@ Acceptance criteria:
 - `SEC-AUTH-AC-003`: every operation requiring step-up rejects absent, stale,
   insufficient or wrong-principal assurance and records a redacted denial;
   local biometric success alone cannot change the outcome.
+- `SEC-AUTH-AC-004` (INV-SEC-216): concurrent consumption of a retained legacy
+  backup code has exactly one winner. Browser enrolment verification, MFA
+  challenge and purpose step-up rotate the session handle and generation with
+  assurance and audit atomically; replaying the prior handle fails, the new
+  cookie works, and prior-generation purpose proofs cannot be reused. Native
+  challenge routes refuse cookie-session callers rather than elevate without
+  rotation. Legacy hardening does not approve a new backup-code ceremony.
 
 ---
 

@@ -1,35 +1,45 @@
 import {
   Injectable,
   ForbiddenException,
-  NotFoundException,
+  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
+import { GDPR_CONSENT_TYPES } from './dto/create-consent.dto';
+import {
+  assertConsentSubjectAuthority,
+  consentNotFound,
+  consentResponse,
+  consentSettings,
+  consentSubject,
+} from './gdpr-consent-record.helper';
+
+const CONSENT_CATEGORY_PREFIX = 'user_consent_';
 
 @Injectable()
 export class GdprConsentsService {
   constructor(private prisma: PrismaService) {}
 
-  async findConsentsByUser(userId: string, tenantId: string) {
+  async findConsentsByUser(
+    userId: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    await assertConsentSubjectAuthority(this.prisma, userId, tenantId, actor);
     const records = await this.prisma.tenant_settings.findMany({
       where: {
         tenant_id: tenantId,
-        setting_category: { startsWith: `user_consent_${userId}` },
+        setting_category: {
+          in: GDPR_CONSENT_TYPES.map(
+            (type) => `user_consent_${userId}_${type}`,
+          ),
+        },
       },
       take: 100,
     });
 
-    return records.map((r) => {
-      const data = r.settings as Record<string, unknown>;
-      return {
-        id: r.id,
-        consent_type: String((data?.consent_type as string) ?? ''),
-        granted: Boolean(data?.granted ?? false),
-        granted_at: data?.granted_at ?? null,
-        legal_basis: String((data?.legal_basis as string) ?? 'consent'),
-        version: Number(data?.version ?? 1),
-      };
-    });
+    return records.map(consentResponse);
   }
 
   async upsertConsent(
@@ -37,7 +47,11 @@ export class GdprConsentsService {
     consentType: string,
     granted: boolean,
     tenantId: string,
+    actor?: GdprActorContext,
   ) {
+    await assertConsentSubjectAuthority(this.prisma, userId, tenantId, actor);
+    if (!GDPR_CONSENT_TYPES.includes(consentType))
+      throw new BadRequestException('Invalid consent purpose');
     const settingCategory = `user_consent_${userId}_${consentType}`;
 
     const existing = await this.prisma.tenant_settings.findFirst({
@@ -45,7 +59,7 @@ export class GdprConsentsService {
     });
 
     const currentVersion = existing
-      ? Number((existing.settings as Record<string, unknown>)?.version ?? 0)
+      ? Number(consentSettings(existing.settings).version ?? 0)
       : 0;
     const consentData = {
       consent_type: consentType,
@@ -62,6 +76,9 @@ export class GdprConsentsService {
         where: {
           id: existing.id,
           tenant_id: tenantId,
+          // The id alone is not the record kind: the write is bound to the
+          // exact consent category that was authorized (SEC-089).
+          setting_category: settingCategory,
           settings: { path: ['version'], equals: currentVersion },
         },
         data: { settings: consentData, updated_at: new Date() },
@@ -71,33 +88,52 @@ export class GdprConsentsService {
           'Consent was modified concurrently; please retry',
         );
       }
-      return this.prisma.tenant_settings.findFirst({
-        where: { id: existing.id, tenant_id: tenantId },
-      });
+      return consentResponse({ id: existing.id, settings: consentData });
     }
 
-    return this.prisma.tenant_settings.create({
+    const created = await this.prisma.tenant_settings.create({
       data: {
         tenant_id: tenantId,
         setting_category: settingCategory,
         settings: consentData,
       },
     });
+    return consentResponse({ id: created.id, settings: consentData });
   }
 
-  async updateConsent(consentId: string, granted: boolean, tenantId: string) {
+  async updateConsent(
+    consentId: string,
+    granted: boolean,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
+    // tenant_settings is a shared table: only a consent row may be read by
+    // this route, so another kind of row is never loaded, let alone returned.
     const consent = await this.prisma.tenant_settings.findFirst({
-      where: { id: consentId, tenant_id: tenantId },
+      where: {
+        id: consentId,
+        tenant_id: tenantId,
+        setting_category: { startsWith: CONSENT_CATEGORY_PREFIX },
+      },
     });
 
     if (!consent) {
-      throw new NotFoundException(`Consent ${consentId} not found`);
+      throw consentNotFound();
     }
 
-    const currentData = consent.settings as Record<string, unknown>;
+    const userId = consentSubject(consent.setting_category);
+    await assertConsentSubjectAuthority(this.prisma, userId, tenantId, actor);
+    const currentData = consentSettings(consent.settings);
     const currentVersion = Number(currentData?.version ?? 0);
+    const consentData = {
+      consent_type: currentData.consent_type ?? '',
+      legal_basis: currentData.legal_basis ?? 'consent',
+      granted,
+      granted_at: granted ? new Date().toISOString() : null,
+      version: currentVersion + 1,
+    };
 
     // Compare-and-set on the version we just read: a concurrent write that
     // already bumped the version fails the WHERE and is not clobbered.
@@ -105,15 +141,13 @@ export class GdprConsentsService {
       where: {
         id: consentId,
         tenant_id: tenantId,
+        // Bound to the exact category read above: a row that changed kind
+        // after discovery is not written (SEC-089).
+        setting_category: consent.setting_category,
         settings: { path: ['version'], equals: currentVersion },
       },
       data: {
-        settings: {
-          ...currentData,
-          granted,
-          granted_at: granted ? new Date().toISOString() : null,
-          version: currentVersion + 1,
-        },
+        settings: consentData,
         updated_at: new Date(),
       },
     });
@@ -124,8 +158,6 @@ export class GdprConsentsService {
       );
     }
 
-    return this.prisma.tenant_settings.findFirst({
-      where: { id: consentId, tenant_id: tenantId },
-    });
+    return consentResponse({ id: consentId, settings: consentData });
   }
 }

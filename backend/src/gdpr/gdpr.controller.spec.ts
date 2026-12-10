@@ -60,7 +60,10 @@ describe('GdprController', () => {
 
     it('findConsentsByUser should pass userId and tenantId', async () => {
       await ctrl.findConsentsByUser('u2', req);
-      expect(mockService.findConsentsByUser).toHaveBeenCalledWith('u2', 't1');
+      expect(mockService.findConsentsByUser).toHaveBeenCalledWith('u2', 't1', {
+        actorUserId: 'u1',
+        organizationScope,
+      });
     });
 
     it('createConsent should delegate to upsertConsent', async () => {
@@ -73,12 +76,21 @@ describe('GdprController', () => {
         'marketing',
         true,
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
     it('updateConsent should pass consentId and granted', async () => {
       await ctrl.updateConsent('c1', { granted: false } as any, req);
-      expect(mockService.updateConsent).toHaveBeenCalledWith('c1', false, 't1');
+      expect(mockService.updateConsent).toHaveBeenCalledWith(
+        'c1',
+        false,
+        't1',
+        {
+          actorUserId: 'u1',
+          organizationScope,
+        },
+      );
     });
 
     it('requestDataExport should pass userId and format', async () => {

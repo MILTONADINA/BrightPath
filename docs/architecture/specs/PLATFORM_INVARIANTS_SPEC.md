@@ -3464,6 +3464,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/files/files-management-scope.az-012.spec.ts` (fake Prisma applying the real `where`; mutation-proved: removing the school predicate, or widening the scope to non-authorizing role rows, fails the sibling-school and tenant-wide cases).
 
+### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
+
+**Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.
+
+**Normative:** A by-id lookup and its conditional write MUST predicate the operation's record kind as well as tenant ownership. The subject encoded by a consent key MUST be resolved and authorized under the request's route-authorizing school scope before disclosure or mutation (INV-TENANCY-002/013/035, ADR-006). A row of another kind, an unresolved subject and an out-of-scope subject MUST receive the same not-found response as an absent target, with no settings changed or disclosed. Consent responses MUST project only consent fields. Consent creation MUST prove tenant membership and accept only the closed product-purpose catalogue, never an arbitrary settings key. A genuinely tenant-wide policy write MUST require tenant-wide route-authorizing authority.
+
+**Falsified by:** PATCHing a session-policy id through a consent route and changing or receiving any policy JSON; reading or upserting a sibling-school or non-member subject's consent; or changing tenant-wide child-consent policy with only a school grant.
+
+**Why:** SEC-089 / TT-R2-03: the consent routes omitted the actor's organization scope, accepted non-member ids, and updated arbitrary tenant settings by id. Service-role Prisma bypasses RLS, so the application predicates and subject guard are authoritative.
+
+**Enforced by:** `backend/src/gdpr/gdpr-consents-scope.SEC-089.spec.ts`, `backend/src/settings/tenant-settings-kind.SEC-089.spec.ts`, `backend/src/students/child-consent-policy.controller.spec.ts`, explicitly registered in `scripts/ci-local-gates.sh` (controller through real consent services with predicate-evaluating in-memory persistence; conditional SQL predicates evaluated by the repository SQL evaluator; guard-removal mutation proofs).
+
 ### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
 
 **Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.

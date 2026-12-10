@@ -126,7 +126,7 @@ export class GdprDataService {
             // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
             where: {
               tenant_id: tenantId,
-              setting_category: { startsWith: `user_consent_${userId}` },
+              setting_category: { startsWith: `user_consent_${userId}_` },
             },
             ...page,
           }),

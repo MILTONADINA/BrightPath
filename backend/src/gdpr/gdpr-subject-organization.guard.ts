@@ -80,9 +80,7 @@ export async function assertGdprSubjectOrganizationAuthority(
   // A NULL role is tenant-wide authority/provenance, not an unknown school.
   // School-scoped callers cannot administer that target identity.
   if (roleRows.some((row) => row.organization_id === null)) {
-    throw new ForbiddenException(
-      'The GDPR subject is not confined to the caller organization scope',
-    );
+    throw new NotFoundException('User not found in this tenant');
   }
 
   const subjectOrganizations = new Set<string>();
@@ -99,8 +97,6 @@ export async function assertGdprSubjectOrganizationAuthority(
         !scopeCoversOrganization(actor.organizationScope!, organizationId),
     )
   ) {
-    throw new ForbiddenException(
-      'The GDPR subject is not confined to the caller organization scope',
-    );
+    throw new NotFoundException('User not found in this tenant');
   }
 }

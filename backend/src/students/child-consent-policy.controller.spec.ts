@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('ChildConsentPolicyController', () => {
   let controller: ChildConsentPolicyController;
@@ -13,7 +14,10 @@ describe('ChildConsentPolicyController', () => {
     getPolicy: jest.fn(),
     updatePolicy: jest.fn(),
   };
-  const req = { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any;
+  const req = {
+    user: { sub: 'u1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -41,6 +45,22 @@ describe('ChildConsentPolicyController', () => {
     const dto = { enabled: true, minor_age_threshold: 16 };
     await controller.updatePolicy(req, dto as any);
     expect(service.updatePolicy).toHaveBeenCalledWith('tenant-1', dto, 'u1');
+  });
+
+  it('SEC-089 INV-TENANCY-002 ADR-006 refuses school-only changes to tenant-wide child policy', async () => {
+    await expect(
+      controller.updatePolicy(
+        {
+          ...req,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        },
+        { enabled: false },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(service.updatePolicy).not.toHaveBeenCalled();
   });
 
   it('rejects when tenant context is missing', async () => {

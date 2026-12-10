@@ -35,6 +35,7 @@ export async function writeChildConsentPolicy(
       column: 'settings',
       id: existing.id,
       tenantId,
+      settingCategory: CHILD_CONSENT_SETTING_CATEGORY,
       patch,
     });
     settingId = existing.id;

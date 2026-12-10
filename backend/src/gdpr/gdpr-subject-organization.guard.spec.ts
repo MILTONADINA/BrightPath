@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { GdprDataService } from './gdpr-data.service';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { assertGdprSubjectOrganizationAuthority } from './gdpr-subject-organization.guard';
@@ -61,7 +61,7 @@ describe('GDPR arbitrary-subject organization authority', () => {
         'tenant-1',
         SCHOOL_A,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     await expect(
       assertGdprSubjectOrganizationAuthority(
         subjectReader(null) as any,
@@ -69,7 +69,7 @@ describe('GDPR arbitrary-subject organization authority', () => {
         'tenant-1',
         SCHOOL_A,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('fails closed when subject membership cannot be established', async () => {
@@ -89,12 +89,15 @@ describe('GDPR arbitrary-subject organization authority', () => {
   it('blocks cross-school export before any PII materialization', async () => {
     const prisma = {
       ...subjectReader('school-b'),
-      security_audit_events: { create: jest.fn() },
+      security_audit_events: {
+        create: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     const service = new GdprDataService(prisma as any, {} as any);
     await expect(
       service.requestDataExport('subject', 'json', 'tenant-1', SCHOOL_A),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
   });
 
@@ -108,7 +111,10 @@ describe('GDPR arbitrary-subject organization authority', () => {
         ...subjectReader('school-b').user_roles,
         findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
       },
-      security_audit_events: { create: jest.fn() },
+      security_audit_events: {
+        create: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prisma),
       ),
@@ -116,7 +122,7 @@ describe('GDPR arbitrary-subject organization authority', () => {
     const service = new GdprErasureService(prisma);
     await expect(
       service.requestDataErasure('subject', null, 'tenant-1', SCHOOL_A),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
   });

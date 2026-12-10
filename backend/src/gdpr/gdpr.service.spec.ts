@@ -27,6 +27,10 @@ jest.mock('../academic-publication/learner-grade-publication.helper', () => {
 });
 
 const APPROVED_CASE_ID = '00000000-0000-4000-8000-0000000000ca';
+const CONSENT_ACTOR = {
+  actorUserId: 'u1',
+  organizationScope: { tenantWide: true, organizationIds: [] },
+};
 
 describe('GdprService', () => {
   let service: GdprService;
@@ -199,6 +203,9 @@ describe('GdprService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('findConsentsByUser', () => {
+    beforeEach(() =>
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' }),
+    );
     it('should return consents scoped by tenant and user', async () => {
       prisma.tenant_settings.findMany.mockResolvedValue([
         {
@@ -212,7 +219,11 @@ describe('GdprService', () => {
         },
       ]);
 
-      const result = await service.findConsentsByUser('u1', mockTenantId);
+      const result = await service.findConsentsByUser(
+        'u1',
+        mockTenantId,
+        CONSENT_ACTOR,
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].consent_type).toBe('data_processing');
@@ -225,11 +236,20 @@ describe('GdprService', () => {
   });
 
   describe('upsertConsent', () => {
+    beforeEach(() =>
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' }),
+    );
     it('should create new consent when none exists', async () => {
       prisma.tenant_settings.findFirst.mockResolvedValue(null);
       prisma.tenant_settings.create.mockResolvedValue({ id: 'new' });
 
-      await service.upsertConsent('u1', 'marketing', true, mockTenantId);
+      await service.upsertConsent(
+        'u1',
+        'marketing',
+        true,
+        mockTenantId,
+        CONSENT_ACTOR,
+      );
 
       expect(prisma.tenant_settings.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -244,7 +264,13 @@ describe('GdprService', () => {
         settings: { version: 1 },
       });
       // R49: version compare-and-set write.
-      await service.upsertConsent('u1', 'marketing', false, mockTenantId);
+      await service.upsertConsent(
+        'u1',
+        'marketing',
+        false,
+        mockTenantId,
+        CONSENT_ACTOR,
+      );
 
       expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -610,12 +636,18 @@ describe('GdprService', () => {
     });
 
     it('should update consent with granted=true', async () => {
+      const subjectId = '20000000-0000-4000-8000-000000000001';
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' });
       prisma.tenant_settings.findFirst.mockResolvedValue({
         id: 'c1',
+        setting_category: `user_consent_${subjectId}_marketing`,
         settings: { version: 1 },
       });
       prisma.tenant_settings.update.mockResolvedValue({ id: 'c1' });
-      const result = await service.updateConsent('c1', true, mockTenantId);
+      const result = await service.updateConsent('c1', true, mockTenantId, {
+        ...CONSENT_ACTOR,
+        actorUserId: subjectId,
+      });
       expect(result).toBeDefined();
     });
   });
@@ -691,6 +723,7 @@ describe('GdprService', () => {
   // ===== BRANCH: null data fields (?? fallbacks), granted=false, profile=null =====
   describe('gdpr — null field ?? fallbacks', () => {
     it('getConsentRecords handles null settings fields', async () => {
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' });
       prisma.tenant_settings.findMany.mockResolvedValue([
         {
           id: 'ts1',
@@ -703,18 +736,29 @@ describe('GdprService', () => {
         },
         { id: 'ts2', settings: null },
       ]);
-      const result = await service.findConsentsByUser('u1', 'tn1');
+      const result = await service.findConsentsByUser(
+        'u1',
+        'tn1',
+        CONSENT_ACTOR,
+      );
       expect(result[0].consent_type).toBe('');
       expect(result[0].granted).toBe(false);
     });
 
     it('upsertConsent handles granted=false and null version', async () => {
+      prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' });
       prisma.tenant_settings.findFirst.mockResolvedValue({
         id: 'ts1',
         settings: { version: null },
       });
       prisma.tenant_settings.update.mockResolvedValue({});
-      await service.upsertConsent('u1', 'data', false, 'tn1');
+      await service.upsertConsent(
+        'u1',
+        'data_processing',
+        false,
+        'tn1',
+        CONSENT_ACTOR,
+      );
       expect(prisma.tenant_settings.updateMany).toHaveBeenCalledTimes(1);
     });
 

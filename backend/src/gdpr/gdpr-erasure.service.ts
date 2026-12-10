@@ -137,14 +137,18 @@ export class GdprErasureService {
           // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
           where: {
             tenant_id: tenantId,
-            setting_category: { startsWith: `user_consent_${userId}` },
+            setting_category: { startsWith: `user_consent_${userId}_` },
           },
           ...page,
         }),
       );
       for (const consent of consents) {
         await tx.tenant_settings.update({
-          where: { id: consent.id },
+          where: {
+            id: consent.id,
+            tenant_id: tenantId,
+            setting_category: consent.setting_category,
+          },
           data: {
             settings: {
               ...(consent.settings as Record<string, unknown>),

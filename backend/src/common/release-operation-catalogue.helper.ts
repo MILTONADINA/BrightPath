@@ -16,6 +16,16 @@ import {
   authenticationClassEntryFindings,
   type AuthenticationClass,
 } from './release-operation-authentication-class.helper';
+import type { CONTROL_PLANE_PREREQUISITE_BINDINGS } from '../release-authority/boot-policy-v2.helper';
+
+type PrerequisiteBindings = typeof CONTROL_PLANE_PREREQUISITE_BINDINGS;
+export type ControlPlaneBinding = {
+  [Operation in keyof PrerequisiteBindings]: {
+    operation: Operation;
+    purpose: PrerequisiteBindings[Operation][0];
+    extra_authority: PrerequisiteBindings[Operation][1];
+  };
+}[keyof PrerequisiteBindings];
 
 // --------------------------------------------------------------- vocabulary
 
@@ -118,6 +128,13 @@ export interface CatalogueEntry {
   /** FR-012: required for every boot/meta route. */
   boot_route_kind?: BootRouteKind;
   boot_rule?: BootRule;
+  /** Amendment 4: literal operation/purpose/authority pairs, never request-selected. */
+  control_plane?: {
+    kind: 'AUTHORITY' | 'PROVISIONING' | 'PREREQUISITE';
+    bindings: readonly ControlPlaneBinding[];
+  };
+  /** Retained feature-39 bindings are discovery only, never execution authority. */
+  deny_only?: true;
   /** Two aliases of one semantic operation share the id and these facts. */
   semantic_digest: string;
 }
@@ -455,7 +472,7 @@ export function gateOperation(input: GateInput): GateDecision {
     };
   }
   const entry = input.catalogue.get(input.binding);
-  if (!entry)
+  if (!entry || entry.deny_only === true)
     return {
       allow: false,
       code: 'RELEASE.OPERATION.DISABLED',
@@ -582,7 +599,13 @@ export function supportedOperationList(
   admitted: ReadonlySet<string> | null,
 ): string[] {
   if (admitted === null) return [];
-  return [...new Set(entries.map((e) => e.catalogue_operation_id))]
+  return [
+    ...new Set(
+      entries
+        .filter((e) => e.deny_only !== true)
+        .map((e) => e.catalogue_operation_id),
+    ),
+  ]
     .filter((id) => admitted.has(id))
     .sort();
 }

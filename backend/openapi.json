@@ -226129,12 +226129,12 @@
           "idempotency_key": {
             "type": "string",
             "pattern": "^sha256:[0-9a-f]{64}$",
-            "description": "PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes."
+            "description": "Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation."
           },
           "evidence_digest": {
             "type": "string",
             "pattern": "^sha256:[0-9a-f]{64}$",
-            "description": "PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes."
+            "description": "Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation."
           }
         },
         "required": [

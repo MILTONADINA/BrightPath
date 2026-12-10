@@ -44,6 +44,11 @@ export interface ElevationProofDeps {
    * grant. Absent = no one may elevate for PLATFORM_RELEASE_CONTROL.
    */
   readonly releaseOwner?: (userId: string, nowMs: number) => Promise<boolean>;
+  /** Point 7: only first-school provisioning may obtain a bound lifecycle proof. */
+  readonly firstSchoolProvisioning?: (
+    userId: string,
+    nowMs: number,
+  ) => Promise<boolean>;
   /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
   readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
   readonly now?: () => number;
@@ -97,10 +102,17 @@ export class ElevationProofCeremony {
       this.deny('ELEVATION_SCOPE_MISMATCH');
       throw elevationRequired();
     }
-    // Ruling R1: a release-control step-up names its one operation; no other
-    // purpose may carry a binding.
+    // R1 / point 7: only release control and first-school provisioning bind an operation.
     if (releaseControlBindingRefusal(purpose, binding) !== null) {
       this.deny('ELEVATION_BINDING_INVALID');
+      throw elevationRequired();
+    }
+    if (
+      purpose === 'PLATFORM_TENANT_LIFECYCLE' &&
+      binding !== null &&
+      !(await this.deps.firstSchoolProvisioning?.(ctx.userId, this.now()))
+    ) {
+      this.deny('ELEVATION_NOT_FIRST_SCHOOL');
       throw elevationRequired();
     }
     if (

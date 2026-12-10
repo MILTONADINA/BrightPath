@@ -66,7 +66,7 @@ export function decideCatalogueGate(
     };
   }
   const entry = input.index.get(input.binding);
-  if (!entry) {
+  if (!entry || entry.deny_only === true) {
     return {
       allow: false,
       code: 'RELEASE.OPERATION.DISABLED',
@@ -106,6 +106,8 @@ export function decideCatalogueGate(
 
 function servedByBootRule(entry: CatalogueEntry): boolean {
   return (
+    // These bindings require the verified authority gate, never this helper.
+    entry.control_plane === undefined &&
     entry.operation_class !== 'GENERIC_SYNC' &&
     entry.boot_route_kind !== undefined &&
     entry.boot_rule !== undefined &&

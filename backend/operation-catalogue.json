@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:584830a80165a27cbcfba7353307f7183db6b0a382d759aad9588a5f77152c87",
+  "digest": "sha256:8c255bcf77d48f628609c6bbf562f551803d425424c8c804f29e0001c86b2179",
   "count": 3318,
   "unclassified_count": 67,
   "operations": [
@@ -38427,7 +38427,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TenantProvisioningStepUpGuard"
       ],
       "public_marker": false,
       "source": "backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts"

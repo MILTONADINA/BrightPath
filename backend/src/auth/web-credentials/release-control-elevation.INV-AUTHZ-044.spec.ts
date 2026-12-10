@@ -84,7 +84,11 @@ function store() {
   };
 }
 
-function build(grants: { operator: boolean; owner: boolean | undefined }) {
+function build(grants: {
+  operator: boolean;
+  owner: boolean | undefined;
+  firstSchool?: boolean;
+}) {
   let now = T0;
   const prisma = store();
   const elevations = new SessionElevationStore(prisma.prisma);
@@ -127,6 +131,7 @@ function build(grants: { operator: boolean; owner: boolean | undefined }) {
     platformOperator,
     releaseOwner,
     now: () => now,
+    firstSchoolProvisioning: async () => grants.firstSchool === true,
   });
   const verifier = new PurposeElevationVerifier({
     bindings,
@@ -260,6 +265,26 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
       ),
     ).rejects.toThrow('binding refused');
     expect(prisma.data).toHaveLength(0);
+  });
+
+  it('P2 bound first-school lifecycle elevation is stored but satisfies no other lifecycle operation', async () => {
+    const w = build({ operator: true, owner: false, firstSchool: true });
+    await w.ceremony.elevate(w.ctx, 'PLATFORM_TENANT_LIFECYCLE', proof, BIND);
+    expect(w.prisma.data[0]).toMatchObject({
+      purpose: 'PLATFORM_TENANT_LIFECYCLE',
+      bound_idempotency_key: BIND.idempotencyKey,
+      bound_evidence_digest: BIND.evidenceDigest,
+    });
+    expect(
+      await w.verifier.isElevated(w.ctx, 'PLATFORM_TENANT_LIFECYCLE'),
+    ).toBe(false);
+  });
+  it('P2 bound lifecycle elevation after a first school exists is refused without a grant', async () => {
+    const w = build({ operator: true, owner: false, firstSchool: false });
+    await expect(
+      w.ceremony.elevate(w.ctx, 'PLATFORM_TENANT_LIFECYCLE', proof, BIND),
+    ).rejects.toThrow();
+    expect(w.prisma.data).toHaveLength(0);
   });
 
   it('a stored expiry beyond the 5-minute window is never honoured', () => {

@@ -42,7 +42,8 @@ export class SessionElevationStore {
    *
    * ADR-007 Amendment 4 ruling R1: a PLATFORM_RELEASE_CONTROL elevation is
    * stored with the idempotency key and evidence digest of the one control
-   * operation it authorizes; every other purpose is stored without one.
+   * operation it authorizes; point 7 extends this to first-school lifecycle.
+   * Other lifecycle operations and all other purposes are stored unbound.
    */
   async grant(
     scope: ElevationScope,
@@ -115,6 +116,10 @@ export class SessionElevationStore {
           user_id: request.userId,
           session_id: request.sessionId,
           purpose: request.purpose,
+          // An operation-bound first-school proof satisfies no general lifecycle route.
+          ...(request.purpose === 'PLATFORM_TENANT_LIFECYCLE'
+            ? { bound_idempotency_key: null, bound_evidence_digest: null }
+            : {}),
           // A consumed release-control elevation is always revoked too
           // (CHECK session_elevations_consumed_is_revoked), so it is never read.
           revoked_at: null,

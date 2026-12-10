@@ -15,6 +15,7 @@ const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ELEVATIONS = '20261209110000_42_session_elevations_release_control_purpose.sql';
 const GRANTS = '20261209110100_30_access_grants_release_owner_role.sql';
 const BINDING = '20261209110200_42_session_elevations_release_control_binding.sql';
+const FIRST_SCHOOL_BINDING = '20261210120000_42_first_school_lifecycle_binding.sql';
 const REVOCATIONS = '20261118120000_30_platform_grant_revocations.sql';
 const OWNER_REVOCATION = '20261209110300_30_release_owner_grant_revocation.sql';
 const TENANT = '11111111-1111-1111-1111-111111111111';
@@ -181,6 +182,52 @@ test('existing roles keep their scopes and unknown roles stay refused', async ()
 });
 
 const raises = (db, sql, pattern) => assert.rejects(db.exec(sql), pattern);
+
+test('P2 lifecycle binding is immutable, spent once, rollback-safe and cannot widen another purpose', async () => {
+  await withDatabase(async (db) => {
+    await db.exec(await readFile(join(dir, FIRST_SCHOOL_BINDING), 'utf8'));
+    await db.exec(`INSERT INTO public.session_elevations
+      (id, purpose, bound_idempotency_key, bound_evidence_digest)
+      VALUES (10, 'PLATFORM_TENANT_LIFECYCLE', '${KEY}', '${DIGEST}')`);
+    await raises(
+      db,
+      `UPDATE public.session_elevations SET bound_evidence_digest = '${KEY}' WHERE id = 10`,
+      /immutable/
+    );
+    await refuses(
+      db,
+      `INSERT INTO public.session_elevations (purpose, bound_idempotency_key)
+      VALUES ('PLATFORM_TENANT_LIFECYCLE', '${KEY}')`
+    );
+    await refuses(
+      db,
+      `INSERT INTO public.session_elevations (purpose, bound_idempotency_key, bound_evidence_digest)
+      VALUES ('PLATFORM_ROLE_GRANT', '${KEY}', '${DIGEST}')`
+    );
+    await refuses(
+      db,
+      `INSERT INTO public.session_elevations (purpose) VALUES ('PLATFORM_RELEASE_CONTROL')`
+    );
+    await db.exec('BEGIN');
+    await db.exec(
+      `UPDATE public.session_elevations SET consumed_at = now(), revoked_at = now() WHERE id = 10`
+    );
+    await db.exec('ROLLBACK');
+    const unspent = await db.query(
+      'SELECT consumed_at FROM public.session_elevations WHERE id = 10'
+    );
+    assert.equal(unspent.rows[0].consumed_at, null);
+    const spend = `UPDATE public.session_elevations SET consumed_at = now(), revoked_at = now()
+      WHERE id = 10 AND consumed_at IS NULL AND revoked_at IS NULL RETURNING id`;
+    assert.equal((await db.query(spend)).rows.length, 1);
+    assert.equal((await db.query(spend)).rows.length, 0);
+    await raises(
+      db,
+      `UPDATE public.session_elevations SET consumed_at = NULL WHERE id = 10`,
+      /stays consumed/
+    );
+  });
+});
 
 test('R1: a release-control step-up carries exactly one well-formed binding; no other purpose carries one', async () => {
   await withDatabase(async (db) => {

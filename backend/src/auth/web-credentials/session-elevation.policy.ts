@@ -42,7 +42,7 @@ export const RELEASE_CONTROL_ELEVATION_PURPOSE: ElevationPurpose =
 
 /**
  * ADR-007 Amendment 4 ruling R1 (CTO-RELEASE-CONTROL-RUNTIME-002): the ONE
- * control operation a PLATFORM_RELEASE_CONTROL step-up authorizes, named by
+ * control operation a release-control or first-school step-up authorizes, named by
  * its idempotency key and evidence digest (both `sha256:<64 hex>`).
  */
 export interface ReleaseControlBinding {
@@ -53,14 +53,18 @@ export interface ReleaseControlBinding {
 const BOUND_DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 /**
- * Null when the binding fits the purpose: PLATFORM_RELEASE_CONTROL needs one
- * (two well-formed digests), every other purpose must have none.
+ * Release control requires a binding. Point 7 additionally permits one for
+ * first-school lifecycle only; its caller must check first-school authority.
  */
 export function releaseControlBindingRefusal(
   purpose: ElevationPurpose,
   binding: ReleaseControlBinding | null | undefined,
 ): 'BINDING_REQUIRED' | 'BINDING_FORBIDDEN' | null {
-  if (purpose !== RELEASE_CONTROL_ELEVATION_PURPOSE)
+  if (purpose === 'PLATFORM_TENANT_LIFECYCLE' && binding == null) return null;
+  if (
+    purpose !== RELEASE_CONTROL_ELEVATION_PURPOSE &&
+    purpose !== 'PLATFORM_TENANT_LIFECYCLE'
+  )
     return binding == null ? null : 'BINDING_FORBIDDEN';
   return binding != null &&
     BOUND_DIGEST.test(binding.idempotencyKey) &&

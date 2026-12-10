@@ -16573,6 +16573,38 @@ mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs`.
 
+### INV-AUTHZ-130 — Mounted control routes MUST have exact typed purpose and authority bindings
+
+**Applies to:** the typed release catalogue, mounted release-authority routes,
+first-school provisioning and the three Amendment 4 prerequisite routes.
+
+**Normative:** Every mounted control route MUST have exactly one typed entry
+with Amendment 4's CONTROL_PLANE scope, INTENT_ID idempotency, ZERO_OR_ONE effect
+and TCB_ONLY boot rule, and the literal operation/purpose/extra-authority pair
+from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted
+route. The five retained release.control.* entries MUST remain deny-only and
+MUST NOT acquire Amendment 4 authority. Catalogue membership MUST NOT activate
+an operation or bypass the signed release-authority gate. Provisioning MUST
+invoke its fresh PLATFORM_TENANT_LIFECYCLE purpose before its handler, with the
+first-school and live provisioning-grant condition derived server-side.
+The first-school elevation MUST bind the exact operation, intent and semantic
+input and MUST be consumed and revoked in the aggregate transaction; rollback
+MUST leave it unspent. Expired, replayed, substituted or unbound elevations
+MUST refuse. A bound first-school elevation MUST satisfy no other lifecycle
+operation, and a first-school race MUST admit at most one tenant.
+
+**Falsified by:** removing a mounted control entry, adding an orphan control
+entry, replacing its purpose/authority pair, enabling a retained deny-only
+entry, or invoking the provisioning handler without its lifecycle elevation.
+
+**Why:** hosted rehearsal P2 found missing bindings for the mounted authority,
+provisioning and prerequisite routes, and no provisioning lifecycle step-up.
+
+**Enforced by:** gate `[6]`, `scripts/check-release-catalogue.mjs` and
+`scripts/check-release-catalogue-unmapped.test.mjs`; backend Jest runs
+`backend/src/domain-persistence/tenant-platform-lifecycle.controller.cov.spec.ts`
+and `backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts`.
+
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
 **Applies to:** `backend/vercel.json`, `backend/api/index.js`,

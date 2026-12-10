@@ -56,6 +56,9 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  TenantPlatformLifecycleController: Object.freeze({
+    provision: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   // Feature 36 "Step-up for tenant lifecycle" (LB-06-F08): restrict, lift and
   // activate are /platform/tenants/:tenantId/* operator transitions of the
   // tenant-less principal -> platform-scope purpose. The lifecycle authority

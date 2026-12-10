@@ -1,4 +1,207 @@
 import { TenantPlatformLifecycleController } from './tenant-platform-lifecycle.controller';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NextFunction, Request, Response } from 'express';
+import request from 'supertest';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
+import { PrismaService } from '../prisma/prisma.service';
+import { TenantProvisioningService } from './tenant-provisioning.service';
+import { TenantLifecycleService } from './tenant-lifecycle.service';
+import { TenantProvisioningStepUpGuard } from './tenant-provisioning-step-up.guard';
+import { provisioningElevationFixture } from './tenant-provisioning-elevation.spec-helper';
+import {
+  consumeProvisioningElevation,
+  type ProvisioningElevationUse,
+} from './tenant-provisioning-elevation.helper';
+import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
+
+const validated = new WeakSet<object>();
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (req: object) => validated.has(req),
+}));
+
+jest.mock('./tenant-provisioning-operator.helper', () => ({
+  assertProvisioningOperator: jest.fn(async () => undefined),
+}));
+
+describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
+  let app: INestApplication;
+  let tenantCount: number;
+  let bff: boolean;
+  let db: PrismaService;
+  const elevation = provisioningElevationFixture('operator');
+  const body: DomainPersistenceProvisionTenantDto = {
+    intent_id: '00000000-0000-4000-8000-0000000000ab',
+    country_code: 'KE',
+    institution_type: 'secondary',
+    institution_name: 'Fixture',
+    owner_contact_email: 'owner@fixture.example',
+    topology: 'STANDALONE',
+    legal_ack: true,
+  };
+  const provision = jest.fn(
+    async (
+      _actor: string,
+      dto: DomainPersistenceProvisionTenantDto,
+      use?: ProvisioningElevationUse,
+    ) => {
+      await consumeProvisioningElevation(db, use, dto);
+      return { state: 'COMMITTED' };
+    },
+  );
+  const grant = (purpose: string) => {
+    elevation.issue(body);
+    elevation.session_elevations.rows[0].purpose = purpose;
+  };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      controllers: [TenantPlatformLifecycleController],
+      providers: [
+        TenantProvisioningStepUpGuard,
+        { provide: TenantProvisioningService, useValue: { provision } },
+        { provide: TenantLifecycleService, useValue: {} },
+        {
+          provide: PrismaService,
+          useValue: {
+            bff_sessions: elevation.bff_sessions,
+            mfa_factor_bindings: elevation.mfa_factor_bindings,
+            session_elevations: elevation.session_elevations,
+            control_plane_audit_facts: {
+              create: () => Promise.resolve({ id: 'audit' }),
+            },
+            $executeRaw: () => Promise.resolve(1),
+            tenants: { count: () => Promise.resolve(tenantCount) },
+          },
+        },
+        {
+          provide: WEB_CEREMONIES_RUNTIME,
+          useValue: {
+            context: {
+              policy: { sessionHandle: () => 'opaque-handle' },
+              store: {
+                load: async () => ({
+                  binding: {
+                    userId: 'operator',
+                    tenantId: null,
+                    sessionId: elevation.use.sessionId,
+                    generation: 1,
+                  },
+                }),
+              },
+              crypto: { digestHandle: () => 'handle-digest' },
+            },
+          },
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    db = module.get(PrismaService);
+    app = module.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      req.user = {
+        sub: 'operator',
+        userId: 'operator',
+        role: 'platform_operator',
+      };
+      if (bff) validated.add(req);
+      next();
+    });
+    await app.init();
+  });
+  afterAll(async () => app.close());
+  beforeEach(() => {
+    elevation.session_elevations.rows.length = 0;
+    tenantCount = 0;
+    bff = true;
+    provision.mockClear();
+  });
+
+  it('P2 provisioning without lifecycle step-up is refused before the handler', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it('P2 provisioning with the wrong purpose is refused before the handler', async () => {
+    grant('PLATFORM_RELEASE_CONTROL');
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it('P2 provisioning with its fresh lifecycle purpose invokes the handler', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(201);
+    expect(provision).toHaveBeenCalledTimes(1);
+  });
+  it('P2 a bearer principal cannot substitute a purpose-free proof', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    bff = false;
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it('P2 first-school bootstrap closes when a tenant already exists', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    tenantCount = 1;
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it.each([
+    [
+      'unbound lifecycle elevation',
+      { bound_idempotency_key: null, bound_evidence_digest: null },
+    ],
+    ['wrong operation', { bound_evidence_digest: `sha256:${'f'.repeat(64)}` }],
+    ['wrong intent', { bound_idempotency_key: `sha256:${'e'.repeat(64)}` }],
+    ['expired elevation', { expires_at: new Date(0) }],
+    ['consumed elevation', { consumed_at: new Date(), revoked_at: new Date() }],
+    ['rotated session', { session_generation: 0 }],
+    ['replaced factor', { factor_version: 0 }],
+  ])('P2 %s is refused before the handler', async (_name, changes) => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    Object.assign(elevation.session_elevations.rows[0], changes);
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it('P2 a successful provisioning spends once and refuses replay', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    const first = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(first.status).toBe(201);
+    expect(elevation.session_elevations.rows[0]).toMatchObject({
+      consumed_at: expect.any(Date),
+      revoked_at: expect.any(Date),
+    });
+    const replay = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(replay.status).toBe(403);
+    expect(provision).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('TenantPlatformLifecycleController', () => {
   const provisioning = {
@@ -30,9 +233,13 @@ describe('TenantPlatformLifecycleController', () => {
     await controller.restore(req as never, 'tenant-2', {
       intent_id: 'idem-test-3',
     } as never);
-    expect(provisioning.provision).toHaveBeenCalledWith('actor-1', {
-      intent_id: 'idem-test-1',
-    });
+    expect(provisioning.provision).toHaveBeenCalledWith(
+      'actor-1',
+      {
+        intent_id: 'idem-test-1',
+      },
+      undefined,
+    );
     expect(provisioning.status).toHaveBeenCalledWith(
       expect.objectContaining({ catalogueClasses: ['PROVISIONING'] }),
       'idem-test-1',

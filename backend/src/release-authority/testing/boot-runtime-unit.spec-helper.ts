@@ -197,12 +197,15 @@ export function bootRuntimeUnitDb() {
   };
   const bootTable = () => {
     const t = table([], []);
+    // In-memory delegates, not database queries: forward with an empty filter
+    // when the caller passes none.
+    const readFirst = t.findFirst;
+    const readMany = t.findMany;
     return {
       ...t,
-      findFirst: (args: Parameters<typeof t.findFirst>[0] = {}) =>
-        t.findFirst(args),
-      findMany: (args: Parameters<typeof t.findMany>[0] = {}) =>
-        t.findMany(args),
+      findFirst: (args: Parameters<typeof readFirst>[0] = {}) =>
+        readFirst(args),
+      findMany: (args: Parameters<typeof readMany>[0] = {}) => readMany(args),
       count: (args: { where?: Record<string, unknown> } = {}) => t.count(args),
       update: ({
         where,

@@ -432,10 +432,12 @@ id/path/time and bounded business outcome for EACH job, not an HTTP 401/404/503
 or credential presence. No mutating cron is invoked or installed in this worker.
 The typed catalogue currently leaves these scheduled routes unmapped; CLI
 transport independently refuses a restricted runtime.
-`deploy/selfhost/crontab.example` also includes retired `file-purge` and omits
-five current jobs. Do NOT install it unchanged or add arbitrary HTTP replays.
-This is PRODUCT gap P4; wiring and next-tick evidence on a real scheduler are
-also DEPLOYMENT ONLY. Rollback must reconcile schedules independently of code.
+`deploy/selfhost/crontab.example` schedules exactly the ten registry jobs
+(`deploy/selfhost/tests/crontab-example.test.mjs` fails when the two diverge).
+Do NOT install it unchanged or add arbitrary HTTP replays. The example half of
+PRODUCT gap P4 is closed; the unmapped scheduled routes in the typed catalogue
+remain open, and wiring and next-tick evidence on a real scheduler are
+DEPLOYMENT ONLY. Rollback must reconcile schedules independently of code.
 
 ## 10. Bootstrap exactly one platform operator and release owner
 

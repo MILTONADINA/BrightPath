@@ -330,7 +330,7 @@ export async function domainProof(t, domain) {
     assert.deepEqual(failures, []);
     const census = await replayedCensus(db);
     assert.equal(census.operations.length, 133);
-    assert.equal(census.tables.length, 236);
+    assert.equal(census.tables.length, 237);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);
     const publicTables = (

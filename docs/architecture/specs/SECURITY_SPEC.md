@@ -79,7 +79,7 @@ are local regression requirements, not claims of staged closure or release.
 | Feature boundary | Acceptance row | Executable proof |
 | --- | --- | --- |
 | Feature 82 FR-009 / Feature 90 grade reads | SEC-068: one not-found for an uncovered learner | `backend/src/auth/school-object-opacity.http.spec.ts` |
-| Feature 02 / Feature 30 / student and class reads | SEC-069: named-school guards and delegable-set reads hide uncovered schools | `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts` |
+| Feature 02 / Feature 30 / student and class reads | SEC-069: named-school guards and delegable-set reads hide uncovered schools; lower-, upper- and mixed-case UUIDs retain the same leaf authority | `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts`, `backend/src/auth/authorization-snapshot.helper.spec.ts` |
 | Feature 96 FR-004 no-effect validation | SEC-070: sibling, foreign and absent learner numbers have identical pending findings; existing commit refusals remain | `backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts` |
 | Calendar event reads | SEC-093: an uncovered event has the same not-found as an absent event | `backend/src/auth/school-object-opacity.http.spec.ts` |
 | Feature 82 administrative aliases | SEC-053: retain the concrete alias regression; do not infer closure for unidentified staged routes | `backend/src/security/b60-review-session-alias-opacity.spec.ts` |

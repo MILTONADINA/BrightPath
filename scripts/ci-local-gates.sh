@@ -2682,6 +2682,7 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
 
 # INV-TENANCY-081: school existence opacity, including no-effect previews.
 (cd backend && npx jest --runTestsByPath \
+  src/auth/authorization-snapshot.helper.spec.ts \
   src/auth/school-object-opacity.http.spec.ts \
   src/auth/named-school-opacity.SEC-069.http.spec.ts \
   src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts \

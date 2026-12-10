@@ -1,4 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
+import { execFileSync } from 'node:child_process';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { assertNamedSchoolsGranted } from './role-grants/school-capability-scope.helper';
 import {
   NO_SCHOOL_NAMED,
   ROUTE_ADMISSION_OPERATION,
@@ -302,6 +305,168 @@ describe('FR-009 revocation and named-school enforcement', () => {
       ),
     ).rejects.toThrow('School not found');
   });
+});
+
+describe('SEC-069 UUID casing after PostgreSQL round trips', () => {
+  const own = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+  const sibling = 'bcdefabc-defa-4bcd-8efa-bcdefabcdefa';
+  const profile = 'cdefabcd-efab-4cde-8fab-cdefabcdefab';
+  const siblingProfile = 'defabcde-fabc-4def-8abc-defabcdefabc';
+  const foreign = 'efabcdef-abcd-4efa-8bcd-efabcdefabcd';
+  const missing = 'fabcdefa-bcde-4fab-8cde-fabcdefabcde';
+  const tenant = '10000000-0000-4000-8000-000000000001';
+  const forms = [
+    (id: string) => id,
+    (id: string) => id.toUpperCase(),
+    (id: string) =>
+      id.replace(/[a-f]/g, (c, i: number) => (i % 2 ? c.toUpperCase() : c)),
+  ];
+  type DbRow = { id: string; organization_id: string | null };
+  let reads: Record<string, DbRow[]>;
+  beforeAll(() => {
+    // Query actual UUID columns, not string-equality mocks. Cache each single-id
+    // SQL result so both guards see PostgreSQL's canonical lowercase output.
+    reads = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          '-e',
+          `
+      const { PGlite } = require('@electric-sql/pglite');
+      (async () => { const db = new PGlite();
+        try {
+          const [own, sibling, profile, siblingProfile, foreign, missing, tenant, ids] = JSON.parse(process.argv[1]);
+          await db.exec('CREATE TABLE organizations (id uuid, tenant_id uuid); CREATE TABLE schools (id uuid, tenant_id uuid, organization_id uuid)');
+          await db.query('INSERT INTO organizations VALUES ($1, $3), ($2, $3), ($4, $5)', [own, sibling, tenant, foreign, missing]);
+          await db.query('INSERT INTO schools VALUES ($1, $3, $4), ($2, $3, $5), ($6, $7, $6)', [profile, siblingProfile, tenant, own, sibling, foreign, missing]);
+          const reads = {};
+          for (const table of ['organizations', 'schools']) {
+            for (const id of ids) {
+              reads[table + ':' + id] = (await db.query('SELECT * FROM ' + table + ' WHERE id = $1::uuid AND tenant_id = $2::uuid', [id, tenant])).rows;
+            }
+          }
+          console.log(JSON.stringify(reads));
+        } finally { await db.close(); }
+      })().catch(error => { console.error(error); process.exitCode = 1; });
+    `,
+          JSON.stringify([
+            own,
+            sibling,
+            profile,
+            siblingProfile,
+            foreign,
+            missing,
+            tenant,
+            [own, sibling, profile, siblingProfile, foreign, missing].flatMap(
+              (id) => forms.map((form) => form(id)),
+            ),
+          ]),
+        ],
+        { encoding: 'utf8', timeout: 60000 },
+      ),
+    );
+  }, 60000);
+  const reader = (table: string) => ({
+    findMany: jest.fn(
+      async ({
+        where,
+        take,
+      }: {
+        where: { id: { in: string[] }; tenant_id: string };
+        take: number;
+      }) => {
+        expect(where.tenant_id).toBe(tenant);
+        return where.id.in
+          .flatMap((id) => {
+            const result = reads[table + ':' + id];
+            if (!result) throw new Error('Unexpected UUID lookup');
+            return result;
+          })
+          .slice(0, take);
+      },
+    ),
+  });
+  it.each(
+    forms.flatMap((form, index) => [
+      {
+        casing: ['lower', 'upper', 'mixed'][index],
+        kind: 'organization',
+        id: form(own),
+        denied: form(sibling),
+        form,
+      },
+      {
+        casing: ['lower', 'upper', 'mixed'][index],
+        kind: 'profile',
+        id: form(profile),
+        denied: form(siblingProfile),
+        form,
+      },
+    ]),
+  )(
+    '$casing $kind accepts only the authorized caller in both guards',
+    async ({ id, denied, form }) => {
+      const prisma = asPrisma({
+        organizations: reader('organizations'),
+        schools: reader('schools'),
+      });
+      const logger = { warn: jest.fn() };
+      const checks = [
+        (target: string, granted: string) =>
+          assertSnapshotCoversNamedOrganizations(
+            prisma,
+            snapshotFor([{ role: 'admin', organization_id: granted }], {
+              tenantId: tenant,
+              named: [target],
+            }),
+            NOW,
+            logger,
+          ),
+        (target: string, granted: string) =>
+          assertNamedSchoolsGranted(
+            prisma,
+            { query: { schoolId: target } },
+            {
+              tenantId: tenant,
+              principalId: 'user-1',
+              grantedSchools: [granted],
+              relationshipAuthorizedParams: [],
+            },
+            logger,
+          ),
+      ];
+      for (const check of checks) {
+        await expect(check(id, own)).resolves.toBeUndefined();
+        await expect(check(id, sibling)).rejects.toThrow(
+          new NotFoundException('School not found'),
+        );
+        for (const target of [denied, form(foreign), form(missing)]) {
+          await expect(check(target, own)).rejects.toThrow(
+            new NotFoundException('School not found'),
+          );
+        }
+      }
+      await expect(
+        resolveNamedOrganizations(prisma, tenant, [
+          own,
+          own.toUpperCase(),
+          profile,
+          profile.toUpperCase(),
+        ]),
+      ).resolves.toEqual([own]);
+      await expect(
+        assertSnapshotCoversNamedOrganizations(
+          prisma,
+          snapshotFor([{ role: 'admin', organization_id: own }], {
+            tenantId: tenant,
+            named: [id, denied],
+          }),
+          NOW,
+          logger,
+        ),
+      ).rejects.toThrow(new NotFoundException('School not found'));
+    },
+  );
 });
 
 describe('request target extraction (spoof detection only)', () => {

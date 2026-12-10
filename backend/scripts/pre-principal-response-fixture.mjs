@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { artifactTree, canonical, digest } from './pre-principal-response-proof.mjs';
 
-export function fixtureArtifact({ leak = false, fallbackKey = false, secondBody = false } = {}) {
+export function fixtureArtifact({
+  leak = false,
+  fallbackKey = false,
+  secondBody = false,
+  // Text the emitted controller module prints to stdout while it loads, as a real
+  // built backend does with its framework logger.
+  stdoutNoise = null,
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bp-response-artifact-'));
   mkdirSync(join(root, 'auth'));
   // TEST-only stand-ins with the emitted names and shapes of the real pair
@@ -35,6 +42,7 @@ exports.BffSubjectReference = BffSubjectReference;
   writeFileSync(
     join(root, 'auth/bff-web-session.controller.js'),
     `
+${stdoutNoise === null ? '' : `process.stdout.write(${JSON.stringify(stdoutNoise)});`}
 class BffWebSessionController {
   constructor(runtime) { this.runtime = runtime; }
   project(session) {

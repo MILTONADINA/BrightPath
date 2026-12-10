@@ -50,17 +50,25 @@ export async function produceProof(root, artifact) {
   // A fresh process is essential: Node's ESM/CJS interop caches can outlive
   // require.cache eviction and otherwise prove old code against new bytes.
   const script = `import { probeArtifact } from ${JSON.stringify(import.meta.url)};
-import { readFileSync } from 'node:fs';
-try { console.log(JSON.stringify(await probeArtifact(process.argv[1], JSON.parse(readFileSync(0).toString('utf8'))))); }
+import { readFileSync, writeSync } from 'node:fs';
+try { writeSync(3, JSON.stringify(await probeArtifact(process.argv[1], JSON.parse(readFileSync(0).toString('utf8'))))); }
 catch (error) { console.error(error.message); process.exitCode = 1; }`;
+  // The measured result travels on its own descriptor (3). The emitted modules
+  // are loaded inside this subprocess and a built backend logs to stdout while
+  // it loads, so stdout is diagnostics only: it can neither corrupt the result
+  // nor stand in for it.
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, resolve(root)], {
     input: JSON.stringify(artifact),
     encoding: 'utf8',
     timeout: 30000,
+    stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
   });
   if (run.error) throw run.error;
   if (run.status !== 0) throw new Error(run.stderr.trim() || 'RESPONSE_PROOF_PROCESS_FAILED');
-  return JSON.parse(run.stdout);
+  const result = run.output[3];
+  if (typeof result !== 'string' || result.length === 0)
+    throw new Error('RESPONSE_PROOF_RESULT_MISSING');
+  return JSON.parse(result);
 }
 
 /** Internal worker entry: called only in the producer's isolated subprocess. */

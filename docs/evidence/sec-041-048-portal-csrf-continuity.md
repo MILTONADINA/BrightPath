@@ -9,7 +9,7 @@ approval.
 
 ADR-005 AUTH-WEB-AC-004 requires a valid same-origin request to succeed while
 stale CSRF remains refused. BFF_SESSION_STORAGE_SPEC, MFA assurance transition
-(INV-SEC-216), already requires deriving the replacement handle's proof from
+(INV-SEC-217), already requires deriving the replacement handle's proof from
 no-store session status. The missing portal continuation is now explicit in that
 clause and its feature-boundary table.
 
@@ -70,7 +70,7 @@ all added failure/delay/revocation cases without name filtering.
   assurance transition.
 - Add behavioural cases to the two existing auto-discovered Vitest files; no new
   test file, gate, threshold, baseline or migration registration is needed.
-- Extend the existing INV-SEC-216 clause and feature-boundary row additively;
+- Extend the existing INV-SEC-217 clause and feature-boundary row additively;
   the invariant specification was not formatted.
 - `apps/portal/src/lib/web-session/fr-002-reauth-passkey-bff-mode.test.ts:163`:
   total fetches 1 -> 2, with an added assertion that exactly one request is POST

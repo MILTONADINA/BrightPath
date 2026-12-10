@@ -6,7 +6,7 @@ code convergence, release approval, live-provider conformance or deployment proo
 
 ## Requirement and correction
 
-INV-SEC-216 and SECURITY_SPEC `SEC-AUTH-AC-004` already require atomic browser
+INV-SEC-217 and SECURITY_SPEC `SEC-AUTH-AC-004` already require atomic browser
 assurance and audit. The verifier showed that the purpose grant and platform
 audit were outside that boundary. An HTTP failure must not strand a browser
 behind an unpublished replacement handle.
@@ -96,7 +96,7 @@ Restored verification ran the wrapper in three fresh processes:
 
 ## DECISIONS TAKEN
 
-- Apply the already-approved INV-SEC-216 atomicity contract to purpose-store
+- Apply the already-approved INV-SEC-217 atomicity contract to purpose-store
   and control-plane-audit writes; no new product/security policy was needed.
 - Reuse the existing callback and SQL transaction rather than compensate after
   commit or publish a replacement cookie on a failed ceremony.
@@ -106,7 +106,7 @@ Restored verification ran the wrapper in three fresh processes:
   file. Raise its exact scenario assertion from 20 to the measured 23; do not
   lower any gate, baseline, ratchet or threshold. Preserve the original HTTP
   and generation assertions and add database-state assertions.
-- Add an INV-SEC-216 clarification and a BFF feature-boundary acceptance row,
+- Add an INV-SEC-217 clarification and a BFF feature-boundary acceptance row,
   without formatting either specification.
 - No DTO/controller, schema, migration, dependency or generated-client change.
   OpenAPI freshness independently rebuilt/exported the backend and matched.

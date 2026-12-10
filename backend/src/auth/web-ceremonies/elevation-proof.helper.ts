@@ -167,7 +167,7 @@ export class ElevationProofCeremony {
               ))
             )
               return false;
-            // INV-SEC-216: purpose authority and its audit share the custody
+            // INV-SEC-217: purpose authority and its audit share the custody
             // transaction, before the replacement handle can be published.
             granted = await this.grant(ctx, purpose, factor, binding, tx);
             return true;

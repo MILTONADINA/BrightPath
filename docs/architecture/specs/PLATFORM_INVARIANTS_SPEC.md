@@ -3549,7 +3549,7 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs `scripts/check-emailed-link-inventory.mjs` and its registered test (non-empty source census, missing/stale/duplicate entries, reasons and frozen findings), separately from `backend/src/common/emailed-link-inventory.spec.ts` (executed ceremony and invitation builders, issuer-to-message token continuity, fragment-only delivery, secret-free messages and the preserved signup finding). The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs; source matching is not behavioural proof.
 
-### INV-SEC-216 — Single-use proofs and rising browser assurance MUST fence prior credentials atomically
+### INV-SEC-217 — Single-use proofs and rising browser assurance MUST fence prior credentials atomically
 
 **Applies to:** legacy backup-code consumption and all BFF provider-TOTP assurance writers, including enrolment verification, sign-in challenge and purpose step-up.
 

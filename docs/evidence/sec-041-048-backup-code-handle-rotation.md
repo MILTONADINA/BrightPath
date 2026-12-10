@@ -90,7 +90,7 @@ The update was restored. The restored runner returned
 - Register the existing attack suites and direct HTTP runner in the local gate;
   keep every existing gate/floor/baseline unchanged. The cross-repo wrapper's
   scenario assertion rises from 17 to the measured 20.
-- Add INV-SEC-216 (origin/dev's maximum SEC id 196 plus the authorized 20),
+- Add INV-SEC-217 (origin/dev's maximum SEC id 196 plus the authorized 20),
   SECURITY_SPEC SEC-AUTH-AC-004 and the BFF feature-boundary contract row.
 - Keep legacy backup-code hardening separate from provider-owned MFA activation.
 - Full suites: NOT RUN (orchestrator). No Docker, live provider or migration apply.
@@ -103,7 +103,7 @@ comparison includes earlier, unrelated SEC-089 commits: the measured
 not introduced by this task and were not silently rewritten or waived.
 Likewise, `git diff origin/dev -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`
 contains the inherited INV-TENANCY-089 addition as well as this task's additive
-INV-SEC-216 clause. The task does not remove or reformat either clause.
+INV-SEC-217 clause. The task does not remove or reformat either clause.
 
 OPEN QUESTIONS FOR THE CTO: resolve the inherited branch-wide suppression
 self-check debt before claiming the whole branch satisfies that acceptance
@@ -128,3 +128,8 @@ The backend type-aware ESLint config does not include the existing `.cjs`
 runner, so the runner and its `.mjs` wrapper were additionally linted through
 ESLint's JavaScript recommended configuration; no rule or repository config was
 disabled or loosened. The invariant spec received no formatting changes.
+
+## Clause id at batch integration
+
+This work first took the id 216 for its clause. The input-and-replay fix (SEC-044, SEC-049) took the same id on a
+parallel branch, so at integration into batch 71 this clause was renumbered to INV-SEC-217. The clause text is unchanged.

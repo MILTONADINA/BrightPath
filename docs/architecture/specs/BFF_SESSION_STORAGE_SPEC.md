@@ -73,7 +73,7 @@ backup/retention policy require operational approval and evidence before this
 secret-bearing storage is activated. Existing native/session tables are not
 backfilled or changed by this migration.
 
-## MFA assurance transition (INV-SEC-216)
+## MFA assurance transition (INV-SEC-217)
 
 | Feature boundary | Required transition | Regression proof |
 | --- | --- | --- |

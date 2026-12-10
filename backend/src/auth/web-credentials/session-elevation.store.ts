@@ -39,7 +39,7 @@ export class SessionElevationStore {
    * ceremony for this exact scope and factor. Any other method is refused.
    * The previous active elevation for the same (session, purpose) is revoked
    * in the same transaction so at most one is active.
-   * BFF step-up supplies its custody transaction (INV-SEC-216); do not nest
+   * BFF step-up supplies its custody transaction (INV-SEC-217); do not nest
    * or commit purpose authority independently of the handle and assurance.
    *
    * ADR-007 Amendment 4 ruling R1: a PLATFORM_RELEASE_CONTROL elevation is

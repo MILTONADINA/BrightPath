@@ -35,6 +35,9 @@ export function invoiceLedgerStatusSql(invoice: Prisma.Sql): Prisma.Sql {
     ELSE ${invoice}.status END`;
 }
 
+/** Ids per allocation query; far below PostgreSQL's 65,535 bind-parameter limit. */
+export const NET_ALLOCATION_ID_BATCH = 500;
+
 export async function readInvoiceNetAllocations(
   tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
   tenantId: string,
@@ -42,22 +45,29 @@ export async function readInvoiceNetAllocations(
   actorScope?: ActorOrganizationScope,
 ): Promise<Map<string, Prisma.Decimal>> {
   if (!ids.length) return new Map();
-  const rows = await tx.$queryRaw<
-    Array<{ obligation_id: string; net_allocated: Prisma.Decimal }>
-  >(Prisma.sql`
-    SELECT i.id AS obligation_id,
-      ${invoiceNetAllocationSql(Prisma.sql`i`)} AS net_allocated
-    FROM invoices i
-    WHERE i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL
-      AND i.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
-      ${organizationScopeSql(Prisma.sql`i.student_id`, actorScope)}
-  `);
-  const byCanonicalId = new Map(
-    rows.map((row) => [
-      canonicalUuid(row.obligation_id),
-      new Prisma.Decimal(row.net_allocated),
-    ]),
-  );
+  // One bind parameter per id: a complete export passes up to 200,000 ids and
+  // PostgreSQL refuses a statement with more than 65,535 parameters, so the
+  // ids are read in bounded batches inside the caller's snapshot.
+  const byCanonicalId = new Map<string, Prisma.Decimal>();
+  for (let at = 0; at < ids.length; at += NET_ALLOCATION_ID_BATCH) {
+    const batch = ids.slice(at, at + NET_ALLOCATION_ID_BATCH);
+    const rows = await tx.$queryRaw<
+      Array<{ obligation_id: string; net_allocated: Prisma.Decimal }>
+    >(Prisma.sql`
+      SELECT i.id AS obligation_id,
+        ${invoiceNetAllocationSql(Prisma.sql`i`)} AS net_allocated
+      FROM invoices i
+      WHERE i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL
+        AND i.id IN (${Prisma.join(batch.map((id) => Prisma.sql`${id}::uuid`))})
+        ${organizationScopeSql(Prisma.sql`i.student_id`, actorScope)}
+    `);
+    for (const row of rows) {
+      byCanonicalId.set(
+        canonicalUuid(row.obligation_id),
+        new Prisma.Decimal(row.net_allocated),
+      );
+    }
+  }
   // Keyed by the CALLER's spelling of each id. PostgreSQL answers with its one
   // canonical spelling whatever the request used, so a map keyed by the answer
   // misses on a valid uppercase id and the miss reads as "nothing allocated".

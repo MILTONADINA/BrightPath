@@ -14,6 +14,7 @@ export async function readLedgerInvoiceListPage(
   limit: number,
   cursorId?: string,
   actorScope?: ActorOrganizationScope,
+  allowedStudentIds?: readonly string[],
 ) {
   const dates = invoiceCalendarDateRange(filters.startDate, filters.endDate);
   const rows = await tx.$queryRaw<
@@ -24,6 +25,7 @@ export async function readLedgerInvoiceListPage(
       FROM invoices i
       WHERE i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL
         ${organizationScopeSql(Prisma.sql`i.student_id`, actorScope)}
+        ${allowedStudentIds ? (allowedStudentIds.length ? Prisma.sql`AND i.student_id IN (${Prisma.join(allowedStudentIds.map((id) => Prisma.sql`${id}::uuid`))})` : Prisma.sql`AND FALSE`) : Prisma.empty}
         ${filters.studentId ? Prisma.sql`AND i.student_id::text = ${filters.studentId}` : Prisma.empty}
         ${filters.termId ? Prisma.sql`AND i.term_id = ${filters.termId}::uuid` : Prisma.empty}
         ${dates?.gte ? Prisma.sql`AND i.issue_date >= ${dates.gte}` : Prisma.empty}

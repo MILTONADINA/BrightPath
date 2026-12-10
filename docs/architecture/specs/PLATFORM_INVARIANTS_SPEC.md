@@ -16573,7 +16573,7 @@ mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs`.
 
-### INV-AUTHZ-130 — Mounted control routes MUST have exact typed purpose and authority bindings
+### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 
 **Applies to:** the typed release catalogue, mounted release-authority routes,
 first-school provisioning and the three Amendment 4 prerequisite routes.

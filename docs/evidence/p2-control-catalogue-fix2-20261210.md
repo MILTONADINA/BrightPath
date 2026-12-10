@@ -9,7 +9,7 @@ Flutter suites are NOT RUN (orchestrator).
 
 The CTO's fix-2 instruction explicitly requires identical-intent,
 identical-input post-commit recovery under a fresh matching operation-bound
-proof. This is already normative in `INV-AUTHZ-130` at
+proof. This is already normative in `INV-AUTHZ-131` at
 `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:16535-16543` and follows
 the `INTENT_ID` / `ZERO_OR_ONE` contract. The five retained feature-39 controls
 remain deny-only under Amendment 4 OD-RUNTIME-4 (`:171-174` of

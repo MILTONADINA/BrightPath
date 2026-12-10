@@ -82,7 +82,7 @@ journey remain open. Source-bound continuation evidence is in
 `docs/evidence/release-control-runtime-20261208.md` (Finish-D). This note is
 not graph completion or activation evidence.
 
-P2 catalogue continuation (INV-AUTHZ-130): the existing catalogue gate checks
+P2 catalogue continuation (INV-AUTHZ-131): the existing catalogue gate checks
 both directions against source-enumerated mounted control routes and validates
 their literal purpose/extra-authority pairs. The five retained feature-39
 bindings are explicitly deny-only. Provisioning invokes its lifecycle purpose

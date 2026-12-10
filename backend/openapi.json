@@ -168971,7 +168971,7 @@
             "description": "AUTH.SESSION.EXPIRED stale or revoked session"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Cookie-session callers must use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"

@@ -387,6 +387,15 @@ node_test_floor 'release artifact build emission' scripts/release-artifact-build
 echo "     INV-AUTHZ-090 / INV-VERIFY-118: hosted bootstrap is one-time and public release-root inputs match shipped bytes."
 node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 9
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-151: first-operator factor binding is atomic, step-up remains live-proof and single-use."
+node_test_floor 'hosted operator factor binding on migration-chain PGlite' scripts/hosted-operator-factor.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted operator bootstrap binding real step-up' scripts/hosted-operator-step-up.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required)' scripts/hosted-operator-concurrency.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node backend/scripts/hosted-operator-factor-mutations.mjs
+[ $? -ne 0 ] && fail=1
 node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path and SIGN refusals run without a signature."

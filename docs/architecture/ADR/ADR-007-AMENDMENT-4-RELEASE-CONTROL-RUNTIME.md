@@ -294,7 +294,8 @@ the five accepted answers to another elevation purpose.
      elevation, for that same session, while an elevation request of this
      purpose is pending. A pending elevation id or equivalent server state
      binds them, never a client flag. Enrolment, recovery, factor removal and
-     every other MFA route are outside the class.
+     every other MFA route are outside the class. The first operator's factor
+     binding is a protected bootstrap fact, not enrolment admission (point 9).
 3. Scope is server-derived platform scope. The request supplies no tenant,
    school or role. A tenant-bound session is refused even if that user also
    holds the grant.
@@ -402,6 +403,46 @@ through MFA, bound step-up, the five release-control operations, first-school
 provisioning and the first administrator. For routes outside these rulings,
 record each exact route/refusal code together and keep walking; never admit
 the separate invitation-mail or administrator-activation paths by inference.
+
+## 9. First operator factor binding at bootstrap
+
+**Added after acceptance; needs the owner's signature with the rest.**
+CTO-RELEASE-CONTROL-PREREQ-004 (2026-12-10) closes the first-operator factor
+binding gap. This dated ruling concerns bootstrap, not point 7's earlier
+operation-keyed prerequisites ruling. No route is added and the pre-profile
+class is not widened; enrolment remains outside it.
+
+1. The same protected, once-per-target first-operator CLI records ONE ACTIVE
+   application factor binding for that operator, in the SAME transaction and
+   under the SAME platform lock as the platform-operator and release-owner
+   grants. The operator names only the provider factor id. The CLI reads the
+   provider's own schema server-side in the same database and requires exactly
+   one VERIFIED TOTP factor of that same user, matching that id. No verified
+   factor, ambiguous verified factors, a different user's factor, a non-TOTP
+   factor, an unverified factor or a mismatching id refuses the whole ceremony:
+   no grants without the binding, no binding without the grants.
+2. The existing empty-population refusal applies to this fact too. A repeat
+   answers `HOSTED_BOOTSTRAP_REFUSED` and changes nothing, even after grants
+   cease to be live. Bootstrap can never add a second binding, replace one or
+   bind for a principal other than the one being bootstrapped.
+3. Provenance is explicitly `BOOTSTRAP`, distinct from browser enrolment. No
+   session, generation, handle, tenant, enrolment intent or pending expiry is
+   fabricated. An additive migration admits that shape while preserving the
+   existing browser constraints, active-factor ceiling, readers and RLS.
+4. One additional control-plane audit fact of the bootstrap grant-fact family
+   records the binding atomically, without provider secrets, passwords or codes.
+5. Everything after bootstrap is unchanged: the real step-up still verifies a
+   live TOTP code with the provider plus the current password, addresses the
+   application binding id, binds the one operation and consumes its elevation
+   once under points 6 and 7. A bootstrap fact is not step-up authority.
+
+Practice proof replays the migration chain and executes the real CLI entry:
+two grants, one ACTIVE binding, three audit facts and one transaction; each
+factor refusal leaves zero application rows; retry and concurrent double run
+leave exactly one set. The real active-binding reader and step-up path admit
+the binding with provider-verified proof and refuse a wrong code, another
+user's session and a consumed elevation. Named mutation tests must detect
+removal of each admission condition.
 
 ## What the owner signs, and when
 

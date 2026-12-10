@@ -21107,14 +21107,15 @@ model mfa_factor_bindings {
   provider_factor_id      String
   status                  String
   factor_version          Int       @default(0)
-  enrolment_session_id    String    @db.Uuid
-  enrolment_generation    Int
-  enrolment_handle_digest String
+  enrolment_session_id    String?   @db.Uuid
+  enrolment_generation    Int?
+  enrolment_handle_digest String?
   enrolment_tenant_id     String?   @db.Uuid
   replaces_binding_id     String?   @db.Uuid
   enrol_intent_id         String?   @db.Uuid
   last_verified_step      BigInt?
-  pending_expires_at      DateTime  @db.Timestamptz(6)
+  pending_expires_at      DateTime? @db.Timestamptz(6)
+  provenance              String    @default("BROWSER_ENROLMENT")
   created_at              DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   activated_at            DateTime? @db.Timestamptz(6)
   ended_at                DateTime? @db.Timestamptz(6)

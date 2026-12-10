@@ -5,6 +5,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { bindBootstrapFactor, verifiedBootstrapFactor } from './bootstrap-hosted-factor.mjs';
 
 const require = createRequire(import.meta.url);
 const NIL = '00000000-0000-0000-0000-000000000000';
@@ -21,6 +22,7 @@ const refuse = () => {
 function inputs(argv, env) {
   const allowed = new Set([
     '--provider-subject',
+    '--provider-factor-id',
     '--database-url-env',
     '--secret-env',
     '--reason',
@@ -38,10 +40,12 @@ function inputs(argv, env) {
   )
     refuse();
   const subject = args['--provider-subject'];
+  const factorId = args['--provider-factor-id'];
   const secretName = args['--secret-env'];
   const dbName = args['--database-url-env'];
   if (
     !UUID.test(subject) ||
+    !UUID.test(factorId) ||
     !ENV_NAME.test(secretName) ||
     !ENV_NAME.test(dbName) ||
     secretName === EXPECTED_SECRET
@@ -65,7 +69,7 @@ function inputs(argv, env) {
     refuse();
   const reason = args['--reason'].trim();
   if (!reason || reason.length > 500) refuse();
-  return { subject, databaseUrl: url.href, reason };
+  return { subject, factorId, databaseUrl: url.href, reason };
 }
 
 async function bootstrap(db, input, operations, releaseOwnerOperations) {
@@ -88,6 +92,7 @@ async function bootstrap(db, input, operations, releaseOwnerOperations) {
     const prior = await db.query(`SELECT EXISTS (
       SELECT 1 FROM public.access_grants WHERE scope_kind = 'PLATFORM' OR role = 'platform_operator'
       UNION ALL SELECT 1 FROM public.control_plane_audit_facts WHERE action = 'access.platform_grant.bootstrapped'
+      UNION ALL SELECT 1 FROM public.mfa_factor_bindings WHERE provenance = 'BOOTSTRAP'
     ) AS present`);
     if (prior.rows[0]?.present !== false) refuse();
     // Deployer-created identity, selected by provider PK, never by contact. No
@@ -100,6 +105,7 @@ async function bootstrap(db, input, operations, releaseOwnerOperations) {
       [input.subject],
     );
     if (identity.rows.length !== 1) refuse();
+    const providerFactorId = await verifiedBootstrapFactor(db, input);
     const profile = await db.query(
       'SELECT tenant_id, school_id, organization_id, status, archived_at FROM public.profiles WHERE id = $1::uuid FOR UPDATE',
       [input.subject],
@@ -213,6 +219,9 @@ async function bootstrap(db, input, operations, releaseOwnerOperations) {
         }),
       ],
     );
+    const bindingId = await bindBootstrapFactor(
+      db, input.subject, providerFactorId, `sha256:${hash(input.reason)}`,
+    );
     // Read the exact targets inside the transaction; output contains no identity or secret.
     const check = await db.query(
       "SELECT id FROM public.access_grants WHERE id=$1::uuid AND scope_kind='PLATFORM' AND role='platform_operator'",
@@ -225,7 +234,7 @@ async function bootstrap(db, input, operations, releaseOwnerOperations) {
     );
     if (ownerCheck.rows.length !== 1) refuse();
     await db.query('COMMIT');
-    return grantId;
+    return { grantId, bindingId };
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
@@ -238,13 +247,14 @@ export async function runHostedBootstrap(argv, deps) {
     const input = inputs(argv, deps.env);
     const operations = deps.platformOperations();
     db = await deps.connect(input.databaseUrl);
-    const grantId = await bootstrap(
+    const { grantId, bindingId } = await bootstrap(
       db,
       input,
       operations,
       deps.releaseOwnerOperations(),
     );
     deps.out(`HOSTED_BOOTSTRAP_GRANTED grant_id=${grantId}`);
+    deps.out(`HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=${bindingId}`);
     return 0;
   } catch {
     deps.err(REFUSAL);

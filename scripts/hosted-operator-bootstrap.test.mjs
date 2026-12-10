@@ -1,96 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PGlite } from '@electric-sql/pglite';
-import { runHostedBootstrap } from '../backend/scripts/bootstrap-hosted-operator.mjs';
-
-const SUBJECT = '11111111-1111-4111-8111-111111111111';
-const OTHER = '22222222-2222-4222-8222-222222222222';
-const SECRET = 'test-only-bootstrap-confirmation-32-characters';
-const OWNER_OPERATIONS = [
-  'control-plane:release-authority.admit-artifact',
-  'control-plane:release-authority.admit-profile',
-  'control-plane:release-authority.transition',
-  'control-plane:release-authority.recover',
-  'control-plane:release-authority.lookup',
-];
-const ENV = {
-  NODE_ENV: 'production',
-  HOSTED_DATABASE: 'postgresql://fixture@hosted.example.test/postgres',
-  BRIGHTPATH_BOOTSTRAP_DATABASE_HOST: 'hosted.example.test',
-  BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET: SECRET,
-  OWNER_CONFIRMATION: SECRET,
-};
-const ARGS = [
-  '--provider-subject',
-  SUBJECT,
-  '--database-url-env',
-  'HOSTED_DATABASE',
-  '--secret-env',
-  'OWNER_CONFIRMATION',
-  '--reason',
-  'first operator fixture',
-];
-
-async function fixture() {
-  const db = new PGlite();
-  await db.exec(`
-    CREATE SCHEMA auth;
-    CREATE FUNCTION pg_advisory_xact_lock(bigint) RETURNS void LANGUAGE sql AS 'SELECT';
-    CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, role text,
-      email_confirmed_at timestamptz, banned_until timestamptz, deleted_at timestamptz,
-      is_anonymous boolean NOT NULL DEFAULT false);
-    CREATE TABLE profiles (id uuid PRIMARY KEY REFERENCES auth.users(id), tenant_id uuid,
-      school_id uuid, organization_id uuid, status text, archived_at timestamptz,
-      email text, email_verified boolean, onboarding_complete boolean, must_change_password boolean);
-    CREATE TABLE user_roles (user_id uuid);
-    CREATE TABLE access_grants (id uuid PRIMARY KEY, tenant_id uuid, scope_kind text,
-      organization_id uuid, principal_id uuid, role text, operations text[], purposes text[],
-      forbidden_purposes text[], delegable boolean, mfa_condition text, effective_from timestamptz,
-      effective_to timestamptz, status text, version integer, parent_grant_id uuid,
-      granted_by uuid, intent_id uuid, request_digest varchar(64), grant_key varchar(64),
-      CHECK (scope_kind = 'PLATFORM' AND tenant_id IS NULL AND organization_id IS NULL
-        AND role IN ('platform_operator', 'platform_release_owner')));
-    CREATE TABLE control_plane_audit_facts (id uuid DEFAULT gen_random_uuid(), action text,
-      resource_type text, resource_id uuid, outcome_code text, actor_id uuid, details jsonb);
-  `);
-  await db.query(
-    `INSERT INTO auth.users (id,email,role,email_confirmed_at)
-    VALUES ($1,'operator@fixture.example','authenticated',now())`,
-    [SUBJECT]
-  );
-  const out = [],
-    err = [],
-    statements = [];
-  let connections = 0;
-  const run = (argv = ARGS, env = ENV) =>
-    runHostedBootstrap(argv, {
-      env,
-      connect: async () => {
-        connections++;
-        return {
-          query: async (sql, values) => {
-            statements.push(sql);
-            return db.query(sql, values);
-          },
-          close: async () => {},
-        };
-      },
-      platformOperations: () => ['BP-TENANT-PROVISION-001', 'BP-GRANT-ISSUE-001'],
-      releaseOwnerOperations: () => OWNER_OPERATIONS,
-      out: (line) => out.push(line),
-      err: (line) => err.push(line),
-    });
-  return { db, run, out, err, statements, connections: () => connections };
-}
-
-async function withFixture(fn) {
-  const f = await fixture();
-  try {
-    await fn(f);
-  } finally {
-    await f.db.close();
-  }
-}
+import { SUBJECT, OTHER, SECRET, OWNER_OPERATIONS, ENV, ARGS, withFixture } from './lib/hosted-operator-fixture.mjs';
 
 test('hosted bootstrap creates the unscoped provider-bound profile, exact operator grant and audit atomically', () =>
   withFixture(async (f) => {
@@ -161,7 +71,7 @@ test('a second run refuses even if the first operator is disabled, revoked, or i
       'HOSTED_BOOTSTRAP_REFUSED',
       'HOSTED_BOOTSTRAP_REFUSED',
     ]);
-    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 2);
+    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 3);
   }));
 
 test('wrong, missing and self-referencing secret names all refuse generically before connecting', () =>
@@ -178,14 +88,12 @@ test('wrong, missing and self-referencing secret names all refuse generically be
 
 test('any existing operator closes bootstrap, independently of liveness', () =>
   withFixture(async (f) => {
-    await f.db.query(
-      `INSERT INTO access_grants (id,scope_kind,principal_id,role,status)
-    VALUES (gen_random_uuid(),'PLATFORM',$1,'platform_operator','REVOKED')`,
-      [OTHER]
-    );
+    await f.db.query('UPDATE auth.mfa_factors SET user_id=$1', [OTHER]);
+    assert.equal(await f.run(ARGS.map((v) => v === SUBJECT ? OTHER : v)), 0);
+    await f.db.exec("UPDATE access_grants SET status='REVOKED'");
     assert.equal(await f.run(), 1);
     assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
-    assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
+    assert.equal((await f.db.query('SELECT * FROM profiles WHERE id=$1', [SUBJECT])).rows.length, 0);
   }));
 
 test('role/scope/operations injection, nonproduction and wrong-host targets refuse before connecting', () =>
@@ -207,6 +115,7 @@ test('role/scope/operations injection, nonproduction and wrong-host targets refu
 
 test('a tenant-bound principal and an unconfirmed or absent provider subject refuse without any write', () =>
   withFixture(async (f) => {
+    await f.db.query("INSERT INTO tenants (id,name,slug,type,country_code) VALUES ($1,'Fixture','fixture','school','KE')", [OTHER]);
     await f.db.query("INSERT INTO profiles (id,tenant_id,status) VALUES ($1,$2,'active')", [
       SUBJECT,
       OTHER,
@@ -222,7 +131,7 @@ test('a tenant-bound principal and an unconfirmed or absent provider subject ref
 
 test('an audit failure rolls the profile and grant back and exposes no database error', () =>
   withFixture(async (f) => {
-    await f.db.exec(`ALTER TABLE control_plane_audit_facts ADD CHECK (false)`);
+    f.failWhen((sql) => sql.includes('INSERT INTO public.control_plane_audit_facts'));
     assert.equal(await f.run(), 1);
     assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
     assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
@@ -231,7 +140,7 @@ test('an audit failure rolls the profile and grant back and exposes no database 
 
 test('release-owner grant failure rolls the operator, profile and audit back', () =>
   withFixture(async (f) => {
-    await f.db.exec("ALTER TABLE access_grants ADD CHECK (role <> 'platform_release_owner')");
+    f.failWhen((sql) => sql.includes("'platform_release_owner', $3"));
     assert.equal(await f.run(), 1);
     assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
     assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
@@ -241,9 +150,7 @@ test('release-owner grant failure rolls the operator, profile and audit back', (
 
 test('release-owner audit failure rolls both grants and profile back', () =>
   withFixture(async (f) => {
-    await f.db.exec(
-      "ALTER TABLE control_plane_audit_facts ADD CHECK (action <> 'access.release_owner_grant.bootstrapped')"
-    );
+    f.failWhen((sql) => sql.includes("VALUES ('access.release_owner_grant.bootstrapped'"));
     assert.equal(await f.run(), 1);
     assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
     assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);

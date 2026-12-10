@@ -16950,3 +16950,39 @@ first baseline, so sign-in could never create the authenticated control session.
 `backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts` with the
 production loader, repository practice generator and in-process PostgreSQL
 executing the bootstrap migration and existing release-authority triggers.
+
+### INV-AUTHZ-151 — First-operator bootstrap MUST bind exactly one provider-verified TOTP atomically
+
+**Applies to:** protected hosted operator bootstrap, application MFA binding
+storage and the release-control step-up path.
+
+**Normative:** ADR-007 Amendment 4 section 9 (dated ruling
+CTO-RELEASE-CONTROL-PREREQ-004, 2026-12-10) requires the once-per-target CLI to
+write both fixed PLATFORM grants, one ACTIVE application binding and three
+bootstrap control-plane audit facts in the same transaction under the existing
+platform-grant lock. It MUST read the provider's own factor schema server-side
+in the same database: exactly one verified TOTP of the bootstrapped subject,
+matching the named factor id. Missing, ambiguous, wrong-user, wrong-type,
+unverified or mismatching factors MUST refuse with no application writes.
+Repeat bootstrap MUST refuse unchanged, never add, replace or bind for another
+principal. Bootstrap provenance MUST be explicit, with no invented enrolment
+session, handle, tenant, intent or expiry. Browser custody constraints, the
+active-factor ceiling and RLS MUST remain intact. Bootstrap MUST NOT admit a
+new route or widen the pre-profile prerequisite class. The real step-up MUST
+still require the current password, provider-verified live TOTP, operation
+binding, current principal/session and one-use elevation consumption.
+
+**Falsified by:** grants without a binding, a factor selected from caller
+verification claims, a partial write after refusal, retry changing state,
+fabricated browser custody, or bootstrap authority satisfying step-up alone.
+
+**Why:** the empty first baseline admits no enrolment route; without a protected
+bootstrap binding the first operator cannot obtain the step-up to admit a profile.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/hosted-operator-bootstrap.test.mjs`,
+`scripts/hosted-operator-factor.test.mjs` and
+`scripts/hosted-operator-step-up.test.mjs`: migration-chain PGlite, real CLI,
+real binding reader/elevation/operator-session source and a provider double.
+`scripts/hosted-operator-concurrency.test.mjs` additionally measures actual
+two-session advisory-lock contention on its own native PostgreSQL cluster.

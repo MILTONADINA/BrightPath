@@ -331948,8 +331948,14 @@
           },
           "consentType": {
             "type": "string",
-            "description": "Type of consent (e.g. marketing, analytics)",
-            "maxLength": 100
+            "description": "Consent purpose from the closed product catalogue",
+            "enum": [
+              "data_processing",
+              "data_storage",
+              "marketing",
+              "analytics",
+              "third_party_sharing"
+            ]
           },
           "granted": {
             "type": "boolean",

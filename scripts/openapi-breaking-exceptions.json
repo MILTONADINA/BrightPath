@@ -3208,10 +3208,10 @@
       "expires": "2027-05-16"
     },
     {
-      "key": "changed-constraint POST /api/v1/gdpr/consents requestBody application/json/properties/consentType :: maxLength tightened (undefined -> 100)",
-      "reason": "B1 input length/size bound (feature 79 FR-001/FR-014/FR-015 DTO bounds; page size <= 100): an unbounded string/array/page now answers 400 before any write. Commits c901ce928, af067e2ad, a93a35e15, 00377a92d, b6fdfc67a, d4ad283cf, d78a97de3, d0ba3aeb1, 554ee487d, 40b9e9676.",
-      "clause": "INV-CONTRACT-032",
-      "approver": "CTO under owner delegation (OWNER-DECISIONS 2026-11-18 gate-63 ruling)",
+      "key": "narrowed-enum POST /api/v1/gdpr/consents requestBody application/json/properties/consentType :: enum added to previously open request schema",
+      "reason": "53592eba9d (batch 70; security ledger SEC-089, CTO ruling 2026-12-10): the consent purpose was an open string of up to 100 characters, and the stored category was built from it, so a caller could write a row of another kind in the shared settings table. Intentional: the purpose is now the closed product catalogue (data_processing, data_storage, marketing, analytics, third_party_sharing); the DTO refuses any other value with 400 and the service checks it again (tests in gdpr-consents-scope.SEC-089.spec.ts assert both). This entry replaces the earlier maxLength entry for the same field, which no longer occurs.",
+      "clause": "INV-TENANCY-089",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
       "expires": "2027-05-16"
     },
     {

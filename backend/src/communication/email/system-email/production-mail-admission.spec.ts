@@ -4,6 +4,7 @@ import { EmailService } from '../email.service';
 import { assertResendTransportAdmitted } from '../email-resend-transport.helper';
 import { EMAIL_SEND_MAX_ATTEMPTS } from '../email-retry.util';
 import { SystemEmailSinkProvider } from './system-email-provider.adapter';
+import { SystemEmailBoundaryService } from './system-email-boundary.service';
 import {
   SystemEmailReleaseAdmission,
   SYSTEM_EMAIL_CANDIDATE_BINDINGS,
@@ -241,7 +242,7 @@ describe('production system mail behind test-only signed admission', () => {
     }
   });
 
-  it('selected production transport boots only after the real signed gate admits it', async () => {
+  it('configuration at boot never substitutes for admission of an actual send', async () => {
     const practice = await practiceMailAdmission();
     Object.assign(process.env, productionMailEnv());
     try {
@@ -261,8 +262,14 @@ describe('production system mail behind test-only signed admission', () => {
         Test.createTestingModule({ imports: [EmailModule] })
           .overrideProvider(SystemEmailReleaseAdmission)
           .useValue(practice.admission)
-          .compile(),
-      ).rejects.toThrow('forbidden');
+          .compile().then(async (unadmitted) => {
+            try {
+              return await unadmitted.get(SystemEmailBoundaryService).send(
+                boundaryFixture('ACCOUNT_SETUP_LINK').context,
+              );
+            } finally { await unadmitted.close(); }
+          }),
+      ).rejects.toThrow('not available');
     } finally {
       await practice.close();
     }

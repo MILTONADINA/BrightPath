@@ -8,6 +8,7 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
+import { AMENDMENT3_SETUP } from '../common/release-amendment3-ids';
 import {
   snapshotVerdict,
   type RequestAuthorizationSnapshot,
@@ -226,9 +227,8 @@ export function buildExecutionRegistry(
       entry.catalogue_operation_id,
       executionOperationId(entry.binding),
     );
-    const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
-      entry.catalogue_operation_id,
-    );
+    const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id) ||
+      entry.catalogue_operation_id === AMENDMENT3_SETUP.catalogue_operation_id;
     if (prePrincipal && !publicationKey) continue;
     if (!prePrincipal && !HTTP_OPERATION_CLASSES.has(entry.operation_class))
       continue;
@@ -249,7 +249,8 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
-      if (PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id)) {
+      if (PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id) ||
+          entry.catalogue_operation_id === AMENDMENT3_SETUP.catalogue_operation_id) {
         if (publicationKey)
           definitions.set(
             handler as CompiledHandler,
@@ -280,6 +281,7 @@ export function buildExecutionRegistry(
 export interface ExecutionRegistryWiring {
   readonly entries: readonly CatalogueEntry[];
   readonly controllers: () => readonly DiscoveredController[];
+  readonly children?: (publicationKey: string, source: ReleaseAuthorityBootSource) => ReadonlyMap<CallableFunction, ExecutionBoundaryDefinition>;
 }
 
 /**
@@ -292,17 +294,21 @@ export function installExecutionRegistry(
   source: ReleaseAuthorityBootSource,
   entries: readonly CatalogueEntry[],
   controllers: () => readonly DiscoveredController[],
+  children?: ExecutionRegistryWiring['children'],
 ): void {
   if (source.policy_bytes === null) return;
   let built: ExecutionBoundaryRegistry | null = null;
   Object.defineProperty(source, 'execution', {
     configurable: true,
     enumerable: true,
-    get: () =>
-      (built ??= buildExecutionRegistry(
-        entries,
-        controllers(),
-        source.target ? deploymentTargetKey(source.target) : null,
-      )),
+    get: () => {
+      if (built) return built;
+      const key = source.target ? deploymentTargetKey(source.target) : null;
+      const http = buildExecutionRegistry(entries, controllers(), key);
+      built = { definitions: new Map([
+        ...http.definitions, ...(key && children ? children(key, source) : []),
+      ]) };
+      return built;
+    },
   });
 }

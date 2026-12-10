@@ -22,6 +22,7 @@ import {
   RELEASE_CATALOGUE_ENTRIES_TOKEN,
 } from './release-catalogue.tokens';
 import { assertReleaseSignals } from '../release-control/release-signals-startup.helper';
+import { COMPILED_SYSTEM_EMAIL_BINDINGS } from '../communication/email/system-email/system-email-bindings';
 import {
   admittedReleaseEntries,
   parseReleaseBuildAllowlist,
@@ -69,7 +70,7 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
   check(
     env: Readonly<Record<string, string | undefined>>,
   ): CatalogueTotalityReport {
-    const compiled = compiledBindingsOf(
+    const http = compiledBindingsOf(
       this.discoverControllers(),
       BACKEND_ARTIFACT_MEMBER,
     );
@@ -77,6 +78,9 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
       this.entries,
       parseReleaseBuildAllowlist(env.RELEASE_BUILD_ALLOWLIST_JSON),
     );
+    const compiled = [...http, ...COMPILED_SYSTEM_EMAIL_BINDINGS
+      .filter(({ binding }) => admitted.some((e) => e.binding === binding))
+      .map(({ binding }) => ({ binding, artifact_member: BACKEND_ARTIFACT_MEMBER }))];
     const report = evaluateCatalogueTotality(
       admitted,
       compiled,

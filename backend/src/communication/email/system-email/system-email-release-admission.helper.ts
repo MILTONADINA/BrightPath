@@ -3,19 +3,20 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ReleaseAuthorityGate } from '../../../release-authority/release-authority-gate.service';
 import { unregisteredRouteRefusal } from '../../../release-catalogue/adr007-unregistered-route.helper';
 import type { SystemEmailContext } from './system-email-boundary.types';
-/** Opaque compiled registry keys, not callable delivery APIs or source authority. */
-export function systemEmailTransportBoundary(): never {
-  throw unregisteredRouteRefusal();
-}
-export function systemEmailSetupBoundary(): never {
-  throw unregisteredRouteRefusal();
-}
-export function systemEmailRecoveryBoundary(): never {
-  throw unregisteredRouteRefusal();
-}
-export function systemEmailVerificationBoundary(): never {
-  throw unregisteredRouteRefusal();
-}
+import { RELEASE_AUTHORITY_BOOT, type ReleaseAuthorityBootSource } from '../../../release-authority/release-authority-gate.helper';
+import { verifiedPracticeMailRuntime } from './system-email-transport-configuration.helper';
+import {
+  systemEmailTransportBoundary,
+  systemEmailSetupBoundary,
+  systemEmailRecoveryBoundary,
+  systemEmailVerificationBoundary,
+} from './system-email-bindings';
+export {
+  systemEmailTransportBoundary,
+  systemEmailSetupBoundary,
+  systemEmailRecoveryBoundary,
+  systemEmailVerificationBoundary,
+} from './system-email-bindings';
 
 export const SYSTEM_EMAIL_CANDIDATE_BINDINGS = Object.freeze([
   {
@@ -43,19 +44,30 @@ export class SystemEmailReleaseAdmission {
     @Optional()
     @Inject(ReleaseAuthorityGate)
     private readonly gate?: Pick<ReleaseAuthorityGate, 'admitExecution'>,
+    @Optional() @Inject(RELEASE_AUTHORITY_BOOT)
+    private readonly boot?: ReleaseAuthorityBootSource,
   ) {}
 
-  async transportAdmitted(): Promise<boolean> {
+  async transportAdmitted(context: object = {}): Promise<boolean> {
     try {
       if (!this.gate) return false;
-      await this.gate.admitExecution(systemEmailTransportBoundary, {});
+      await this.gate.admitExecution(systemEmailTransportBoundary, context);
       return true;
     } catch {
       return false;
     }
   }
 
-  async assertPurpose(context: SystemEmailContext): Promise<void> {
+  practiceTransport(): boolean {
+    return verifiedPracticeMailRuntime(this.boot, process.env);
+  }
+
+  async purposeAdmitted(context?: SystemEmailContext): Promise<boolean> {
+    if (!context) return false;
+    try { await this.assertPurpose(context); return true; } catch { return false; }
+  }
+
+  async assertPurpose(context: SystemEmailContext, effectId?: string): Promise<void> {
     const handler =
       context.purpose === 'ACCOUNT_SETUP_LINK'
         ? systemEmailSetupBoundary
@@ -68,7 +80,10 @@ export class SystemEmailReleaseAdmission {
     if (!this.gate || !handler) throw unregisteredRouteRefusal();
     try {
       await this.gate.admitExecution(handler, context);
-      if (!(await this.transportAdmitted())) throw unregisteredRouteRefusal();
+      // Transport is rechecked again with the exact reserved effect immediately
+      // before initiation; the pre-reservation check is only purpose authority.
+      if (effectId && !(await this.transportAdmitted({ effectId })))
+        throw unregisteredRouteRefusal();
     } catch {
       throw unregisteredRouteRefusal();
     }

@@ -8,6 +8,9 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { systemEmailExecutionDefinitions } from '../communication/email/system-email/system-email-execution.helper';
+import { verifiedPracticeMailRuntime } from '../communication/email/system-email/system-email-transport-configuration.helper';
+import { admittedReleaseEntries, parseReleaseBuildAllowlist } from '../release-catalogue/adr007-release-exclusion.helper';
 import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -65,6 +68,9 @@ import {
           {},
           {
             entries: RELEASE_CATALOGUE_ENTRIES,
+            children: (key, source) => systemEmailExecutionDefinitions(prisma,
+              admittedReleaseEntries(RELEASE_CATALOGUE_ENTRIES, parseReleaseBuildAllowlist(process.env.RELEASE_BUILD_ALLOWLIST_JSON)), key,
+              () => process.env, () => verifiedPracticeMailRuntime(source, process.env)),
             controllers: () =>
               discoverReleaseControllers(
                 discovery
@@ -86,6 +92,7 @@ import {
   ],
   controllers: [ReleaseAuthorityControlController],
   exports: [
+    RELEASE_AUTHORITY_BOOT,
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
     ReleaseAuthorityStore,

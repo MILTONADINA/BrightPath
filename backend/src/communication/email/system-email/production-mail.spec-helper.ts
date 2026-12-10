@@ -58,7 +58,7 @@ export async function practiceMailAdmission(
       kind: 'CHILD_EFFECT',
       scope_kind: 'PUBLICATION',
       authentication: 'MACHINE',
-      dependencies: [],
+      dependencies: binding.id === 'communication.system_email.resend' ? [] : ['communication.system_email.resend'],
       resolve: () =>
         Promise.resolve({
           scope: testPublicationScope(),

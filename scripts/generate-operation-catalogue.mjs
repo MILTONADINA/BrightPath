@@ -379,6 +379,44 @@ function scanBackendRoutes(root, ts) {
   return { ops, controllers };
 }
 
+/** Exact compiled internal child functions; an unknown/nonliteral binding fails. */
+function scanSystemEmailChildren(root, ts) {
+  const source = 'backend/src/communication/email/system-email/system-email-bindings.ts';
+  const file = join(root, source);
+  // Synthetic catalogue fixtures may omit this optional feature entirely.
+  if (!existsSync(file)) return [];
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const exported = new Set(sf.statements.filter((s) =>
+    ts.isFunctionDeclaration(s) && s.name && s.body &&
+    s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  ).map((s) => s.name.text));
+  const decl = constDeclarations(ts, sf, 'COMPILED_SYSTEM_EMAIL_BINDINGS', true);
+  if (decl.length !== 1) throw new Error('SYSTEM_EMAIL_CHILD_REGISTRY_MISSING');
+  const call = decl[0].initializer;
+  if (!ts.isCallExpression(call) || call.expression.getText(sf) !== 'Object.freeze' ||
+      call.arguments.length !== 1 || !ts.isArrayLiteralExpression(call.arguments[0]))
+    throw new Error('SYSTEM_EMAIL_CHILD_REGISTRY_INVALID');
+  return call.arguments[0].elements.map((row) => {
+    if (!ts.isObjectLiteralExpression(row) || row.properties.length !== 2)
+      throw new Error('SYSTEM_EMAIL_CHILD_BINDING_INVALID');
+    const props = new Map(row.properties.map((p) => {
+      if (!ts.isPropertyAssignment(p)) throw new Error('SYSTEM_EMAIL_CHILD_BINDING_INVALID');
+      return [p.name.getText(sf), p.initializer];
+    }));
+    const handler = props.get('handler');
+    const binding = props.get('binding');
+    if (!handler || !ts.isIdentifier(handler) || !exported.has(handler.text) ||
+        !binding || !ts.isStringLiteral(binding) || binding.text !== `child:${handler.text}`)
+      throw new Error('SYSTEM_EMAIL_CHILD_BINDING_INVALID');
+    const executionSource = 'backend/src/communication/email/system-email/system-email-execution.helper.ts';
+    if (!existsSync(join(root, executionSource))) throw new Error('SYSTEM_EMAIL_EXECUTION_DEFINITIONS_MISSING');
+    return { id: `backend:${binding.text}`, surface: 'backend-child',
+      method: 'INTERNAL', path: binding.text, owning_module: 'communication',
+      auth_class: 'machine', guards: ['SystemEmailReleaseAdmission'],
+      public_marker: false, source: executionSource, registration_source: source };
+  });
+}
+
 function scanEdgeFunctions(root) {
   const fnRoot = join(root, 'supabase', 'functions');
   // INV-VERIFY-010: an absent edge-function tree used to answer [], so the
@@ -521,6 +559,7 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
     ...scanEdgeFunctions(root),
     ...scanScheduledJobs(root, deployable),
     ...scanControlPlaneOperations(root, ts),
+    ...scanSystemEmailChildren(root, ts),
   ];
   ops.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   // Every duplicate is reported at once (each one is a shadowed binding: the
@@ -541,7 +580,7 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
   const byShape = new Map();
   const shapeDuplicates = [];
   for (const op of ops) {
-    if (!op.id.startsWith('backend:')) continue;
+    if (op.surface !== 'backend-http') continue;
     const space = op.id.indexOf(' ');
     const shape = op.id.slice(0, space) + op.id.slice(space).replace(/\/:[A-Za-z0-9_]+/g, '/:param');
     const first = byShape.get(shape);

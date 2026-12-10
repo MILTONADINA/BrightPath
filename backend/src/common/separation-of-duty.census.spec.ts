@@ -144,6 +144,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_status',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
+  'auth.bff.setup_complete',
+  'communication.system_email.account_setup',
+  'communication.system_email.resend',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
   // accountability do not prescribe distinct requesting/signing principals.
   'auth.bff.web_session_elevate',

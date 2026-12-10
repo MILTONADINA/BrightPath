@@ -50,7 +50,7 @@ describe('ADR-007 section 7: census of the three PRE_PRINCIPAL ids', () => {
     const labelled = RELEASE_CATALOGUE_ENTRIES.filter(
       (e) => e.authentication_class === 'PRE_PRINCIPAL',
     ).map((e) => e.catalogue_operation_id);
-    expect(labelled.sort()).toEqual([...SIGNED_THREE].sort());
+    expect(labelled.sort()).toEqual([...SIGNED_THREE, 'auth.bff.setup_complete'].sort());
     expect(prePrincipalManifestIds(RELEASE_CATALOGUE_ENTRIES)).toEqual(
       PRE_PRINCIPAL_EXECUTION_IDS,
     );

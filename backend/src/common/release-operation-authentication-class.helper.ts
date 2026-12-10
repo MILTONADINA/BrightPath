@@ -18,6 +18,7 @@
  * Pure functions; the closed list comes from the one measured data leaf.
  */
 import { PRE_PRINCIPAL_CATALOGUE_IDS } from './release-pre-principal-ids';
+import { AMENDMENT3_SETUP } from './release-amendment3-ids';
 import type {
   CatalogueEntry,
   CatalogueFinding,
@@ -64,7 +65,8 @@ export function authenticationClassEntryFindings(
         detail: typeof declared === 'string' ? declared : typeof declared,
       },
     ];
-  const listed = PRE_PRINCIPAL_OPERATION_IDS.includes(id);
+  const listed = PRE_PRINCIPAL_OPERATION_IDS.includes(id) ||
+    id === AMENDMENT3_SETUP.catalogue_operation_id;
   if (declared === 'PRE_PRINCIPAL' && !listed)
     return [
       {

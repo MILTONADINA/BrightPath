@@ -121,6 +121,7 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     const releaseNoBff = await buildUnder('production', false);
     const unrestrictedNoBff = await buildUnder('test', false);
     const webSession = [
+      'POST /api/v1/auth/web-session/setup/complete',
       'POST /api/v1/auth/web-session/login',
       'GET /api/v1/auth/web-session/status',
       'POST /api/v1/auth/web-session/refresh',
@@ -139,6 +140,7 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     const release = await buildUnder('production', true);
     const unrestricted = await buildUnder('test', true);
     expect(webSession.map((b) => release.bindings.get(b))).toEqual([
+      'RecoveryCeremonyController.completeSetup',
       'BffWebSessionController.login',
       'BffWebSessionController.status',
       'BffWebSessionController.refresh',

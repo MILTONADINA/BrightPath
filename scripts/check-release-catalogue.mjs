@@ -124,7 +124,7 @@ export function loadInventoryBindings(inventoryPath) {
     doc.operations
       .filter(
         (op) =>
-          op.surface === 'backend-http' && typeof op.id === 'string' && op.id.startsWith('backend:')
+          ['backend-http', 'backend-child'].includes(op.surface) && typeof op.id === 'string' && op.id.startsWith('backend:')
       )
       .map((op) => op.id.slice('backend:'.length))
   );
@@ -283,7 +283,7 @@ export function checkReleaseCatalogue(entries, inventory, unmappedBaseline = nul
     if (
       FAMILY_MARKERS.some((m) => binding.includes(m)) ||
       binding.endsWith('/') ||
-      !/^[A-Z]+ \//.test(binding)
+      !/^(?:[A-Z]+ \/|child:[A-Za-z][A-Za-z0-9]*$)/.test(binding)
     ) {
       failures.push({ defect: 'FAMILY_ONLY_BINDING', subject: `${id} -> ${binding}` });
     }

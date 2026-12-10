@@ -58,7 +58,7 @@ export async function bootReleaseAuthority(
   // Stage two exists only for a fully verified installation. An uninstalled
   // source keeps no handler declarations, so every product operation refuses.
   if (findings.length === 0 && execution)
-    installExecutionRegistry(source, execution.entries, execution.controllers);
+    installExecutionRegistry(source, execution.entries, execution.controllers, execution.children);
   // Logged only when something was configured or installed: a build with no
   // release-authority material at all stays silent, as before.
   if (findings.length > 0 || source.policy_bytes !== null)

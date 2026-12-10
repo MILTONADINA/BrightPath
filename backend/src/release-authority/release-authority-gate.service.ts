@@ -21,6 +21,8 @@ import {
   type ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { AMENDMENT3_SETUP, AMENDMENT3_MAIL } from '../common/release-amendment3-ids';
+import { unregisteredRouteRefusal } from '../release-catalogue/adr007-unregistered-route.helper';
 import { decideAdmission } from './release-authority-decision.helper';
 import {
   resolveExecutionBoundary,
@@ -164,7 +166,13 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       {
         boot: this.boot,
         store: this.store,
-        deny: (reason) => this.deny(reason),
+        deny: (reason) => {
+          const invitation = operationId === AMENDMENT3_SETUP.execution_operation_id ||
+            operationId === 'backend:POST /api/v1/identity/invitations' ||
+            AMENDMENT3_MAIL.some((b) => operationId === `backend:${b.binding}`);
+          if (invitation && reason === 'NOT_ENABLED') throw unregisteredRouteRefusal();
+          return this.deny(reason);
+        },
       },
       operationId,
       rawResponse,

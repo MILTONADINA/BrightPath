@@ -50,7 +50,8 @@ export function wireSystemEmailBoundary(
       env,
       undefined,
       undefined,
-      () => options.admission?.transportAdmitted() ?? Promise.resolve(false),
+      (context) => options.admission?.transportAdmitted(context) ?? Promise.resolve(false),
+      () => options.admission?.practiceTransport() ?? false,
     );
   const auditDenied = (denial: SystemEmailDenial) =>
     options.store.auditDenied(denial);
@@ -63,16 +64,16 @@ export function wireSystemEmailBoundary(
   const boundary = new SystemEmailBoundaryService(
     options.store,
     options.registry,
-    async () =>
+    async (context) =>
       load(
         isReleaseRestrictedRuntime(env())
-          ? ((await options.admission?.transportAdmitted()) ?? false)
+          ? ((await options.admission?.purposeAdmitted(context)) ?? false)
           : false,
       ).policy,
-    async (context) => {
+    async (context, effectId) => {
       if (!isReleaseRestrictedRuntime(env())) return;
       if (!options.admission) throw unregisteredRouteRefusal();
-      await options.admission.assertPurpose(context);
+      await options.admission.assertPurpose(context, effectId);
     },
   );
   return { boundary, startup: load(options.productionAdmittedAtBoot) };

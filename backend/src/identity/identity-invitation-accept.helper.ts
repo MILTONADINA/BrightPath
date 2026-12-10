@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
@@ -49,6 +50,8 @@ export interface InvitationAcceptSession {
 export interface InvitationAcceptDeps {
   prisma: PrismaService;
   ports: InvitationPolicyPorts;
+  /** Setup holds the invitation claim lock through the existing acceptance. */
+  transaction?: Prisma.TransactionClient;
   /**
    * P3 G-10: true only while the guardian purpose row is admitted. A guardian
    * invitation whose purpose is no longer admitted refuses like any other
@@ -225,8 +228,10 @@ export async function acceptIdentityInvitation(
   // generic refusal, labelled 'revoked' internally (the authority is gone).
   if (row.purpose === 'guardian' && !guardianAdmitted) return refuse('revoked');
 
-  const outcome = await deps.prisma
-    .$transaction(async (tx) => {
+  const held = deps.transaction;
+  const transaction = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
+    held ? work(held) : deps.prisma.$transaction(work);
+  const outcome = await transaction(async (tx) => {
       if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
         return { unavailable: true as const };
       }

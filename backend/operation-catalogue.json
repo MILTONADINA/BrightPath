@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8c255bcf77d48f628609c6bbf562f551803d425424c8c804f29e0001c86b2179",
-  "count": 3318,
+  "digest": "sha256:c05047b12fe0ec30abbb6f1e6d5b1e607d50be73873fbf27435d50d6556da01b",
+  "count": 3320,
   "unclassified_count": 67,
   "operations": [
     {
@@ -45551,6 +45551,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/users/user-roles.controller.ts"
+    },
+    {
+      "id": "backend:child:systemEmailSetupBoundary",
+      "surface": "backend-child",
+      "method": "INTERNAL",
+      "path": "child:systemEmailSetupBoundary",
+      "owning_module": "communication",
+      "auth_class": "machine",
+      "guards": [
+        "SystemEmailReleaseAdmission"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/email/system-email/system-email-execution.helper.ts",
+      "registration_source": "backend/src/communication/email/system-email/system-email-bindings.ts"
+    },
+    {
+      "id": "backend:child:systemEmailTransportBoundary",
+      "surface": "backend-child",
+      "method": "INTERNAL",
+      "path": "child:systemEmailTransportBoundary",
+      "owning_module": "communication",
+      "auth_class": "machine",
+      "guards": [
+        "SystemEmailReleaseAdmission"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/email/system-email/system-email-execution.helper.ts",
+      "registration_source": "backend/src/communication/email/system-email/system-email-bindings.ts"
     },
     {
       "id": "control-plane:release-authority.admit-artifact",

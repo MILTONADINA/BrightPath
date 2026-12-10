@@ -2,7 +2,7 @@ import { MetadataScanner } from '@nestjs/core';
 import type { CompiledBinding } from '../common/release-operation-catalogue.helper';
 
 export interface ExecutableRegistration {
-  kind: 'cron' | 'queue' | 'event';
+  kind: 'cron' | 'queue' | 'event' | 'child';
   name: string;
   target: object;
   method: string;
@@ -17,8 +17,14 @@ export function extractExecutableRegistrations(
 ): CompiledBinding[] {
   const scanner = new MetadataScanner();
   return registrations.map(({ kind, name, target, method }) => {
-    if (!['cron', 'queue', 'event'].includes(kind) || !name.trim()) {
+    if (!['cron', 'queue', 'event', 'child'].includes(kind) || !name.trim()) {
       throw new Error('INVALID_EXECUTABLE_REGISTRATION');
+    }
+    if (kind === 'child') {
+      if (name !== method || !Object.hasOwn(target, method) ||
+          typeof Reflect.get(target, method) !== 'function')
+        throw new Error(`MISSING_EXECUTABLE_REGISTRATION:${kind}:${name}:${method}`);
+      return { binding: `child:${name}`, artifact_member: artifactMember };
     }
     const prototype: unknown = Object.getPrototypeOf(target);
     if (

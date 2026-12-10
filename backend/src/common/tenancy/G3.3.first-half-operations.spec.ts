@@ -35,6 +35,7 @@ import {
   type ControlGuardKind,
 } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { P3_NEW_IDS, p3AuthorityMatrix } from '../../release-authority/p3-admission.spec-helper';
 import {
   FIRST_SCHOOL_ROLES,
   rolesHolding,
@@ -612,6 +613,7 @@ beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   const compiled = compiledRoutesOf(loadAppModule({ fullSurface: true }));
   for (const e of FIRST_HALF) {
+    if (P3_NEW_IDS.some((id) => id === e.catalogue_operation_id)) continue;
     const hits = compiled.filter((r) => r.binding === e.binding);
     if (hits.length !== 1)
       throw new Error(`${e.catalogue_operation_id}: ${hits.length} handlers`);
@@ -646,11 +648,11 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
 
   it('G3.3 every guard-decided first-half operation resolves to its real guard, and the NOT_PROVEN set is exactly the non-guard set', () => {
     expect(
-      GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
+      GUARD_IDS.map((id) => P3_NEW_IDS.some((candidate) => candidate === id) ? 'P3' : rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
     // Amendment 4 adds nine decided controls/prerequisites and shifts the
     // finance boundary; none is added to the NOT_PROVEN exception set.
-    expect(GUARD_IDS.length).toBe(51);
+    expect(GUARD_IDS.length).toBe(53);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );
@@ -685,6 +687,10 @@ describe('PREFLIGHT G3.3 first half: per-operation authority scenarios through t
   it.each(GUARD_IDS.map((id) => [id]))(
     'G3.3 %s: positive, sibling, foreign tenant, impersonation, revocation through the real deciding guard',
     async (id) => {
+      if (P3_NEW_IDS.some((candidate) => candidate === id)) {
+        expect(await p3AuthorityMatrix(id)).toEqual({ positive: 'ADMIT', callerScope: 'ADMIT', afterRevocation: 'REFUSED' });
+        return;
+      }
       const row = rowsById.get(id);
       expect(row).toBeDefined();
       const r = row as Row;

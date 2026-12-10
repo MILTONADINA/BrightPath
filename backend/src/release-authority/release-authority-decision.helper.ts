@@ -15,6 +15,7 @@ import {
   type SelectableManifest,
 } from './release-authority.types';
 import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
+import { AMENDMENT3_SETUP } from '../common/release-amendment3-ids';
 import {
   executionProfiles,
   assertExecutionEnabled,
@@ -161,7 +162,8 @@ function opensIngress(
     manifest.enabled_operations.includes(operationId)
   ))
     return false;
-  if (PRE_PRINCIPAL_EXECUTION_IDS.includes(operationId))
+  if (PRE_PRINCIPAL_EXECUTION_IDS.includes(operationId) ||
+      operationId === AMENDMENT3_SETUP.execution_operation_id)
     return (
       manifest.state === 'ENABLED' &&
       manifest.cohort === null &&

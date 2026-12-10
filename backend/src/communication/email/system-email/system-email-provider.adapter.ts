@@ -75,7 +75,8 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     > = () => process.env,
     private readonly transport: SystemEmailSinkTransport = deliverToSmtpSink,
     private readonly resend: SystemEmailResendTransport = sendViaResend,
-    private readonly productionAdmission?: () => Promise<boolean>,
+    private readonly productionAdmission?: (context: object) => Promise<boolean>,
+    private readonly practiceAdmission: () => boolean = () => false,
   ) {}
 
   async initiate(
@@ -88,7 +89,7 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     const env = this.env();
     const restricted = isReleaseRestrictedRuntime(env);
     const productionAdmitted = restricted
-      ? (await this.productionAdmission?.()) === true
+      ? (await this.productionAdmission?.({ effectId: idempotencyKey })) === true
       : false;
     if (restricted && !productionAdmitted)
       throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
@@ -101,7 +102,7 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     };
     let delivered: { messageId?: string };
     if (isResendTransportSelected(env)) {
-      const resend = resendTransportConfig(env, productionAdmitted);
+      const resend = resendTransportConfig(env, productionAdmitted, this.practiceAdmission());
       if (!resend) throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
       const outcome = await this.resend(resend, message, idempotencyKey);
       // A closed outcome code only: never provider text, recipient or key.

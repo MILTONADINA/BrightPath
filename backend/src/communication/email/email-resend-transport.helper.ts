@@ -22,6 +22,7 @@
 import { Logger } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
 import { apiReplayEmailIdempotencyKey } from '../../common/api-replay/api-replay-email-provider.adapter';
+import { systemEmailEndpoint } from './system-email/system-email-transport-configuration.helper';
 import {
   runEmailSendWithRetry,
   type EmailSendOutcome,
@@ -40,6 +41,7 @@ const MAX_ID_LENGTH = 512;
 type Env = Readonly<Record<string, string | undefined>>;
 
 export interface ResendTransportConfig {
+  readonly endpoint?: string;
   readonly apiKey: string;
 }
 
@@ -75,11 +77,13 @@ export function assertResendTransportAdmitted(
 export function resendTransportConfig(
   env: Env = process.env,
   productionAdmitted = false,
+  practiceAdmitted = false,
 ): ResendTransportConfig | null {
   if (!isResendTransportSelected(env)) return null;
   if (isReleaseRestrictedRuntime(env) && !productionAdmitted) return null;
   const apiKey = (env[RESEND_API_KEY_ENV] ?? '').trim();
-  return apiKey ? { apiKey } : null;
+  const endpoint = systemEmailEndpoint(env, practiceAdmitted);
+  return apiKey && endpoint ? { apiKey, ...(endpoint === RESEND_SEND_URL ? {} : { endpoint }) } : null;
 }
 
 /** Provider idempotency key for one reserved effect (never the raw intent). */
@@ -118,7 +122,7 @@ export async function sendViaResend(
   const idempotencyKey = resendIdempotencyKey(effectId);
   let lastStatus: number | undefined;
   const send = async () => {
-    const response = await fetch(RESEND_SEND_URL, {
+    const response = await fetch(config.endpoint ?? RESEND_SEND_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.apiKey}`,

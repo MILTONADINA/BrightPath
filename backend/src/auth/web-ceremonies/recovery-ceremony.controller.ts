@@ -115,14 +115,14 @@ export class RecoveryCeremonyController {
     const runtime = this.live();
     // OWNER-INVITE-001: an invitation link carries the invitation's own token
     // (the invitation row is the hashed 72 h capability), so the setup step
-    // needs no second stored link: it creates the subject, or sets nothing
-    // when one already exists. Every other setup link is a ceremony link.
+    // needs no second stored link. Setup consumes and grants; no session.
     if (isInvitationSetupToken(dto.token)) {
       if (!dto.contact_email) throw ceremonyLinkInvalid();
       await runtime.invitationSetup.complete({
         token: dto.token,
         contactEmail: dto.contact_email,
         newPassword: dto.new_password,
+        intentId: dto.intent_id,
       });
       return { message: LINK_COMPLETED_MESSAGE };
     }

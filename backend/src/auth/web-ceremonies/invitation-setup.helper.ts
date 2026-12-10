@@ -7,6 +7,8 @@ import {
 } from '../../identity/identity-invitation-token.helper';
 import { INVITATION_REFUSAL_FLOOR_MS } from '../../identity/identity-invitation-accept.helper';
 import { PasswordPolicy } from '../password-policy';
+import type { InvitationPolicyPorts } from '../../identity/identity-invitation.ports';
+import { completeInvitationAcceptance } from './invitation-setup-acceptance.helper';
 import {
   ceremonyLinkInvalid,
   ceremonyUnavailable,
@@ -78,12 +80,14 @@ export interface InvitationSetupDeps {
   /** Success floor; tests inject 0. Never read from the environment. */
   readonly successFloorMs?: number;
   readonly monotonicNow?: () => number;
+  readonly acceptance?: { prisma: PrismaService; ports: InvitationPolicyPorts };
 }
 
 export interface InvitationSetupInput {
   readonly token: string;
   readonly contactEmail: string;
   readonly newPassword: string;
+  readonly intentId?: string;
 }
 
 interface PendingInvitation {
@@ -120,6 +124,13 @@ export class InvitationSetupCeremony {
    * created, sets nothing and answers the same success.
    */
   async complete(input: InvitationSetupInput): Promise<void> {
+    if (this.deps.acceptance) {
+      return completeInvitationAcceptance(this.deps.acceptance, input, () => this.prepare(input));
+    }
+    return this.prepare(input);
+  }
+
+  private async prepare(input: InvitationSetupInput): Promise<void> {
     if (!isInvitationSetupToken(input.token)) throw ceremonyLinkInvalid();
     if (!PasswordPolicy.validate(input.newPassword).valid) {
       throw passwordPolicyRejected();

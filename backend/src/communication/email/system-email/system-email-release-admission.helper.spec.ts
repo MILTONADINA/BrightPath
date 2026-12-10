@@ -92,12 +92,12 @@ describe('SystemEmailReleaseAdmission.assertPurpose', () => {
       const request = context(purpose);
 
       await expect(
-        new SystemEmailReleaseAdmission(installed).assertPurpose(request),
+        new SystemEmailReleaseAdmission(installed).assertPurpose(request, 'reserved-effect'),
       ).resolves.toBeUndefined();
 
       expect(installed.admitExecution.mock.calls).toEqual([
         [handler, request],
-        [systemEmailTransportBoundary, {}],
+        [systemEmailTransportBoundary, { effectId: 'reserved-effect' }],
       ]);
     },
   );
@@ -149,6 +149,7 @@ describe('SystemEmailReleaseAdmission.assertPurpose', () => {
     const refusal = await refusalOf(
       new SystemEmailReleaseAdmission(installed).assertPurpose(
         context('ACCOUNT_SETUP_LINK'),
+        'reserved-effect',
       ),
     );
 

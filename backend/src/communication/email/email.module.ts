@@ -21,10 +21,7 @@ import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/passw
 import { ACCOUNT_SETUP_LINK_PROVIDERS } from './system-email/resolvers/account-setup-link.provider';
 import { ReleaseAuthorityModule } from '../../release-authority/release-authority.module';
 import { SystemEmailReleaseAdmission } from './system-email/system-email-release-admission.helper';
-import {
-  assertResendTransportAdmitted,
-  isResendTransportSelected,
-} from './email-resend-transport.helper';
+
 
 const SYSTEM_EMAIL_CONFIG_ADMITTED =
   'System email configuration admitted from the environment; every initiation re-reads it';
@@ -68,15 +65,14 @@ const SYSTEM_EMAIL_CONFIG_ADMITTED =
         SystemEmailResolverRegistry,
         SystemEmailReleaseAdmission,
       ],
-      useFactory: async (
+      useFactory: (
         prisma: PrismaService,
         registry: SystemEmailResolverRegistry,
         admission: SystemEmailReleaseAdmission,
       ) => {
-        const productionAdmittedAtBoot = isResendTransportSelected()
-          ? await admission.transportAdmitted()
-          : false;
-        assertResendTransportAdmitted(process.env, productionAdmittedAtBoot);
+        // Boot has no reserved effect. Each send resolves its purpose and
+        // reserved child independently; configured credentials grant nothing.
+        const productionAdmittedAtBoot = false;
         const { boundary, startup } = wireSystemEmailBoundary({
           store: new SystemEmailIssuanceStore(prisma),
           registry,

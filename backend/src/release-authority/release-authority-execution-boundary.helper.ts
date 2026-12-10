@@ -25,6 +25,8 @@ export interface ExecutionIdentity {
   checks: 'PERMITTED';
   intent_id?: string;
   effect_id?: string;
+  /** Server-resolved configuration constraints, never request values. */
+  policy_limits?: Readonly<Record<string, number>>;
 }
 export interface ExecutionBoundaryDefinition {
   operation_id: string;
@@ -191,6 +193,8 @@ export function assertExecutionEnabled(
     )
   )
     return refuse();
+  if (Object.entries(execution.identity.policy_limits ?? {}).some(([name, value]) =>
+    body.policy_limits[name] !== value)) return refuse();
   if (
     execution.identity.authentication === 'USER' &&
     (!execution.channel ||

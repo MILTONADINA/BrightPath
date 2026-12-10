@@ -29,12 +29,13 @@ export class SystemEmailBoundaryService {
     private readonly store: SystemEmailBoundaryStore,
     private readonly registry: SystemEmailResolverRegistry,
     /** Read on every initiation: absent configuration and the kill switch both deny. */
-    private readonly configuration: () =>
+    private readonly configuration: (context?: SystemEmailContext) =>
       | SystemEmailPolicy
       | undefined
       | Promise<SystemEmailPolicy | undefined> = () => undefined,
     private readonly admitPurpose?: (
       context: SystemEmailContext,
+      effectId?: string,
     ) => Promise<void>,
   ) {}
 
@@ -52,7 +53,7 @@ export class SystemEmailBoundaryService {
     try {
       assertSystemContext(context);
       context = Object.freeze({ ...context });
-      policy = await this.configuration();
+      policy = await this.configuration(context);
       if (!policy) {
         reason = 'CONFIGURATION_ABSENT';
         throw new Error('SYSTEM_EMAIL_CONFIGURATION_ABSENT');
@@ -63,7 +64,7 @@ export class SystemEmailBoundaryService {
         throw new Error('SYSTEM_EMAIL_RESOLVER_UNAVAILABLE');
       }
       const resolved = await resolver.resolve(context);
-      policy = await this.configuration();
+      policy = await this.configuration(context);
       if (!resolved || !policy) {
         reason = 'ADMISSION_UNAVAILABLE';
         throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
@@ -106,7 +107,7 @@ export class SystemEmailBoundaryService {
       if (effect.state !== 'RESERVED') return this.unknown(effectId);
       // Re-resolve the source, current admission, headroom and configuration, not queued authority.
       const current = await resolver.resolve(context);
-      const currentPolicy = await this.configuration();
+      const currentPolicy = await this.configuration(context);
       if (!current || !currentPolicy) {
         reason = 'ADMISSION_UNAVAILABLE';
         throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
@@ -131,7 +132,7 @@ export class SystemEmailBoundaryService {
         reason = 'RECHECK_MISMATCH';
         throw new Error('SYSTEM_EMAIL_RECHECK_MISMATCH');
       }
-      await this.admitPurpose?.(context);
+      await this.admitPurpose?.(context, effectId);
       initiationAttempted = true;
       if (!(await this.store.casToIndeterminate(effectId)))
         return this.unknown(effectId);

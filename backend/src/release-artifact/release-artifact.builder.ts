@@ -21,6 +21,9 @@ import {
   type ApplicationClass,
 } from './release-artifact-graph';
 import { buildReleaseOpenApiDocument } from './release-artifact-openapi';
+import { COMPILED_SYSTEM_EMAIL_BINDINGS } from '../communication/email/system-email/system-email-bindings';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { admittedReleaseEntries, parseReleaseBuildAllowlist } from '../release-catalogue/adr007-release-exclusion.helper';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const RELEASE_ARTIFACT_MEMBER = 'backend';
@@ -64,9 +67,15 @@ export async function createReleaseArtifactModule(
   const graph = readModuleGraph(AppModule);
   const app = await previewApplication(AppModule);
   const openapi = buildReleaseOpenApiDocument(app);
+  const admitted = admittedReleaseEntries(RELEASE_CATALOGUE_ENTRIES,
+    parseReleaseBuildAllowlist(process.env.RELEASE_BUILD_ALLOWLIST_JSON));
+  const children: ExecutableRegistration[] = COMPILED_SYSTEM_EMAIL_BINDINGS
+    .filter(({ binding }) => admitted.some((e) => e.binding === binding))
+    .map(({ handler }) => ({ kind: 'child', name: handler.name, method: handler.name,
+      target: { [handler.name]: handler } }));
   return {
     controllers: graph.controllers,
-    registrations: discoverExecutableRegistrations(graph.providers),
+    registrations: [...discoverExecutableRegistrations(graph.providers), ...children],
     openapi,
     artifact_member: RELEASE_ARTIFACT_MEMBER,
   };

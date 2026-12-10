@@ -42,6 +42,7 @@ import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
 import { InvitationSetupCeremony } from './invitation-setup.helper';
+import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { fenceCredentialChange } from '../credential-change-fence.helper';
 import {
@@ -177,6 +178,7 @@ export function createWebCeremoniesRuntime(
       db: prisma,
       provider,
       signals,
+      acceptance: { prisma, ports: roleGrantInvitationPorts(prisma) },
     }),
     mfa: new MfaCeremony({
       bindings,

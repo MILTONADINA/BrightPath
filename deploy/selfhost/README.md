@@ -259,6 +259,43 @@ public JWKS route forwards to GoTrue. These service credentials are not backend
 user-token verification authority. Production's refusal of HS256 and `dual`
 is unchanged (INV-SEC-104).
 
+#### Public verification-key transport (P5b)
+
+The backend fetches the configured public issuer's JWKS with an ordinary
+server-side request, without `CF-Connecting-IP`. Caddy therefore admits only
+`GET /auth/v1/.well-known/jwks.json` before the client-address requirement.
+Foreign/null Origin refusal still runs first. The exception proxies GoTrue's
+public endpoint, never the internal `JWT_JWKS`. This is smaller than introducing
+a second backend transport and leaves issuer/key validation unchanged.
+
+The matcher is an anchored, case-sensitive regular expression (Caddy's plain
+`path` matcher is case-insensitive). A trailing slash, uppercase `JWKS.json`,
+suffix or non-GET method is not exempt: without a valid edge address it returns
+403; with one it falls to the existing 404 allowlist refusal. Query parameters
+are not part of the matched path: `jwks.json?x=1` returns the same public keys.
+Every other `/auth/v1/*` request still requires an IP-shaped edge header, and
+every request reaching a limited provider endpoint retains its limiter key.
+Settings, user, token, recovery, admin and factor boundaries are not widened.
+
+Run
+`node --test --test-concurrency=1 deploy/selfhost/tests/public-jwks.test.mjs`
+for the public-proxy proof (gate [71], six-test floor). It builds this
+checkout's backend image, creates an isolated `bp-job-p5b-` project with private
+named volumes and free loopback ports, and uses the production Caddyfile with
+only a local TLS listener substitution. A real provider password grant issues an
+ES256 session; the compiled backend verifier discovers keys through that public
+listener without an edge header. The proof also demands HS256 refusal and
+exercises origin, method, case, suffix, admin/factor and client-address
+boundaries. It generates its own secrets in memory, does not inspect environment
+files/containers or render Compose configuration, applies no application
+migrations, and verifies removal of only its own containers/volumes/networks.
+Provider initialization and synthetic account API calls are test-only.
+
+This proof does not establish an operator BFF login, bootstrap baseline or
+application factor binding. Those require the migrated application and the
+ordered hosted runbook. The older `asymmetric-jwt-proof.mjs` diagnostic below
+fetches JWKS privately; it is not evidence of public discovery.
+
 Option-name review is bound to the images already pinned in Compose:
 
 - GoTrue v2.197.0: upstream

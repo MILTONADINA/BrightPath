@@ -8678,7 +8678,9 @@ provider-only MFA claim admitted as step-up, or an unsupported closure claim.
 controls; preserving that credential channel must not preserve these bypasses.
 
 **Enforced by:** gate `[71]` runs `deploy/selfhost/tests/provider-edge.test.mjs`
-and `scripts/probe-provider-auth.test.mjs`; backend Jest discovers
+and `scripts/probe-provider-auth.test.mjs`, plus
+`deploy/selfhost/tests/public-jwks.test.mjs` for exact public-key discovery
+without an edge header and the unchanged origin/ceremony boundaries; backend Jest discovers
 `provider-edge-liveness.spec.ts`, `provider-internal-transport.helper.spec.ts`,
 `auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
 defines owned deployment receipts, external retests, alert and containment.

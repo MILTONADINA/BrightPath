@@ -402,6 +402,30 @@ opened to bypass this. `/rest/v1/` and `/auth/v1/admin/users` must not reach
 provider data/admin APIs; the current SPA fallback may be HTML, not a secure
 data success. Never confuse an HTML 200 with a business API response.
 
+P5b public issuer check: an ordinary server-side
+`GET /auth/v1/.well-known/jwks.json`, without credentials or a forged
+`CF-Connecting-IP`, must return 200 with asymmetric public keys only. The proxy
+admits exactly that case-sensitive GET before the address requirement, but after
+foreign/null Origin refusal. `jwks.json?x=1` is the same public read; trailing
+slash, uppercase `JWKS.json`, suffix and non-GET requests are not exempt (403
+without the edge address, 404 with it). Other Auth reads, including
+settings/user, still require the edge address; admin/factor/recovery paths stay
+closed. Never publish the internal `JWT_JWKS`, which contains a symmetric key.
+
+Independent disposable proof, requiring Docker and the installed workspace:
+
+```sh
+node --test --test-concurrency=1 deploy/selfhost/tests/public-jwks.test.mjs
+```
+
+This builds the exact backend and proves a real ES256 session against the public
+proxy plus the refusal cases, then removes its own `bp-job-p5b-` project and
+volumes. It neither applies application migrations nor completes steps 7–12.
+Under this worker's no-migration scope, an empty application schema is a hard
+prerequisite block: do not claim operator login or diagnose the expected
+provider-TOTP/application-binding obstacle without a real authenticated journey.
+Request explicit migration authorization before attempting that dependent path.
+
 On the fresh migrated target, read back one boot-installation receipt, one
 `BOOTSTRAP_BASELINE` audit and one ENABLED PUBLICATION baseline for the exact
 target before creating any accounts. Restart with the same receipt: those rows

@@ -84,16 +84,9 @@
 	# here. GoTrue applies them only when GOTRUE_RATE_LIMIT_HEADER names a header with a value (docker-compose.yml
 	# sets X-BP-Client-IP); a request without one is not limited at all. Caddy therefore overwrites X-BP-Client-IP
 	# with Cloudflare's CF-Connecting-IP (a client-sent value never survives) and refuses /auth/v1 requests that do
-	# not carry an IP-shaped CF-Connecting-IP, so no caller can reach GoTrue with an empty limiter key.
+	# not carry an IP-shaped CF-Connecting-IP, except the exact GET of public verification keys below.
+	# That credential-free read reaches no limited provider endpoint; every limited request still has a key.
 	route {
-	@auth_without_client_ip {
-		path /auth/v1/*
-		not header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
-	}
-	handle @auth_without_client_ip {
-		respond "client address required" 403
-	}
-
 	# SEC-060/062/063: explicit public Auth surface only. Ceremonies/admin/factors
 	# use the backend's internal transport; case variants never reach Studio.
 	@provider_foreign_origin {
@@ -103,6 +96,26 @@
 	}
 	handle @provider_foreign_origin {
 		respond "Not found" 404
+	}
+	# P5b: server-side verifiers carry no edge client-address header. Publish only
+	# GoTrue's public keys, never the internal JWT_JWKS (which contains an HMAC key).
+	# Caddy matches path separately from query: ?x=1 is the same public-key read.
+	@public_jwks {
+		method GET
+		path_regexp public_jwks ^/auth/v1/\.well-known/jwks\.json$
+	}
+	handle @public_jwks {
+		reverse_proxy api-gw:8000 {
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@auth_without_client_ip {
+		path /auth/v1/*
+		not header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
+	}
+	handle @auth_without_client_ip {
+		respond "client address required" 403
 	}
 	@auth_read {
 		method GET

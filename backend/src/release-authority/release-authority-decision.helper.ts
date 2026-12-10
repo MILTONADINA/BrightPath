@@ -61,7 +61,13 @@ export async function decideAdmission(
     observation,
   );
   if (!verdict.ok)
-    return deps.deny(verdict.findings[0] ?? 'BOOT_POLICY_INVALID');
+    return deps.deny(
+      // Amendment 4 §8: a failed bootstrap leaves all three unavailable as
+      // NOT_ENABLED. Keep detailed policy/receipt findings at installation.
+      operationId !== null && PRE_PRINCIPAL_EXECUTION_IDS.includes(operationId)
+        ? 'NOT_ENABLED'
+        : (verdict.findings[0] ?? 'BOOT_POLICY_INVALID'),
+    );
   if (!catalogue || !target || !artifact_manifest_digest)
     return deps.deny('DEPLOYMENT_IDENTITY_UNKNOWN');
   if (!operationId || !catalogue.ids.has(operationId))

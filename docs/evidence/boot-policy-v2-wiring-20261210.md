@@ -1,5 +1,9 @@
 # P1 — signed v2 boot and once-per-target baseline
 
+The original implementation record below is historical. The section-8 proof
+follow-up at the end records the separate worker session and its narrower HTTP
+boundary; it does not turn earlier commands into newly executed evidence.
+
 Local implementation evidence, not deployment or release approval. The complete
 provider-authenticated HTTP journey is NOT PROVEN by this record. Full backend,
 portal and native suites are NOT RUN (orchestrator). No operational migration
@@ -177,3 +181,171 @@ OPEN QUESTIONS FOR THE CTO: none for the bounded empty-only bootstrap and
 replacement semantics; the task's continuation answers settled those. Owner
 amendment acceptance, real signatures/custody and the remaining full HTTP
 integration evidence are still independent release prerequisites.
+
+## Section-8 proof follow-up
+
+Authority: ADR-007 Amendment 4 section 8 items 2–3, under INV-AUTHZ-130.
+The worker started at `bf887d3289` on `fix/p1-bootv2-20261210` with a clean
+tree. No owner key was used. All boot signing material came from the existing
+in-memory practice generator. Existing migrations were not edited; only the
+isolated in-process SQL harness executed migration text. No Docker or hosted
+service was used.
+
+### Check-by-check mutation table
+
+Paths in the production and test columns are relative to
+`backend/src/release-authority/`. `V2` means
+`boot-baseline-v2.repo-contract.test.ts`; `HTTP` means
+`boot-baseline-sign-in.repo-contract.test.ts`. Every row was executed separately,
+with exactly the described production change, then restored before the next
+mutation. Refusal assertions are exact, not just a nonempty findings array.
+
+| Check | Production file:line | Named test file:line | Mutation applied | Result before restore | Result after restore |
+| --- | --- | --- | --- | --- | --- |
+| 2(a), signature over pinned v2 policy | `boot-installation-signer.helper.ts:56` | V2:283, `section8-a refuses a forged root receipt over the pinned v2 policy` | Remove the Ed25519 verification/refusal branch only | `mutation-a-signature exit_code=1`; expected `BOOT_RECEIPT_SIGNATURE_INVALID`, received no finding | `restored-a-signature exit_code=0`, 1 passed |
+| 2(a), practice cannot become production authority | `production-boot-policy.loader.ts:228` | V2:257, `refuses a practice root on a non-practice target` | Remove only the practice-findings refusal | `mutation-a-practice-boundary exit_code=1`; expected the two practice refusals, received `BOOT_RECEIPT_WRONG_TARGET` | `restored-a-practice-boundary exit_code=0`, 1 passed |
+| 2(b), signed manifest content digest | `boot-runtime-inputs.helper.ts:155` | V2:192, `refuses a different bootstrap digest` | Remove only the baseline digest comparison/refusal | `mutation-b-digest exit_code=1`; received `BOOT_RECEIPT_RECORD_UNAVAILABLE` instead of `BOOT_BASELINE_DIGEST_MISMATCH` | `restored-b-digest exit_code=0`, 1 passed |
+| 2(c), no extra operation | `boot-runtime-inputs.helper.ts:157` | V2:300, `section8-c refuses one more operation even when all reviewed declarations match` | Remove only the exact baseline scope/set check | `mutation-c-exact-set exit_code=1`; received `BOOT_RECEIPT_RECORD_UNAVAILABLE` instead of `BOOT_BASELINE_OPERATIONS_NOT_EXACT` | `restored-c-exact-set exit_code=0`, 1 passed |
+| 2(c), no missing operation | `manifest-admission.helper.ts:300` | V2:344, `section8-c refuses one fewer operation even with a signed matching policy pin` | Remove only `baselinePrePrincipalFindings` from admission | `mutation-c-missing-member exit_code=1`; received the leftover stream-bound refusal instead of `BASELINE_PRE_PRINCIPAL_MISSING` | `restored-c-missing-member exit_code=0`, 1 passed |
+| 2(c), reviewed opaque-response evidence | `profile-evidence-admission.helper.ts:173` | V2:359, `section8-c refuses unproven opaque responses despite a re-pinned reviewed contract` | Remove only the pre-principal response-evidence check from admission | `mutation-c-response-evidence exit_code=1`; received `BOOT_BASELINE_RESPONSE_UNPROVEN` instead of `PRE_PRINCIPAL_RESPONSE_EVIDENCE_INVALID` | `restored-c-response-evidence exit_code=0`, 1 passed |
+| 2(d), measured empty-only provider and application population | `boot-baseline-install.helper.ts:67` | V2:440, `non-empty population refuses: provider accounts` and `non-empty population refuses: application accounts` | Remove only the census result refusal; keep the real census query | `mutation-d-empty-census exit_code=1`; both cases received `BOOT_RECEIPT_RECORD_UNAVAILABLE` instead of `NOT_ENABLED` | `restored-d-empty-census exit_code=0`, 2 passed |
+| 2(e), ever-enabled target is a no-op, including stopped baselines | `boot-baseline-install.helper.ts:24-51` | V2:155, `refuses a second bootstrap effect while accepting a higher signed boot policy`; V2:503, `a restart never re-enables a suspended bootstrap baseline` | Remove only the ever-enabled branch's return | `mutation-e-ever-enabled exit_code=1`; both restarts returned `BOOT_BASELINE_TARGET_NOT_EMPTY` rather than a successful no-op | `restored-e-ever-enabled exit_code=0`, 2 passed |
+| 3, one digest-only audit record | `boot-baseline-install.helper.ts:118-133` | V2:376, `section8-audit writes one digest-only bootstrap record across restarts` | Substitute receipt digest for the audit's policy digest | `mutation-audit-policy-digest exit_code=1`; database rejected installation with `BOOT_RECEIPT_RECORD_UNAVAILABLE` | `restored-audit-policy-digest exit_code=0`, 1 passed |
+| Practice empty boot reaches sign-in | `production-boot-policy.loader.ts:142-145` | HTTP:144, `section8-http boots measured-empty practice SQL through tenantless operator sign-in` | Disconnect only `runtime.bootstrap` from the recorder | `mutation-http-bootstrap-disconnected exit_code=1`; expected HTTP 200, received 503 | `restored-http-bootstrap-connected exit_code=0`, 1 passed |
+
+These are sensitivity proofs of each named boundary, not claims that redundant
+defences were also removed. In particular, the SQL triggers still refuse the
+digest, extra-operation, population and audit mutations. The restart mutation
+fails the required no-op contract rather than causing a second enablement.
+
+The extra-operation fixture pins and signs both the enlarged manifest and its
+matching reviewed declarations; it reaches the exact-set check instead of
+failing only because an unrelated declaration was omitted. The D10-9 bootstrap
+set remains limited to the three existing operations. The opaque response
+evidence is independently checked. Existing real login-budget, response opacity,
+session-idempotency and effect-cardinality proofs were also run in the
+preservation battery below; the new HTTP fixture does not prove rate limits by
+substituting an admitting budget double.
+
+For each table row the exact command was, from `backend/`:
+
+    nice -n 10 npx jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/<V2-or-HTTP-file> --maxWorkers=2 --verbose --testNamePattern='<pattern>'
+
+The patterns, in table order, were:
+
+1. `section8-a refuses a forged root receipt`
+2. `refuses a practice root on a non-practice target`
+3. `refuses a different bootstrap digest`
+4. `section8-c refuses one more operation`
+5. `section8-c refuses one fewer operation`
+6. `section8-c refuses unproven opaque responses`
+7. `non-empty population refuses:`
+8. `a restart never re-enables a suspended bootstrap baseline|refuses a second bootstrap effect while`
+9. `section8-audit writes one digest-only`
+10. `section8-http boots measured-empty`
+
+Each command returned 1 under mutation and 0 after restoration. Pattern-filtered
+Jest output labels unselected cases "skipped"; no test was deleted or given a
+skip/only directive. The final battery runs both complete files unfiltered.
+
+### HTTP layer actually exercised and production defect exposed
+
+The positive proof measures zero provider accounts and zero application profiles
+before invoking the real v2 loader and serializable bootstrap recorder. Only
+after installation does it insert the named tenant-less operator account fixture.
+An HTTP request reaches the shipped `BffWebSessionController`, real BFF lifecycle,
+real session cryptography/authenticator/store and original BFF SQL migration.
+The response is checked for the keyed opaque subject reference, CSRF token and
+secure HttpOnly cookie; the issued handle loads one durable identity-scoped
+session belonging to that account.
+
+The global guard sequence exercised is `ReleaseAdmissionGuard` with the real
+`ReleaseAuthorityGate`, `ReleaseOperationGuard` with real catalogue/disable-store
+reads, `AmbiguousCredentialGuard`, `BffIntakeGate`, and
+`CredentialChannelGuard`, followed by validation and the controller. The password
+provider and token validator are explicit test doubles, as are the two login
+budget dependencies. This is NOT the full AppModule, its stage-two fence
+interceptor, a provider-authenticated hosted login, a real first-operator grant
+ceremony, or the subsequent MFA/control/provisioning journey. Those are not
+claimed by the fixture's HTTP 200.
+
+The negative HTTP proofs are stronger at the boundary they claim: the first real
+release guard refuses before the operation guard, credential intake, provider or
+session creation. HTTP:181 removes the boot receipt from otherwise generated
+practice inputs; HTTP:219 uses a non-practice, production-identified target with
+no installed owner policy or receipts. It does not pretend to have a valid
+production installation with only the amendment receipt removed, which would
+require the separately reserved owner ceremony. The returned lines were:
+
+    SECTION8_HTTP practice_empty_boot=true operator_fixture_sign_in=200 durable_bff_sessions=1 provider=double
+    SECTION8_HTTP missing_boot_receipt sign_in=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED provider_calls=0
+    SECTION8_HTTP production_without_owner_receipts sign_in=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED provider_calls=0
+
+The initial HTTP run exposed a real diagnostic mismatch: both refusal tests
+failed with `Expected: "NOT_ENABLED"`, `Received: "BOOT_POLICY_NOT_INSTALLED"`.
+The status and registered code were already correct. The only persistent
+production edit is `release-authority-decision.helper.ts:63-71`: failed boot
+verification for the three exact pre-principal ids now logs `NOT_ENABLED`, as
+section 8 requires. Loader diagnostics remain detailed; other operations keep
+their prior reason. No authorization predicate was removed or weakened. The
+missing-receipt HTTP case also checks refresh/logout for the same refusal before
+cookie/CSRF intake. No existing assertion was replaced.
+
+### Registration, verification and limits
+
+Gate [84]'s INV-AUTHZ-130 block at `scripts/ci-local-gates.sh:2650` now explicitly
+runs both complete contract files, preserving every floor. The repository-wide
+contract discovery also includes the new `.repo-contract.test.ts` file. No new
+standalone executable script, migration or registry exemption was required.
+
+New session command results (all Jest commands use `--maxWorkers=2`):
+
+| Command | Exit | Exact evidence |
+| --- | --- | --- |
+| Initial V2 file run, before correcting new fixture expectations | 1 | `Tests:       2 failed, 30 passed, 32 total` |
+| Filtered V2 rerun, before fixing the extra operation's execution id | 1 | `Tests:       1 failed, 27 skipped, 4 passed, 32 total` |
+| Initial filtered V2 + HTTP battery, before the production reason correction | 1 | `Tests:       2 failed, 27 skipped, 6 passed, 35 total` |
+| HTTP file alone after reason correction | 0 | `section8-http-restored exit_code=0` |
+| Twenty mutation/restoration commands above | 1 / 0 | Per-row labels and outputs in the mutation table |
+| `nice -n 10 npx jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/boot-baseline-v2.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2 --verbose` | 0 | `Tests:       35 passed, 35 total`; `section8-final-contracts exit_code=0` |
+| `NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json --noEmit` | 0 | `section8-final-backend-typecheck exit_code=0` |
+| `nice -n 10 npx jest --runTestsByPath src/release-authority/release-auth-ac-006-007.gate.spec.ts src/release-authority/release-authority-gate.service.cov.spec.ts src/release-authority/adr007-preprincipal-ingress-baseline-only.spec.ts src/auth/adr007-preprincipal-effect-cardinality.spec.ts src/auth/bff-web-session.http.spec.ts --maxWorkers=2` | 0 | `Tests:       139 passed, 139 total` |
+| Initial ESLint on changed TypeScript | 1 | `3 problems (3 errors, 0 warnings)`; new fixture callbacks unnecessarily used async |
+| Prettier write then ESLint on the four changed TypeScript paths | 0 | `section8-final-format-eslint exit_code=0` |
+| `node scripts/check-spec-traceability.mjs` | 0 | `spec traceability: 461 clauses, 107 gates, 446 mechanical, 13 PROCESS, 0 UNENFORCED, 459 falsifiable / 0 not, 459 justified` |
+| `node scripts/check-tenancy-invariants.mjs` | 0 | `node scripts/check-tenancy-invariants.mjs exit_code=0` |
+| `node scripts/check-behavioural-proofs.mjs` | 0 | `node scripts/check-behavioural-proofs.mjs exit_code=0` |
+| `node scripts/check-ratchet-maintenance-policy.mjs` | 0 | `PASS: 31 maintenance/proposal paths are registered and shrink-only` |
+| `node scripts/check-gate-floors.mjs` | 0 | `PASS: all 107 gates parsed and 462 active gate sources scanned (370 JS, 42 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor` |
+| `node --test --test-concurrency=2 scripts/r122-verification-wiring.test.mjs` | 0 | `section8-verification-wiring exit_code=0`, 48 passed |
+| `node scripts/check-openapi-breaking.mjs` | 0 | `PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))` |
+| `node scripts/check-openapi-response-schemas.mjs` | 0 | `PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)` |
+| `NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 node scripts/check-openapi-freshness.mjs` | 0 | `PASS: backend/openapi.json exactly matches a fresh deterministic export` |
+| `bash -n scripts/ci-local-gates.sh` | 0 | `section8-shell-syntax exit_code=0` |
+| ESLint with backend config on the shell and Markdown files | 0 | `section8-non-typescript-eslint exit_code=0`; both paths are ignored by ESLint (not lint coverage) |
+| `gitleaks detect --log-opts="origin/dev..HEAD" --redact --no-banner` before commit | 0 | `section8-precommit-gitleaks exit_code=0` |
+| `gitleaks protect --staged --redact --no-banner` | 0 | `section8-staged-gitleaks exit_code=0` |
+| Git diff against the six temporary mutation targets | 0 | `section8-all-temporary-mutations-restored exit_code=0` |
+| Staged prohibited-addition check plus `git diff --cached --check` | 0 | `SECTION8_SELF_CHECK staged_prohibited_added_lines=0`; `section8-staged-self-check exit_code=0` |
+
+The self-check ran. A full-output Git-diff parser measured
+`SECTION8_SELF_CHECK scope=task prohibited_added_lines=0` and
+`SECTION8_SELF_CHECK scope=inherited prohibited_added_lines=48`. The inherited
+branch additions are outside this proof change; they were not silently repaired
+or declared clean. No controller/DTO/generated contract or service-size cap was
+changed. The same-shape repair covers all three pre-principal ids; general gate
+and BFF preservation cases above passed. Existing PGlite teardown diagnostics
+include `Postgres idle client error: Connection terminated unexpectedly`; passing
+exit codes are not a warning-free claim.
+
+DECISIONS TAKEN: register the new HTTP suite under the existing release-authority
+gate; preserve empty-only census, exact set and all redundant refusals; fix only
+the observed pre-principal denial-reason mismatch; use explicit provider/budget
+doubles and state their boundary instead of claiming hosted success. The
+stage-two fence and real owner/provider/grant ceremonies are NOT PROVEN here.
+Full backend/portal/Flutter suites, canonical coverage, CI-wide convergence,
+deployment and operational migrations are NOT RUN (orchestrator/owner).
+
+OPEN QUESTIONS FOR THE CTO: none for the bounded section-8 checks. Real owner
+signature/custody and complete hosted journey evidence remain independent release
+prerequisites, not authority this proof task can invent.

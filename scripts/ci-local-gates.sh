@@ -2647,9 +2647,10 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
 jest_repo_contract_floor 439
 [ $? -ne 0 ] && fail=1
 
-# INV-AUTHZ-130: signed v2 boot and once-per-target baseline, including restart attacks.
+# INV-AUTHZ-130: Amendment 4 section 8 signed boot, restart attacks and HTTP sign-in proofs.
 (cd backend && npx jest -c jest.repo-contract.config.js --runTestsByPath \
-  src/release-authority/boot-baseline-v2.repo-contract.test.ts --maxWorkers=2)
+  src/release-authority/boot-baseline-v2.repo-contract.test.ts \
+  src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation

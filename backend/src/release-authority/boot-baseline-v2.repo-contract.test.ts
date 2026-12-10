@@ -18,6 +18,7 @@ import { manifestDigest } from './manifest-admission.helper';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { verifyOwnerReceipt } from './owner-receipt.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import type { ProfileManifestBody } from './release-authority.types';
 import {
   generatePractice,
   type GeneratedPractice,
@@ -81,6 +82,16 @@ async function unchanged() {
   expect(await db.prisma.release_authority_manifests.count()).toBe(0);
   expect(await db.prisma.release_authority_audit.count()).toBe(0);
   expect(await db.prisma.release_authority_fences.count()).toBe(0);
+}
+
+function pinBaseline(body: ProfileManifestBody) {
+  write(join(p.dir, 'baseline-profile.json'), p.sign(body));
+  policy((value) => {
+    value.runtime = {
+      ...bootRuntimePins(p.policy),
+      bootstrap_baseline_digest: manifestDigest(body),
+    };
+  });
 }
 
 it('atomically enables exactly the pinned baseline and exact receipt replay is a no-op', async () => {
@@ -267,6 +278,144 @@ it('refuses a missing root receipt', async () => {
   delete env.BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_DIGEST;
   expect((await install(env)).findings).toEqual(['BOOT_RECEIPT_MISSING']);
   await unchanged();
+});
+
+it('section8-a refuses a forged root receipt over the pinned v2 policy', async () => {
+  const file = p.env.BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_FILE;
+  const receipt: { body: Record<string, unknown> } = JSON.parse(
+    readFileSync(file, 'utf8'),
+  );
+  // Legitimate root id, but the generator's OTHER disposable key signs it.
+  const bytes = signEnvelope(receipt.body, [
+    { ...p.owner, key_id: p.root.key_id },
+  ]);
+  write(file, bytes);
+  p.env.BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_DIGEST = sha256Digest(bytes);
+  expect((await install()).findings).toEqual([
+    'BOOT_RECEIPT_SIGNATURE_INVALID',
+  ]);
+  await unchanged();
+});
+
+it('section8-c refuses one more operation even when all reviewed declarations match', async () => {
+  const extra = 'backend:GET /api/v1/auth/web-session/status';
+  const binding = {
+    ...p.baseline_body.evidence_bindings[0],
+    catalogue_operation_id: extra,
+  };
+  const body: ProfileManifestBody = {
+    ...p.baseline_body,
+    enabled_operations: [...p.baseline_body.enabled_operations, extra],
+    evidence_bindings: [...p.baseline_body.evidence_bindings, binding],
+    stream_bounds: {
+      ...p.baseline_body.stream_bounds,
+      [extra]: { max_bytes: 1024, chunk_bytes: 1024 },
+    },
+    credential_channels: {
+      ...p.baseline_body.credential_channels,
+      [extra]: ['BFF_SESSION'],
+    },
+  };
+  const contract = {
+    ...p.baseline_contract,
+    bindings: body.evidence_bindings,
+    operation_scope_kinds: {
+      ...p.baseline_contract.operation_scope_kinds,
+      [extra]: 'PUBLICATION',
+    },
+    credential_channels: body.credential_channels,
+  };
+  const bytes = JSON.stringify(contract);
+  write(join(p.dir, 'baseline-contract.json'), bytes);
+  write(join(p.dir, 'baseline-profile.json'), p.sign(body));
+  policy((value) => {
+    value.runtime = {
+      ...bootRuntimePins(p.policy),
+      bootstrap_baseline_digest: manifestDigest(body),
+      bootstrap_contract_digest: sha256Digest(bytes),
+    };
+  });
+  expect((await install()).findings).toEqual([
+    'BOOT_BASELINE_OPERATIONS_NOT_EXACT',
+  ]);
+  await unchanged();
+});
+
+it('section8-c refuses one fewer operation even with a signed matching policy pin', async () => {
+  const dropped = p.baseline_body.enabled_operations[2];
+  const body = {
+    ...p.baseline_body,
+    enabled_operations: p.baseline_body.enabled_operations.filter(
+      (op) => op !== dropped,
+    ),
+  };
+  pinBaseline(body);
+  expect((await install()).findings).toEqual([
+    `BASELINE_PRE_PRINCIPAL_MISSING:${dropped}`,
+  ]);
+  await unchanged();
+});
+
+it('section8-c refuses unproven opaque responses despite a re-pinned reviewed contract', async () => {
+  const contract = { ...p.baseline_contract };
+  delete contract.pre_principal_response_proof;
+  const bytes = JSON.stringify(contract);
+  write(join(p.dir, 'baseline-contract.json'), bytes);
+  policy((value) => {
+    value.runtime = {
+      ...bootRuntimePins(p.policy),
+      bootstrap_contract_digest: sha256Digest(bytes),
+    };
+  });
+  expect((await install()).findings).toEqual([
+    'PRE_PRINCIPAL_RESPONSE_EVIDENCE_INVALID',
+  ]);
+  await unchanged();
+});
+
+it('section8-audit writes one digest-only bootstrap record across restarts', async () => {
+  expect((await install()).findings).toEqual([]);
+  const rows = await db.prisma.release_authority_audit.findMany({
+    where: { action: 'BOOTSTRAP_BASELINE' },
+  });
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    target_key: p.target_key,
+    manifest_digest: manifestDigest(p.baseline_body),
+    request_digest: p.env.BRIGHTPATH_PRODUCTION_BOOT_POLICY_DIGEST,
+    owner_receipt_digest: p.env.BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_DIGEST,
+    actor_ref: 'signed-boot-installation',
+    from_state: null,
+    to_state: 'ENABLED',
+    generation: 1n,
+  });
+  // Closed row schema: no payload, credential, signing material or free-text slot.
+  expect(Object.keys(rows[0]).sort()).toEqual(
+    [
+      'id',
+      'target_key',
+      'manifest_digest',
+      'action',
+      'from_state',
+      'to_state',
+      'intent_id',
+      'idempotency_key',
+      'request_id',
+      'effect_id',
+      'generation',
+      'actor_ref',
+      'request_digest',
+      'owner_receipt_digest',
+      'anti_rollback_approved',
+      'committed_at',
+    ].sort(),
+  );
+  expect((await install()).findings).toEqual([]);
+  expect(
+    await db.prisma.release_authority_audit.findMany({
+      where: { action: 'BOOTSTRAP_BASELINE' },
+    }),
+  ).toEqual(rows);
 });
 
 it('refuses extra operations even when the baseline is signed and the policy pins it', async () => {

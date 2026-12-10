@@ -547,8 +547,10 @@ application session seed. Do not rerun account creation after partial failure.
 
 OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
-public signup OFF, record its UUID, and enroll required factors through an
-approved administrative ceremony. This is not contact-equality identity lookup.
+public signup OFF, record its UUID, and enroll exactly one TOTP factor through
+the approved provider administrative ceremony. Complete provider verification
+and record that factor's UUID; an unverified factor is insufficient. This is
+not contact-equality identity lookup or pre-profile browser enrolment.
 Inject `DATABASE_URL`, `BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET`, independent
 `BP_BOOTSTRAP_CONFIRMATION` and exact `BRIGHTPATH_BOOTSTRAP_DATABASE_HOST` into
 a one-shot protected process; no env download. Then:
@@ -556,23 +558,38 @@ a one-shot protected process; no env download. Then:
 ```sh
 NODE_ENV=production node backend/scripts/bootstrap-hosted-operator.mjs \
   --provider-subject '<confirmed-provider-uuid>' \
+  --provider-factor-id '<verified-provider-totp-factor-uuid>' \
   --database-url-env DATABASE_URL \
   --secret-env BP_BOOTSTRAP_CONFIRMATION \
   --reason 'initial hosted platform operator'
 ```
 
-Expected `HOSTED_BOOTSTRAP_GRANTED grant_id=<opaque-id>`, exit 0. It now writes
-BOTH non-delegable MFA-required PLATFORM grants (`platform_operator` and
-`platform_release_owner`) and two bootstrap audit facts in one transaction. The
+Expected lines, exit 0:
+
+```text
+HOSTED_BOOTSTRAP_GRANTED grant_id=<opaque-id>
+HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=<opaque-id>
+```
+
+The binding id is the APPLICATION reference for step-up, not the provider id.
+The CLI reads provider-owned `auth.mfa_factors` in the same database and requires
+exactly the named verified TOTP of the named user. It writes BOTH non-delegable
+MFA-required PLATFORM grants (`platform_operator` and `platform_release_owner`),
+one ACTIVE `BOOTSTRAP` binding and three bootstrap audit facts in one transaction
+under the platform-grant lock. No browser session, handle, tenant or enrolment
+is invented. No factor, multiple verified TOTPs, wrong id/user/type/status or any
+persistence failure refuses atomically with `HOSTED_BOOTSTRAP_REFUSED`, exit 1. The
 older note saying the operator-session source is unregistered is obsolete: the
 current source IS registered. The v2 baseline must already have been installed
 on the empty account population in step 8. Bootstrap grants alone never enable
 login or replace that baseline.
 
-Read back the exact subject/grant and both audit classes through the protected
+Read back the exact subject/grants, binding and three audit classes through the protected
 SQL editor using bootstrap reference section 1's read-only projection. Require
 one active tenant/school/organization-null profile, one of each grant for the
-same principal, matched starts, correct closed operations and one audit each. A
+same principal, matched starts, correct closed operations, one ACTIVE binding
+with `provenance=BOOTSTRAP`, null enrolment fields, the named provider factor
+and one audit each (including `access.mfa_factor_binding.bootstrapped`). A
 repeat must return `HOSTED_BOOTSTRAP_REFUSED`, exit 1, counts unchanged. Every
 refusal is generic: reconcile state read-only, never delete rows to rebootstrap.
 Remove both temporary secret inputs from the runner/store after ANY attempt. No
@@ -581,12 +598,24 @@ operator bootstrap may precede step 8's measured baseline installation.
 Account-free fixture diagnostic, NOT this deployment's operator:
 
 ```sh
-node --test --test-concurrency=2 scripts/hosted-operator-bootstrap.test.mjs
+node --test --test-concurrency=2 scripts/hosted-operator-bootstrap.test.mjs scripts/hosted-operator-factor.test.mjs scripts/hosted-operator-step-up.test.mjs
 ```
 
-Expected zero failures and exit 0; this uses isolated in-process tables and a
-lock shim, not full migration replay, real provider creation or PostgreSQL
-contention.
+Expected zero failures and exit 0; this replays the full migration chain in
+isolated in-process PGlite with a provider double, not real provider creation.
+PGlite serializes CLI transactions; its concurrent-call test is not evidence of
+two-session PostgreSQL lock contention.
+
+The separate gate proof requires native `initdb` and `pg_ctl` on PATH and owns
+a `bp-job-p7-*` temporary cluster, with Unix socket only and guaranteed shutdown:
+
+```sh
+node --test --test-concurrency=2 scripts/hosted-operator-concurrency.test.mjs
+```
+
+Expected `P7 PostgreSQL contention: two CLI transactions, one winner, grants=2 bindings=1 audits=3`,
+zero test failures and exit 0. It replays the full migration chain and measures
+the losing connection waiting on the actual advisory lock, not a lock shim.
 
 ## 11. Owner acceptance, signed profiles, release-control session and step-up
 
@@ -645,6 +674,11 @@ python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers '<absolute-own
 
 Expected show:
 `SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network`.
+Adding section 9 changes the amendment bytes and SHA-256. The unchanged pinned
+show script instead refuses with `amendment bytes differ from the reviewed
+digest; a new review is required` until the owner reviews the final amendment
+and refreshes the signing workflow's reviewed pin. No worker updates that pin,
+signature or receipt; the old digest cannot attest this addition.
 Expected human SIGN: `SIGNED LOCAL COMMIT: <sha>`; verify and deliver the public
 receipt/signature by the governed path. This worker runs only show and never
 opens the owner's key, signing configuration, allowlist or receipt. Do not

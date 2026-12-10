@@ -13,13 +13,13 @@ export interface FactorBindingRow {
   readonly providerFactorId: string;
   readonly status: FactorStatus;
   readonly factorVersion: number;
-  readonly enrolmentSessionId: string;
-  readonly enrolmentGeneration: number;
-  readonly enrolmentHandleDigest: string;
+  readonly enrolmentSessionId: string | null;
+  readonly enrolmentGeneration: number | null;
+  readonly enrolmentHandleDigest: string | null;
   readonly enrolmentTenantId: string | null;
   readonly replacesBindingId: string | null;
   readonly lastVerifiedStep: number | null;
-  readonly pendingExpiresAt: Date;
+  readonly pendingExpiresAt: Date | null;
 }
 
 type Raw = {
@@ -28,13 +28,13 @@ type Raw = {
   provider_factor_id: string;
   status: string;
   factor_version: number;
-  enrolment_session_id: string;
-  enrolment_generation: number;
-  enrolment_handle_digest: string;
+  enrolment_session_id: string | null;
+  enrolment_generation: number | null;
+  enrolment_handle_digest: string | null;
   enrolment_tenant_id: string | null;
   replaces_binding_id: string | null;
   last_verified_step: bigint | null;
-  pending_expires_at: Date;
+  pending_expires_at: Date | null;
 };
 
 const map = (r: Raw): FactorBindingRow => ({

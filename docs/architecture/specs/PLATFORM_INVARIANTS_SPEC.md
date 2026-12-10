@@ -16593,6 +16593,16 @@ MUST leave it unspent. Expired, replayed, substituted or unbound elevations
 MUST refuse. A bound first-school elevation MUST satisfy no other lifecycle
 operation, and a first-school race MUST admit at most one tenant.
 
+The global purpose-elevation stage MUST delegate only the exact
+`TenantPlatformLifecycleController.provision` handler carrying
+`TenantProvisioningStepUpGuard` to its operation-bound verifier. A fresh valid
+bound proof MUST reach that handler under the composed global and route guards;
+the general lifecycle verifier MUST continue to exclude bound proofs. Missing
+route-guard wiring MUST NOT create a delegation bypass. Before signed-profile
+enablement of the provisioning lookup, uncertain-outcome recovery MUST replay
+the same intent and semantic input under fresh operation-bound elevation,
+never infer lookup activation or mint a replacement intent.
+
 **Falsified by:** removing a mounted control entry, adding an orphan control
 entry, replacing its purpose/authority pair, enabling a retained deny-only
 entry, or invoking the provisioning handler without its lifecycle elevation.
@@ -16604,6 +16614,12 @@ provisioning and prerequisite routes, and no provisioning lifecycle step-up.
 `scripts/check-release-catalogue-unmapped.test.mjs`; backend Jest runs
 `backend/src/domain-persistence/tenant-platform-lifecycle.controller.cov.spec.ts`
 and `backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts`.
+
+The provisioning HTTP proof composes the real global purpose guard and route
+guard, admits a valid bound proof, refuses absent, wrong-purpose, expired and
+replayed proofs before the handler, and preserves the general lifecycle route.
+`backend/src/auth/web-credentials/auth-041-elevation-binding.spec.ts` preserves
+fail-closed verification when synthetic handlers carry no route guard.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 

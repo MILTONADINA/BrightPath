@@ -1,11 +1,16 @@
 import { TenantPlatformLifecycleController } from './tenant-platform-lifecycle.controller';
-import type { INestApplication } from '@nestjs/common';
+import { Controller, Post, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
+import { APP_GUARD } from '@nestjs/core';
+import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
+import { PurposeElevationGuard } from '../auth/web-credentials/purpose-elevation.guard';
+import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
@@ -26,7 +31,16 @@ jest.mock('./tenant-provisioning-operator.helper', () => ({
   assertProvisioningOperator: jest.fn(async () => undefined),
 }));
 
-describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
+/** A mapped sibling controller proves delegation does not bypass all lifecycle uses. */
+@Controller('platform/elevation-preservation')
+class PlatformTenantsController {
+  @Post()
+  updateTenant() {
+    return { state: 'UPDATED' };
+  }
+}
+
+describe('P2 composed global and provisioning lifecycle step-up HTTP boundary', () => {
   let app: INestApplication;
   let tenantCount: number;
   let bff: boolean;
@@ -58,8 +72,12 @@ describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [TenantPlatformLifecycleController],
+      controllers: [
+        TenantPlatformLifecycleController,
+        PlatformTenantsController,
+      ],
       providers: [
+        { provide: APP_GUARD, useClass: PurposeElevationGuard },
         TenantProvisioningStepUpGuard,
         { provide: TenantProvisioningService, useValue: { provision } },
         { provide: TenantLifecycleService, useValue: {} },
@@ -78,7 +96,13 @@ describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
         },
         {
           provide: WEB_CEREMONIES_RUNTIME,
-          useValue: {
+          inject: [PrismaService],
+          useFactory: (prisma: PrismaService) => ({
+            purposeElevation: new PurposeElevationVerifier({
+              bindings: new MfaBindingStore(prisma),
+              elevations: new SessionElevationStore(prisma),
+              platformOperator: async () => true,
+            }),
             context: {
               policy: { sessionHandle: () => 'opaque-handle' },
               store: {
@@ -93,7 +117,7 @@ describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
               },
               crypto: { digestHandle: () => 'handle-digest' },
             },
-          },
+          }),
         },
       ],
     })
@@ -146,6 +170,27 @@ describe('P2 provisioning lifecycle step-up HTTP boundary', () => {
       .send(body);
     expect(response.status).toBe(201);
     expect(provision).toHaveBeenCalledTimes(1);
+  });
+  it('P2 a bound provisioning proof cannot satisfy another lifecycle controller', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/elevation-preservation')
+      .send(body);
+    expect(response.status).toBe(403);
+    expect(provision).not.toHaveBeenCalled();
+  });
+  it('P2 the general verifier still admits an unbound lifecycle proof on its own route', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    Object.assign(elevation.session_elevations.rows[0], {
+      bound_idempotency_key: null,
+      bound_evidence_digest: null,
+    });
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/platform/elevation-preservation')
+      .send(body);
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({ state: 'UPDATED' });
+    expect(provision).not.toHaveBeenCalled();
   });
   it('P2 a bearer principal cannot substitute a purpose-free proof', async () => {
     grant('PLATFORM_TENANT_LIFECYCLE');

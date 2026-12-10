@@ -609,21 +609,27 @@ through the portal's same-origin BFF/CSRF transport:
 ```text
 POST /api/v1/platform/tenants/provision
 {"owner_contact_email":"<intended-school-owner>","country_code":"<approved-country>","institution_type":"<approved-type>","institution_name":"<school-name>","legal_ack":true,"topology":"STANDALONE","intent_id":"<stable-uuid>"}
-GET /api/v1/platform/tenants/provision/<same-stable-uuid>
 ```
 
-Expected HTTP 201 coherent `tenant_id` and `organization_ids`, then status read
-of that same intent. The first organization is the operational leaf;
+Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
+organization is the operational leaf;
 `schools.id` is a different profile UUID. Provisioning creates the tenant,
 standalone root/leaf school pair and pending owner invitation atomically, not a
 second independent school creation. A slug-only `POST /platform/tenants` is NOT
 a substitute. GROUP is unsupported here; do not fabricate hierarchy. Do not
-retry ambiguous creation with a new intent. Read-only reconciliation must
-precede retry.
+retry ambiguous creation with a new intent. Before a signed profile enables
+`GET /api/v1/platform/tenants/provision/:intentId`, recovery of an uncertain
+outcome is a replay of the SAME intent id and identical semantic input through
+the POST above, under a fresh operation-bound `PLATFORM_TENANT_LIFECYCLE`
+elevation (`INTENT_ID` idempotency, effect `ZERO_OR_ONE`; ADR-007 Amendment 4
+section 7). A spent proof cannot be replayed. The lookup stays catalogued and
+refused until that exact signed-profile enablement; do not enable it by
+inference. After enablement, status readback must name that same intent.
 
-Current result is blocked by P1/P2 and lacks the mandatory lifecycle check in
-the controller. Its exact runtime binding is absent. No shell command can fix
-that. After resolution require database readback of the coherent school pair and
+Current result is blocked by P1/P2. The provisioning route now delegates its
+operation-bound check to `TenantProvisioningStepUpGuard`; this is not signed
+profile enablement or proof of a live successful provision. After resolution
+require database readback of the coherent school pair and
 the final SCHOOL administrator grant, not just a successful POST. Pending tenant
 entitlement/trial/SaaS activation must use approved admitted lifecycle
 operations; no default subscription tier is granted by this runbook.

@@ -229,18 +229,83 @@ receipt are NOT RUN. The storage test uses isolated in-process SQL, while the
 service rollback/race tests use predicate-evaluating transaction fixtures. They
 do not establish production concurrency, provider ceremonies or live activation.
 
-## OPEN QUESTIONS FOR THE CTO
+## Independent-verifier follow-up and decisions taken
 
-1. Amendment 4 point 7 leaves `GET /api/v1/platform/tenants/provision/:intentId`
-   outside the literal six control operations. The real preflight refused it as
-   NOT_ENABLED. Until an owner-approved profile admits that separate read,
-   uncertain first-school outcomes do not gain a new pre-profile status-read
-   exemption here. Please confirm the intended operator recovery procedure.
-2. The allowed write paths exclude `packages/dart-sdk/**`. The updated BFF DTO
-   descriptions may require a legacy generated Dart documentation refresh;
-   generation into that tree is not authorized by this worker's path list. No
-   generated Dart file is hand-edited. This is a scope question for the
-   orchestrator, not permission to publish a stale projection as fresh.
-3. The inherited committed branch-wide cast additions need owner/batch handling
-   if the whole-branch prohibition is required; the bounded P2 diff does not add
-   them and does not silently rewrite other workers' committed tests.
+The CTO resolved the former recovery and SDK-scope questions on 2026-12-10.
+Before signed-profile lookup enablement, uncertain-outcome recovery replays
+the SAME intent and semantic input under fresh operation-bound elevation
+(`INTENT_ID`, `ZERO_OR_ONE`; ADR-007 Amendment 4 section 7). The hosted runbook
+now states that rule without granting lookup authority. Complete pinned SDK
+regeneration is authorized for this branch's elevation-contract drift; the
+base's SEC-089 consent enum and reviewed exception remain untouched.
+
+The global guard delegates only the exact provisioning handler when its
+`TenantProvisioningStepUpGuard` metadata is present. All other handlers retain
+general purpose verification, including exclusion of bound provisioning
+proofs. The HTTP test now mounts the real global guard and real route guard
+together with the real general-purpose verifier and predicate-evaluating
+elevation fixture; authentication/operator prerequisites remain test doubles.
+It also checks an unrelated lifecycle route's refusal of a bound proof and
+admission of its ordinary unbound proof.
+
+This continuation reproduced the verifier failure before restoring the fix:
+
+- `npx jest --runTestsByPath src/domain-persistence/tenant-platform-lifecycle.controller.cov.spec.ts --maxWorkers=2`
+  from `backend/`, with the delegation removed, exited 1:
+  `Tests:       2 failed, 14 passed, 16 total` and
+  `COMPOSED_GUARD_RED_EXIT=1`. Both failures expected HTTP 201 and received 403.
+- After restoring delegation, the seven-file focused invocation covering that
+  HTTP suite, AUTH-041, FR-009, release-control elevation, FR-013 recovery,
+  provisioning and release-catalogue US-39.3 exited 0:
+  `Tests:       180 passed, 180 total` and `P2_FOCUSED_JEST_EXIT=0`.
+- Changed backend TypeScript was formatted and linted with no suppression:
+  `BACKEND_CHANGED_ESLINT_EXIT=0`.
+- Mutation: bypassing the global purpose guard for HTTP made the bound-proof
+  sibling-route assertion receive 201 instead of 403. The HTTP file alone
+  exited 1: `MUTATION_GLOBAL_HTTP_GUARD_BYPASSED_EXIT=1 EXPECTED=1` and
+  `Tests:       1 failed, 15 passed, 16 total`. After restoring the guard, the
+  HTTP and AUTH-041 files exited 0: `Tests:       68 passed, 68 total` and
+  `RESTORED_COMPOSED_GUARD_JEST_EXIT=0`.
+- Five same-shape elevation/store/tenancy-adapter suites exited 0:
+  `Tests:       44 passed, 44 total` and `ELEVATION_SAME_SHAPE_JEST_EXIT=0`.
+- The final HTTP file alone exited 0:
+  `Tests:       16 passed, 16 total` and `FINAL_COMPOSED_HTTP_JEST_EXIT=0`.
+- The restored backend build-config type check exited 0:
+  `RESTORED_BACKEND_TYPECHECK_EXIT=0` (`NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json --noEmit`).
+- `node scripts/check-openapi-freshness.mjs` rebuilt the final source and
+  exited 0: `PASS: backend/openapi.json exactly matches a fresh deterministic export`
+  and `OPENAPI_FRESHNESS_EXIT=0`. No controller, DTO or wire contract changed
+  in this follow-up.
+- `bash scripts/mobile-dart-sdk.sh --check` exited 0:
+  `PASS: mobile Dart SDK matches backend/openapi.json (OpenAPI Generator 7.20.0 + build_runner)`
+  and `MOBILE_DART_CHECK_EXIT=0`.
+- `bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write` exited 0:
+  `Generated the complete legacy Dart SDK runtime library from backend/openapi.json (OpenAPI Generator 7.20.0)`
+  and `LEGACY_DART_WRITE_EXIT=0`. The reviewed generated diff changes only the
+  elevation DTO's operation-binding descriptions, not the consent enum or any
+  wire fields. No uncovered generated Dart part was reported.
+- `bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check` then exited
+  0: `LEGACY_DART_CHECK_EXIT=0 LOG=/Users/milto/.hermes/cache/scratch/p2-legacy-dart-check.log`.
+  Its log records
+  `PASS: legacy Dart SDK runtime surface has 192 APIs, 5194 models, and 5397 generated sources for 3197 OpenAPI operations`.
+  That complete pipeline regenerated and analyzed every model in isolation;
+  it was not a hand-selected API/model freshness comparison.
+- The pinned generator's two self-test files exited 0 under Node test
+  concurrency 2: `DART_GENERATOR_SELFTEST_EXIT=0` (17 tests).
+- Spec traceability, tenancy invariants, behavioural proofs, ratchet policy,
+  gate floors, R122 verification wiring, OpenAPI backward compatibility and
+  response schemas, shared TypeScript freshness and release-catalogue checks
+  each returned `GATE_EXIT=0` in this continuation's bounded gate invocations.
+- `gitleaks detect --log-opts="origin/dev..HEAD" --redact --no-banner` exited 0:
+  `GITLEAKS_BRANCH_EXIT=0`.
+- The requested self-check's diff scan returned
+  `SELF_CHECK_TASK_PROHIBITED_ADDITIONS=0`,
+  `SELF_CHECK_INVARIANT_REMOVED_LINES=0` and
+  `SELF_CHECK_INHERITED_PROHIBITED_ADDITIONS=48`. The CTO assigns those
+  inherited cast additions to the next batch, not this bounded fix.
+
+Same-shape sweep: `RecentReauthGuard` and
+`SessionElevationTenancyLifecycleStepUp` continue through the general verifier;
+the provisioning controller alone mounts the operation-bound route guard.
+No general lifecycle store predicate or release-profile admission changed.
+Full backend/portal/Flutter suites remain NOT RUN (orchestrator).

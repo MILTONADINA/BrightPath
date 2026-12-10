@@ -2,16 +2,18 @@
 
 Status: NOT RELEASE READY. This is the single ordered
 empty-project-to-first-school procedure. The
-[latest rehearsal record](../evidence/hosted-runbook-rehearsal-20261210.md)
+[latest rehearsal record](../evidence/hosted-runbook-rehearsal-20261210-b.md)
 distinguishes executed commands from unexecuted acceptance targets. A healthy
 container, a verified boot policy, a design receipt, and a working school are
 four different outcomes. Do not infer one from another.
 
 The numbered sequence has 16 steps. Stop the dependent journey on a failure;
-continue only independent diagnostics and always step 16. The present product
-cannot finish steps 11–14, even with practice signatures. Do not fix this by SQL
-activation, seeds, development mode, a captured invitation, a test session
-source, wildcard catalogue admission, or `AUTH_JWKS_VALIDATION=dual`.
+continue only independent diagnostics and always step 16. The third rehearsal
+stopped at step 11: real BFF login is classified as unfenced raw output despite
+its passthrough response. Invitation delivery also remains blocked at step 13.
+Do not fix this by SQL activation, seeds, development mode, a captured
+invitation, a test session source, wildcard catalogue admission, or
+`AUTH_JWKS_VALIDATION=dual`.
 
 ## Authority, destination and safety
 
@@ -42,8 +44,8 @@ Two lanes:
   authorized owner, NOT actions authorized for this rehearsal.
 
 Application migration replay requires explicit authorization for the exact
-throwaway database. The 2026-12-10 rehearsal authorizes step 5 on its own
-`bp-job-rehearsal2-` project only; the earlier rehearsal did not. This never
+throwaway database. The 2026-12-10 third rehearsal authorizes step 5 on its own
+`bp-job-rehearsal3-` project only; the earlier rehearsal did not. This never
 authorizes a shared-stack reset or a live migration. In-process repository tests
 are diagnostic fixtures, never completion of step 5.
 
@@ -93,7 +95,7 @@ write.
 
 ```sh
 set +x
-export RUN="$(mktemp -d /Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal2-XXXXXX)"
+export RUN="$(mktemp -d /Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal3-XXXXXX)"
 chmod 700 "$RUN"
 ```
 
@@ -105,7 +107,7 @@ node "$RUN/rehearsal.mjs" "$RUN" init
 ```
 
 Expected line:
-`REHEARSAL_INITIALIZED project=bp-job-rehearsal2-... proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
+`REHEARSAL_INITIALIZED project=bp-job-rehearsal3-... proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
 Each port is free when selected and above 20000; neither 19443 nor staging A
 ports can be selected. A later bind collision is a failure: tear down this
 project and allocate a new directory, never stop another service. Named volumes
@@ -126,9 +128,10 @@ Do not allocate a second directory to recover a lost shell variable. An error
 bug.
 
 The private files are mode 600 inside the mode-700 rehearsal directory.
-Container logs are disabled in this local rehearsal to avoid
-capability/credential logging. The empty `portal-dist` is intentional and is NOT
-a fake portal build.
+Container log retention is disabled in this local rehearsal to avoid
+capability/credential logging. The optional `login-diagnostic` action exposes
+only two allowlisted, identifier-free live denial signals, never raw logs. The
+empty `portal-dist` is intentional and is NOT a fake portal build.
 
 | Secret NAME                                                                                                       | Generation and custody                                                                                                | Destination                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -420,11 +423,10 @@ node --test --test-concurrency=1 deploy/selfhost/tests/public-jwks.test.mjs
 
 This builds the exact backend and proves a real ES256 session against the public
 proxy plus the refusal cases, then removes its own `bp-job-p5b-` project and
-volumes. It neither applies application migrations nor completes steps 7–12.
-Under this worker's no-migration scope, an empty application schema is a hard
-prerequisite block: do not claim operator login or diagnose the expected
-provider-TOTP/application-binding obstacle without a real authenticated journey.
-Request explicit migration authorization before attempting that dependent path.
+volumes. It neither applies application migrations nor completes steps 7–12. An
+empty application schema is a hard prerequisite block for operator ingress. This
+third rehearsal authorizes only step 5's own throwaway target; the independent
+JWKS test neither migrates it nor replaces its authenticated journey.
 
 On the fresh migrated target, read back one boot-installation receipt, one
 `BOOTSTRAP_BASELINE` audit and one ENABLED PUBLICATION baseline for the exact
@@ -549,9 +551,9 @@ OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
 public signup OFF, record its UUID, and enroll exactly one TOTP factor through
 the approved provider administrative ceremony. Complete provider verification
-and record that factor's UUID; an unverified factor is insufficient. This is
-not contact-equality identity lookup or pre-profile browser enrolment.
-Inject `DATABASE_URL`, `BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET`, independent
+and record that factor's UUID; an unverified factor is insufficient. This is not
+contact-equality identity lookup or pre-profile browser enrolment. Inject
+`DATABASE_URL`, `BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET`, independent
 `BP_BOOTSTRAP_CONFIRMATION` and exact `BRIGHTPATH_BOOTSTRAP_DATABASE_HOST` into
 a one-shot protected process; no env download. Then:
 
@@ -572,25 +574,26 @@ HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=<opaque-id>
 ```
 
 The binding id is the APPLICATION reference for step-up, not the provider id.
-The CLI reads provider-owned `auth.mfa_factors` in the same database and requires
-exactly the named verified TOTP of the named user. It writes BOTH non-delegable
-MFA-required PLATFORM grants (`platform_operator` and `platform_release_owner`),
-one ACTIVE `BOOTSTRAP` binding and three bootstrap audit facts in one transaction
-under the platform-grant lock. No browser session, handle, tenant or enrolment
-is invented. No factor, multiple verified TOTPs, wrong id/user/type/status or any
-persistence failure refuses atomically with `HOSTED_BOOTSTRAP_REFUSED`, exit 1. The
-older note saying the operator-session source is unregistered is obsolete: the
-current source IS registered. The v2 baseline must already have been installed
-on the empty account population in step 8. Bootstrap grants alone never enable
-login or replace that baseline.
+The CLI reads provider-owned `auth.mfa_factors` in the same database and
+requires exactly the named verified TOTP of the named user. It writes BOTH
+non-delegable MFA-required PLATFORM grants (`platform_operator` and
+`platform_release_owner`), one ACTIVE `BOOTSTRAP` binding and three bootstrap
+audit facts in one transaction under the platform-grant lock. No browser
+session, handle, tenant or enrolment is invented. No factor, multiple verified
+TOTPs, wrong id/user/type/status or any persistence failure refuses atomically
+with `HOSTED_BOOTSTRAP_REFUSED`, exit 1. The older note saying the
+operator-session source is unregistered is obsolete: the current source IS
+registered. The v2 baseline must already have been installed on the empty
+account population in step 8. Bootstrap grants alone never enable login or
+replace that baseline.
 
-Read back the exact subject/grants, binding and three audit classes through the protected
-SQL editor using bootstrap reference section 1's read-only projection. Require
-one active tenant/school/organization-null profile, one of each grant for the
-same principal, matched starts, correct closed operations, one ACTIVE binding
-with `provenance=BOOTSTRAP`, null enrolment fields, the named provider factor
-and one audit each (including `access.mfa_factor_binding.bootstrapped`). A
-repeat must return `HOSTED_BOOTSTRAP_REFUSED`, exit 1, counts unchanged. Every
+Read back the exact subject/grants, binding and three audit classes through the
+protected SQL editor using bootstrap reference section 1's read-only projection.
+Require one active tenant/school/organization-null profile, one of each grant
+for the same principal, matched starts, correct closed operations, one ACTIVE
+binding with `provenance=BOOTSTRAP`, null enrolment fields, the named provider
+factor and one audit each (including `access.mfa_factor_binding.bootstrapped`).
+A repeat must return `HOSTED_BOOTSTRAP_REFUSED`, exit 1, counts unchanged. Every
 refusal is generic: reconcile state read-only, never delete rows to rebootstrap.
 Remove both temporary secret inputs from the runner/store after ANY attempt. No
 operator bootstrap may precede step 8's measured baseline installation.
@@ -606,14 +609,15 @@ isolated in-process PGlite with a provider double, not real provider creation.
 PGlite serializes CLI transactions; its concurrent-call test is not evidence of
 two-session PostgreSQL lock contention.
 
-The separate gate proof requires native `initdb` and `pg_ctl` on PATH and owns
-a `bp-job-p7-*` temporary cluster, with Unix socket only and guaranteed shutdown:
+The separate gate proof requires native `initdb` and `pg_ctl` on PATH and owns a
+`bp-job-p7-*` temporary cluster, with Unix socket only and guaranteed shutdown:
 
 ```sh
 node --test --test-concurrency=2 scripts/hosted-operator-concurrency.test.mjs
 ```
 
-Expected `P7 PostgreSQL contention: two CLI transactions, one winner, grants=2 bindings=1 audits=3`,
+Expected
+`P7 PostgreSQL contention: two CLI transactions, one winner, grants=2 bindings=1 audits=3`,
 zero test failures and exit 0. It replays the full migration chain and measures
 the losing connection waiting on the actual advisory lock, not a lock shim.
 
@@ -622,23 +626,30 @@ the losing connection waiting on the actual advisory lock, not a lock shim.
 PRACTICE authenticated ingress, after step 10:
 
 ```sh
+node "$RUN/rehearsal.mjs" "$RUN" configure-policy
 node "$RUN/rehearsal.mjs" "$RUN" operator-login
+node "$RUN/rehearsal.mjs" "$RUN" operator-step-up
 ```
 
 The actual operator password is sent only to the BFF login with same-origin
 Origin/Fetch Metadata. A successful response's opaque cookie and CSRF stay in
 the private directory; only cookie flags and response status are recorded. The
-helper then requests status and factor discovery, and attempts BFF factor
-enrollment using a genuine fresh intent. A provider-enrolled factor is NOT a BFF
-`factor_ref`: the latter must be returned by the supported BFF ceremony. If
-discovery/enrollment refuses, stop step-up there and record that exact refusal;
-never insert `mfa_factor_bindings`, substitute the provider factor id, or exempt
-enrollment from signed-profile admission.
+helper requests status and factor discovery as diagnostics; record their
+refusals separately. Neither is enabled by the exact-three-operation bootstrap
+baseline. Step 10's protected CLI now returns the application `binding_id`, so
+`operator-step-up` uses that reference, not the provider factor id and not
+browser enrollment. It computes the artifact-admission binding through the exact
+image's repository helpers, waits for a fresh TOTP interval, and sends a real
+operation-bound password/TOTP elevation with the private BFF cookie and CSRF. On
+any elevation refusal, stop dependent control/provisioning there. Only after
+HTTP 200 does it attempt artifact admission; do not insert an elevation or
+binding, substitute a provider factor id, or exempt enrollment from admission.
 
 If login returns `AUTH.CEREMONY.BUDGET_EXHAUSTED` before the first provider
 call, check configuration before calling it actual exhaustion. Appendix A
 requires both layers of login budgets and ceremony lifetimes; these are not
-generated secrets. For an already initialized rehearsal missing this policy:
+generated secrets. Apply and measure that policy before the first sign-in; the
+same command also repairs an older initialized rehearsal:
 
 ```sh
 node "$RUN/rehearsal.mjs" "$RUN" configure-policy
@@ -664,6 +675,29 @@ refusal is not fixed by selecting `dual`, copying a private JWKS to the browser,
 or weakening the verifier. Record the exact proxy boundary and stop the
 dependent operator journey; continue independent steps and cleanup.
 
+If provider verification succeeds but BFF sign-in still refuses, collect only
+the existing server's identifier-free cause/release-denial tokens while
+repeating that same supported login:
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" login-diagnostic
+```
+
+The helper attaches a live client to ONLY this project's backend, records that
+client's PID, filters stdout/stderr in memory and terminates only that exact
+client. No raw log is printed or retained, no second backend starts, and no
+request header, policy, verifier, session or database row is substituted. A 503
+remains BLOCKED; a denial token narrows diagnosis but is not successful ingress.
+
+Observed on the third rehearsal: provider password issuance, public JWKS and
+backend verifier all succeeded, but the real BFF login returned HTTP 503
+`RELEASE_AUTHORITY_UNAVAILABLE`. The live denial signal was
+`release_authority_denied_total{reason=RAW_RESPONSE_ADAPTER_NOT_INSTALLED}`.
+`usesRawResponse` treats `@Res({ passthrough: true })` as raw output; the gate
+rejects it before the login handler. This is a PRODUCT defect, not a missing
+secret or permission to relax fencing. Stop steps 11–14's dependent journey;
+record the baseline, factor/grant readbacks and independent health separately.
+
 OWNER ONLY O4: Amendment 4 acceptance. Read its FINAL file, not the superseded
 draft. Exact repository commands, `show` permitted, `SIGN` human owner only:
 
@@ -675,14 +709,14 @@ python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers '<absolute-own
 Expected show:
 `SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network`.
 Adding section 9 changes the amendment bytes and SHA-256. The unchanged pinned
-show script instead refuses with `amendment bytes differ from the reviewed
-digest; a new review is required` until the owner reviews the final amendment
-and refreshes the signing workflow's reviewed pin. No worker updates that pin,
-signature or receipt; the old digest cannot attest this addition.
-Expected human SIGN: `SIGNED LOCAL COMMIT: <sha>`; verify and deliver the public
-receipt/signature by the governed path. This worker runs only show and never
-opens the owner's key, signing configuration, allowlist or receipt. Do not
-fabricate a repository receipt to satisfy a test.
+show script instead refuses with
+`amendment bytes differ from the reviewed digest; a new review is required`
+until the owner reviews the final amendment and refreshes the signing workflow's
+reviewed pin. No worker updates that pin, signature or receipt; the old digest
+cannot attest this addition. Expected human SIGN: `SIGNED LOCAL COMMIT: <sha>`;
+verify and deliver the public receipt/signature by the governed path. This
+worker runs only show and never opens the owner's key, signing configuration,
+allowlist or receipt. Do not fabricate a repository receipt to satisfy a test.
 
 What changes after this signature: a verified NON-practice boot may install the
 release-control adapter instead of `RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED`. It
@@ -909,6 +943,12 @@ names with the before snapshot and prints
 `REHEARSAL_PROTECTED_PROJECTS unchanged=true` only on an exact match. It never
 inspects or changes those containers.
 
+If this returns `unchanged=false`, retain both name snapshots and report the
+added/removed protected names. Concurrent jobs can change that comparison; the
+comparison alone cannot establish who changed them. Never stop, recreate or
+otherwise repair a protected project to make the assertion pass. Own resources
+may still be proved absent, but protected-project invariance is NOT VERIFIED.
+
 ## Independent diagnostic and documentation checks
 
 These are not missing deployment steps or a replacement for step 14:
@@ -949,7 +989,7 @@ package. It parses the public template directly; never run a resolved Compose
 configuration dump, even privately.
 
 ```js
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, createHmac } from 'node:crypto';
 import {
   readFileSync,
   writeFileSync,
@@ -959,7 +999,7 @@ import {
 } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { request } from 'node:https';
 import { parseEnv } from 'node:util';
@@ -970,9 +1010,9 @@ const repo = process.cwd(),
 const project = basename(run).toLowerCase();
 if (
   !run.startsWith(
-    '/Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal2-'
+    '/Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal3-'
   ) ||
-  !/^bp-job-rehearsal2-[a-z0-9-]+$/.test(project) ||
+  !/^bp-job-rehearsal3-[a-z0-9-]+$/.test(project) ||
   run.startsWith(repo + '/')
 )
   throw new Error('REHEARSAL_SCOPE_REFUSED');
@@ -1526,6 +1566,8 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
     '/app/scripts/bootstrap-hosted-operator.mjs',
     '--provider-subject',
     provisioned.result.subject,
+    '--provider-factor-id',
+    provisioned.result.factorId,
     '--database-url-env',
     'DATABASE_URL',
     '--secret-env',
@@ -1546,10 +1588,17 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
     'operator', (SELECT count(*) FROM public.access_grants WHERE principal_id='${provisioned.result.subject}' AND scope_kind='PLATFORM' AND role='platform_operator' AND status='ACTIVE' AND NOT delegable AND mfa_condition='REQUIRED'),
     'release_owner', (SELECT count(*) FROM public.access_grants WHERE principal_id='${provisioned.result.subject}' AND scope_kind='PLATFORM' AND role='platform_release_owner' AND status='ACTIVE' AND NOT delegable AND mfa_condition='REQUIRED'),
     'operator_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.platform_grant.bootstrapped'),
-    'owner_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.release_owner_grant.bootstrapped'));`
+    'owner_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.release_owner_grant.bootstrapped'),
+    'bootstrap_bindings', (SELECT count(*) FROM public.mfa_factor_bindings WHERE user_id='${provisioned.result.subject}' AND provider_factor_id='${provisioned.result.factorId}' AND status='ACTIVE' AND provenance='BOOTSTRAP'),
+    'binding_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.mfa_factor_binding.bootstrapped'));`
     );
   const before = counts();
   if (granted.code || before.code) process.exit(1);
+  const bindingId = granted.output.match(
+    /HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=([a-f0-9-]{36})/
+  )?.[1];
+  if (!bindingId) throw new Error('REHEARSAL_BOOTSTRAP_BINDING_NOT_RETURNED');
+  put('bootstrap-binding.public.json', { bindingId });
   const repeat = cmd(
     'operator-repeat',
     'docker',
@@ -1572,7 +1621,9 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
     'invitations', (SELECT count(*) FROM public.identity_invitations),
     'school_admin_grants', (SELECT count(*) FROM public.access_grants WHERE role='school_administrator'),
     'verified_provider_factors', (SELECT count(*) FROM auth.mfa_factors WHERE status='verified'),
-    'active_bff_factor_bindings', (SELECT count(*) FROM public.mfa_factor_bindings WHERE status='ACTIVE')
+    'active_bff_factor_bindings', (SELECT count(*) FROM public.mfa_factor_bindings WHERE status='ACTIVE'),
+    'bff_sessions', (SELECT count(*) FROM public.bff_sessions),
+    'release_control_elevations', (SELECT count(*) FROM public.session_elevations WHERE purpose='PLATFORM_RELEASE_CONTROL')
   );`
   ).code;
 } else if (action === 'scheduler-diagnostic') {
@@ -1648,12 +1699,70 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     '--no-build',
     'backend',
   ]).code;
-} else if (action === 'operator-login') {
+} else if (action === 'login-diagnostic') {
+  // Attach is live-only even with logging=none. Never publish/store raw output.
+  const target = dc('login-diagnostic-target', ['ps', '-q', 'backend']);
+  if (target.code || !/^[a-f0-9]{12,64}$/.test(target.output.trim()))
+    throw new Error('REHEARSAL_DIAGNOSTIC_TARGET_REFUSED');
+  const attached = spawn(
+    'docker',
+    ['attach', '--no-stdin', '--sig-proxy=false', target.output.trim()],
+    {
+      env: clean,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
+  console.log(`REHEARSAL_ATTACH_CLIENT pid=${attached.pid}`);
+  let pending = '';
+  const signals = [];
+  const capture = (chunk) => {
+    pending += chunk.toString();
+    const lines = pending.split('\n');
+    pending = lines.pop().slice(-4096);
+    for (const line of lines) {
+      const signal = line.match(
+        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}/
+      )?.[0];
+      if (signal) signals.push(signal);
+    }
+  };
+  attached.stdout.on('data', capture);
+  attached.stderr.on('data', capture);
+  try {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    const child = spawn(
+      process.execPath,
+      [join(run, 'rehearsal.mjs'), run, 'operator-login'],
+      {
+        env: clean,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
+    child.stdout.on('data', (chunk) => process.stdout.write(redact(chunk)));
+    child.stderr.on('data', (chunk) => process.stdout.write(redact(chunk)));
+    const code = await new Promise((ok) => child.on('close', ok));
+    await new Promise((ok) => setTimeout(ok, 500));
+    for (const signal of signals)
+      console.log('REHEARSAL_LOGIN_SIGNAL ' + signal);
+    console.log(`REHEARSAL_COMMAND action=login-diagnostic exit_code=${code}`);
+    process.exitCode = code;
+  } finally {
+    const closed = new Promise((ok) => attached.once('close', ok));
+    attached.kill('SIGKILL'); // Only this recorded attach client, never the server.
+    await closed;
+    console.log('REHEARSAL_ATTACH_CLIENT stopped=true');
+  }
+} else if (action === 'operator-login' || action === 'operator-step-up') {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));
   const account = JSON.parse(
     readFileSync(join(run, 'operator.private.json'), 'utf8')
   );
-  const session = {};
+  const session =
+    action === 'operator-login'
+      ? {}
+      : JSON.parse(
+          readFileSync(join(run, 'operator-session.private.json'), 'utf8')
+        );
   const call = (method, path, body) =>
     new Promise((ok, no) => {
       const q = request(
@@ -1710,18 +1819,88 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
       q.on('error', () => no(new Error('REHEARSAL_OPERATOR_TRANSPORT_FAILED')));
       q.end(body ? JSON.stringify(body) : undefined);
     });
-  const login = await call('POST', '/api/v1/auth/web-session/login', {
-    email: account.email,
-    password: account.password,
-  });
-  if (login.status !== 200 || !session.cookie || !session.csrf) process.exit(1);
-  put('operator-session.private.json', session);
-  await call('GET', '/api/v1/auth/web-session/status');
-  await call('GET', '/api/v1/auth/web-session/mfa/factors');
-  await call('POST', '/api/v1/auth/web-session/mfa/enroll', {
-    intent_id: randomUUID(),
-  });
-  console.log('REHEARSAL_OPERATOR_INGRESS login=true step_up=not-proved');
+  if (action === 'operator-login') {
+    const login = await call('POST', '/api/v1/auth/web-session/login', {
+      email: account.email,
+      password: account.password,
+    });
+    if (login.status !== 200 || !session.cookie || !session.csrf)
+      process.exit(1);
+    put('operator-session.private.json', session);
+    await call('GET', '/api/v1/auth/web-session/status');
+    await call('GET', '/api/v1/auth/web-session/mfa/factors');
+    console.log('REHEARSAL_OPERATOR_INGRESS login=true step_up=not-proved');
+  } else {
+    const document = readFileSync(
+      join(run, 'root/artifact-manifest.json'),
+      'utf8'
+    );
+    const body = {
+      intent_id: randomUUID(),
+      request_id: randomUUID(),
+      actor_ref: account.subject,
+      document,
+    };
+    const binding = dc(
+      'operation-binding',
+      [
+        'exec',
+        '-T',
+        'backend',
+        'node',
+        '-e',
+        `
+let input='';process.stdin.on('data',b=>input+=b);process.stdin.on('end',()=>{
+const body=JSON.parse(input);
+const {sha256Digest}=require('./dist/release-authority/release-authority-canonical.helper');
+const {admissionIdempotencyKey}=require('./dist/release-authority/release-authority-admission-write.helper');
+const evidence_digest=sha256Digest(body.document);
+const target=JSON.parse(body.document).body.target;
+const {deploymentTargetKey}=require('./dist/release-authority/release-authority.types');
+console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotencyKey('ADMIT_ARTIFACT',deploymentTargetKey(target),evidence_digest,body)}));
+});`,
+      ],
+      { input: JSON.stringify(body) }
+    );
+    if (binding.code) process.exit(binding.code);
+    const { bindingId } = JSON.parse(
+      readFileSync(join(run, 'bootstrap-binding.public.json'), 'utf8')
+    );
+    // Never reuse the code used by provider bootstrap or a prior elevation.
+    await new Promise((ok) =>
+      setTimeout(ok, 30000 - (Date.now() % 30000) + 1000)
+    );
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = '';
+    for (const c of account.totpKey.toUpperCase().replace(/=+$/, ''))
+      bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+    const key = Buffer.from(
+      (bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))
+    );
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const h = createHmac('sha1', key).update(counter).digest();
+    const offset = h[h.length - 1] & 15;
+    const code = String(
+      (h.readUInt32BE(offset) & 0x7fffffff) % 1000000
+    ).padStart(6, '0');
+    const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
+      purpose: 'PLATFORM_RELEASE_CONTROL',
+      password: account.password,
+      factor_ref: bindingId,
+      code,
+      ...JSON.parse(binding.output),
+    });
+    put('operator-session.private.json', session);
+    if (elevated.status !== 200) process.exit(1);
+    const admitted = await call(
+      'POST',
+      '/api/v1/release-authority/manifests/admit-artifact',
+      body
+    );
+    put('operator-session.private.json', session);
+    if (admitted.status !== 201) process.exit(1);
+  }
 } else if (action === 'buckets') {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));
   for (const n of [1, 2]) {

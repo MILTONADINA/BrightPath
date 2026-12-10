@@ -6101,6 +6101,7 @@
 "backend/src/auth/principal-grant.store.ts",
 "backend/src/auth/principal-transfer-role.helper.ts",
 "backend/src/auth/provider-internal-transport.helper.ts",
+"backend/src/auth/provider-principal-request.helper.ts",
 "backend/src/auth/provider-session-revocation.helper.ts",
 "backend/src/auth/provider-session-revoke-owed.helper.ts",
 "backend/src/auth/public.decorator.ts",

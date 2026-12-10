@@ -1,4 +1,8 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthController } from './auth.controller';
 import { RolesGuard, type RoleScopedRequest } from './roles.guard';
@@ -211,7 +215,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const otherRequest = cachedRequest();
     await expect(
       otherSchool.guard.canActivate(contextFor(otherRequest)),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(otherRequest.authorizationSnapshot!.authority.grants).toEqual([
       expect.objectContaining({ scope: 'SCHOOL', organizationId: SCHOOL_B }),
     ]);

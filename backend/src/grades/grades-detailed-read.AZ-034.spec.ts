@@ -14,6 +14,7 @@ import { Prisma } from '@prisma/client';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { refusal } from '../auth/school-existence-opacity.spec-helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
@@ -168,6 +169,7 @@ describe('C11 AZ-034: GET /grades/student/:studentId/detailed', () => {
     request(app.getHttpServer())
       .get(`/api/v1/grades/student/${studentId}/detailed`)
       .query({ page: '1' })
+      .set('x-request-id', LEARNER_A)
       .set('x-test-user', user);
 
   beforeAll(async () => {
@@ -245,10 +247,22 @@ describe('C11 AZ-034: GET /grades/student/:studentId/detailed', () => {
     expect(db.grades.findMany).not.toHaveBeenCalled();
   });
 
-  it('AZ-034: a sibling-school admin is refused 403 and no grade is read', async () => {
-    await read(LEARNER_A, 'admin-b@example.test').expect(403);
-    await read(LEARNER_B, 'admin-a@example.test').expect(403);
+  it('AZ-034: sibling, absent and foreign learners share an opaque 404 and no grade is read', async () => {
+    const siblingA = await read(LEARNER_A, 'admin-b@example.test').expect(404);
+    const siblingB = await read(LEARNER_B, 'admin-a@example.test').expect(404);
+    const absent = await read(
+      '44444444-4444-4444-8444-444444444444',
+      'admin-a@example.test',
+    ).expect(404);
+    const foreign = await read(
+      FOREIGN_TENANT_LEARNER,
+      'admin-a@example.test',
+    ).expect(404);
+    expect(refusal(siblingA)).toEqual(refusal(absent));
+    expect(refusal(siblingB)).toEqual(refusal(absent));
+    expect(refusal(foreign)).toEqual(refusal(absent));
     expect(db.grades.findMany).not.toHaveBeenCalled();
+    expect(db.grades.count).not.toHaveBeenCalled();
   });
 
   it('AZ-034: another tenant learner id is 404 and no grade is read', async () => {

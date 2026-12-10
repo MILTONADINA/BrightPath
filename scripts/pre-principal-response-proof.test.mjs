@@ -73,3 +73,33 @@ test('the missing-key refusal is exactly the one registered 503 body', async () 
     message: 'This BrightPath release is not authorized to serve product traffic.',
   });
 });
+
+test('an emitted module that logs to stdout while loading cannot corrupt the evidence', async () => {
+  const quiet = fixtureArtifact();
+  const noisy = fixtureArtifact({
+    stdoutNoise:
+      '[Nest] 41  - 12/09/2026, 9:00:00 PM     LOG [NestFactory] Starting Nest application...\n',
+  });
+  const proof = await produceProof(noisy.root, noisy.artifact);
+  const { evidence_digest, ...payload } = proof;
+  assert.equal(evidence_digest, digest(canonical(payload)));
+  assert.equal(proof.backend_digest, artifactTree(noisy.root));
+  assert.deepEqual(
+    proof.observations,
+    (await produceProof(quiet.root, quiet.artifact)).observations
+  );
+});
+
+test('an emitted module cannot put its own evidence on stdout in place of the measured one', async () => {
+  const forged = JSON.stringify({
+    kind: 'brightpath.pre-principal-response-proof.v1',
+    forged: true,
+  });
+  const { root, artifact } = fixtureArtifact({ leak: true, stdoutNoise: `${forged}\n` });
+  // The leaking controller must still be refused: stdout is not the result channel.
+  await assert.rejects(produceProof(root, artifact), /PRE_PRINCIPAL_RESPONSE_RULE:login/);
+  const clean = fixtureArtifact({ stdoutNoise: `${forged}\n` });
+  const proof = await produceProof(clean.root, clean.artifact);
+  assert.equal(proof.forged, undefined);
+  assert.equal(proof.backend_digest, artifactTree(clean.root));
+});

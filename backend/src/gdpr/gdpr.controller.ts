@@ -48,7 +48,10 @@ export class GdprController {
     @Request() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.gdprService.findConsentsByUser(userId, tenantId);
+    return this.gdprService.findConsentsByUser(userId, tenantId, {
+      actorUserId: requireActorId(req.user?.sub),
+      organizationScope: req.organizationScope,
+    });
   }
 
   @Post('consents')
@@ -64,6 +67,10 @@ export class GdprController {
       dto.consentType,
       dto.granted,
       tenantId,
+      {
+        actorUserId: requireActorId(req.user?.sub),
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
@@ -76,7 +83,10 @@ export class GdprController {
     @Request() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
+    return this.gdprService.updateConsent(consentId, dto.granted, tenantId, {
+      actorUserId: requireActorId(req.user?.sub),
+      organizationScope: req.organizationScope,
+    });
   }
 
   // ============================================

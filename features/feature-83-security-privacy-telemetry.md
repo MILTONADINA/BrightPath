@@ -225,7 +225,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 |-----------|-----------------|-------|-------------------------|
 | Consent check / grant / revoke / batch-check | `GET /consents/check`, `POST /consents`, `POST /consents/revoke`, `POST /consents/batch-check` | Existing | Authenticated tenant; batch behind admin/principal gate; grant binds purpose and version. |
 | Consent history | `GET/POST /consents/history` | Existing | Self-scoped. |
-| Tenant GDPR consents | `GET/POST/PATCH /gdpr/consents` | Existing | Version compare-and-set; tenant-scoped. |
+| Tenant GDPR consents | `GET/POST/PATCH /gdpr/consents` | Existing | Version compare-and-set; subject tenant membership and route-authorizing school scope (INV-TENANCY-002/013/035, ADR-006); closed purposes `data_processing`, `data_storage`, `marketing`, `analytics`, `third_party_sharing`; consent-kind-only by-id access and consent-field-only responses (INV-TENANCY-089). No self-service grant is added to these administrative routes. |
 | Export own data | `POST /gdpr/me/data-export` | Existing | Subject from JWT, never body. |
 | Erase own data | `POST /gdpr/me/data-erasure` | Existing; extend to case model | Subject from JWT; erasure token; creates a case with work items. |
 | Subject export / erasure by an authorised actor | `POST /gdpr/data-export`, `/gdpr/data-erasure` | Existing; extend | Tenant and organization-scope guards; 404 not 403 for out-of-scope subjects. |

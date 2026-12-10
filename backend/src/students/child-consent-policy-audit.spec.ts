@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { ChildConsentPolicyController } from './child-consent-policy.controller';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -108,8 +108,14 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
     const controller = new ChildConsentPolicyController({
       updatePolicy,
     } as never);
+    // The policy is one row for the whole tenant, so only a tenant-wide caller
+    // may change it (SEC-089 sweep of the shared settings table).
+    const tenantWide = { tenantWide: true, organizationIds: [] };
     await controller.updatePolicy(
-      { user: { sub: 'admin-1', tenant_id: 'tenant-1' } },
+      {
+        user: { sub: 'admin-1', tenant_id: 'tenant-1' },
+        organizationScope: tenantWide,
+      },
       { enabled: true },
     );
     expect(updatePolicy).toHaveBeenCalledWith(
@@ -119,9 +125,32 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
     );
     await expect(
       controller.updatePolicy(
-        { user: { tenant_id: 'tenant-1' } },
+        { user: { tenant_id: 'tenant-1' }, organizationScope: tenantWide },
         { enabled: true },
       ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(updatePolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('a school-scoped administrator cannot change the tenant-wide policy', async () => {
+    const updatePolicy = jest.fn();
+    const controller = new ChildConsentPolicyController({
+      updatePolicy,
+    } as never);
+    for (const organizationScope of [
+      { tenantWide: false, organizationIds: ['school-a'] },
+      undefined,
+    ]) {
+      await expect(
+        controller.updatePolicy(
+          {
+            user: { sub: 'admin-1', tenant_id: 'tenant-1' },
+            organizationScope,
+          },
+          { enabled: false },
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(updatePolicy).not.toHaveBeenCalled();
   });
 });

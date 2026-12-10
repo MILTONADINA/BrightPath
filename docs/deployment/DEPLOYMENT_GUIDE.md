@@ -317,11 +317,11 @@ Do not remove that boundary to make a scheduler check green.
 | Self-host | `deploy/selfhost/crontab.example` is host cron with per-job `flock`; its optional short-lived Docker command runs `node dist/cli/run-cron.js <job>`. The checked-in Compose file has no scheduler service/container. | CLI transport has no HTTP header: the local process invokes the registry handler. `runCronCli` independently refuses restricted runtimes before creating an application context. An independently approved HTTP scheduler must instead send the same cron bearer as Vercel. |
 
 `backend/src/cli/cron-jobs.ts` maps the ten Vercel schedules to the same
-handlers. The host example is not a complete schedule: it still names the
-retired `file-purge` CLI job and omits comm-outbox, cohort-export-generate,
-audit-integrity, comm-evidence-expiry and tertiary-notice-dispatch. Reconcile
-the host schedule against the exact approved artifact before activation;
-do not install the example unchanged. No live scheduler was exercised here.
+handlers, and `deploy/selfhost/crontab.example` now schedules all ten with the
+cadences from `backend/vercel.json`; the retired `file-purge` job is gone.
+Reconcile the host schedule against the exact approved artifact before
+activation; do not install the example unchanged. No live scheduler was
+exercised here.
 
 The metadata-derived HTTP regression is
 `backend/src/common/guards/machine-routes.http.spec.ts` (gate `[28]`). It boots

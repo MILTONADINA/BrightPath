@@ -2667,6 +2667,13 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
   src/common/emailed-link-inventory.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-TENANCY-089 / SEC-089: consent subject authority and shared-table kind.
+(cd backend && npx jest --runTestsByPath \
+  src/gdpr/gdpr-consents-scope.SEC-089.spec.ts \
+  src/settings/tenant-settings-kind.SEC-089.spec.ts \
+  src/students/child-consent-policy.controller.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-CONC-067 / INV-STORAGE-031: registry-derived replay-safety and actual-byte
 # admission proofs. Keep the existing aggregate floor; these focused invocations
 # explicitly register the concurrency/idempotency and upload-content contracts.

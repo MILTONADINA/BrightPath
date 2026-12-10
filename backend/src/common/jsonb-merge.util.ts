@@ -20,6 +20,8 @@ export interface JsonbMergeParams {
   column: string;
   id: string;
   tenantId: string;
+  /** Mandatory for shared tenant_settings rows; never an arbitrary row kind. */
+  settingCategory?: string;
   /** Top-level keys shallow-merged (jsonb `||`) into the current column value. */
   patch: Record<string, unknown>;
   /**
@@ -53,6 +55,8 @@ export async function mergeJsonbColumn(
   params: JsonbMergeParams,
 ): Promise<number> {
   const { table, column, id, tenantId, patch, deepMergeKeys = [] } = params;
+  if (table === 'tenant_settings' && !params.settingCategory)
+    throw new Error('A tenant_settings merge requires its setting category');
   const allowed = Object.hasOwn(MERGEABLE, table)
     ? MERGEABLE[table]
     : undefined;
@@ -91,5 +95,6 @@ export async function mergeJsonbColumn(
     SET ${columnSql} = ${expr},
         updated_at = now()
     WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
+    ${table === 'tenant_settings' ? Prisma.sql`AND setting_category = ${params.settingCategory}` : Prisma.empty}
   `);
 }

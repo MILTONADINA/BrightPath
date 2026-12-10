@@ -15,8 +15,12 @@ export class GdprService {
     private readonly prisma: PrismaService,
   ) {}
 
-  findConsentsByUser(userId: string, tenantId: string) {
-    return this.consentsService.findConsentsByUser(userId, tenantId);
+  findConsentsByUser(
+    userId: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.consentsService.findConsentsByUser(userId, tenantId, actor);
   }
 
   upsertConsent(
@@ -24,17 +28,29 @@ export class GdprService {
     consentType: string,
     granted: boolean,
     tenantId: string,
+    actor?: GdprActorContext,
   ) {
     return this.consentsService.upsertConsent(
       userId,
       consentType,
       granted,
       tenantId,
+      actor,
     );
   }
 
-  updateConsent(consentId: string, granted: boolean, tenantId: string) {
-    return this.consentsService.updateConsent(consentId, granted, tenantId);
+  updateConsent(
+    consentId: string,
+    granted: boolean,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.consentsService.updateConsent(
+      consentId,
+      granted,
+      tenantId,
+      actor,
+    );
   }
 
   requestDataExport(

@@ -749,11 +749,13 @@ export const TRIAGE_CLASSES = Object.freeze([
 // R10: remove the two eliminated imported-staff upsert allowances as well.
 // Batch 67: SEC-014 row removal merged with the W2-01a/R10 removals; size and
 // hash re-measured from the merged triage file.
-export const TRIAGE_SIZE = 299;
+// SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
+// allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
+export const TRIAGE_SIZE = 298;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
-export const TRIAGE_SHA256 = 'a026f509ae67a492833bf129ca820bd2de1f8095d9b573aa204bf2fb0a8900e2';
+export const TRIAGE_SHA256 = '356ef150282c325a63be0fd5ff40a2fb64caa604946bbb712b7181742c670f7d';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

@@ -275,6 +275,8 @@ export class AiSettingsStore {
         )}::jsonb,
             updated_at = now()
         WHERE id = ${existing.id}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND setting_category = 'ai_settings'
       `,
     );
   }

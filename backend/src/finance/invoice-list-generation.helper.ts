@@ -3,6 +3,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { invoiceOrganizationSql } from './finance-organization-scope.helper';
 import { invoiceRelationPoisonExistsSql } from './finance-relation-integrity-preflight.helper';
 import { invoiceListRelationIntegrityFailure } from './invoice-list-relation-identity.helper';
+import { invoiceNetAllocationSql } from './invoice-ledger-projection.helper';
 
 type QueryClient = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
@@ -44,6 +45,7 @@ export async function invoiceListGeneration(
         i.academic_year_id, i.term_id, i.issue_date::text, i.due_date::text,
         i.subtotal::text, i.discount_amount::text, i.total_amount::text,
         i.amount_paid::text, i.balance::text, i.status, i.notes,
+        (${invoiceNetAllocationSql(Prisma.sql`i`)})::text,
         i.created_by, i.created_at::text, i.updated_at::text,
         i.organization_id, i.issued_date::text, i.currency, i.deleted_at::text,
         list_student.id, list_student.first_name, list_student.last_name,

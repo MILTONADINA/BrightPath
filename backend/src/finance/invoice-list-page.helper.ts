@@ -14,6 +14,7 @@ import {
   toGenerationBoundPage,
 } from './report-generation-cursor.helper';
 import { assertInvoiceListRelationIdentity } from './invoice-list-relation-identity.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 const EMPTY_INVOICE_GENERATION = '0'.repeat(32);
 
@@ -98,7 +99,13 @@ export async function findInvoiceListPage(
         }),
         tx.invoices.count({ where }),
       ]);
-      const safeRows = rows.map((row) => {
+      const projected = await projectInvoiceLedgerMoney(
+        tx,
+        tenantId,
+        rows,
+        actorScope,
+      );
+      const safeRows = projected.map((row) => {
         assertInvoiceListRelationIdentity(row);
         const { tenant_id: _studentTenantId, ...student } = row.students;
         const { tenant_id: _yearTenantId, ...academicYear } =
@@ -119,8 +126,14 @@ export async function findInvoiceListPage(
           subtotal: row.subtotal.toFixed(2),
           discount_amount: row.discount_amount?.toFixed(2) ?? null,
           total_amount: row.total_amount.toFixed(2),
-          amount_paid: row.amount_paid?.toFixed(2) ?? null,
-          balance: row.balance?.toFixed(2) ?? null,
+          amount_paid:
+            row.amount_paid == null
+              ? null
+              : new Prisma.Decimal(row.amount_paid).toFixed(2),
+          balance:
+            row.balance == null
+              ? null
+              : new Prisma.Decimal(row.balance).toFixed(2),
           students: student,
           terms: term,
           academic_years: academicYear,

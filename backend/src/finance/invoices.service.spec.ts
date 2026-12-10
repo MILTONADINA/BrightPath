@@ -166,7 +166,14 @@ describe('InvoicesService', () => {
     // clearAllMocks() only clears call history, not mockOnce queues.
     mockPrismaService.$queryRaw
       .mockReset()
-      .mockResolvedValue([{ id: 'stu-1', organization_id: 'school-1' }]);
+      .mockImplementation((query: Prisma.Sql) =>
+        Promise.resolve(
+          query.text.includes('AS net_allocated') ||
+            query.text.includes('AS legacy_status')
+            ? []
+            : [{ id: 'stu-1', organization_id: 'school-1' }],
+        ),
+      );
   });
 
   afterEach(() => {
@@ -1271,6 +1278,7 @@ describe('InvoicesService', () => {
         mockPrismaService.invoices.count.mockResolvedValue(4);
         mockPrismaService.$queryRaw
           .mockResolvedValueOnce([{ generation: 'a'.repeat(32) }])
+          .mockResolvedValueOnce([]) // invoice-ledger projection: no allocations
           .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }]);
 
         const first = await service.findAll(

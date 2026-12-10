@@ -73,7 +73,13 @@ describe('findInvoiceListPage relation identity', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.invoices.findMany.mockResolvedValue([invoiceRow()]);
     prisma.invoices.count.mockResolvedValue(1);
-    prisma.$queryRaw.mockResolvedValue([{ generation: 'a'.repeat(32) }]);
+    prisma.$queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(
+        sql.text.includes('AS generation')
+          ? [{ generation: 'a'.repeat(32) }]
+          : [],
+      ),
+    );
     prisma.$transaction.mockImplementation(
       (work: (tx: typeof prisma) => unknown) => work(prisma),
     );

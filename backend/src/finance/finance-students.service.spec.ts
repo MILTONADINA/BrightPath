@@ -62,12 +62,8 @@ describe('FinanceStudentsService', () => {
         count: jest.fn().mockResolvedValue(0),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      // No poisoned relations and no ledger allocations in these fixtures.
+      $queryRaw: jest.fn().mockResolvedValue([]),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(

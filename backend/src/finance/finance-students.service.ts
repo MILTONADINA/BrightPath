@@ -16,6 +16,7 @@ import {
 } from './finance-basic-students.helper';
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
@@ -139,8 +140,8 @@ export class FinanceStudentsService {
         actorScope,
         invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      (tx) =>
-        tx.invoices.findFirst({
+      async (tx) => {
+        const row = await tx.invoices.findFirst({
           where: {
             id: invoiceId,
             tenant_id: t,
@@ -158,7 +159,10 @@ export class FinanceStudentsService {
               },
             },
           },
-        }),
+        });
+        if (!row) return null;
+        return (await projectInvoiceLedgerMoney(tx, t, [row], actorScope))[0];
+      },
     );
   }
 

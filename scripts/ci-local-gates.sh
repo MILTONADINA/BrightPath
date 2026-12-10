@@ -1822,6 +1822,12 @@ node scripts/check-semgrep-money-patterns.mjs --selftest \
   && python3 scripts/check-flutter-money-scale.py
 [ $? -ne 0 ] && fail=1
 
+# INV-MONEY-063 / SEC-045 and SEC-046: ledger-allocated invoice lifecycle and reads.
+(cd backend && npx jest --runTestsByPath \
+  src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts \
+  src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[39] Portal money is never formatted without saying WHICH money."
 echo "     apps/portal/src/lib/utils.ts declares formatCurrency(amount,"
 echo "     currency = \"KES\"), so formatCurrency(x) stamps Kenyan shillings on"

@@ -1895,6 +1895,45 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
+
+**Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,
+generic invoice status edits, student fee pages, student statements, invoice PDFs
+and CSV exports (feature 19 FR-010/FR-022; feature 31 FR-033).
+
+**Normative:** A cancel or void MUST refuse with conflict when any settlement
+value remains allocated to the obligation, even when legacy `amount_paid` is
+zero. The read and write MUST share the tenant finance writer lock used by
+allocation. Existing paid-state, active-plan and legacy-payment refusals MUST
+remain. Applied unwinds reduce allocated value; negative net allocations MUST
+refuse, never authorize a cancellation. Generic status edits MUST enforce the
+existing paid/partial transition refusals against ledger-projected paid state,
+never downgrade an allocated settlement using stale legacy columns.
+Read projections MUST add exact net
+allocations to legacy recorded paid, derive the remaining balance and paid or
+partial display state in the same snapshot, and MUST NOT write those display
+values back to the invoice. Credits, waivers and unallocated cash MUST NOT be
+relabeled as paid allocations. Statement totals MUST count the same projected
+owing rows within each currency; cursor generations MUST bind allocated value.
+Every allocation read MUST bind tenant, obligation, learner, school and currency.
+
+**Falsified by:** successful cancel/void of an allocated obligation with stale
+legacy paid zero; a settled invoice/statement/PDF showing unpaid; an unwind
+counted as a new payment; cross-scope facts changing a projected balance.
+
+**Why:** SEC-045 and SEC-046 reproduced cancellation and unpaid projections
+after allocation because ledger facts deliberately leave legacy paid columns
+unchanged; using those columns alone loses both the lifecycle refusal and the
+settled value in read-back.
+
+**Enforced by:**
+`backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts` (real HTTP
+controllers and role/relation guards, state-bearing persistence double) and
+`backend/src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts`
+(shipped parameterized SQL on isolated PostgreSQL), registered in gate `[38]`
+of `scripts/ci-local-gates.sh`. These are focused diagnostic proofs, not a
+canonical whole-backend receipt or production admission.
+
 ### INV-MONEY-043 — Aid MUST spend the obligation's shared exact headroom
 
 **Applies to:** backend aid-credit, legacy payment, allocation, credit and waiver

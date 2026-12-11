@@ -7,6 +7,9 @@ import { UpdateCourseDto } from './academic/dto/academic.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AcademicController } from './academic.controller';
+import { AcademicYearCreateController } from './academic/academic-year-create.controller';
+import { SchoolCapabilityGuard } from './auth/role-grants/school-capability.guard';
+import { PrismaService } from './prisma/prisma.service';
 import { AcademicTermsController } from './academic-terms.controller';
 import { AcademicGradeLevelsController } from './academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
@@ -24,6 +27,7 @@ import { CreateAcademicYearDto } from './academic/dto/academic.dto';
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: AcademicController &
+    AcademicYearCreateController &
     AcademicTermsController &
     AcademicGradeLevelsController &
     AcademicProgramsCoursesController &
@@ -61,6 +65,10 @@ describe('AcademicController', () => {
     remove: jest.fn(),
   };
 
+  const mockPrisma = {
+    organizations: { findMany: jest.fn().mockResolvedValue([{ id: 'org-1' }]) },
+  };
+
   const mockProgramsService = {
     create: jest.fn(),
     findAll: jest.fn(),
@@ -73,6 +81,7 @@ describe('AcademicController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         AcademicController,
+        AcademicYearCreateController,
         AcademicTermsController,
         AcademicGradeLevelsController,
         AcademicProgramsCoursesController,
@@ -84,15 +93,21 @@ describe('AcademicController', () => {
         { provide: GradeLevelsService, useValue: mockGradeLevelsService },
         { provide: CoursesService, useValue: mockCoursesService },
         { provide: ProgramsService, useValue: mockProgramsService },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(SchoolCapabilityGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const base = module.get<AcademicController>(AcademicController);
+    const yearCreate = module.get<AcademicYearCreateController>(
+      AcademicYearCreateController,
+    );
     const terms = module.get<AcademicTermsController>(AcademicTermsController);
     const gradeLevels = module.get<AcademicGradeLevelsController>(
       AcademicGradeLevelsController,
@@ -106,13 +121,21 @@ describe('AcademicController', () => {
     controller = Object.assign(
       Object.create(null),
       base,
+      yearCreate,
       terms,
       gradeLevels,
       programsCourses,
       courses,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, terms, gradeLevels, programsCourses, courses]) {
+    for (const ctrl of [
+      base,
+      yearCreate,
+      terms,
+      gradeLevels,
+      programsCourses,
+      courses,
+    ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -170,18 +193,18 @@ describe('AcademicController', () => {
 
   // ── Academic Years ──────────────────────────────────────────────────
   describe('createYear', () => {
-    it('should delegate to yearsService.create', () => {
+    it('should delegate to yearsService.create', async () => {
       mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
       const req = {
         user: { tenant_id: 'tenant-1' },
-        organizationScope: { tenantWide: true, organizationIds: [] },
+        organizationScope: { tenantWide: false, organizationIds: ['org-1'] },
       } as any;
       const result = controller.createYear({ name: '2025' } as any, req);
+      await expect(result).resolves.toEqual({ id: 'ay-1' });
       // tenant_id is forced from the JWT, never the body.
       expect(mockYearsService.create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
-      return expect(result).resolves.toEqual({ id: 'ay-1' });
     });
 
     it('accepts a complete create body without a client-owned tenant_id', async () => {

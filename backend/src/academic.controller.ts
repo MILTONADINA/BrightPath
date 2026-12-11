@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Body,
   Patch,
   Param,
@@ -27,10 +26,7 @@ import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
-import {
-  CreateAcademicYearDto,
-  UpdateAcademicYearDto,
-} from './academic/dto/academic.dto';
+import { UpdateAcademicYearDto } from './academic/dto/academic.dto';
 import { assertTenantWideOrganizationScope } from './common/organization-scope.helper';
 
 @ApiTags('Academic')
@@ -42,28 +38,8 @@ import { assertTenantWideOrganizationScope } from './common/organization-scope.h
 export class AcademicController {
   constructor(private readonly yearsService: AcademicYearsService) {}
 
-  // Academic Years
-  @Post('years')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new academic year' })
-  @ApiResponse({ status: 201, description: 'Academic year created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  createYear(
-    @Body() data: CreateAcademicYearDto,
-    @Request() req: RoleScopedRequest,
-  ) {
-    assertTenantWideOrganizationScope(req.organizationScope);
-    // tenant_id is the caller's JWT tenant — never a body-supplied value.
-    return this.yearsService.create({
-      tenant_id: requireTenantId(req.user?.tenant_id),
-      name: data.name,
-      start_date: data.start_date,
-      end_date: data.end_date,
-      is_current: data.is_current,
-      status: data.status,
-    });
-  }
-
+  // Academic Years. POST /academic/years lives in
+  // academic/academic-year-create.controller.ts (capability-admitted).
   @Get('years')
   @Roles(
     UserRole.ADMIN,

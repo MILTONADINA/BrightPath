@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { AcademicController } from './academic.controller';
+import { AcademicYearCreateController } from './academic/academic-year-create.controller';
 import { AcademicCoursesController } from './academic-courses.controller';
 import { AcademicGradeLevelsController } from './academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
@@ -63,7 +64,7 @@ const label = ([ctrl, handler]: Case) => `${ctrl.name}.${handler}`;
 
 /** Handlers that read the tenant: refuse with 403 when absent. */
 const TENANT_CASES: Case[] = [
-  [AcademicController, 'createYear'],
+  [AcademicYearCreateController as Ctor, 'createYear'],
   [AcademicController, 'findOneYear'],
   [AcademicController, 'updateYear'],
   [AcademicController, 'removeYear'],

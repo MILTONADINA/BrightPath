@@ -5,6 +5,7 @@ import { GradeLevelsService } from './grade-levels.service';
 import { CoursesService } from './courses.service';
 import { ProgramsService } from './programs.service';
 import { AcademicController } from '../academic.controller';
+import { AcademicYearCreateController } from './academic-year-create.controller';
 import { AcademicTermsController } from '../academic-terms.controller';
 import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
 import { AcademicProgramsCoursesController } from '../academic-programs-courses.controller';
@@ -41,6 +42,7 @@ import { AssessmentAssignmentsService } from './assessment-assignments.service';
 @Module({
   controllers: [
     AcademicController,
+    AcademicYearCreateController,
     AcademicTermsController,
     AcademicGradeLevelsController,
     AcademicProgramsCoursesController,

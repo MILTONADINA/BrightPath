@@ -26618,46 +26618,6 @@
       }
     },
     "/api/v1/academic/years": {
-      "post": {
-        "operationId": "AcademicController_createYear",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAcademicYearDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Academic year created"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new academic year",
-        "tags": [
-          "Academic"
-        ]
-      },
       "get": {
         "operationId": "AcademicController_findAllYears",
         "parameters": [
@@ -26703,6 +26663,46 @@
           }
         ],
         "summary": "List all academic years for the current tenant",
+        "tags": [
+          "Academic"
+        ]
+      },
+      "post": {
+        "operationId": "AcademicController_createYear",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAcademicYearDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Academic year created"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED when the granted schools do not cover every school of the tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new academic year",
         "tags": [
           "Academic"
         ]
@@ -228930,6 +228930,33 @@
           "purpose"
         ]
       },
+      "UpdateAcademicYearDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Academic year name",
+            "maxLength": 100
+          },
+          "start_date": {
+            "type": "string",
+            "description": "Start date"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "End date"
+          },
+          "is_current": {
+            "type": "boolean",
+            "description": "Whether this is the current academic year"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status of the academic year",
+            "maxLength": 50
+          }
+        }
+      },
       "CreateAcademicYearDto": {
         "type": "object",
         "properties": {
@@ -228967,33 +228994,6 @@
           "end_date",
           "status"
         ]
-      },
-      "UpdateAcademicYearDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Academic year name",
-            "maxLength": 100
-          },
-          "start_date": {
-            "type": "string",
-            "description": "Start date"
-          },
-          "end_date": {
-            "type": "string",
-            "description": "End date"
-          },
-          "is_current": {
-            "type": "boolean",
-            "description": "Whether this is the current academic year"
-          },
-          "status": {
-            "type": "string",
-            "description": "Status of the academic year",
-            "maxLength": 50
-          }
-        }
       },
       "CreateTermDto": {
         "type": "object",

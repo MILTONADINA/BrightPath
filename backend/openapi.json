@@ -114890,6 +114890,9 @@
           "404": {
             "description": "Evidence not found"
           },
+          "422": {
+            "description": "RETENTION_SEALED: sealed by a retention run"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -114969,7 +114972,7 @@
             "description": "PURPOSE_NOT_GRANTED: no current protected_evidence grant"
           },
           "422": {
-            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched"
+            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN, RETENTION_SEALED: quarantined, broken, mismatched or sealed"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

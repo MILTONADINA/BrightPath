@@ -40,7 +40,7 @@ export function ApiConductEvidenceDisclosureOk() {
     ApiResponse({
       status: 422,
       description:
-        'DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched',
+        'DISCLOSURE_DENIED, CUSTODY_BROKEN, RETENTION_SEALED: quarantined, broken, mismatched or sealed',
     }),
   );
 }

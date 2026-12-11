@@ -118,6 +118,10 @@ export class ConductEvidenceCustodyController {
     description: 'Chain, chain_ok, broken_at',
   })
   @ApiResponse({ status: 404, description: 'Evidence not found' })
+  @ApiResponse({
+    status: 422,
+    description: 'RETENTION_SEALED: sealed by a retention run',
+  })
   custody(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);

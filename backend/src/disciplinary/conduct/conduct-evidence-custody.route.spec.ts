@@ -146,6 +146,8 @@ function prismaWith(opts: {
     conduct_purpose_grants: {
       findMany: jest.fn().mockResolvedValue(opts.grants ?? []),
     },
+    // No retention run names these items: nothing is sealed (FR-014).
+    conduct_retention_runs: { findMany: jest.fn().mockResolvedValue([]) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

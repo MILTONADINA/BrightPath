@@ -24,19 +24,27 @@ the Dockerfile>`, so any Dockerfile edit produces a new tag and `start` rebuilds
 automatically. Setup actions (`setup-node`, `setup-go`, `setup-deno`,
 `supabase/setup-cli`) still install their own tools at run time.
 
-The image also carries a system Node 22, copied from the digest-pinned official
-`node:22.20.0-bookworm-slim` image. The reason is that hosted ubuntu ships a modern
-system Node, and `pnpm/action-setup` runs before `setup-node` in most jobs. Its
-`@pnpm/exe` installer crashes on the base image's Node 18 (`ERR_INVALID_ARG_TYPE`
-in `setup.js`), which failed `Enforcement machinery` on 2026-10-18.
+The image also carries a system Node 24.21.0 with npm 11.19.0, copied from the digest-pinned
+official `node:24.21.0-bookworm-slim` image: the same exact version every workflow's
+`setup-node` step pins. `pnpm/action-setup` runs before `setup-node` in most jobs, and its
+`@pnpm/exe` installer crashes on the base image's Node 18 (`ERR_INVALID_ARG_TYPE` in
+`setup.js`), which failed `Enforcement machinery` on 2026-10-18. A job that skips
+`setup-node` runs entirely on this Node: on 2026-12-10 a slot still on Node 22.20.0 / npm
+10.9.3 rejected dev's lockfile, which installs cleanly on the pin.
 
 The copy includes `/usr/local/lib/node_modules`, with `npm`, `npx` and `corepack`
-symlinked into `/usr/local/bin`; the build fails unless `node` is v22 and `npm --version`
-runs. `/usr/local/bin` precedes the base image's `/usr/bin` on PATH, so Node 22 wins over
-the base Node 18. This is only a fallback for steps that run before `setup-node`;
-`setup-node` still selects each job's Node version. To bump Node, change the tag and
-refresh the `@sha256:` digest together (the spec requires a digest); the Dockerfile hash
-then changes the image tag and `start` rebuilds.
+symlinked into `/usr/local/bin`; the build fails unless `node --version` is exactly
+`v24.21.0` and `npm --version` is exactly `11.19.0`. `/usr/local/bin` precedes the base
+image's `/usr/bin` on PATH, so the pinned Node wins over the base Node 18. The image also
+installs `typescript@5.9.3` (the repository's own pin) for `tsc`, and `gitleaks` 8.30.1 from
+the upstream release, refused unless its SHA-256 matches that release's checksums entry.
+
+`ACTIONS_RUNNER_HOOK_JOB_STARTED` points at `/opt/bp/job-started.sh`, which runs before a
+job's first step and fails the job when the system `node`/`npm` differ from the pin or
+`gitleaks`/`tsc` are missing. `scripts/workflow-node-pin.test.mjs` fails when the image tag,
+its build check or the hook stops matching the workflows' `setup-node` pin. To bump Node,
+move every workflow pin, the image tag with its `@sha256:` digest, the build check and the
+hook together; the Dockerfile hash then changes the image tag and `start` rebuilds.
 
 ## Prerequisites
 

@@ -13767,6 +13767,13 @@ covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
 one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
 through `${{ matrix.node-version }}`
 (`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
+The local self-hosted runner image's system Node, which a job runs on before `setup-node` and
+for its whole run when it skips `setup-node`, MUST be that same exact pin with the npm it ships;
+the image build MUST check both versions, MUST put `gitleaks` and `tsc` on PATH, and MUST
+register a job-started hook that refuses a job when the system `node` or `npm` differs from the
+pin or either tool is missing (`scripts/ops/runner/Dockerfile`,
+`scripts/ops/runner/job-started.sh`; `scripts/workflow-node-pin.test.mjs` keeps the image tag,
+its build check and the hook equal to the workflows' pin).
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes

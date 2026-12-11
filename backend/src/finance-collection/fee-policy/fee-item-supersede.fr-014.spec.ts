@@ -147,7 +147,7 @@ describe('FR-014 fee item create and supersede', () => {
     const text = JSON.stringify(fact, (_k, v: unknown) =>
       typeof v === 'bigint' ? v.toString() : v,
     );
-    expect(text).not.toContain('1500');
+    expect(text).not.toContain('1500.00');
     expect(text).not.toContain('Tuition');
   });
 

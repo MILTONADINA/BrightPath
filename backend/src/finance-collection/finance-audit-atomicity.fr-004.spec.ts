@@ -34,7 +34,10 @@ import { itemIntentId } from './obligations/finance-obligation-capture.helper';
 import { bulkGenerateInvoices } from '../finance/bulk-invoice-generation.helper';
 import { publishedFeeVersions } from '../finance/fee-policy-version.spec-helper';
 import { updateFinanceFeeStructureSerialized } from '../finance/fee-structure-update.helper';
-import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import {
+  auditFactsFake,
+  auditFactsTableFake,
+} from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('../finance/refund-row-lock.helper', () => ({
   lockRefundRow: jest.fn().mockResolvedValue(undefined),
@@ -198,7 +201,10 @@ const FORBIDDEN =
 
 function recordingTx() {
   const create = jest.fn().mockResolvedValue({});
-  return { tx: { audit_logs: { create } } as never, create };
+  return {
+    tx: { audit_logs: { create }, ...auditFactsFake() } as never,
+    create,
+  };
 }
 
 function assertOpaque(data: Record<string, unknown>) {
@@ -311,6 +317,9 @@ describe('FR-004 audit metadata is opaque', () => {
           resourceType: 'FinanceWaiver',
           resourceId: INVOICE_A,
           action: 'finance.waiver.requested',
+          organizationId: SCHOOL,
+          operation: 'finance.waiver.request',
+          intentId: INVOICE_A,
         }),
       (tx) =>
         writeProviderAudit(tx, {

@@ -96,7 +96,7 @@
 
 - **FR-022**: In-app, push, SMS, email, WhatsApp and voice MUST be independent capabilities with their own provider, legal, privacy, accessibility, cost and outcome semantics; installing an SDK or naming a provider MUST NOT enable a channel or make it a fallback (BLUEPRINT.md chapter 10 preamble).
 - **FR-023** (`BP-BLUEPRINT-0301-R02-AC-001`, `BP-BLUEPRINT-0478-R04-AC-001`): Message and audience acceptance, with its audit and outbox rows, MUST commit durably before dispatch; dispatch workers claim with lease and compare-and-set, use operation-specific retry and reconciliation, and recheck every mutable gate (relationship, preference, quiet hours, budget, entitlement, block, restriction) before the effect.
-- **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority.
+- **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority. Two acts are authorized by relationship alone, with no capability: only the sender of the decided message MAY file a moderation appeal against that decision, and only a named recipient of an emergency escalation MAY acknowledge it; any other account MUST be refused.
 - **FR-025** (`BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-FILE-ATTACH-001`): Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
 - **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
 
@@ -473,6 +473,41 @@ announcement and message-version authority keyed by role labels, approval and
 preview routes gated only by role lists, and the relationship-only appeal filing
 and emergency acknowledgement that the row's text does not name (FR-024). Each
 needs a CTO decision and a contract change, not a small fix.
+
+### FR-022 and FR-024 capability plan 2026-12-11
+
+Delegated CTO decision (owner delegation, relayed 2026-12-11; not owner-signed).
+
+- **FR-024 wording (applied):** the row now names the two relationship-only acts.
+  Appeal filing is limited to the sender of the decided message
+  (`moderation/comm-moderation-step.helper.ts`, `MODERATION_APPEAL_NOT_PARTY`) and
+  acknowledgement to a named recipient of an escalation
+  (`emergency/comm-emergency-rules.helper.ts`, `EMERGENCY_ACK_NOT_RECIPIENT`). The
+  refusals are proven by `moderation/comm-moderation.spec.ts` ("lets only the
+  author of the decided message file an appeal") and
+  `emergency/comm-emergency.spec.ts` ("acknowledgement is the named recipient's own
+  act"); removing either check fails its test. The relayed wording said "a
+  guardian acting on their own child"; the code ties both acts to the message and
+  the escalation, not to a learner, so the row states what the code enforces.
+- **Not applied: granting the new capabilities to the roles that send today.**
+  CLAUDE.md rule 10, `docs/architecture/RBAC.md` and this row say a role label
+  never creates authority, so a role-keyed grant would leave FR-024 failing. The
+  communication grant source is `DenyAllCommCapabilityGrants` until OWNER-GRANT-001
+  binds a reviewed source; a source that grants by assignment or relationship
+  needs stored grants, which is a migration. Per the delegated instruction, this
+  part stops at the plan below.
+- **Plan, after OWNER-GRANT-001:** (1) a stored grant source (tenant- and
+  school-scoped, RLS on, migration) bound to `COMM_CAPABILITY_GRANTS`; (2) FR-022:
+  one capability per channel (in-app, push, email, WhatsApp) in
+  `communication.capabilities.ts`, regenerated into OpenAPI and Dart, and
+  notification delivery asking the named channel's capability and provider
+  admission before any push, email or SMS effect, refusing that channel with a
+  recorded outcome; (3) FR-024: announcement-version and message-version
+  operations, send approval create and review, and the preview check move from
+  role lists to `requireCommCapability` with relationship, resource and purpose;
+  (4) seed grants for the people who send today so nothing that works now stops.
+  Steps 2 and 3 MUST ship with or after step 1: under the deny-all source they
+  would refuse every notification channel, including invitation email.
 
 ## Testing Strategy & Quality Gates
 

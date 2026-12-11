@@ -148,6 +148,26 @@ export const PRODUCTION_SIGNAL_CATALOGUE: readonly ProductionSignalClass[] =
       },
     },
     {
+      // ADR-013 (delegated decision, not owner-signed): a request for a decoy
+      // path. No legitimate client ever sends one. Labels are closed classes.
+      name: 'tripwire_hit_total',
+      kind: 'counter',
+      category: 'traffic',
+      owner: OWNER,
+      runbook: 'Tripwire hit',
+      labels: {
+        decoy_class: [
+          'admin_console',
+          'debug_dump',
+          'secret_file',
+          'cms_probe',
+        ],
+        method: ['GET', 'HEAD', 'POST', 'other'],
+      },
+      provisionalAlert:
+        'any admin_console or debug_dump hit; cms_probe and secret_file are reviewed daily',
+    },
+    {
       name: 'evidence_incomplete_total',
       kind: 'counter',
       category: 'errors',

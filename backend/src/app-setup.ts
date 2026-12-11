@@ -24,6 +24,7 @@ import { providerCallbackRawParser } from './common/provider-callback-raw-parser
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
 import { machineRouteIntake } from './common/machine-route-intake.helper';
+import { mountDecoyRouteTripwire } from './security/tripwire/decoy-route-tripwire.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -160,6 +161,11 @@ export function configureApp(
   // O-53-4: in a release-restricted runtime a path no mounted handler matches
   // (build-absent or never existing) answers 404 RELEASE.OPERATION.DISABLED.
   answerUnregisteredRoutesAsDisabled(app);
+
+  // ADR-013 (delegated decision, not owner-signed): decoy-route tripwire, off
+  // unless BRIGHTPATH_TRIPWIRES_ENABLED=true. It only observes and calls
+  // next(); a decoy gets the same not-found answer as any unknown path.
+  mountDecoyRouteTripwire(app, process.env);
 
   // Classify before a parser can reject; this grants no execution authority.
   app.use(machineRouteIntake(app));

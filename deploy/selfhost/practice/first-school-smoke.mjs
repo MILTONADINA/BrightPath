@@ -15,7 +15,8 @@
 //   node first-school-smoke.mjs --origin https://<practice host>:<port> --ca <ca.pem> --organization <leaf uuid> \
 //     (--sessions <sessions.json> --account <name> | --login <file with EMAIL= and PASSWORD=>) \
 //     [--date YYYY-MM-DD] [--academic-year <uuid>] [--schema-variant <uuid>] [--level-code G1] \
-//     [--teacher-account <name> | --teacher-login <file>] [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] \
+//     [--teacher-account <name> | --teacher-login <file>] [--teacher-staff <uuid>] \
+//     [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] \
 //     [--supersedes-calendar <published calendar id>] [--catalogue <entries.ts>] [--allow-uncatalogued]
 //
 // S13-S16 (session open, roster, commit, read-back) run as the teacher session when one is given: opening a
@@ -106,6 +107,24 @@ export function steps() {
       }),
       keep: (d, c) => {
         c.academicYearId = d?.id;
+      },
+    },
+    {
+      // The class (S10a) and the cohort publish both need a grade level at this school with the level code.
+      id: 'S04a',
+      title: 'grade level',
+      binding: 'POST /api/v1/academic/grade-levels',
+      path: () => '/api/v1/academic/grade-levels',
+      expect: [201],
+      body: (c) => ({
+        organization_id: c.organizationId,
+        name: `Smoke level ${c.levelCode}`,
+        code: c.levelCode,
+        level: 1,
+        education_level: 'primary',
+      }),
+      keep: (d, c) => {
+        c.gradeLevelId = d?.id;
       },
     },
     {
@@ -212,6 +231,45 @@ export function steps() {
       },
     },
     {
+      // Attendance, timetable and report cards read who is in a class from classes and
+      // student_enrollments (delegated decision 2026-12-11), so the school creates its class
+      // there with the teacher as its class teacher.
+      id: 'S10a',
+      title: 'class create',
+      binding: 'POST /api/v1/classes',
+      path: () => '/api/v1/classes',
+      expect: [201],
+      needs: ['academicYearId', 'gradeLevelId', 'teacherStaffId'],
+      body: (c) => ({
+        name: `Smoke class ${c.stamp}`,
+        organization_id: c.organizationId,
+        academic_year_id: c.academicYearId,
+        grade_level_id: c.gradeLevelId,
+        class_teacher_id: c.teacherStaffId,
+        capacity: 40,
+      }),
+      check: (d) => (d?.default_section_id ? null : 'no default_section_id returned'),
+      keep: (d, c) => {
+        c.classId = d?.id;
+        c.sectionId = d?.default_section_id;
+      },
+    },
+    {
+      id: 'S10b',
+      title: 'class enrolment',
+      binding: 'POST /api/v1/enrollments',
+      path: () => '/api/v1/enrollments',
+      expect: [201],
+      needs: ['learnerId', 'sectionId', 'gradeLevelId', 'academicYearId'],
+      body: (c) => ({
+        student_id: c.learnerId,
+        class_section_id: c.sectionId,
+        grade_level_id: c.gradeLevelId,
+        academic_year_id: c.academicYearId,
+        enrollment_date: c.date,
+      }),
+    },
+    {
       id: 'S11',
       title: 'attendance policy draft (row 23)',
       binding: 'POST /api/v1/attendance/policies',
@@ -242,17 +300,17 @@ export function steps() {
       },
     },
     {
-      // The cohort the school published is the only cohort a released route gives it.
+      // The class the school created (S10a): attendance resolves the cohort in classes.
       id: 'S13',
       actor: 'teacher',
       title: 'attendance session open (row 24)',
       binding: `POST ${S}`,
       path: () => S,
       expect: [201],
-      needs: ['cohortKey', 'policyVersionId'],
+      needs: ['classId', 'policyVersionId'],
       body: (c) => ({
         intent_id: randomUUID(),
-        cohort_id: c.cohortKey,
+        cohort_id: c.classId,
         session_date: c.date,
         configured_session_id: CONFIGURED_SESSION,
       }),
@@ -479,6 +537,8 @@ async function main() {
     levelCode: a['level-code'] ?? 'G1',
     academicYearId: a['academic-year'],
     schemaVariantId: a['schema-variant'],
+    // The teacher's staff id, for the class teacher of S10a: no released route gives it to the administrator.
+    teacherStaffId: a['teacher-staff'],
     supersedesCalendarId: a['supersedes-calendar'],
   };
   const catalogue = await loadCatalogue(a.catalogue ?? DEFAULT_CATALOGUE);

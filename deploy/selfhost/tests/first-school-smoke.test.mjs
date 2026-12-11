@@ -29,6 +29,10 @@ const IDS = {
   policy: '30000000-0000-4000-8000-000000000008',
   session: '30000000-0000-4000-8000-000000000009',
   commit: '30000000-0000-4000-8000-00000000000a',
+  gradeLevel: '30000000-0000-4000-8000-00000000000b',
+  class: '30000000-0000-4000-8000-00000000000c',
+  section: '30000000-0000-4000-8000-00000000000d',
+  teacherStaff: '30000000-0000-4000-8000-00000000000e',
 };
 const context = () => ({
   organizationId: ORG,
@@ -39,6 +43,7 @@ const context = () => ({
   termEnd: '2026-12-31',
   levelCode: 'G1',
   schemaVariantId: '30000000-0000-4000-8000-0000000000ff',
+  teacherStaffId: IDS.teacherStaff,
 });
 // Every step catalogued, so the happy path exercises the whole walk.
 const allCatalogued = () =>
@@ -54,7 +59,10 @@ function workingSchool(overrides = {}) {
     'GET /api/v1/auth/web-session/status': () =>
       ok(200, { principal: { id: 'p' }, csrfToken: 'never-printed' }),
     'POST /api/v1/academic/years': () => ok(201, { id: IDS.year }),
+    'POST /api/v1/academic/grade-levels': () => ok(201, { id: IDS.gradeLevel }),
     'POST /api/v1/academic/level-structures': () => ok(201, { id: 'ls' }),
+    'POST /api/v1/classes': () => ok(201, { id: IDS.class, default_section_id: IDS.section }),
+    'POST /api/v1/enrollments': () => ok(201, { id: 'enrolment' }),
     'POST /api/v1/academic/calendars': () => ok(201, { id: IDS.draft, status: 'draft' }),
     [`POST /api/v1/academic/calendars/${IDS.draft}/publish`]: () =>
       ok(201, { id: IDS.calendar, status: 'published' }),
@@ -109,7 +117,14 @@ test('a working school passes every step, threads each returned id into the next
     .body;
   assert.equal(commit.mode, 'commit');
   assert.equal(commit.cohort_version_id, IDS.cohortVersion);
-  assert.equal(body('/api/v1/attendance/configured-sessions').cohort_id, IDS.cohortKey);
+  // The class goes in at the school's grade level, with the teacher as its class teacher; the learner is
+  // enrolled in its default section; attendance opens on that class (classes is what attendance reads).
+  assert.equal(body('/api/v1/classes').grade_level_id, IDS.gradeLevel);
+  assert.equal(body('/api/v1/classes').academic_year_id, IDS.year);
+  assert.equal(body('/api/v1/classes').class_teacher_id, IDS.teacherStaff);
+  assert.equal(body('/api/v1/enrollments').student_id, IDS.learner);
+  assert.equal(body('/api/v1/enrollments').class_section_id, IDS.section);
+  assert.equal(body('/api/v1/attendance/configured-sessions').cohort_id, IDS.class);
   assert.deepEqual(body(`/api/v1/attendance/configured-sessions/${IDS.session}/commits`), {
     intent_id: body(`/api/v1/attendance/configured-sessions/${IDS.session}/commits`).intent_id,
     base_roster_version: 3,
@@ -132,7 +147,7 @@ test('a registered refusal is reported with its status and code, and every step 
   assert.equal(r.S08.outcome, 'refused');
   assert.equal(r.S08.status, 422);
   assert.equal(r.S08.code, 'ACADEMIC_COHORT_LEVEL_INVALID');
-  for (const id of ['S09', 'S10', 'S13', 'S14', 'S15', 'S16'])
+  for (const id of ['S09', 'S10', 'S10b', 'S14', 'S15', 'S16'])
     assert.equal(r[id].outcome, 'skipped', id);
   assert.match(r.S09.detail, /cohortVersionId/);
   // Policy steps do not depend on the cohort and still ran.
@@ -337,7 +352,7 @@ test('printed lines carry status and code but never a body, cookie or CSRF value
     .join('\n');
   assert.match(
     out,
-    /^REFUSED S08 POST \/api\/v1\/academic\/cohorts \[op\.7\] status=403 code=FORBIDDEN cohort publish/m
+    /^REFUSED S08 POST \/api\/v1\/academic\/cohorts \[op\.8\] status=403 code=FORBIDDEN cohort publish/m
   );
   assert.doesNotMatch(out, /never-printed|leak-me|Smoke Learner|SMOKE-/);
 });

@@ -3255,6 +3255,153 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:publication.grade.withdraw',
   },
+  // ------------- GRADE WRITES (FIRST_SCHOOL_PORTAL_V1 rows 30, 32, 33)
+  //
+  // The write of each row whose read-back is listed above (ACADEMIC
+  // PUBLICATION READ-BACKS): without these a release can show a grade sheet,
+  // a version history and the published list, but cannot save, decide or
+  // publish a grade. Same rule as rows 31, 34, 35: one entry per route, each
+  // naming exactly one row (OPEN-1, corrected OPEN-2); admitAcademicOperation
+  // resolves one school among the caller's current grant schools inside the
+  // session tenant and every grade_versions read/write carries tenant_id plus
+  // organization_id, so each is TENANT_SCHOOL_RESOURCE. No cross-row
+  // dependency is declared, as for rows 34 and 35. Moderation
+  // (BP-GRADE-MODERATE-001, no list A row), the profile-denied bulk draft
+  // transform and the review queue read stay uncatalogued. Listing is not
+  // enabling: each binding is served only when the active manifest admits its
+  // exact operation id.
+  {
+    catalogue_operation_id: 'publication.grade.draft.save',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-DRAFT-001',
+    acceptance_ids: [
+      'BP-GRADE-DRAFT-AC-001',
+      'BP-BLUEPRINT-0055-R01-AC-001',
+      'BP-BLUEPRINT-0176-R01-AC-001',
+      'BP-BLUEPRINT-0178-R02-AC-001',
+      'BP-BLUEPRINT-0184-R01-AC-001',
+      'BP-BLUEPRINT-0185-R01-AC-001',
+      'BP-BLUEPRINT-0317-R01-AC-001',
+      'BP-BLUEPRINT-0474-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same draft version; a stale base version or a changed scale is a typed conflict that keeps both versions',
+    purpose:
+      'save one learner draft grade for one assessment as a new immutable version',
+    resource_scope:
+      'one learner on one assessment roster inside the caller tenant, at the one school resolved from the caller current grants',
+    duty_separation:
+      'a draft publishes nothing; submission, approval and publication are separate operations',
+    projection: 'the saved draft version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.draft.save',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.decide',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/decision',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-APPROVE-001',
+    acceptance_ids: [
+      'BP-GRADE-APPROVE-AC-001',
+      'BP-BLUEPRINT-0055-R04-AC-001',
+      'BP-BLUEPRINT-0177-R03-AC-001',
+      'BP-BLUEPRINT-0179-R01-AC-001',
+      'BP-BLUEPRINT-0474-R04-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same decision version; a stale, ineligible or already decided version is a typed refusal and nothing is appended',
+    purpose:
+      'approve or reject one eligible grade version with a reason, as a linked version',
+    resource_scope:
+      'one grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'the preparer of a grade cannot decide it, and a reviewer who declares a conflict cannot decide; approval publishes nothing',
+    projection: 'the appended decision version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.decide',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/publication',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-PUBLISH-001',
+    acceptance_ids: [
+      'BP-GRADE-PUBLISH-AC-001',
+      'BP-BLUEPRINT-0055-R05-AC-001',
+      'BP-BLUEPRINT-0177-R04-AC-001',
+      'BP-BLUEPRINT-0182-R01-AC-001',
+      'BP-BLUEPRINT-0317-R03-AC-001',
+      'BP-BLUEPRINT-0474-R05-AC-001',
+      'BP-BLUEPRINT-0659-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same published version; a version that is not approved or not the latest is a typed refusal',
+    purpose:
+      'publish one approved grade version to the authorized staff audience by one explicit act',
+    resource_scope:
+      'one approved grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'the preparer of a grade cannot publish it; only an approved version is eligible',
+    projection: 'the published version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.publish',
+  },
   // ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)
   //
   // No entry. Each row was checked against the rule of this slice (P2 CTO

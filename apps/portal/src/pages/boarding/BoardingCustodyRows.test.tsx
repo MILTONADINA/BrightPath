@@ -3,13 +3,14 @@
  * and roll call. The boarding dashboard links to these screens.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { OccupancyTable } from '@/components/boarding/custody/OccupancyTable';
 import { RollCallRoster } from '@/components/boarding/custody/RollCallRoster';
 import { toRollCallStatus } from '@/lib/api/boarding/roll-calls';
 import { ReturnForm } from '@/components/boarding/transitions/ReturnForm';
 import { isOverdueNotArrived } from '@/components/boarding/transitions/format';
 import { LeaveList } from '@/components/boarding/transitions/LeaveList';
+import { PlacementForm } from '@/components/boarding/custody/PlacementForm';
 import type { LeaveRequestRow } from '@/lib/api/boarding/leave-decisions';
 
 // The status shown is the chip; buttons and the observed column are other text.
@@ -65,6 +66,22 @@ vi.mock('@/hooks/useBoarding/use-occupancy', () => ({
     fetchNextPage: vi.fn(),
   }),
   usePlacedLearnerNames: () => ({ data: new Map<string, string>() }),
+}));
+
+const placeMutate = vi.fn();
+vi.mock('@/hooks/useBoarding/use-placements', () => ({
+  // Room A has free beds: an availability count, not a bed assignment.
+  usePlacementRooms: () => ({
+    isLoading: false,
+    error: null,
+    data: [{ id: 'room-a', room_number: 'A1', capacity: 4, occupied: 1 }],
+    refetch: vi.fn(),
+  }),
+  usePlacementLearnerSearch: () => ({
+    data: [{ id: 'learner-1', label: 'Ada N.' }],
+    isFetching: false,
+  }),
+  usePlaceLearner: () => ({ isPending: false, mutate: placeMutate }),
 }));
 
 const leaveRows: LeaveRequestRow[] = [];
@@ -170,5 +187,37 @@ describe('BPA-BOARDING D4', () => {
     // returned or overdue.
     expect(chips).toEqual(['Approved, not departed']);
     expect(within(table).queryByTestId('overdue-not-arrived')).toBeNull();
+  });
+});
+
+describe('BPA-BOARDING D4', () => {
+  it('BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed', () => {
+    render(<PlacementForm dormitoryId="d1" online />);
+    const submit = screen.getByRole('button', { name: 'Place learner' });
+    // A room with free beds and a chosen learner still assign nothing.
+    fireEvent.click(screen.getByRole('radio', { name: /A1/ }));
+    const learner = screen.getByRole('combobox', { name: /Learner/ });
+    fireEvent.change(learner, { target: { value: 'Ada' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Ada N.' }));
+    expect(submit).toBeDisabled();
+    // Only a named bed with a reviewed reason makes a placement request.
+    fireEvent.change(screen.getByRole('textbox', { name: /Bed label/ }), {
+      target: { value: 'B-2' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: /Reason for placement/ }), {
+      target: { value: 'Term start' },
+    });
+    expect(submit).toBeEnabled();
+    // A role without the boarding capability is refused, and nothing shows as placed.
+    placeMutate.mockImplementation((_vars, opts: { onError: (e: unknown) => void }) =>
+      opts.onError({ response: { status: 403, data: { code: 'BOARDING_CAPABILITY_REQUIRED' } } })
+    );
+    fireEvent.click(submit);
+    expect(placeMutate.mock.calls[0][0].input).toMatchObject({
+      room_id: 'room-a',
+      bed_number: 'B-2',
+    });
+    expect(screen.getByTestId('custody-denied')).toBeInTheDocument();
+    expect(screen.queryByText('Placement recorded.')).toBeNull();
   });
 });

@@ -171,7 +171,7 @@
    {
     "requirement": "BP-BOARDING-PLACE-001",
     "acceptance": "BP-BOARDING-PLACE-AC-001",
-    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/DormitoryManagement.test.tsx::BPA-BOARDING D4 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed"
+    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/BoardingCustodyRows.test.tsx::BPA-BOARDING D4 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed"
    },
    {
     "requirement": "BP-BOARDING-RETURN-001",

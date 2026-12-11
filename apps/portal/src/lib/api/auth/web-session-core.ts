@@ -52,8 +52,8 @@ export async function webSessionLogin(email: string, password: string): Promise<
   if (result.ok && result.principal === null) throw new WebSessionError('not-enabled', 200);
   if (result.ok) return project(result.principal);
   const failure = result.reason === 'invalid' ? 'denied' : result.reason === 'throttled' ? 'throttled'
-    : result.reason === 'disabled' ? 'disabled' : result.reason === 'rejected' ? 'refused' : 'unavailable';
-  throw new WebSessionError(failure, failure === 'denied' ? 401 : failure === 'throttled' ? 429 : 503);
+    : result.reason === 'busy' ? 'busy' : result.reason === 'disabled' ? 'disabled' : result.reason === 'rejected' ? 'refused' : 'unavailable';
+  throw new WebSessionError(failure, failure === 'denied' ? 401 : failure === 'throttled' || failure === 'busy' ? 429 : 503);
 }
 export async function webSessionStatus(): Promise<WebSessionPrincipal | null> {
   if (getPortalSessionMode() === 'unavailable') return null;

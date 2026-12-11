@@ -28,6 +28,10 @@ export interface BffHttpResult {
   body: unknown;
   /** The registered ADR-007 release 503 (RELEASE_AUTHORITY_UNAVAILABLE), as opposed to any other 503. */
   releaseRefused?: boolean;
+  /** INV-SEC-197: sign-in/refresh stood, its stage-two status read stayed throttled (429) after retries. */
+  busy?: boolean;
+  /** With `busy`: the ceremony's own answer (subject reference and the proof of the cookie it set). */
+  rotated?: { subjectReference: string; csrfToken: string } | null;
 }
 
 export interface BffRequest {

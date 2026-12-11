@@ -201,7 +201,7 @@ export async function loginWithUsernameOrEmail(
       userId = (await webSessionLogin(email, password)).userId;
     } catch (error) {
       // INV-SEC-020: one generic message for denial and throttling.
-      if (error instanceof WebSessionError && error.failure === "unavailable") {
+      if (error instanceof WebSessionError && (error.failure === "unavailable" || error.failure === "busy")) {
         return { success: false, error: error.message };
       }
       return { success: false, error: GENERIC_LOGIN_FAILURE };

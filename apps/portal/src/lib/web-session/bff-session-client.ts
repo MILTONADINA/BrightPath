@@ -163,7 +163,7 @@ export class BffSessionClient {
       return accepted ? loginResultOf(parsed) : { ok: false, reason: "rejected" };
     }
     if (result.status === 401 || result.status === 400) return { ok: false, reason: "invalid" };
-    if (result.status === 429) return { ok: false, reason: "throttled" };
+    if (result.status === 429) return { ok: false, reason: result.busy ? "busy" : "throttled" };
     const unavailable = unavailableReasonFor(result.status);
     if (unavailable) return { ok: false, reason: unavailable };
     return { ok: false, reason: "rejected" };
@@ -196,13 +196,13 @@ export class BffSessionClient {
     if (result.status === 200) {
       if (parsed) return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
     } else if (result.status === 429) {
+      if (result.rotated) setCsrfProof(result.rotated.csrfToken); // busy status read: the cookie rotated (INV-SEC-197)
       return "throttled";
     } else if (result.status === 404 || result.status === 501) {
       this.#set({ kind: "unavailable", reason: "disabled" });
       return "unavailable";
     }
-    // 401/403/409 (terminal fence), an ambiguous lost response (0), 5xx and a malformed 200 all fence: the server
-    // chain may already be rotated or REAUTH_REQUIRED, so the old cookie is never offered again.
+    // 401/403/409, a lost response (0), 5xx and a malformed 200 fence: the chain may be rotated or REAUTH_REQUIRED.
     await this.#fence("reauth");
     return "reauth_required";
   }

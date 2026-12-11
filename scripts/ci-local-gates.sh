@@ -199,6 +199,23 @@ PY
 [ $? -ne 0 ] && fail=1
 if [ "${1:-}" = '--graph-proof-only' ]; then exit "$fail"; fi
 
+# Every tool, pin, dependency tree, receipt and repository precondition the
+# gates below need, checked in seconds instead of where each is first used
+# (gate [28] used to find a stale backend receipt only after the portal shards
+# of gate [21]). It stops the run only on an item whose absence makes a named
+# later gate fail anyway, so it changes when a doomed run fails, never whether.
+# CI_LOCAL_GATES_PREFLIGHT=report prints the same list, records the failure and
+# runs every gate regardless.
+hr; echo "[preflight] Tools, pinned versions, installs, Docker, clean tree and backend receipt"
+bash scripts/ci-local-gates-preflight.sh --selftest && bash scripts/ci-local-gates-preflight.sh
+if [ $? -ne 0 ]; then
+  fail=1
+  if [ "${CI_LOCAL_GATES_PREFLIGHT:-}" != 'report' ]; then
+    echo "     Stopped before gate [1]. Fix the list above, or set CI_LOCAL_GATES_PREFLIGHT=report to run every gate anyway."
+    hr; echo "GATES: FAILED"; exit 1
+  fi
+fi
+
 
 # A `node --test` invocation on an EMPTIED file reports "# pass 1" and exits 0,
 # so a green exit status alone cannot prove that the named suite still exists.

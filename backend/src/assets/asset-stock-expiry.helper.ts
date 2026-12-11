@@ -24,11 +24,11 @@ function startOfUtcDay(now: Date): number {
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 }
 
-function isExpired(expiry: Date | null, now: Date): boolean {
+export function isExpired(expiry: Date | null, now: Date): boolean {
   return expiry !== null && expiry.getTime() < startOfUtcDay(now);
 }
 
-interface LotState {
+export interface LotState {
   balance: Prisma.Decimal;
   expiry: Date | null;
 }
@@ -38,7 +38,7 @@ interface LotState {
  * (fail closed when receipts of one lot disagree). Movements with no lot fall
  * into the `null` lot, which carries no expiry.
  */
-async function lotStates(
+export async function lotStates(
   tx: Prisma.TransactionClient,
   tenantId: string,
   item: StockItemRow,

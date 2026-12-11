@@ -508,3 +508,80 @@ describe('the decision-gate case-event read is bounded by the closed event-kind 
     });
   });
 });
+
+describe('feature 16 decision rows (US-16.3)', () => {
+  it('feature 16 BP-EMPLOYMENT-DECIDE-001 FR-006: a high-impact decision commits only through the published human process; a finding or category never selects the sanction, and stale authority, a missing employee response or an unresolved required review each block it with no write, so case evidence stays as it was', async () => {
+    // The human names the decision; a category, score or absence is refused.
+    const withCategory = await validate(
+      plainToInstance(EmploymentDecisionCommitDto, {
+        ...commitDto(),
+        complaint_category: 'gross_misconduct',
+        decision_kind: undefined,
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(withCategory.map((e) => e.property).sort()).toEqual([
+      'complaint_category',
+      'decision_kind',
+    ]);
+
+    const blocked: Array<[World, Record<string, unknown>, string]> = [
+      [
+        { roles: [{ role: 'admin', organization_id: 'other-school' }] },
+        {},
+        'decider_authority_current',
+      ],
+      [{ response: null }, {}, 'employee_response_or_waiver'],
+      [{}, { reviews: [] }, 'required_reviews_resolved'],
+      [{ policy: null }, {}, 'decision_policy_published'],
+    ];
+    for (const [world, over, gate] of blocked) {
+      const { service, tx } = build(world);
+      expect(
+        await missingGatesOf(
+          service.commit(SUBJECT, TENANT, SCOPE, commitDto(over), DECIDER),
+        ),
+      ).toEqual([gate]);
+      expect(tx.employment_decisions.create).not.toHaveBeenCalled();
+      expect(tx.employment_complaint_events.create).not.toHaveBeenCalled();
+      expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    }
+
+    // Every gate met: the decision records the human's kind and its gates, and
+    // ends no employment.
+    const { service, tx } = build();
+    const result = await service.commit(
+      SUBJECT,
+      TENANT,
+      SCOPE,
+      commitDto(),
+      DECIDER,
+    );
+    expect(result.effect).toEqual(EMPLOYMENT_DECISION_EFFECT);
+    expect(EMPLOYMENT_DECISION_EFFECT.employmentEnded).toBe(false);
+    expect(tx.employment_decisions.create.mock.calls[0][0].data).toMatchObject({
+      decision_kind: 'sanction',
+      decided_by: DECIDER,
+      policy_version_id: POLICY,
+      response_id: 'response-1',
+    });
+  });
+
+  it('feature 16 BP-EMPLOYMENT-DISMISS-001 FR-007 NOT_PROVEN (a dismissal decision is gated on a finding, a response or waiver and reasons, and a category cannot authorize it, but no process ever makes a dismissal effective and the decision has no appeal gate: dismissal is not an exit transition type and EMPLOYMENT_DECISION_EFFECT.employmentEnded is false)', async () => {
+    const { service } = build({ response: null });
+    expect(
+      await missingGatesOf(
+        service.commit(
+          SUBJECT,
+          TENANT,
+          SCOPE,
+          commitDto({ decision_kind: 'dismissal' }),
+          DECIDER,
+        ),
+      ),
+    ).toEqual(['employee_response_or_waiver']);
+    expect(EMPLOYMENT_TRANSITION_TYPES as readonly string[]).not.toContain(
+      'dismissal',
+    );
+  });
+});

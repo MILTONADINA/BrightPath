@@ -27115,7 +27115,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "OPERATION.NOT_PERMITTED when the named school is not granted, or a tenant-wide level is not covered by every school"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

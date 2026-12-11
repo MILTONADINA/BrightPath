@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Body,
   Patch,
   Param,
@@ -20,17 +19,13 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { GradeLevelsService } from './academic/grade-levels.service';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
-import {
-  AcademicCreateGradeLevelDto,
-  AcademicUpdateGradeLevelDto,
-} from './academic/dto/academic.dto';
+import { AcademicUpdateGradeLevelDto } from './academic/dto/academic.dto';
 import { PaginationQueryDto } from './common/dto/pagination.dto';
 
 @ApiTags('Academic')
@@ -42,20 +37,8 @@ import { PaginationQueryDto } from './common/dto/pagination.dto';
 export class AcademicGradeLevelsController {
   constructor(private readonly gradeLevelsService: GradeLevelsService) {}
 
-  @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new grade level' })
-  @ApiResponse({ status: 201, description: 'Grade level created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  createGradeLevel(
-    @Request() req: Express.Request,
-    @Body() data: AcademicCreateGradeLevelDto,
-  ) {
-    return this.gradeLevelsService.create(
-      requireActorId(req.user?.sub),
-      data as unknown as Prisma.grade_levelsUncheckedCreateInput,
-    );
-  }
+  // POST grade-levels: AcademicGradeLevelCreateController (BP-ACADEMIC-LEVEL-001
+  // capability, never a role label; academic/academic-grade-level-create.controller.ts).
 
   @Get('grade-levels')
   @Roles(

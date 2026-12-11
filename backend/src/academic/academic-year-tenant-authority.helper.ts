@@ -23,6 +23,7 @@ export async function assertCoversEveryTenantSchool(
   prisma: Pick<PrismaService, 'organizations'>,
   tenantId: string,
   scope: ActorOrganizationScope | undefined,
+  refusal: string = ACADEMIC_YEAR_SHARED_REFUSAL,
 ): Promise<void> {
   const granted = new Set(scope?.organizationIds ?? []);
   const schools = await prisma.organizations.findMany({
@@ -47,7 +48,7 @@ export async function assertCoversEveryTenantSchool(
       statusCode: 403,
       error: 'Forbidden',
       code: ErrorCode.OPERATION_NOT_PERMITTED,
-      message: ACADEMIC_YEAR_SHARED_REFUSAL,
+      message: refusal,
     });
   }
 }

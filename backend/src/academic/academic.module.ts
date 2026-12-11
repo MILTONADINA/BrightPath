@@ -8,6 +8,7 @@ import { AcademicController } from '../academic.controller';
 import { AcademicYearCreateController } from './academic-year-create.controller';
 import { AcademicTermsController } from '../academic-terms.controller';
 import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
+import { AcademicGradeLevelCreateController } from './academic-grade-level-create.controller';
 import { AcademicProgramsCoursesController } from '../academic-programs-courses.controller';
 import { AcademicCoursesController } from '../academic-courses.controller';
 import { SubjectsController } from './subjects.controller';
@@ -44,6 +45,7 @@ import { AssessmentAssignmentsService } from './assessment-assignments.service';
     AcademicController,
     AcademicYearCreateController,
     AcademicTermsController,
+    AcademicGradeLevelCreateController,
     AcademicGradeLevelsController,
     AcademicProgramsCoursesController,
     AcademicCoursesController,

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import {
@@ -99,6 +100,7 @@ describe('AssetsService', () => {
     asset_condition_events: {
       create: jest.fn().mockResolvedValue({ id: 'cond-1', version_no: 1 }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
     },
@@ -1756,6 +1758,7 @@ function d3BaseModels(roles: Array<{ role: string; organization_id: string }>) {
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: D3_SCHOOL_A }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
 }

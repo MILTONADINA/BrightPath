@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetAccountingPolicyService } from './asset-accounting-policy.service';
 import {
@@ -68,6 +69,7 @@ function publishWorld() {
       updateMany: jest.fn(),
       delete: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };
@@ -193,6 +195,7 @@ describe('FR-002 valuation resolves class policy then accounting version on asOf
       accounting_policy_versions: {
         findFirst: jest.fn().mockResolvedValue(accounting),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
       $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
     };

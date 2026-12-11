@@ -11,6 +11,7 @@ import {
   leafCovers,
 } from './asset-stock-model.helper';
 import { AssetAccountingPolicyVersionDto } from './dto/asset-accounting-policy-versions.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export function accountingPolicyDigest(
   dto: AssetAccountingPolicyVersionDto,
@@ -156,7 +157,7 @@ export async function publishAccountingPolicyVersion(
           published_by: actorId,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           school_id: dto.organizationId,

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ValidationPipe } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -159,6 +160,7 @@ function world(
         Promise.resolve({ id: 'acq-1', created_at: new Date(), ...data }),
       ),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(({ data }: any) => {
         audits.push(data);
@@ -197,6 +199,14 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
     });
     expect(w.audits[0].changes.event).toBe('asset.condition.appended');
     expect((w.db as any).$transaction).toHaveBeenCalledTimes(1);
+    // Feature 15 FR-002: the chained audit fact lands in the same transaction.
+    const facts = (w.db as any).audit_facts.create.mock.calls;
+    expect(facts).toHaveLength(1);
+    expect(facts[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+      catalogue_operation_id: w.audits[0].action,
+    });
   });
 
   it('refuses a stale base version with ASSET.CONDITION.STALE and writes nothing', async () => {

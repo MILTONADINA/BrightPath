@@ -1160,6 +1160,32 @@ def validate_repository(
     ledger_bytes = _real_file(
         root / CANONICAL_LEDGER_PATH, "BLUEPRINT_RECONCILIATION.md"
     ).read_bytes()
+    return _validate_repository_payloads(
+        root,
+        manifest,
+        manifest_bytes,
+        blueprint_bytes,
+        ledger_bytes,
+        mode=mode,
+        verified_review_execution_receipts=verified_review_execution_receipts,
+        cryptographically_verified_owner_receipts=(
+            cryptographically_verified_owner_receipts
+        ),
+    )
+
+
+def _validate_repository_payloads(
+    root: Path,
+    manifest: Any,
+    manifest_bytes: bytes,
+    blueprint_bytes: bytes,
+    ledger_bytes: bytes,
+    *,
+    mode: str,
+    verified_review_execution_receipts: Collection[str] = (),
+    cryptographically_verified_owner_receipts: Collection[str] = (),
+) -> dict[str, Any]:
+    """The exact validation validate_repository applies to the canonical bytes."""
     result = validate_manifest_data(
         manifest,
         blueprint_bytes,
@@ -1178,22 +1204,225 @@ def validate_repository(
     return result
 
 
-def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+class _SelftestFixtureError(Exception):
+    """A hostile fixture could not be derived; the case is reported as failed."""
+
+
+def _flip_hex(value: str) -> str:
+    return ("1" if value[0] == "0" else "0") + value[1:]
+
+
+def _multi_span_segment(manifest: dict[str, Any]) -> dict[str, Any]:
+    for segment in manifest["segments"]:
+        if len(segment["spans"]) >= 2:
+            return segment
+    raise _SelftestFixtureError("no segment has two or more spans")
+
+
+def _first_span(manifest: dict[str, Any], classification: str) -> dict[str, Any]:
+    for segment in manifest["segments"]:
+        for span in segment["spans"]:
+            if span["classification"] == classification:
+                return span
+    raise _SelftestFixtureError(f"no {classification} span")
+
+
+def _hostile_status_ledger(
+    manifest: dict[str, Any], ledger: bytes
+) -> tuple[dict[str, Any], bytes]:
+    current = ledger_status(ledger)
+    other = "INCOMPLETE" if current == "COMPLETE" else "COMPLETE"
+    mutated = re.sub(
+        rf"(<!--\s*{LEDGER_STATUS_MARKER}:\s*){current}(\s*-->)",
+        rf"\g<1>{other}\g<2>",
+        ledger.decode("utf-8"),
+    ).encode("utf-8")
+    if mutated == ledger:
+        raise _SelftestFixtureError("ledger status marker was not rewritten")
+    manifest["ledger"]["sha256"] = sha256_bytes(mutated)
+    return manifest, mutated
+
+
+def _structure_selftest_cases() -> list[tuple[str, str, Any]]:
+    """(name, expected rejection fragment, mutate(manifest, blueprint, ledger)).
+
+    mutate returns (manifest, blueprint, ledger, reseal).  Resealing recomputes
+    manifest_id with the real seal_manifest so the targeted check is reached.
+    """
+
+    def tampered_manifest_id(m, b, l):
+        m["manifest_id"] = _flip_hex(m["manifest_id"])
+        return m, b, l, False
+
+    def tampered_blueprint_source(m, b, l):
+        return m, b + b"\n", l, True
+
+    def tampered_ledger_digest(m, b, l):
+        m["ledger"]["sha256"] = _flip_hex(m["ledger"]["sha256"])
+        return m, b, l, True
+
+    def ledger_status_mismatch(m, b, l):
+        m, l = _hostile_status_ledger(m, l)
+        return m, b, l, True
+
+    def missing_segment(m, b, l):
+        del m["segments"][-1]
+        return m, b, l, True
+
+    def tampered_segment_hash(m, b, l):
+        m["segments"][0]["sha256"] = _flip_hex(m["segments"][0]["sha256"])
+        return m, b, l, True
+
+    def overlapping_span(m, b, l):
+        _multi_span_segment(m)["spans"][1]["start"] -= 1
+        return m, b, l, True
+
+    def out_of_range_span(m, b, l):
+        _multi_span_segment(m)["spans"][-1]["end"] += 1
+        return m, b, l, True
+
+    def span_byte_gap(m, b, l):
+        del _multi_span_segment(m)["spans"][-1]
+        return m, b, l, True
+
+    def duplicate_span_id(m, b, l):
+        spans = _multi_span_segment(m)["spans"]
+        spans[1]["id"] = spans[0]["id"]
+        return m, b, l, True
+
+    def orphan_normative_span(m, b, l):
+        _first_span(m, "NORMATIVE")["candidate_ids"] = []
+        return m, b, l, True
+
+    def stale_candidate_statement(m, b, l):
+        if not m["candidates"]:
+            raise _SelftestFixtureError("no candidates")
+        candidate = m["candidates"][0]
+        candidate["statement_sha256"] = _flip_hex(candidate["statement_sha256"])
+        return m, b, l, True
+
+    def duplicate_candidate_id(m, b, l):
+        if not m["candidates"]:
+            raise _SelftestFixtureError("no candidates")
+        m["candidates"].insert(1, json.loads(json.dumps(m["candidates"][0])))
+        return m, b, l, True
+
+    return [
+        ("tampered_manifest_id", "manifest_id is stale", tampered_manifest_id),
+        ("tampered_blueprint_source", "source identity is stale", tampered_blueprint_source),
+        ("tampered_ledger_digest", "ledger.sha256 is stale", tampered_ledger_digest),
+        ("ledger_status_mismatch", "human ledger status binding is stale", ledger_status_mismatch),
+        ("missing_segment", "segment inventory is incomplete", missing_segment),
+        ("tampered_segment_hash", "identity/range/hash is stale", tampered_segment_hash),
+        ("overlapping_span", "creates a gap, overlap, or invalid range", overlapping_span),
+        ("out_of_range_span", "creates a gap, overlap, or invalid range", out_of_range_span),
+        ("span_byte_gap", "spans leave a byte gap", span_byte_gap),
+        ("duplicate_span_id", "span ids must be globally contiguous", duplicate_span_id),
+        ("orphan_normative_span", "must map to exactly one candidate", orphan_normative_span),
+        ("stale_candidate_statement", "candidates[0].statement_sha256 is stale", stale_candidate_statement),
+        ("duplicate_candidate_id", "candidate ids must be ordered and unique", duplicate_candidate_id),
+    ]
+
+
+def _selftest_classify(
+    root: Path, manifest_bytes: bytes, blueprint: bytes, ledger: bytes
+) -> dict[str, Any]:
+    """Classify in-memory bytes through the real structure-mode validation."""
+    return _validate_repository_payloads(
+        root,
+        strict_json(manifest_bytes, "blueprint reconciliation manifest"),
+        manifest_bytes,
+        blueprint,
+        ledger,
+        mode="structure",
+    )
+
+
+def selftest(root: Path | str) -> tuple[list[str], int]:
+    """Return (failed case names, hostile case count) for --structure.
+
+    Inputs are the real repository bytes, read once and never written; every
+    hostile case mutates a fresh in-memory copy.
+    """
+    root = Path(root).resolve()
+    failed: list[str] = []
+    try:
+        manifest_bytes = _real_file(
+            root / CANONICAL_MANIFEST_PATH, "blueprint reconciliation manifest"
+        ).read_bytes()
+        blueprint = _real_file(root / CANONICAL_BLUEPRINT_PATH, "BLUEPRINT.md").read_bytes()
+        ledger = _real_file(
+            root / CANONICAL_LEDGER_PATH, "BLUEPRINT_RECONCILIATION.md"
+        ).read_bytes()
+    except BlueprintReconciliationError:
+        return ["load_repository_inputs"], 0
+    try:
+        _selftest_classify(root, manifest_bytes, blueprint, ledger)
+    except Exception:  # noqa: BLE001 - any rejection of clean inputs is a failure
+        failed.append("clean_repository_inputs")
+    cases = _structure_selftest_cases()
+    for name, expected, mutate in cases:
+        try:
+            manifest = strict_json(manifest_bytes, "blueprint reconciliation manifest")
+            manifest, hostile_blueprint, hostile_ledger, reseal = mutate(
+                manifest, blueprint, ledger
+            )
+            if reseal:
+                manifest = seal_manifest(manifest)
+            hostile_bytes = canonical_bytes(manifest)
+        except Exception:  # noqa: BLE001 - an underivable fixture proves nothing
+            failed.append(name)
+            continue
+        try:
+            _selftest_classify(root, hostile_bytes, hostile_blueprint, hostile_ledger)
+        except BlueprintReconciliationError as error:
+            if expected not in str(error):
+                failed.append(name)
+            continue
+        except Exception:  # noqa: BLE001 - only a classified rejection counts
+            failed.append(name)
+            continue
+        failed.append(name)
+    return failed, len(cases)
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", default=".")
+    parser.add_argument("--root")
     parser.add_argument("--manifest")
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--structure", action="store_true")
     modes.add_argument("--anchor", action="store_true")
-    return parser.parse_args(argv)
+    modes.add_argument("--selftest", action="store_true")
+    return parser
+
+
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    # argv None: argparse reads the process arguments itself.  This frozen
+    # review-runtime module may import only the stdlib allowlisted in
+    # control_plane.py, which does not include the interpreter module.
+    return _parser().parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    if args.selftest:
+        root = args.root if args.root is not None else Path(__file__).resolve().parents[2]
+        failed, count = selftest(root)
+        if failed:
+            # parser.exit writes to stderr and exits with the given status.
+            _parser().exit(
+                1,
+                "".join(
+                    f"blueprint-reconciliation: SELFTEST FAIL {name}\n" for name in failed
+                ),
+            )
+        print(f"blueprint-reconciliation: SELFTEST PASS {count} hostile cases classified")
+        return 0
     mode = "structure" if args.structure else "anchor"
     try:
         result = validate_repository(
-            args.root,
+            args.root if args.root is not None else ".",
             mode=mode,
             manifest_path=args.manifest,
         )

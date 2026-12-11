@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** INV-SEC-185: source census only. Behaviour is exercised by the backend spec. */
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -127,7 +128,184 @@ export function census(root = ROOT) {
   return { files: files.length, found: found.sort(), entries, problems };
 }
 
+let SELFTEST_CASES = 0;
+
+/** Hostile cases (INV-VERIFY-001): each detector must fire, and clean inputs must pass. */
+export function selftest() {
+  const failures = [];
+  SELFTEST_CASES = 0;
+  const expect = (name, check) => {
+    SELFTEST_CASES += 1;
+    try {
+      if (!check()) failures.push(name);
+    } catch {
+      failures.push(name);
+    }
+  };
+  const throwsLike = (fn, pattern) => {
+    try {
+      fn();
+      return false;
+    } catch (error) {
+      return pattern.test(error.message);
+    }
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const ok = {
+    file: 'mail.template.ts',
+    site: '${base}/login',
+    class: 'NO_SECRET',
+    reason: 'A public login page grants no authority.',
+  };
+  const okKey = entryKey(ok);
+  const literal = (entries) => `export const EMAILED_LINK_INVENTORY = ${JSON.stringify(entries)};`;
+
+  expect('a built URL on a link base is a site', () =>
+    same(sitesIn('const u = `${origin}${path}#token=${token}`;'), [
+      '${origin}${path}#token=${token}',
+    ])
+  );
+  expect('a built URL on a non-link base is not a site', () =>
+    same(sitesIn('const k = `${tenantId}/files/${id}`;'), [])
+  );
+  expect('a template href is a site', () =>
+    same(sitesIn('<a href="${safeUrl}">'), ['href=${safeUrl}'])
+  );
+  expect('a handlebars href is a site', () =>
+    same(sitesIn('<a href="{{ loginUrl }}">'), ['href={{ loginUrl }}'])
+  );
+  expect('a notification link_url is a site', () =>
+    same(sitesIn("link_url: '/hod'"), ["link_url='/hod'"])
+  );
+  expect('a token query is secret-shaped', () => carriesSecret('${base}/reset?token=${t}'));
+  expect('a fragment credential is secret-shaped', () => carriesSecret('${base}/accept#t=${t}'));
+  expect('a key path segment is secret-shaped', () =>
+    carriesSecret('${base}/files/${signedKey}/x')
+  );
+  expect('a literal token path segment is secret-shaped', () => carriesSecret('${base}/token/abc'));
+  expect('a public login path is not secret-shaped', () => !carriesSecret('${base}/login'));
+  expect('an unlisted site is a problem', () =>
+    same(inventoryProblems([okKey, 'new.ts::${origin}/login'], [ok]), [
+      'unlisted: new.ts::${origin}/login',
+    ])
+  );
+  expect('a stale entry is a problem', () =>
+    same(inventoryProblems([], [ok]), [`stale: ${okKey}`])
+  );
+  expect('a duplicate entry is a problem', () =>
+    same(inventoryProblems([okKey], [ok, ok]), ['duplicate inventory entry'])
+  );
+  expect('an undeclared class and a short reason are problems', () =>
+    same(inventoryProblems([okKey], [{ ...ok, class: 'UNPROVED', reason: 'short' }]), [
+      `invalid class: ${okKey}`,
+      `missing reason: ${okKey}`,
+    ])
+  );
+  const leaking = { ...ok, site: '${base}/login?code=${code}' };
+  expect('a secret-shaped NO_SECRET is a problem', () =>
+    same(inventoryProblems([entryKey(leaking)], [leaking]), [
+      `secret-shaped NO_SECRET: ${entryKey(leaking)}`,
+    ])
+  );
+  expect('a new FINDING is a problem', () =>
+    same(inventoryProblems([okKey], [{ ...ok, class: 'FINDING' }]), [`new FINDING: ${okKey}`])
+  );
+  const acknowledged = {
+    ...ok,
+    file: 'communication/email/email-templates.service.ts',
+    site: 'href={{resetUrl}}',
+    class: 'FINDING',
+  };
+  expect('an acknowledged FINDING is clean', () =>
+    same(inventoryProblems([entryKey(acknowledged)], [acknowledged]), [])
+  );
+  expect('a matching listed site is clean', () => same(inventoryProblems([okKey], [ok]), []));
+  expect('a literal inventory parses', () => same(parseInventory(literal([ok])), [ok]));
+  expect('an empty inventory is refused', () =>
+    throwsLike(() => parseInventory(literal([])), /must not be empty/)
+  );
+  expect('a dynamic inventory is refused', () =>
+    throwsLike(
+      () => parseInventory('const EMAILED_LINK_INVENTORY = getEntries();'),
+      /literal array/
+    )
+  );
+  expect('a non-object inventory entry is refused', () =>
+    throwsLike(() => parseInventory('const EMAILED_LINK_INVENTORY = [entry];'), /literal object/)
+  );
+  expect('a computed inventory field is refused', () =>
+    throwsLike(
+      () => parseInventory('const EMAILED_LINK_INVENTORY = [{file: computed}];'),
+      /literal strings/
+    )
+  );
+  expect('a repeated inventory field is refused', () =>
+    throwsLike(
+      () => parseInventory("const EMAILED_LINK_INVENTORY = [{file: 'a', file: 'b'}];"),
+      /duplicate inventory field/
+    )
+  );
+  expect('an inventory entry missing metadata is refused', () =>
+    throwsLike(() => parseInventory(literal([{ file: 'missing.ts' }])), /missing site/)
+  );
+
+  const root = mkdtempSync(join(tmpdir(), 'bp-link-census-selftest-'));
+  try {
+    expect('a missing source tree fails closed', () => throwsLike(() => census(root), /ENOENT/));
+    const src = join(root, 'backend/src');
+    mkdirSync(join(src, 'common'), { recursive: true });
+    expect('an empty source tree fails the floor', () =>
+      throwsLike(() => census(root), /source census too small: 0/)
+    );
+    const sender = 'mail/sender.ts';
+    const senderSite = '${origin}/invite?token=${token}';
+    mkdirSync(join(src, 'mail'), { recursive: true });
+    writeFileSync(join(src, sender), `this.mailer.sendEmail(\`${senderSite}\`);\n`);
+    writeFileSync(join(src, 'mail/quiet.ts'), 'const u = `${origin}/login?code=${code}`;\n');
+    writeFileSync(
+      join(src, INVENTORY),
+      literal([
+        {
+          file: sender,
+          site: senderSite,
+          class: 'INVITATION',
+          reason: 'Synthetic selftest invitation.',
+        },
+      ])
+    );
+    for (let i = 0; i < MIN_SOURCE_FILES; i += 1) writeFileSync(join(src, `filler-${i}.ts`), '');
+    const result = census(root);
+    expect('the census finds a site in a sender file', () =>
+      result.found.includes(`${sender}::${senderSite}`)
+    );
+    expect(
+      'the census ignores a URL outside sender or renderer files',
+      () => !result.found.some((site) => site.startsWith('mail/quiet.ts::'))
+    );
+    expect(
+      'the census reports each missing known site',
+      () =>
+        KNOWN_SITES.every((site) => result.problems.includes(`known site missing: ${site}`)) &&
+        result.problems.length === KNOWN_SITES.length
+    );
+  } catch {
+    failures.push('the census fixture tree could be classified');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  return failures;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`emailed-link-inventory: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log(`emailed-link-inventory: SELFTEST PASS ${SELFTEST_CASES} hostile cases classified`);
+    process.exit(0);
+  }
   try {
     const result = census();
     for (const problem of result.problems) console.error(problem);

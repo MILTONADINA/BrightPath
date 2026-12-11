@@ -62,9 +62,13 @@ const MASKED = /\|\|\s*(?:true|:|echo\b)|(?<!\|)\|\s*tee\b/;
 /**
  * A script can prove it is able to fail when it parses a `--selftest` flag:
  * the flag alone is not enough — `scripts/run-migration-regression-gate.sh`
- * mentions `--selftest` only because it CALLS other runners with it.
+ * mentions `--selftest` only because it CALLS other runners with it. A Python
+ * argparse declaration of the option counts as parsing it.
  */
 export function looksLikeSelftestHost(source) {
+  // An argparse option declaration parses the flag too: argparse reads the
+  // process arguments itself, so the source need not name `sys.argv`.
+  if (/\.add_argument\(\s*['"]--selftest['"]/.test(source)) return true;
   return /--selftest/.test(source) && /(?:process\.argv|sys\.argv|"?\$@"?|\$1\b)/.test(source);
 }
 

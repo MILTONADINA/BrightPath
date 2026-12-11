@@ -433,12 +433,12 @@ node scripts/check-edge-control-plane-rows.mjs
 echo "     INV-SEC-145 / CTO-EDGE-V1-001: no enabled first-release operation may call an Edge Function."
 node_test_floor 'first-release no-Edge source guard' scripts/check-first-release-no-edge.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node scripts/check-first-release-no-edge.mjs
+node scripts/check-first-release-no-edge.mjs --selftest && node scripts/check-first-release-no-edge.mjs
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-138: build verifiers resolve from the backend-only Docker context, never the checkout parent."
 node_test_floor 'backend-only build verifier hermeticity' scripts/check-backend-build-hermetic.test.mjs 8
 [ $? -ne 0 ] && fail=1
-node scripts/check-backend-build-hermetic.mjs
+node scripts/check-backend-build-hermetic.mjs --selftest && node scripts/check-backend-build-hermetic.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
@@ -511,6 +511,7 @@ node scripts/check-direct-db-calls.mjs --selftest \
 node_test_floor 'agent configuration rejection and preservation' scripts/agent-tool-config.test.mjs 27
 [ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
+  && node scripts/check-portal-csv-encoding.mjs --selftest \
   && node scripts/check-portal-csv-encoding.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -1927,7 +1928,9 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
     scripts/masterpiece/test_blueprint_reconciliation.py && \
   python_test_floor 'detector execution contract proofs' 136 \
     scripts/masterpiece/test_detector_contract.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --selftest && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
+  python3 scripts/masterpiece/blueprint_reconciliation.py --root . --selftest && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
 
@@ -2019,7 +2022,7 @@ echo "     sensitivity-calibrated at the production envelope, and event-durable.
 # its exit status AND its test-count floor decide PASS.
 _bg_dir="$(mktemp -d)"
 _bg_cp_pid="$_bg_dir/pid"
-python3 scripts/masterpiece/reachability.py --check
+python3 scripts/masterpiece/reachability.py --selftest && python3 scripts/masterpiece/reachability.py --check
 [ $? -ne 0 ] && fail=1
 # Start slow test in background
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
@@ -2650,7 +2653,7 @@ jest_repo_contract_floor 439
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation
 # of the existing school-role, machine-credential and session boundaries.
 # INV-SEC-185: the source census is separate from executable message proofs.
-node scripts/check-emailed-link-inventory.mjs
+node scripts/check-emailed-link-inventory.mjs --selftest && node scripts/check-emailed-link-inventory.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inventory.test.mjs 10
 [ $? -ne 0 ] && fail=1
@@ -2708,7 +2711,7 @@ echo "     INV-SEC-144: backend environment reads are documented in BOTH deploym
 echo "     every cron authenticates before work, and missing production cron auth is not healthy."
 node_test_floor 'production environment census' scripts/check-production-env-census.test.mjs 10
 [ $? -ne 0 ] && fail=1
-node scripts/check-production-env-census.mjs
+node scripts/check-production-env-census.mjs --selftest && node scripts/check-production-env-census.mjs
 [ $? -ne 0 ] && fail=1
 ( cd backend && ./node_modules/.bin/jest --runTestsByPath \
   src/common/deployment-cron-readiness.spec.ts \
@@ -2935,7 +2938,7 @@ echo "     only after the plain run, or masks its exit status has an enforcement
 echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
 echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
 echo "     \"selftests itself before it certifies\"."
-node_test_floor 'enforcement-removal ordering and inventory proof' scripts/checker-removal-wiring.test.mjs 45
+node_test_floor 'enforcement-removal ordering and inventory proof' scripts/checker-removal-wiring.test.mjs 46
 [ $? -ne 0 ] && fail=1
 node_test_floor 'agent tool configuration boundary proof' scripts/agent-tool-config.test.mjs 27
 [ $? -ne 0 ] && fail=1
@@ -3068,7 +3071,7 @@ node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
 hr; echo "[96] No export cell can start a spreadsheet formula: every CSV/XLSX producer imports the guard (INV-SEC-111)."
 echo "     Source scan of backend/src, apps/portal/src and apps/flutter/lib; an unguarded producer is"
 echo "     admitted only by the shrink-only scripts/export-formula-guard-exceptions.json with a reason."
-node scripts/check-export-formula-guard.mjs
+node scripts/check-export-formula-guard.mjs --selftest && node scripts/check-export-formula-guard.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'export formula guard scan (INV-SEC-111)' \
   scripts/check-export-formula-guard.test.mjs 15
@@ -3077,7 +3080,7 @@ node_test_floor 'export formula guard scan (INV-SEC-111)' \
 hr; echo "[97] Only reviewed root entries may be tracked (INV-VERIFY-158)."
 node_test_floor 'repository root layout mutation proof' scripts/check-repo-root-layout.test.mjs 8
 [ $? -ne 0 ] && fail=1
-node scripts/check-repo-root-layout.mjs
+node scripts/check-repo-root-layout.mjs --selftest && node scripts/check-repo-root-layout.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[98] Server-side provider limiter keys are principal-bound (INV-SEC-196)."

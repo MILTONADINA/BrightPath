@@ -222,5 +222,175 @@ def main(argv=None):
     return reach
 
 
+# --selftest (INV-VERIFY-001): prove the --check gate can fail. Every case runs
+# the REAL `main(["--check"])` path against a synthetic fixture tree; only the
+# module's ROOT/MANIFEST (and, for clean cases, the floor) are pointed at it.
+# The expected reachable set below is an independent oracle, not walk() output.
+SELFTEST_FIXTURE = {
+    "apps/portal/src/main.tsx": (
+        'import App from "./App";\n'
+        'import { util } from "@/lib/util";\n'
+        'const lazy = import("./Lazy");\n'
+    ),
+    "apps/portal/src/App.tsx": "export default function App() {}\n",
+    "apps/portal/src/lib/util.ts": "export const util = 1;\n",
+    "apps/portal/src/Lazy.tsx": "export default 1;\n",
+    "apps/portal/src/Orphan.tsx": "export const orphan = true;\n",
+    "apps/marketing/src/app/layout.tsx": 'export * from "../components";\n',
+    "apps/marketing/src/components/index.ts": "export const Nav = 1;\n",
+    "apps/flutter/lib/main.dart": (
+        "import 'package:brightpath/app.dart';\n"
+        "import 'dart:io';\n"
+        "import 'package:flutter/material.dart';\n"
+        "void main() {}\n"
+    ),
+    "apps/flutter/lib/app.dart": "import 'widgets/button.dart';\n",
+    "apps/flutter/lib/widgets/button.dart": "class Button {}\n",
+    "backend/src/main.ts": (
+        "import { AppModule } from './app.module';\n"
+        "import express from 'express';\n"
+    ),
+    "backend/src/app.module.ts": "export class AppModule {}\n",
+    "backend/src/feature/feature.module.ts": (
+        "import { FeatureService } from './feature.service';\n"
+    ),
+    "backend/src/feature/feature.service.ts": "export class FeatureService {}\n",
+    "backend/src/unused.helper.ts": "export const unused = 1;\n",
+    "supabase/functions/hello/index.ts": (
+        'import { cors } from "../_shared/cors.ts";\n'
+    ),
+    "supabase/functions/_shared/cors.ts": "export const cors = {};\n",
+}
+SELFTEST_UNREACHABLE = {
+    "apps/portal/src/Orphan.tsx",
+    "backend/src/unused.helper.ts",
+}
+SELFTEST_EXPECTED = sorted(set(SELFTEST_FIXTURE) - SELFTEST_UNREACHABLE)
+SELFTEST_IGNORED = "apps/portal/src/generated.ts"
+
+
+def _selftest_tree(root, *, use_git=False, drop=(), gitfile=None):
+    for relative, contents in SELFTEST_FIXTURE.items():
+        if relative in drop:
+            continue
+        path = os.path.join(root, relative)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as output:
+            output.write(contents)
+    if use_git:
+        # A gate-generated ignored file reached by an import must not count.
+        with open(os.path.join(root, SELFTEST_IGNORED), "w", encoding="utf-8") as output:
+            output.write("export const generated = 1;\n")
+        with open(os.path.join(root, "apps/portal/src/Lazy.tsx"), "w",
+                  encoding="utf-8") as output:
+            output.write('import "./generated";\nexport default 1;\n')
+        with open(os.path.join(root, ".gitignore"), "w", encoding="utf-8") as output:
+            output.write("/" + SELFTEST_IGNORED + "\n")
+        environment = {key: value for key, value in os.environ.items()
+                       if not key.startswith("GIT_")}
+        subprocess.run(["git", "init", "-q", root], env=environment, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if gitfile is not None:
+        with open(os.path.join(root, ".git"), "w", encoding="utf-8") as output:
+            output.write(gitfile)
+
+
+def _selftest_run(*, manifest, floor=None, arguments=("--check",), **tree):
+    """Run the real CLI path on a fixture; return None on pass, else the error."""
+    import contextlib, io, tempfile
+    global ROOT, MANIFEST, MIN_REACHABLE_FILES
+    saved = (ROOT, MANIFEST, MIN_REACHABLE_FILES)
+    with tempfile.TemporaryDirectory(prefix="reachability-selftest-") as directory:
+        root = os.path.realpath(directory)
+        _selftest_tree(root, **tree)
+        manifest_path = os.path.join(root, "scripts", "masterpiece",
+                                     "reachable_files.json")
+        os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
+        if manifest is not None:
+            with open(manifest_path, "w", encoding="utf-8") as output:
+                output.write(manifest if isinstance(manifest, str)
+                             else json.dumps(manifest))
+        try:
+            ROOT, MANIFEST = root, manifest_path
+            if floor is not None:
+                MIN_REACHABLE_FILES = floor
+            with contextlib.redirect_stdout(io.StringIO()):
+                main(list(arguments))
+            return None
+        except RuntimeError as error:
+            return str(error)
+        finally:
+            ROOT, MANIFEST, MIN_REACHABLE_FILES = saved
+
+
+def selftest():
+    """Return the names of cases --check misclassified (empty means pass)."""
+    expected = SELFTEST_EXPECTED
+    fits = len(expected)  # floor exactly met: the boundary must still pass
+    clean = [
+        ("clean fixture at the exact floor passes",
+         dict(manifest=expected, floor=fits)),
+        ("clean git fixture excludes the ignored generated file",
+         dict(manifest=expected, floor=fits, use_git=True)),
+    ]
+    hostile = [
+        ("unsupported argument combination is rejected", "usage:",
+         dict(manifest=expected, floor=fits, arguments=("--check", "--write"))),
+        ("missing declared entry point fails", "declared production entry point",
+         dict(manifest=expected, floor=fits, drop=("backend/src/main.ts",))),
+        ("unreadable git metadata fails closed",
+         "cannot read the git source inventory",
+         dict(manifest=expected, floor=fits, gitfile="gitdir: /nonexistent-selftest\n")),
+        ("corpus one below the floor fails", "shrank",
+         dict(manifest=expected, floor=fits + 1)),
+        ("tiny corpus fails the production floor", "shrank",
+         dict(manifest=expected)),
+        ("absent manifest fails", "cannot be read", dict(manifest=None, floor=fits)),
+        ("malformed manifest JSON fails", "cannot be read",
+         dict(manifest="[not json", floor=fits)),
+        ("empty manifest fails as stale", "missing " + str(fits),
+         dict(manifest=[], floor=fits)),
+        ("non-array manifest fails", "must be an array",
+         dict(manifest={"paths": expected}, floor=fits)),
+        ("non-string manifest entry fails", "must be an array",
+         dict(manifest=expected[:-1] + [7], floor=fits)),
+        ("reachable path missing from manifest fails", "missing 1",
+         dict(manifest=expected[1:], floor=fits)),
+        ("unreachable orphan recorded in manifest fails", "extra 1",
+         dict(manifest=sorted(expected + ["apps/portal/src/Orphan.tsx"]), floor=fits)),
+        ("ignored generated file recorded in manifest fails", "extra 1",
+         dict(manifest=sorted(expected + [SELFTEST_IGNORED]), floor=fits,
+              use_git=True)),
+        ("noncanonical manifest order fails", "noncanonical",
+         dict(manifest=list(reversed(expected)), floor=fits)),
+        ("duplicate manifest entry fails", "noncanonical",
+         dict(manifest=sorted(expected + expected[:1]), floor=fits)),
+    ]
+    failures = []
+    for name, case in clean:
+        try:
+            outcome = _selftest_run(**case)
+        except Exception as error:  # fixture setup itself failed
+            outcome = f"{type(error).__name__}: {error}"
+        if outcome is not None:
+            failures.append(f"{name} (got: {outcome})")
+    for name, needle, case in hostile:
+        try:
+            outcome = _selftest_run(**case)
+        except Exception as error:
+            outcome = f"{type(error).__name__}: {error}"
+        if outcome is None or needle not in outcome:
+            failures.append(f"{name} (got: {outcome or 'pass'})")
+    return failures, len(hostile)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--selftest"]:
+        selftest_failures, hostile_count = selftest()
+        if selftest_failures:
+            for failure in selftest_failures:
+                print(f"reachability: SELFTEST FAIL {failure}", file=sys.stderr)
+            sys.exit(1)
+        print(f"reachability: SELFTEST PASS {hostile_count} hostile cases classified")
+        sys.exit(0)
     main()

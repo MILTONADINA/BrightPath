@@ -1,6 +1,11 @@
 #!/usr/bin/env node
-/** INV-SEC-144: names only; never loads dotenv or reads a runtime environment. */
-import { readFileSync, readdirSync } from 'node:fs';
+/**
+ * INV-SEC-144: names only; never loads dotenv or reads a runtime environment.
+ * `--selftest` (INV-VERIFY-001) proves each detector fires on a hostile case
+ * before the real tree is read.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve, relative, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -187,7 +192,127 @@ export function computedFamilyNames(source, constant, prefixes, suffixes, upper)
   );
 }
 
+/** Hostile cases: each must be classified exactly as the real census would. */
+export function selftest() {
+  const failures = [];
+  const expect = (name, ok) => ok || failures.push(name);
+  const has = (source, name) => environmentNames(source).includes(name);
+  const throws = (fn, pattern) => {
+    try {
+      fn();
+      return false;
+    } catch (error) {
+      return pattern.test(String(error?.message));
+    }
+  };
+  const guide = (rows) => `### A.1 Backend (Vercel)\n${rows}\n### A.2 Web Portal`;
+  expect(
+    'a direct process.env read is found',
+    has('process.env.HOSTILE_DIRECT;', 'HOSTILE_DIRECT')
+  );
+  expect(
+    'a bracket read through a constant key is found',
+    has("const K = 'HOSTILE_BRACKET'; process.env[K];", 'HOSTILE_BRACKET')
+  );
+  expect(
+    'an aliased env object read is found',
+    has('const env = process.env; env.HOSTILE_ALIAS;', 'HOSTILE_ALIAS')
+  );
+  expect(
+    'a destructured env read is found',
+    has('const { HOSTILE_DESTRUCTURED: x } = process.env;', 'HOSTILE_DESTRUCTURED')
+  );
+  expect(
+    'a ConfigService get read is found',
+    has("this.config.getOrThrow<string>('HOSTILE_CONFIG_KEY');", 'HOSTILE_CONFIG_KEY')
+  );
+  expect(
+    'a reviewed indirect key map is found',
+    has("const POLICY_ENV = { ttl: 'HOSTILE_TTL_SECONDS' };", 'HOSTILE_TTL_SECONDS')
+  );
+  expect(
+    'an env-plus-literal helper key is found',
+    has("seconds(env, 'HOSTILE_BOUND');", 'HOSTILE_BOUND')
+  );
+  expect(
+    'a validatedSecret key is found',
+    has("validatedSecret('HOSTILE_VALIDATED');", 'HOSTILE_VALIDATED')
+  );
+  expect(
+    'a Joi schema requirement is found',
+    has('const s = { HOSTILE_JOI: Joi.string().required() };', 'HOSTILE_JOI')
+  );
+  expect(
+    'comments, strings and Map.get are not environment reads',
+    environmentNames(
+      "// process.env.NOT_REAL\nconst t = \"config.get('NOT_REAL_B')\";\nmap.get('NOT_REAL_C');"
+    ).length === 0
+  );
+  expect(
+    'a name missing from the template fails',
+    checkDocumentation(['HOSTILE_X'], '', guide('| `HOSTILE_X` | Yes | owner |')).length === 1
+  );
+  expect(
+    'a name missing from the backend table fails',
+    checkDocumentation(['HOSTILE_X'], 'HOSTILE_X=CHANGE_ME', guide('')).length === 1
+  );
+  expect(
+    'prose, prefixes and other tables cannot satisfy the backend table',
+    !tableNames(
+      guide('HOSTILE_X in prose\n| `HOSTILE_X_EXTRA` | Yes | owner |') +
+        '\n| `HOSTILE_X` | Yes | portal |'
+    ).has('HOSTILE_X')
+  );
+  expect(
+    'a name in both template and backend table is clean',
+    checkDocumentation(['CLEAN_X'], '# CLEAN_X=CHANGE_ME', guide('| `CLEAN_X` | Yes | owner |'))
+      .length === 0
+  );
+  expect(
+    'a computed family expands every source enum member',
+    computedFamilyNames(
+      "const P = ['ios', 'web'] as const;",
+      'P',
+      ['APP_V_'],
+      [['CURRENT']],
+      true
+    ).join() === 'APP_V_IOS_CURRENT,APP_V_WEB_CURRENT'
+  );
+  expect(
+    'a missing computed family enum fails',
+    throws(() => computedFamilyNames('', 'MISSING_ENUM', [], [], false), /family missing/)
+  );
+  const fixture = mkdtempSync(join(tmpdir(), 'env-census-selftest-'));
+  try {
+    const src = join(fixture, 'backend/src');
+    mkdirSync(join(src, 'testing'), { recursive: true });
+    for (const file of ['real.ts', 'a.spec.ts', 'b.fixture.ts', 'c.d.ts', 'testing/d.ts', 'e.js'])
+      writeFileSync(join(src, file), 'process.env.FIXTURE_NAME;');
+    const walked = sourceFiles(src).map((file) => relative(src, file));
+    expect(
+      'the walk keeps production sources and drops specs and fixtures',
+      walked.join() === 'real.ts'
+    );
+    expect(
+      'an underscanned source tree fails the floor',
+      throws(() => census(fixture), /source census too small: 1 \(floor/)
+    );
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+  return failures;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`production-env-census: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log('production-env-census: SELFTEST PASS 18 hostile cases classified');
+    process.exit(0);
+  }
   const result = census();
   if (process.argv.includes('--names')) console.log(result.names.join('\n'));
   else {

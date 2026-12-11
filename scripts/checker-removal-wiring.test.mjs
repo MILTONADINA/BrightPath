@@ -361,3 +361,11 @@ for (const [label, source] of [
     assert.match(result.stderr, /FAIL: enforcement-removal selftest/);
   });
 }
+
+test('an argparse --selftest option makes a Python checker a selftest host; a bare mention does not', () => {
+  const argparseHost = 'parser = argparse.ArgumentParser()\nparser.add_argument("--selftest", action="store_true")\n';
+  const mentionOnly = '# run other checkers with --selftest\nparser = argparse.ArgumentParser()\n';
+  assert.equal(looksLikeSelftestHost(argparseHost), true);
+  assert.equal(looksLikeSelftestHost(mentionOnly), false);
+  assert.equal(supports('scripts/masterpiece/blueprint_reconciliation.py'), true);
+});

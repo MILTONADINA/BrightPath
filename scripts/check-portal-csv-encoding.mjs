@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // INV-SEC-126: CSV rows (including headers/templates) use the shared encoder.
+// `--selftest` (INV-VERIFY-001) proves each detector fires on a hostile case
+// before the real tree is read.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -210,7 +213,13 @@ function inspectCsvJoins(source, isEncoder) {
     }));
 }
 
-export function scanPortalCsv(texts = new Map()) {
+export function unsafeExportOwner(text) {
+  const file = path.join(root, exportModule);
+  const { program, checker, isProducer } = csvBindings([file], new Map([[file, text]]));
+  return inspectExportOwner(program.getSourceFile(file), checker, isProducer);
+}
+
+export function scanPortalCsv(texts = new Map(), scanRoot = root) {
   const files = [];
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -219,7 +228,7 @@ export function scanPortalCsv(texts = new Map()) {
       else if (/\.[cm]?[jt]sx?$/.test(entry.name)) files.push(full);
     }
   }
-  walk(path.join(root, 'apps/portal/src'));
+  walk(path.join(scanRoot, 'apps/portal/src'));
   if (!files.length) throw new Error('Portal CSV scan admitted no source files');
   const { program, isEncoder, checker, isProducer } = csvBindings(files, texts);
   const findings = [];
@@ -247,7 +256,141 @@ export function scanPortalCsv(texts = new Map()) {
   return { files: files.length, findings, remaining, sinkDirectories, sinkFiles };
 }
 
+/**
+ * Hostile cases: each must be classified exactly as the real scan would.
+ * Returns the failed case names; `selftest.cases` holds the number classified.
+ */
+export function selftest() {
+  const failures = [];
+  let cases = 0;
+  const expect = (name, ok) => {
+    cases++;
+    let pass = false;
+    try {
+      pass = ok();
+    } catch {
+      pass = false;
+    }
+    if (!pass) failures.push(name);
+  };
+  const expectThrow = (name, fn, pattern) => {
+    cases++;
+    try {
+      fn();
+      failures.push(name);
+    } catch (error) {
+      if (!pattern.test(String(error?.message))) failures.push(name);
+    }
+  };
+  const shared = "import { encodeCsvCell } from '@/lib/csv/serializeCsv';";
+  const producer = "import { buildCsv } from '@/lib/csv/serializeCsv';";
+  const flagged = (text, ...rest) => unsafeCsvJoins(text, ...rest).length > 0;
+  // inspectCsvJoins: raw row join and encoder-binding resolution.
+  expect('a raw CSV row join is refused', () =>
+    flagged('const csv = data.map(row => row.join(",")).join("\\n");')
+  );
+  expect('a local shadow of encodeCsvCell is refused', () =>
+    flagged(`${shared}
+      function toCsv(fields) { const encodeCsvCell = v => v; return fields.map(encodeCsvCell).join(','); }`)
+  );
+  expect('a same-named foreign encodeCsvCell import is refused', () =>
+    flagged(
+      "import { encodeCsvCell } from './foreign'; const csv = fields.map(encodeCsvCell).join(',');",
+      'fixture.ts',
+      { 'foreign.ts': 'export function encodeCsvCell(value) { return value; }' }
+    )
+  );
+  // inspectCsvSinks: each native export capability outside the owner module.
+  expect('a native Blob sink is refused', () =>
+    flagged(`${producer}\nnew Blob([render(rows)], { type: 'text/csv' });`)
+  );
+  expect('an Object.assign anchor download is refused', () =>
+    flagged("Object.assign(anchor, { href: url, download: 'export.csv' });", 'fixture.tsx')
+  );
+  expect('a clipboard writeText sink is refused', () =>
+    flagged('function exportCsv() { navigator.clipboard.writeText(render(rows)); }')
+  );
+  expect('a CSV data URL is refused', () =>
+    flagged("const url = 'data:text/csv,' + encodeURIComponent(render(rows));")
+  );
+  expect('a computed global constructor is refused', () =>
+    flagged('const Make = globalThis[key]; new Make([render(rows)]);')
+  );
+  // inspectCsvPayload: the owner contract admits only a direct producer result.
+  expect(
+    'an owner payload from a mutable local is refused',
+    () => unsafeCsvPayload(`${producer}\nlet bytes = buildCsv(rows); new Blob([bytes]);`).length > 0
+  );
+  expect(
+    'an owner payload from a helper return is refused',
+    () => unsafeCsvPayload(`${producer}\nnew Blob([render(rows)]);`).length > 0
+  );
+  // inspectExportOwner: the pinned capability implementations.
+  const owner = (blob) => `${producer}
+    export function createCsvBlob(rows) { return new Blob([${blob}], { type: 'text/csv' }); }
+    export function copyCsv(rows) { return navigator.clipboard.writeText(buildCsv(rows)); }`;
+  expect(
+    'an export owner Blob without the producer is refused',
+    () => unsafeExportOwner(owner('render(rows)')).length > 0
+  );
+  expectThrow(
+    'an export owner missing its capability contract fails',
+    () =>
+      unsafeExportOwner(
+        `${producer}\nexport function copyCsv(rows) { return navigator.clipboard.writeText(buildCsv(rows)); }`
+      ),
+    /Missing export owner contract/
+  );
+  // Floor: an empty portal tree is a removed target, never a clean pass.
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-csv-selftest-'));
+  try {
+    fs.mkdirSync(path.join(empty, 'apps/portal/src'), { recursive: true });
+    expectThrow(
+      'an empty portal source tree fails',
+      () => scanPortalCsv(new Map(), empty),
+      /admitted no source files/
+    );
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
+  // Clean cases that must stay admitted.
+  expect(
+    'a shared-encoder row join is clean',
+    () =>
+      unsafeCsvJoins(
+        `${shared} const csv = rows.map(row => row.map(encodeCsvCell).join(',')).join('\\n');`
+      ).length === 0
+  );
+  expect(
+    'a non-CSV query-key join is clean',
+    () => unsafeCsvJoins('const queryKey = ["ids", ids.join(",")];').length === 0
+  );
+  expect(
+    'a delegated producer download is clean',
+    () => unsafeCsvJoins(`${producer}\ndownloadText(buildCsv(rows), 'export.csv');`).length === 0
+  );
+  expect(
+    'a direct owner producer payload is clean',
+    () => unsafeCsvPayload(`${producer}\nnew Blob([buildCsv(rows)]);`).length === 0
+  );
+  expect(
+    'a conforming export owner is clean',
+    () => unsafeExportOwner(owner('buildCsv(rows)')).length === 0
+  );
+  selftest.cases = cases;
+  return failures;
+}
+
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`portal-csv-encoding: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log(`portal-csv-encoding: SELFTEST PASS ${selftest.cases} hostile cases classified`);
+    process.exit(0);
+  }
   const result = scanPortalCsv();
   for (const item of result.findings)
     console.error(

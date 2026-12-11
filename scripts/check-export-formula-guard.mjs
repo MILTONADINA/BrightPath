@@ -24,7 +24,11 @@
 //
 // A file is guarded when it imports a guard symbol from a guard module, or imports any
 // module that does (one hop).
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+//
+// `--selftest` (INV-VERIFY-001) classifies hostile producers and exception lists through the
+// real `check()` on a temporary tree before the real tree is read.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -334,6 +338,91 @@ export function check(root = REPO_ROOT, opts = {}) {
     if (!unguardedPaths.has(path)) errors.push(`stale exception (not an unguarded producer; remove it): ${path}`);
   }
   return { errors, producers, scanned };
+}
+
+const SELFTEST_GUARD = `export function neutralizeSpreadsheetValue(v: unknown): unknown { return v; }\n`;
+const SELFTEST_HOSTILE = `export function exportRows(rows: string[][]): void {
+  const csv = rows.map((r) => r.join(',')).join('\\n');
+  save(new Blob([csv], { type: 'text/csv' }), 'report.csv');
+}
+`;
+const SELFTEST_GUARDED = `import { neutralizeSpreadsheetValue } from '../lib/spreadsheet-safe';\n${SELFTEST_HOSTILE}`;
+const SELFTEST_RELAY = `import { neutralizeSpreadsheetValue } from '../lib/spreadsheet-safe';\nexport const cell = neutralizeSpreadsheetValue;\n`;
+const SELFTEST_ONE_HOP = `import { cell } from './relay';\n${SELFTEST_HOSTILE}`;
+const SELFTEST_TWO_HOP_RELAY = `import { cell } from './relay';\nexport const cell2 = cell;\n`;
+const SELFTEST_TWO_HOP = `import { cell2 } from './relay2';\n${SELFTEST_HOSTILE}`;
+const SELFTEST_GUARDS = [{ module: 'apps/portal/src/lib/spreadsheet-safe.ts', symbols: ['neutralizeSpreadsheetValue'] }];
+
+function selftestErrors(files, exceptions, opts = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'export-guard-selftest-'));
+  try {
+    const all = { 'apps/portal/src/lib/spreadsheet-safe.ts': SELFTEST_GUARD, ...files };
+    for (const [rel, text] of Object.entries(all)) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      writeFileSync(join(root, rel), text);
+    }
+    if (exceptions) {
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      writeFileSync(join(root, EXCEPTIONS_FILE), JSON.stringify({ entries: exceptions }));
+    }
+    return check(root, { roots: ['apps/portal/src'], guards: SELFTEST_GUARDS, ...opts }).errors;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+/** Hostile cases: each must be classified as the real gate would (INV-VERIFY-001). */
+export function selftest() {
+  const failures = [];
+  const expect = (name, ok) => {
+    selftest.cases = (selftest.cases ?? 0) + 1;
+    if (!ok) failures.push(name);
+  };
+  selftest.cases = 0;
+  const only = (errors, re) => errors.length === 1 && re.test(errors[0]);
+  const reason = 'admitted until the shared guard covers this producer';
+  expect('a CSV producer without the guard is refused',
+    only(selftestErrors({ 'apps/portal/src/x/Hostile.ts': SELFTEST_HOSTILE }), /unguarded spreadsheet\/CSV producer .*Hostile\.ts/));
+  expect('a producer importing the guard passes',
+    selftestErrors({ 'apps/portal/src/x/Guarded.ts': SELFTEST_GUARDED }).length === 0);
+  expect('a producer importing a module that imports the guard passes (one hop)',
+    selftestErrors({ 'apps/portal/src/x/relay.ts': SELFTEST_RELAY, 'apps/portal/src/x/OneHop.ts': SELFTEST_ONE_HOP }).length === 0);
+  expect('two hops do not count',
+    only(selftestErrors({
+      'apps/portal/src/x/relay.ts': SELFTEST_RELAY,
+      'apps/portal/src/x/relay2.ts': SELFTEST_TWO_HOP_RELAY,
+      'apps/portal/src/x/TwoHop.ts': SELFTEST_TWO_HOP,
+    }), /unguarded .*TwoHop\.ts/));
+  expect('an exception with a reason admits the producer',
+    selftestErrors({ 'apps/portal/src/x/Hostile.ts': SELFTEST_HOSTILE }, [{ path: 'apps/portal/src/x/Hostile.ts', reason }]).length === 0);
+  expect('an exception without a reason is refused',
+    selftestErrors({ 'apps/portal/src/x/Hostile.ts': SELFTEST_HOSTILE }, [{ path: 'apps/portal/src/x/Hostile.ts', reason: '' }])
+      .some((e) => /without a reason/.test(e)));
+  expect('a stale exception is refused',
+    only(selftestErrors({ 'apps/portal/src/x/Guarded.ts': SELFTEST_GUARDED }, [{ path: 'apps/portal/src/x/Guarded.ts', reason }]), /stale exception/));
+  expect('an exception list above the ceiling is refused',
+    selftestErrors({ 'apps/portal/src/x/Hostile.ts': SELFTEST_HOSTILE }, [{ path: 'apps/portal/src/x/Hostile.ts', reason }], { maxExceptions: 0 })
+      .some((e) => /shrink-only ceiling/.test(e)));
+  expect('an empty scanned root fails its floor (INV-VERIFY-002)',
+    selftestErrors({}, null, { roots: ['apps/portal/src/empty'] }).some((e) => /scanned only 0 source files/.test(e)));
+  expect('a content type alone marks a producer', producerSignals(`const t = { type: 'text/csv' };`).includes('content-type'));
+  expect('a produced .xlsx file name marks a producer', producerSignals(`save(b, 'grades.xlsx');`).includes('filename'));
+  expect('an ExcelJS workbook marks a writer', producerSignals(`const wb = new ExcelJS.Workbook();`).includes('writer'));
+  expect('a comma-only template row marks a writer', producerSignals('const row = `${a},${b},${c}`;').includes('writer'));
+  expect('a Dart CSV converter marks a writer', producerSignals(`final c = ListToCsvConverter();`, { dart: true }).includes('writer'));
+  expect('a comment and a repository path are not producers',
+    producerSignals(`// type: 'text/csv'\nconst p = 'docs/PRODUCT_REQUIREMENT_REGISTER.csv';`).length === 0);
+  return failures;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv.includes('--selftest')) {
+  const failures = selftest();
+  if (failures.length) {
+    for (const f of failures) console.error(`export-formula-guard: SELFTEST FAIL ${f}`);
+    process.exit(1);
+  }
+  console.log(`export-formula-guard: SELFTEST PASS ${selftest.cases} hostile cases classified`);
+  process.exit(0);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

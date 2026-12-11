@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // INV-VERIFY-138: cheap static proof, not a substitute for the real image build.
+// `--selftest` (INV-VERIFY-001) proves each detector fires on a synthetic hostile
+// context before the real backend tree is read.
 import {
   copyFileSync,
   existsSync,
@@ -9,6 +11,8 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -202,7 +206,128 @@ export function checkBackendBuildHermetic(source = backend) {
     rmSync(temp, { recursive: true, force: true });
   }
 }
+const SELFTEST_IGNORE = 'node_modules\ndist\n.env\n.env.*\n**/.env\n**/.env.*\n';
+const SELFTEST_BUILD = { scripts: { build: 'node scripts/a.js && node scripts/b.mjs' } };
+
+let selftestCases = 0;
+/** Hostile synthetic contexts: each must be classified the way the real check would. Returns failed case names. */
+export function selftest() {
+  const failures = [];
+  selftestCases = 0;
+  const outcome = (run) => {
+    try {
+      run();
+      return 'PASS';
+    } catch (error) {
+      return error.message;
+    }
+  };
+  const expect = (name, run, want) => {
+    selftestCases++;
+    const got = outcome(run);
+    if (want === 'PASS' ? got !== 'PASS' : !want.test(got)) failures.push(name);
+  };
+  // Runs the shipped copy+verify path against a throwaway synthetic source tree.
+  const context = (files, extra) => () => {
+    const root = mkdtempSync(join(tmpdir(), 'bp-hermetic-selftest-'));
+    try {
+      const put = (name, text) => {
+        mkdirSync(dirname(join(root, name)), { recursive: true });
+        writeFileSync(join(root, name), text);
+      };
+      const all = {
+        '.dockerignore': SELFTEST_IGNORE,
+        'package.json': JSON.stringify(SELFTEST_BUILD),
+        'package-lock.json': JSON.stringify({ packages: {} }),
+        'scripts/a.js': "require('node:fs');",
+        'scripts/b.mjs': "import 'node:path';",
+        ...files,
+      };
+      for (const [name, text] of Object.entries(all)) if (text !== null) put(name, text);
+      extra?.(root);
+      const result = checkBackendBuildHermetic(root);
+      if (result.scripts < 2 || result.targets < 2) throw new Error('selftest underscanned');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+  const spawnOf = (args) => `require('node:child_process').spawnSync(${args});`;
+
+  expect('unsupported .dockerignore syntax is refused', () => contextFilter('[abc]\n'), /unsupported \.dockerignore/);
+  expect('a parent-escaping .dockerignore rule is refused', () => contextFilter('../x\n'), /unsupported \.dockerignore/);
+  expect(
+    'ordered negation re-includes only the named descendant',
+    () => {
+      const f = contextFilter('dist\n!dist/keep.txt\n**/*.log\n');
+      if (!f.include('dist/keep.txt') || f.include('dist/drop.txt') || f.include('a/b/c.log') || !f.include('src/a.ts'))
+        throw new Error('misclassified');
+    },
+    'PASS'
+  );
+  expect('a credential file admitted by .dockerignore is refused', context({ '.dockerignore': 'dist\n', '.env': 'x' }), /credential path admitted/);
+  expect(
+    'a symlink in the context is refused',
+    context({}, (root) => symlinkSync(join(root, 'scripts/a.js'), join(root, 'link.js'))),
+    /context symlink/
+  );
+  expect('an empty copied context fails closed', context({ '.dockerignore': '*\n' }), /empty backend context/);
+  expect(
+    'fewer than two build verifiers is underscanned (floor)',
+    context({ 'package.json': JSON.stringify({ scripts: { build: 'nest build' } }) }),
+    /underscanned backend build verifiers/
+  );
+  expect('a literal import escaping the context is rejected', context({ 'scripts/b.mjs': "import '../../outside.mjs';" }), /outside backend context/);
+  expect(
+    'an ignored spawn target is missing from the context',
+    context({
+      'scripts/a.js': spawnOf("process.execPath, [require('node:path').resolve(__dirname, '../dist/guard.mjs')]"),
+      'dist/guard.mjs': 'export const guard = true;',
+    }),
+    /missing backend context target/
+  );
+  expect(
+    'createRequire anchored outside the context is rejected',
+    context({ 'scripts/b.mjs': "import { createRequire } from 'node:module'; createRequire(new URL('../../package.json', import.meta.url));" }),
+    /outside backend context/
+  );
+  expect('a workspace-only package is an undeclared dependency', context({ 'scripts/a.js': "require('typescript');" }), /undeclared backend dependency: typescript/);
+  expect(
+    'a manifest dependency absent from the lockfile is undeclared',
+    context({
+      'package.json': JSON.stringify({ ...SELFTEST_BUILD, dependencies: { 'left-pad': '1.0.0' } }),
+      'scripts/a.js': "require('left-pad');",
+    }),
+    /undeclared backend dependency: left-pad/
+  );
+  expect('a non-node spawned executable is unresolved', context({ 'scripts/a.js': spawnOf("'bash', ['x.sh']") }), /unresolved spawned executable/);
+  expect('computed spawn arguments are unresolved', context({ 'scripts/a.js': spawnOf('process.execPath') }), /unresolved spawn arguments/);
+  expect('a computed spawn target is unresolved', context({ 'scripts/a.js': spawnOf('process.execPath, [process.env.TARGET]') }), /unresolved spawn target/);
+  expect(
+    'a clean context with a declared dependency, local import and node spawn passes',
+    context({
+      'package.json': JSON.stringify({ ...SELFTEST_BUILD, dependencies: { 'left-pad': '1.0.0' } }),
+      'package-lock.json': JSON.stringify({ packages: { 'node_modules/left-pad': {} } }),
+      'scripts/a.js': `require('left-pad'); ${spawnOf("process.execPath, [require('node:path').resolve(__dirname, 'c.mjs')]")}`,
+      'scripts/b.mjs': "import './helper.mjs';",
+      'scripts/helper.mjs': "import 'node:path';",
+      'scripts/c.mjs': 'export {};',
+    }),
+    'PASS'
+  );
+  expect('the minimal two-verifier context passes', context({}), 'PASS');
+  return failures;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`backend-build-hermetic: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log(`backend-build-hermetic: SELFTEST PASS ${selftestCases} hostile cases classified`);
+    process.exit(0);
+  }
   try {
     const result = checkBackendBuildHermetic(process.argv[2] ?? backend);
     console.log(

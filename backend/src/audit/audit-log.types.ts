@@ -7,7 +7,10 @@ export interface AuditLogParams {
   userId: string | null;
   // READ supports access auditing for sensitive PII (e.g. medical records),
   // where merely viewing a record is itself an auditable event.
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
+  // A committed workflow transition is named by its contract entry's
+  // registered audit event (feature 94), never by a generic verb.
+  action:
+    'CREATE' | 'UPDATE' | 'DELETE' | 'READ' | 'workflow.transition.committed';
   resourceType: string;
   // Optional: tenant-wide reads (list endpoints) have no single resource id.
   resourceId?: string;

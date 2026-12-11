@@ -1,6 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { buildAuditSearchWhere } from '../audit/audit-search.service';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  PUBLISHED_WORKFLOW_CONTRACT,
+  WORKFLOW_TRANSITION_IDS,
+} from '../common/workflow-contract/workflow-contract.registry';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
@@ -26,8 +30,17 @@ jest.mock('./attendance-grant-cohort.helper', () => ({
   resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
+// Publication is a workflow transition: its searchable names are the ones its
+// contract entry registers (audit_event / aggregate_id), which is what the
+// BP-AUDIT-SEARCH-001 journey looks for. They are spelled out here on purpose,
+// so a change on either side (writer or contract) fails this file.
 const CASES: [Mutation, string, string, string][] = [
-  ['publication', 'UPDATE', 'AttendancePolicyVersion', POLICY],
+  [
+    'publication',
+    'workflow.transition.committed',
+    'attendance_policy_version',
+    POLICY,
+  ],
   ['commit', 'CREATE', 'AttendanceCommit', COMMIT],
   ['correction', 'CREATE', 'AttendanceCorrection', CORRECTION],
 ];
@@ -125,6 +138,58 @@ describe('INV-TRUTH-036 CTO-ATTENDANCE-AUDIT-001 authoritative attendance audit'
       expect(h.state()).toEqual(before);
       expect(h.state().audits).toEqual([]);
     });
+  });
+
+  it('names the publication fact from its workflow contract entry, never with a generic verb or a second resource spelling (BP-AUDIT-SEARCH-001)', async () => {
+    const entry = PUBLISHED_WORKFLOW_CONTRACT.transitions.find(
+      (candidate) =>
+        candidate.transition_id ===
+        WORKFLOW_TRANSITION_IDS.ATTENDANCE_POLICY_PUBLISH,
+    );
+    // The registered vocabulary the audit search journey requires.
+    expect(entry).toMatchObject({
+      audit_event: 'workflow.transition.committed',
+      aggregate_id: 'attendance_policy_version',
+    });
+    const h = await authoritativeAuditHarness('publication');
+    try {
+      await h.run();
+      const names = h
+        .state()
+        .audits.map((row) => [row.action, row.resource_type, row.resource_id]);
+      expect(names).toEqual([
+        ['workflow.transition.committed', 'attendance_policy_version', POLICY],
+      ]);
+      // The fact and the TransitionRecord name the same aggregate type.
+      expect(h.state().transitions).toEqual([
+        expect.objectContaining({
+          aggregate_type: 'attendance_policy_version',
+          aggregate_id: POLICY,
+        }),
+      ]);
+      // The generic names the writer used before this fix are gone: the real
+      // search predicate for them matches no row of this publication.
+      for (const stale of [
+        { action: 'UPDATE' },
+        { entity_type: 'AttendancePolicyVersion' },
+      ]) {
+        const where = buildAuditSearchWhere(
+          { tenantId: TENANT, operator: false, schoolIds: [SCHOOL] },
+          { entity_id: POLICY, ...stale },
+        );
+        expect(
+          h
+            .state()
+            .audits.filter((row) =>
+              Object.entries(where).every(
+                ([key, value]) => Reflect.get(row, key) === value,
+              ),
+            ),
+        ).toEqual([]);
+      }
+    } finally {
+      await h.close();
+    }
   });
 
   it('creates a policy draft without an audit fact', async () => {

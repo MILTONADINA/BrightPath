@@ -56,12 +56,12 @@ export function presented(offer: CommercialOfferRow, intent = 'intent-1') {
 type Row = Record<string, unknown>;
 
 /** The where-filters the offer, activation and trial services send. */
-interface Where extends Row {
+export interface Where extends Row {
   state?: string | { in: unknown[] };
   authored_by?: { not?: unknown };
   tenant_id_intent_id?: { tenant_id?: unknown; intent_id?: unknown };
 }
-type ByWhere = { where: Where };
+export type ByWhere = { where: Where };
 type WithData = { data: Row };
 
 export function makeOfferDb(

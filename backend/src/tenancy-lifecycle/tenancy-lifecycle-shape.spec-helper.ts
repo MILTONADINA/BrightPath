@@ -22,7 +22,7 @@ function withDefaults(
 
 export function offerShapeDb(offers: CommercialOfferRow[] = []) {
   const db = makeOfferDb(offers);
-  const tx = db.tx as Record<string, { create: jest.Mock }>;
+  const tx = db.tx as unknown as Record<string, { create: jest.Mock }>;
   withDefaults(tx.commercial_offers.create, db.offers, {
     cohort: null,
     approved_by: null,

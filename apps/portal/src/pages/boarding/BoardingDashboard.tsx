@@ -32,7 +32,7 @@ function fmtDate(value: string | undefined | null, pattern: string): string {
 interface Dormitory { id: string; name: string; dormitory_type: string; capacity: number; status: string; warden_id?: string; location?: string }
 // departure_date / expected_return_date are the PLANNED leave window; only the
 // recorded sign_out_time / sign_in_time show a departure or return happened.
-interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; sign_out_time?: string | null; sign_in_time?: string | null; reason: string; status: string; students?: { first_name: string; last_name: string } }
+interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; sign_out_time?: string | null; sign_in_time?: string | null; is_late_return?: boolean | null; reason: string; status: string; students?: { first_name: string; last_name: string } }
 
 // An observed transition renders only from its recorded time, never from the plan.
 function fmtObserved(value: string | null | undefined, missing: string): string {
@@ -69,7 +69,7 @@ export default function BoardingDashboard() {
   const pendingExeats = typedExeats.filter(e => e.status === "pending");
   const totalCapacity = typedDorms.reduce((s, d) => s + (d.capacity || 0), 0);
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", departed: "secondary" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", departed: "secondary", returned: "outline" };
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { male: "secondary", female: "secondary", mixed: "secondary" };
 
   return (
@@ -147,7 +147,10 @@ export default function BoardingDashboard() {
                         <TableCell>{fmtDate(e.departure_date, "MMM d, yyyy")}</TableCell>
                         <TableCell>{fmtDate(e.expected_return_date, "MMM d, yyyy")}</TableCell>
                         <TableCell>{fmtObserved(e.sign_out_time, "Not departed")}</TableCell>
-                        <TableCell>{fmtObserved(e.sign_in_time, "Not returned")}</TableCell>
+                        <TableCell>
+                          {fmtObserved(e.sign_in_time, "Not returned")}
+                          {e.sign_in_time && e.is_late_return ? <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>Late return</Box> : null}
+                        </TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.status]}>{e.status}</Badge></TableCell>
                       </TableRow>
                     ))}

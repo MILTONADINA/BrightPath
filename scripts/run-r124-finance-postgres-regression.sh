@@ -69,7 +69,9 @@ readonly WRITER_SUPABASE_IDENTITIES_FIXTURE="supabase/migrations/tests/fixtures/
 # append-only history tables refuse every undeclared change at the database. The
 # guards exist only in the migrations, so these proofs run on their own copy of the
 # writer database's WHOLE-chain replay (taken before any writer fixture runs) and
-# the floor is the exact number of tests the seven files register against it.
+# the floor is the exact number of tests the eight files register against it.
+# Feature 09 FR-023 shares this database: its worker-death proof forks real worker
+# processes, kills them with SIGKILL and proves the outbox never resends.
 readonly GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"
 readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/academic-publication/grade-history-guard.postgres.integration.spec.ts"
@@ -79,8 +81,9 @@ readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts"
   "src/common/history-no-truncate-guard.postgres.integration.spec.ts"
   "src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts"
+  "src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts"
 )
-readonly GUARDED_HISTORY_JEST_TEST_FLOOR=241
+readonly GUARDED_HISTORY_JEST_TEST_FLOOR=244
 # OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
 # repository migration chain, derived from the directory (never a hand list), so
 # the proof cannot silently run against a stale schema. The chain begins with the

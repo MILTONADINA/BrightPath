@@ -436,11 +436,31 @@ does not widen that boundary. No grant source, provider or profile is enabled.
 Local row proofs are
 `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
 `comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
-`fr-023-gate-recheck.spec.ts` in that directory. The last still carries
-`NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run)`:
-the database/provider doubles and isolated migration fixture are not canonical
-backend, live-provider, graph-convergence or release evidence. Whole-feature
-FR-022/FR-024 coverage is not claimed by this bounded FR-023 change.
+`fr-023-gate-recheck.spec.ts` in that directory. The database/provider doubles
+and isolated migration fixture are not canonical backend, live-provider,
+graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
+not claimed by this bounded FR-023 change.
+
+### FR-023 real-PostgreSQL worker-death evidence 2026-12-11
+
+The gap that kept `fr-023-gate-recheck.spec.ts` at `NOT_PROVEN` (real PostgreSQL
+and separate-process worker death) is closed by
+`backend/src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts`,
+run by gate `[17]` on the whole-chain PostgreSQL database under
+`GUARDED_HISTORY_JEST_TEST_FLOOR` (INV-CONC-014). Each worker is a forked OS
+process running the production `claimOutboxRows` and `markDispatching`, killed
+with SIGKILL; the test process runs the production `reclaimExpiredLeases`,
+`claimOutboxRows`, `markDispatching` and `finishOutboxRow`. Proven: a row killed
+after its effect marker becomes `indeterminate` with
+`LEASE_EXPIRED_AFTER_EFFECT_MARKER`, its recipient operation and an audit row,
+is not reclaimed before its lease ends, is never claimed again and refuses the
+dead worker's late acceptance; a row killed before the marker is requeued, the
+dead worker's stale marker loses, and two fresh processes claim it exactly once;
+four processes draining 400 rows two at a time claim each row exactly once.
+Mutation proofs: requeuing expired `dispatching` rows (blind resend) fails the
+first case; removing `FOR UPDATE SKIP LOCKED` from the claim fails the third
+(duplicate claims). The `communication.dispatch.accept` operation stays disabled
+under O-09-1; this is row evidence, not live-provider or release evidence.
 
 ## Testing Strategy & Quality Gates
 

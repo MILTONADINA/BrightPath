@@ -162,8 +162,10 @@ const quietNow = (): Row => {
 
 describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
   // The actual reference-based acceptance path now supplies every message id.
-  // The database and provider are still doubles; no real-process or live claim.
-  it('NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run): BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 acceptance, lease/CAS, authenticated reconciliation and every mutable gate through the real dispatch acceptance service', async () => {
+  // The database and provider are doubles here; real PostgreSQL and the death of a
+  // separate worker process are proven by
+  // comm-outbox-worker-death.postgres.integration.spec.ts (gate [17]).
+  it('BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 acceptance, lease/CAS, authenticated reconciliation and every mutable gate through the real dispatch acceptance service', async () => {
     // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
     // fact are written in the one acceptance transaction; no provider is called.
     const fake = await accepted();

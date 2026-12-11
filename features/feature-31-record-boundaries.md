@@ -1898,32 +1898,31 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 
 ---
 
-### FR-027 and FR-029 message row evidence 2026-12-11
+### FR-027 and FR-029 message guard evidence 2026-12-11
 
-`backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts` (8 tests) and
-`backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts` (7 tests) carried
-`NOT_PROVEN (fixer reported unproven)`. Both pass on dev `0a749d975`, and each
-guard the row names was broken in turn and restored; every break failed the
-row's spec (`npx jest <spec>` from `backend/`, last line shown):
+Both rows stay `NOT_PROVEN`. The canonical row proof,
+`backend/src/record-boundaries/messages/message-audience.row-proof-w15-31.spec.ts`,
+keeps them open because OWNER-GRANT-001 grants no role direct or group send,
+the blocking rules are undecided (`MESSAGE_BLOCKING_RULES_DEFINED` is false),
+and group management, membership history and removal rules are undecided.
 
-- FR-027: current school relationship check (`conversation-send-policy.service.ts`),
-  block refusal (`user-block-rules.helper.ts`), `clientMessageId` dedup fast path
-  and the P2002 lost-response race (`messages-send.service.ts`), the sanitizer,
-  the URL-attachment refusal (`messages-attachment.helper.ts`) and the
-  confirmed-file check (`message-attachment-accept.helper.ts`): each
-  `Tests: 1 failed, 7 passed, 8 total`; restored `Tests: 8 passed, 8 total`.
-- FR-029: membership at send (`verifyParticipant`, `3 failed, 4 passed`),
-  admin-only membership change, tenant filter on a caller-supplied list,
-  school relationship on add, soft leave on removal and block suppression of
-  delivery: each `Tests: 1 failed, 6 passed, 7 total`; restored
-  `Tests: 7 passed, 7 total`.
+What was proven on dev `0a749d975` is narrower: the prototype `src/messages`
+guards that `FR-027.BP-MESSAGE-DIRECT-001.spec.ts` (8 tests) and
+`FR-029.BP-MESSAGE-GROUP-001.spec.ts` (7 tests) exercise are real. Each guard
+was broken in turn and restored, and every break failed its spec (`npx jest
+<spec>` from `backend/`):
 
-The `NOT_PROVEN` prefix is removed from both specs. Bounds: these are unit
-tests over mocked Prisma, so the `left_at`/tenant predicates are proven by the
-calls the tests inspect, not by a real database; a revoked relationship is
-proven through the same current-relationship query as an unrelated one; FR-029's
-concurrent-send and crash rules rest on the shared send path proven by FR-027's
-dedup and race tests. Messaging stays **disabled** in FIRST_SCHOOL_PORTAL_V1.
+- FR-027 spec: school relationship check, block refusal, `clientMessageId`
+  dedup, P2002 lost-response race, sanitizer, URL-attachment refusal,
+  confirmed-file check: each `Tests: 1 failed, 7 passed, 8 total`; restored
+  `Tests: 8 passed, 8 total`.
+- FR-029 spec: membership at send (`3 failed, 4 passed`), admin-only
+  membership change, tenant filter on a caller list, school relationship on
+  add, soft leave on removal, block suppression of delivery: each
+  `Tests: 1 failed, 6 passed, 7 total`; restored `Tests: 7 passed, 7 total`.
+
+These are unit tests over mocked Prisma. Their `NOT_PROVEN (fixer reported
+unproven)` titles stay, because the row-level decisions above are still open.
 
 ## Release Status
 

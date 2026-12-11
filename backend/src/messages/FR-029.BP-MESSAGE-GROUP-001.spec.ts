@@ -164,8 +164,8 @@ const roster = () => [
   row('parent-3'),
 ];
 
-describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivered only against current explicitly managed membership inside the tenant', () => {
-  it('BP-MESSAGE-GROUP-001 FR-029: a participant who left the group cannot send and nothing is stored or notified', async () => {
+describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a group message is sent, read and delivered only against current explicitly managed membership inside the tenant', () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a participant who left the group cannot send and nothing is stored or notified', async () => {
     const w = build({ members: roster(), senderRoles: ['admin'] });
     w.members[1].left_at = new Date('2026-11-11T00:00:00Z');
     await expect(
@@ -175,7 +175,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     expect(w.notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: a tenant other than the group tenant has no membership so a send is refused', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a tenant other than the group tenant has no membership so a send is refused', async () => {
     const w = build({ members: roster(), senderRoles: ['admin'] });
     await expect(
       w.send.sendMessage(dto, 'teacher-a', 't2'),
@@ -183,7 +183,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     expect(w.prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: removal by the admin is a soft leave that immediately ends send and history read for the removed member', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): removal by the admin is a soft leave that immediately ends send and history read for the removed member', async () => {
     const w = build({ members: roster(), senderRoles: ['admin'] });
     await w.conversations.verifyCurrentReader('g1', 'parent-2', 't1');
     await w.participants.removeParticipant('g1', 'parent-2', 'teacher-a', 't1');
@@ -206,7 +206,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     expect(w.prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: a member removed after acceptance and a blocked member receive no delivery while the rest of the group does', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a member removed after acceptance and a blocked member receive no delivery while the rest of the group does', async () => {
     const w = build({
       members: roster(),
       senderRoles: ['admin'],
@@ -242,7 +242,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     expect(w.notify.mock.calls.map((c) => c[0].userId)).toEqual(['parent-1']);
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: only a conversation admin can change membership and a plain member is refused before any write', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): only a conversation admin can change membership and a plain member is refused before any write', async () => {
     const w = build({ members: roster(), senderRoles: ['parent'] });
     await expect(
       w.participants.addParticipants('g1', ['u-9'], 'parent-1', 't1'),
@@ -256,7 +256,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     ).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: a caller-supplied member list drops foreign-tenant ids and stamps only the group tenant on the rows it adds', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a caller-supplied member list drops foreign-tenant ids and stamps only the group tenant on the rows it adds', async () => {
     const w = build({ members: roster(), senderRoles: ['admin'] });
     await w.participants.addParticipants(
       'g1',
@@ -277,7 +277,7 @@ describe('BP-MESSAGE-GROUP-001 FR-029 a group message is sent, read and delivere
     ]);
   });
 
-  it('BP-MESSAGE-GROUP-001 FR-029: a member outside the caller school relationship cannot be added to a group and the membership is unchanged', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven): a member outside the caller school relationship cannot be added to a group and the membership is unchanged', async () => {
     const w = build({
       members: [row('parent-1', 'admin')],
       senderRoles: ['parent'],

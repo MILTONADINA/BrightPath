@@ -127304,17 +127304,46 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Per item and unit: lots with expiry, bucket sums, committed, open variances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyStockReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability"
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
-          },
-          "422": {
-            "description": "ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -127325,7 +127354,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)",
+        "summary": "As-of stock per item and lot: buckets, expiry, held reservations, open variances",
         "tags": [
           "Asset journeys"
         ]
@@ -301136,6 +301165,188 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetJourneyCustodyRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "cohort",
+          "completeness",
+          "data",
+          "meta"
+        ]
+      },
+      "AssetJourneyStockCohortDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organizationId",
+          "asOf"
+        ]
+      },
+      "AssetJourneyStockCompletenessDto": {
+        "type": "object",
+        "properties": {
+          "lotGroupsTruncated": {
+            "type": "boolean",
+            "description": "The per-page lot group bound was reached"
+          },
+          "variancesTruncated": {
+            "type": "boolean",
+            "description": "The per-page variance bound was reached"
+          },
+          "notCatalogued": {
+            "example": [
+              "expiry_classes"
+            ],
+            "description": "Stock dimensions with no catalogue yet (not reported)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceVersion": {
+            "type": "string",
+            "example": "stock_movements.occurred_at"
+          }
+        },
+        "required": [
+          "lotGroupsTruncated",
+          "variancesTruncated",
+          "notCatalogued",
+          "sourceVersion"
+        ]
+      },
+      "AssetJourneyStockLotDto": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Expiry date is before the as-of UTC day"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "lot",
+          "expiry",
+          "expired",
+          "onHand",
+          "inTransit",
+          "quarantined"
+        ]
+      },
+      "AssetJourneyStockOpenVariancesDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "count",
+          "quantity"
+        ]
+      },
+      "AssetJourneyStockRowDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "committed": {
+            "type": "string",
+            "description": "Exact decimal; reservations held at asOf"
+          },
+          "available": {
+            "type": "string",
+            "description": "Exact decimal; onHand - committed"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockLotDto"
+            }
+          },
+          "openVariances": {
+            "$ref": "#/components/schemas/AssetJourneyStockOpenVariancesDto"
+          }
+        },
+        "required": [
+          "itemId",
+          "unit",
+          "onHand",
+          "inTransit",
+          "quarantined",
+          "committed",
+          "available",
+          "lots",
+          "openVariances"
+        ]
+      },
+      "AssetJourneyStockReportDto": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "$ref": "#/components/schemas/AssetJourneyStockCohortDto"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AssetJourneyStockCompletenessDto"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockRowDto"
             }
           },
           "meta": {

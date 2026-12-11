@@ -176,7 +176,7 @@
    {
     "requirement": "BP-BOARDING-RETURN-001",
     "acceptance": "BP-BOARDING-RETURN-AC-001",
-    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival"
+    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/BoardingCustodyRows.test.tsx::BPA-BOARDING D4 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival"
    },
    {
     "requirement": "BP-BOARDING-ROLL-CALL-001",

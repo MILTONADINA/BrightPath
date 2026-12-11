@@ -16,6 +16,7 @@ import {
   toIsoDate,
 } from './employment-transition.rules';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
+import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
 
 /**
  * feature-16 US-16.5: attributable employment exit transitions. Each call writes
@@ -24,7 +25,10 @@ import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
  */
 @Injectable()
 export class EmploymentTransitionService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private exitFence: EmploymentExitFenceTrigger,
+  ) {}
 
   async record(
     staffId: string,
@@ -33,8 +37,9 @@ export class EmploymentTransitionService {
     dto: CreateEmploymentTransitionDto,
     actorUserId: string,
   ) {
+    let transition;
     try {
-      return await this.prisma.$transaction(
+      transition = await this.prisma.$transaction(
         (tx) =>
           this.recordInTransaction(
             tx,
@@ -57,6 +62,17 @@ export class EmploymentTransitionService {
       }
       throw error;
     }
+    // FR-008: the recorded exit drives the access fence (replay-safe by intent).
+    await this.exitFence.fromTransition({
+      tenantId,
+      actorUserId,
+      staffId,
+      scope,
+      intentId: dto.intent_id,
+      transitionType: dto.transition_type,
+      effectiveDate: dto.effective_date,
+    });
+    return transition;
   }
 
   private async recordInTransaction(

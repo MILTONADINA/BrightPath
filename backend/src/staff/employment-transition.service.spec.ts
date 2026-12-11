@@ -58,7 +58,13 @@ function build(opts: { policy?: boolean; replay?: unknown } = {}) {
   const prisma: any = {
     $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
   };
-  return { service: new EmploymentTransitionService(prisma), tx, prisma };
+  return {
+    service: new EmploymentTransitionService(prisma, {
+      fromTransition: jest.fn().mockResolvedValue(null),
+    } as any),
+    tx,
+    prisma,
+  };
 }
 
 describe('feature-16 employment transition service', () => {

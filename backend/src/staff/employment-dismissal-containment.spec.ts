@@ -113,7 +113,9 @@ describe('FR-007 dismissal is not an exit this build admits', () => {
     const prisma: any = {
       $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
     };
-    const service = new EmploymentTransitionService(prisma);
+    const service = new EmploymentTransitionService(prisma, {
+      fromTransition: jest.fn().mockResolvedValue(null),
+    } as any);
 
     await expect(
       service.record(STAFF, TENANT, TENANT_SCOPE, dismissalDto(), 'actor-1'),

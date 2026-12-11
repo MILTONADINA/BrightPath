@@ -34,7 +34,9 @@ describe('INV-CONTRACT-023 employment transition responses match their published
         },
         ACTOR,
       );
-    const transitions = new EmploymentTransitionService(db.client());
+    const transitions = new EmploymentTransitionService(db.client(), {
+      fromTransition: jest.fn().mockResolvedValue(null),
+    } as any);
     return { staff, publish, transitions };
   }
 

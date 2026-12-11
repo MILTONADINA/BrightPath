@@ -37,7 +37,7 @@ caller's own sessions, the caller and the session tenant).
 | 28 | `BP-ATTENDANCE-PROJECTION-001` | Served by the configured-session reads (list, one session, roster). The two projection reads stay out until they move to capabilities. | Listed: `attendance.session.list`, `attendance.session.read`, `attendance.session.roster`. |
 | 50 | `BP-LEARNER-ONBOARD-001` | In the first release; catalogued under this delegated decision, as row 55 was. PROFILE-R2 stays unsigned. | See the learner onboarding section. |
 | 51 | `BP-LEARNER-ONBOARD-BATCH-001` | Same as row 50. | See the learner onboarding section. |
-| 4 | `BP-PRINCIPAL-BIND-001` | In the first release. Needs an ADR-007 amendment that opens the pre-principal class to exactly the routes of rows 4, 6 and 11. | No entry until the owner signs the amendment draft `docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL-DRAFT.md`. |
+| 4 | `BP-PRINCIPAL-BIND-001` | In the first release. Needs an ADR-007 amendment that opens the pre-principal class to exactly the routes of rows 4, 6 and 11. | No entry until the owner signs the amendment draft `docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md`. |
 | 6 | `BP-IDENTITY-RECOVERY-001` | Same as row 4. | Same as row 4. |
 | 11 | `BP-INVITATION-ACCEPT-001` | Same as row 4. | Same as row 4. |
 | 2 | `BP-TENANT-PROVISION-001` | Operator-only, outside the school release. Becomes a control-plane entry after PR #870 merges. | No entry now. |
@@ -86,6 +86,36 @@ decided routes can be listed honestly.
    the controller gains a current-grant guard. The routes stay unlisted until
    then.
 
-## Learner onboarding (rows 50 and 51)
+## Learner onboarding (rows 50 and 51): stopped, needs the owner
 
-Recorded in the commit that lists them; see that section below once added.
+The decision puts rows 50 and 51 in the first release, catalogued under this
+delegated decision as row 55 was. **No entry was added.** Row 55 had no gate
+of its own; rows 50 and 51 do.
+`backend/src/release-catalogue/release-catalogue-rows-views.repo-contract.test.ts`
+(gate 84) asserts that no catalogue entry names either row "while unsigned and
+unclassified". It holds two facts, and a delegated decision legitimately
+changes neither:
+
+1. PROFILE-R2 (`docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md`)
+   reads `Status: DRAFT — NOT SIGNED`. Only the owner's own signed commit
+   changes it.
+2. Both register rows (`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`) are
+   `FULL_SCOPE_PROPOSAL_UNAPPROVED`, `PENDING_INDEPENDENT_SEMANTIC_REVIEW`, with
+   13 cells `PENDING`. Classifying them needs the independent semantic review,
+   which a delegated decision is not.
+
+Loosening that assertion to accept this record would remove the refusal the
+gate exists for, so the work stops here. The rows can be listed once the owner
+signs PROFILE-R2 and the two register rows are classified.
+
+## Rows 4, 6 and 11: drafted for the owner's signature
+
+`docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md`
+names exactly four `PRE_PRINCIPAL` operations: recovery start and complete
+(row 6), setup complete (row 11, the invitation acceptance ceremony; the
+`identity/invitations/accept` route does not become pre-principal) and the
+principal binding (row 4). It adopts Amendment 3's rules for the first three.
+No entry is added before the owner signs. Row 4's handler
+(`backend/src/identity/identity-account.controller.ts:61`) always refuses and
+has no implementation while `DECISION::BP-PRINCIPAL-BIND-001` is open, so it
+needs building after the signature too.

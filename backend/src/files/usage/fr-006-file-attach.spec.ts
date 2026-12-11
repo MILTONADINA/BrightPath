@@ -115,7 +115,7 @@ function setup(opts: {
   return { service, prisma, tx };
 }
 
-describe('FR-006 attach a usable file to an authorized record', () => {
+describe('feature 15 BP-FILE-ATTACH-001 FR-006 attach a usable file to an authorized record', () => {
   it('is denied before any domain read while the profile disables it (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
     await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
@@ -247,6 +247,23 @@ describe('FR-006 attach a usable file to an authorized record', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('does not revive a revoked link when its intent is replayed', async () => {
+    const prior = {
+      id: 'att-1',
+      object_id: OBJECT,
+      record_type: 'admission_application',
+      record_id: RECORD,
+      purpose: 'identity_document',
+      revoked_at: new Date(1),
+      created_at: new Date(0),
+    };
+    const { service, prisma } = setup({ prior });
+    await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
+      code: ErrorCode.FILE_ATTACH_INTENT_CONFLICT,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects a public URL or caller bucket path as record or purpose identity (0062-R02)', async () => {
     for (const body of [
       { ...dto, record_ref: { type: 'https://evil.example/x', id: RECORD } },
@@ -272,7 +289,7 @@ describe('FR-006 attach a usable file to an authorized record', () => {
   });
 });
 
-describe('concurrent identical attach intents', () => {
+describe('feature 15 BP-FILE-ATTACH-001 FR-006 concurrent identical attach intents', () => {
   const unique = () =>
     new Prisma.PrismaClientKnownRequestError('unique', {
       code: 'P2002',

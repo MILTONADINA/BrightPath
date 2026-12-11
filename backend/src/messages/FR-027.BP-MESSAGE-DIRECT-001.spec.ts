@@ -94,7 +94,7 @@ function build(world: World) {
 const dto = (extra: Record<string, unknown> = {}) =>
   ({ conversationId: 'c1', content: 'hello', ...extra }) as never;
 
-describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a direct message stays inside a server-derived two-party audience and never discloses, duplicates or fabricates delivery', () => {
+describe('BP-MESSAGE-DIRECT-001 FR-027 a direct message stays inside a server-derived two-party audience and never discloses, duplicates or fabricates delivery', () => {
   let world: World;
   beforeEach(() => {
     world = {
@@ -106,7 +106,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     };
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): an unrelated relationship is refused before any write, notification or conversation touch', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: an unrelated relationship is refused before any write, notification or conversation touch', async () => {
     world.relationshipRows = [];
     const { service, prisma, notify } = build(world);
     await expect(
@@ -116,7 +116,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): the related teacher is accepted and the relationship query is tenant and school scoped', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: the related teacher is accepted and the relationship query is tenant and school scoped', async () => {
     const { service, txCreate, prisma } = build(world);
     const view = await service.sendMessage(dto(), 'parent-1', 't1');
     expect(view.id).toBe('msg-new');
@@ -133,7 +133,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     );
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): a blocked participant is refused with a code that names no party and nothing is written', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: a blocked participant is refused with a code that names no party and nothing is written', async () => {
     world.blocks = [{ blocker_id: 'teacher-1', blockee_id: 'parent-1' }];
     const { service, prisma, notify } = build(world);
     const err = await service
@@ -152,7 +152,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): a duplicate send with the same clientMessageId returns the stored append and writes or notifies nothing', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: a duplicate send with the same clientMessageId returns the stored append and writes or notifies nothing', async () => {
     const { service, prisma, notify, txCreate } = build(world);
     prisma.conversation_messages.findFirst.mockResolvedValue(stored);
     const view = await service.sendMessage(
@@ -168,7 +168,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): a lost-response concurrent replay losing the unique race resolves to the one persisted row and does not notify again', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: a lost-response concurrent replay losing the unique race resolves to the one persisted row and does not notify again', async () => {
     const { service, prisma, notify, txCreate } = build(world);
     txCreate.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('dup', {
@@ -192,7 +192,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): unsafe markup is stripped before the message is stored', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: unsafe markup is stripped before the message is stored', async () => {
     const { service, txCreate } = build(world);
     await service.sendMessage(
       dto({
@@ -206,7 +206,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(stored_content).toContain('hi');
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): an attachment that is not a confirmed upload is refused with no message stored or delivery claimed', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: an attachment that is not a confirmed upload is refused with no message stored or delivery claimed', async () => {
     const { service, prisma, notify } = build(world);
     await expect(
       service.sendMessage(
@@ -219,7 +219,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): an attachment file id with no confirmed file record is refused and nothing is stored', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: an attachment file id with no confirmed file record is refused and nothing is stored', async () => {
     const { service, prisma, notify } = build(world);
     await expect(
       service.sendMessage(

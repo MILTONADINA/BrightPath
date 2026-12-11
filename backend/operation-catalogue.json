@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:584830a80165a27cbcfba7353307f7183db6b0a382d759aad9588a5f77152c87",
+  "digest": "sha256:4e758a28dc70c2d5b92455b9e4af588ee1a2e99299eedbc8271a0cd73cf5331f",
   "count": 3318,
   "unclassified_count": 67,
   "operations": [
@@ -46377,7 +46377,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/cohort-export-generate",
@@ -46391,7 +46391,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/comm-evidence-expiry",
@@ -46405,7 +46405,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/comm-outbox",
@@ -46419,7 +46419,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/event-feed-retention",
@@ -46434,7 +46434,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/payment-cleanup",
@@ -46449,7 +46449,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/principal-exit-fence",
@@ -46463,7 +46463,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/subscription-lifecycle",
@@ -46479,7 +46479,7 @@
         "ReleaseOperationGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/cron/tertiary-notice-dispatch",
@@ -46493,7 +46493,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     },
     {
       "id": "job:GET /api/v1/internal/jobs/drain",
@@ -46508,7 +46508,7 @@
         "CronSecretGuard"
       ],
       "public_marker": false,
-      "source": "backend/vercel.json"
+      "source": "backend/cron-schedule.json"
     }
   ]
 }

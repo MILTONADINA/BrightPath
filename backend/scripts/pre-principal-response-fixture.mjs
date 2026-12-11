@@ -11,6 +11,11 @@ export function fixtureArtifact({
   // Text the emitted controller module prints to stdout while it loads, as a real
   // built backend does with its framework logger.
   stdoutNoise = null,
+  // Text the emitted subject-reference helper prints to stdout each time it
+  // refuses. The real built backend does exactly this through its framework
+  // logger: one WARN line per missing-key refusal, so the noise arrives during
+  // the probe, after every module has loaded.
+  refusalNoise = null,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bp-response-artifact-'));
   mkdirSync(join(root, 'auth'));
@@ -20,7 +25,7 @@ export function fixtureArtifact({
     join(root, 'auth/bff-subject-reference.helper.js'),
     `
 const { createHmac } = require('node:crypto');
-const unavailable = () => Object.assign(new Error('registered refusal'), {
+const unavailable = () => ${refusalNoise === null ? '' : `(process.stdout.write(${JSON.stringify(refusalNoise)}), 0) || `}Object.assign(new Error('registered refusal'), {
   getStatus: () => 503,
   getResponse: () => (${secondBody
     ? "{ message: 'Authentication is unavailable', error: 'Service Unavailable', statusCode: 503 }"

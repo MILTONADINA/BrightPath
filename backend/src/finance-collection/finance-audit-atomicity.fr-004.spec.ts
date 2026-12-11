@@ -34,6 +34,7 @@ import { itemIntentId } from './obligations/finance-obligation-capture.helper';
 import { bulkGenerateInvoices } from '../finance/bulk-invoice-generation.helper';
 import { publishedFeeVersions } from '../finance/fee-policy-version.spec-helper';
 import { updateFinanceFeeStructureSerialized } from '../finance/fee-structure-update.helper';
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('../finance/refund-row-lock.helper', () => ({
   lockRefundRow: jest.fn().mockResolvedValue(undefined),
@@ -671,6 +672,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
           ),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
+        ...auditFactsTableFake(),
       };
       return {
         tx,
@@ -751,6 +753,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
       academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'y1' }) },
       grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      ...auditFactsTableFake(),
     };
     const tx = { ...data, audit_logs };
     // The root client deliberately has no audit table: a root audit write throws.
@@ -868,6 +871,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
             .mockResolvedValue([{ id: 'e1', student_id: 's-a' }]),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
+        ...auditFactsTableFake(),
       };
       const { audit_logs: _rootHasNoAudit, ...root } = tx;
       const prisma = {
@@ -922,6 +926,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           create: jest.fn().mockResolvedValue({ id: itemIntent }),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
+        ...auditFactsTableFake(),
       };
       return {
         tx,
@@ -1107,6 +1112,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           ),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
+        ...auditFactsTableFake(),
       };
       const prisma = {
         $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),

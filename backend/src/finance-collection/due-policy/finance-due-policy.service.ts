@@ -125,13 +125,21 @@ export class FinanceDuePolicyService {
             created_by: actorId,
           },
         });
-        await writeFinanceCollectionAudit(tx, {
-          tenantId,
-          actorId,
-          resourceType: 'FinanceDuePolicy',
-          resourceId: row.id,
-          action: 'finance.due_policy.recorded',
-        });
+        await writeFinanceCollectionAudit(
+          tx,
+          {
+            tenantId,
+            actorId,
+            resourceType: 'FinanceDuePolicy',
+            resourceId: row.id,
+            action: 'finance.due_policy.recorded',
+          },
+          {
+            organizationId: dto.organization_id,
+            operation: 'finance.due_policy.record',
+            intentId: dto.intent_id,
+          },
+        );
         return toDuePolicyResponse(row);
       },
     );

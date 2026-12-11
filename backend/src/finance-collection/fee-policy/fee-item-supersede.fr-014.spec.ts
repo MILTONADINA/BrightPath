@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceFeeItemService } from './finance-fee-item.service';
 import { createDigest } from './finance-fee-item-write.helper';
+import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * FR-014 / BP-FEE-ITEM-AC-001: create/supersede one fee item with exact
@@ -76,6 +77,7 @@ function harness(
       count: jest.fn().mockResolvedValue(opts.inUse ?? 0),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsTableFake(),
   };
   // findFirst calls: replay lookup, then prior lookup (supersede), then overlap.
   tx.finance_fee_items.findFirst.mockImplementation(({ where }) => {
@@ -125,6 +127,36 @@ describe('FR-014 fee item create and supersede', () => {
     expect(tx.audit_logs.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: 'finance.fee.drafted' }),
     });
+  });
+
+  // Feature 15 FR-002/FR-003: the fee item write appends one chained fact in
+  // its transaction, ids only; a failed fact write fails the create.
+  it('appends one chained MUTATION fact for finance.fee_item.create, without amount or name', async () => {
+    const { service, tx } = harness();
+    await service.create(TENANT, scope, ACTOR, createDto);
+    expect(tx.audit_facts.create).toHaveBeenCalledTimes(1);
+    const fact = tx.audit_facts.create.mock.calls[0][0].data;
+    expect(fact).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      fact_class: 'MUTATION',
+      catalogue_operation_id: 'finance.fee_item.create',
+      intent_id: createDto.intent_id,
+      principal_id: ACTOR,
+    });
+    const text = JSON.stringify(fact, (_k, v: unknown) =>
+      typeof v === 'bigint' ? v.toString() : v,
+    );
+    expect(text).not.toContain('1500');
+    expect(text).not.toContain('Tuition');
+  });
+
+  it('fails the create with AUDIT_WRITE_FAILED when the chained fact write fails', async () => {
+    const { service, tx } = harness();
+    tx.audit_facts.create.mockRejectedValue(new Error('injected'));
+    await expect(
+      service.create(TENANT, scope, ACTOR, createDto),
+    ).rejects.toMatchObject({ code: 'AUDIT.WRITE.FAILED' });
   });
 
   it('replays the same intent without a second row and refuses a changed request', async () => {

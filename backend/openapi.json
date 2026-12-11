@@ -301872,6 +301872,45 @@
           "replayed"
         ]
       },
+      "DisposedVerifyMismatchDto": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "enum": [
+              "DISPOSED_VERIFY"
+            ],
+            "example": "DISPOSED_VERIFY"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Completed (DISPOSED) disposal"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf of the asset"
+          },
+          "current_status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Current asset status contradicting the disposal",
+            "example": "available"
+          }
+        },
+        "required": [
+          "flag",
+          "disposal_id",
+          "asset_id",
+          "organization_id",
+          "current_status"
+        ]
+      },
       "AssetStockReconciliationResultDto": {
         "type": "object",
         "properties": {
@@ -301897,7 +301936,15 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling"
+          },
+          "disposed_verify": {
+            "maxItems": 100,
+            "description": "FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisposedVerifyMismatchDto"
+            }
           }
         },
         "required": [

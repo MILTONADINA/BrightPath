@@ -180,6 +180,24 @@ const ENTRIES = [
   {
     row: 21,
     requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.draft',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.draft,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.publish',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.publish,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
     id: 'enrolment.prerequisite.authorize',
     binding: 'POST /api/v1/enrolment-prerequisites',
     controller: EnrolmentPrerequisiteController,
@@ -244,14 +262,6 @@ const UNCATALOGUED = [
   {
     controller: TimetableTeacherAssignmentController,
     handler: timetableTeacher.assignTeacher,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.draft,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.publish,
   },
   {
     controller: AcademicEnrollmentCreateController,

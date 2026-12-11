@@ -1072,9 +1072,19 @@ An intent replay MUST NOT append another fact. A policy draft creates no audit
 fact (CTO-ATTENDANCE-AUDIT-001). A TransitionRecord is retained independently and
 MUST NOT be treated as the searchable audit row.
 
+Where the mutation is a transition bound to a workflow contract entry, the audit
+row's action MUST be that entry's registered `audit_event` and its resource type
+MUST be the entry's `aggregate_id`. The writer MUST take both from the bound
+entry; it MUST NOT spell a generic verb or a second resource name, because audit
+search and its journey (`BP-AUDIT-SEARCH-001`) find the fact only by the
+registered names. An entry that registers no committed event MUST refuse the
+transition before any write.
+
 **Falsified by:** a PATCH, status change or DELETE of an official record that
 commits with no `audit_logs` row; an audit row written after the transaction
-commits; an audit row that copies a changed personal value.
+commits; an audit row that copies a changed personal value; a contract-bound
+transition whose audit row carries an action or resource type other than its
+entry's `audit_event` and `aggregate_id`.
 
 **Why:** INV-VERIFY-068 rates an unaudited mutation of an official record as high.
 An audit row written after the commit can be lost with the request, and one
@@ -1085,7 +1095,10 @@ status change and DELETE of a student each write their audit row, and the PATCH
 audit names changed fields without the value written);
 `backend/src/attendance/attendance-authoritative-audit.spec.ts` (publication,
 commit and correction bind the searchable fact, replay once, and roll back on
-audit-write or transaction-commit failure; draft creation writes no audit fact).
+audit-write or transaction-commit failure; draft creation writes no audit fact;
+publication carries its contract entry's registered names);
+`backend/src/common/workflow-contract/FR-004.transition-record.spec.ts` (the
+names come from the bound entry and any other event fails closed).
 
 ### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
 

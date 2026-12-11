@@ -2,7 +2,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { WORKFLOW_TRANSITION_IDS } from '../common/workflow-contract/workflow-contract.registry';
-import { recordWorkflowTransition } from '../common/workflow-contract/workflow-transition-record.helper';
+import {
+  committedTransitionAuditNames,
+  recordWorkflowTransition,
+} from '../common/workflow-contract/workflow-transition-record.helper';
 import type { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -53,6 +56,10 @@ export async function publishPolicyTransition(
   });
   // The bound entry supplies aggregate type and transition id for the record.
   const entry = transitions.assertBound(transitionId);
+  // INV-TRUTH-036: the searchable fact carries the names this entry registers
+  // (audit_event / aggregate_id); resolved before any write, so a contract
+  // without them refuses the publication instead of writing an unfindable row.
+  const auditNames = committedTransitionAuditNames(entry);
   if (row.status !== entry.from_state) {
     throw new DomainException(
       ErrorCode.ATTENDANCE_POLICY_NOT_DRAFT,
@@ -80,8 +87,8 @@ export async function publishPolicyTransition(
           tenantId,
           schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
           userId: actorId,
-          action: 'UPDATE',
-          resourceType: 'AttendancePolicyVersion',
+          action: auditNames.action,
+          resourceType: auditNames.resourceType,
           resourceId: row.id,
         },
         { tx },

@@ -221,7 +221,8 @@ check_repository() {
   if has node; then
     local out
     out=$(GIT_OPTIONAL_LOCKS=0 node scripts/canonical-backend-verification.mjs check 2>&1)
-    [ $? -eq 0 ] || need "canonical backend receipt is missing or stale for this commit and tree — [28] ($(printf '%s\n' "$out" | grep -m1 'FAIL' | cut -c1-160)); run: node scripts/canonical-backend-verification.mjs run"
+    [ $? -eq 0 ] || need "canonical backend receipt is missing or stale for this commit and tree — [28]; run: node scripts/canonical-backend-verification.mjs run
+      $(printf '%s\n' "$out" | grep -m1 'FAIL')"
   fi
 }
 

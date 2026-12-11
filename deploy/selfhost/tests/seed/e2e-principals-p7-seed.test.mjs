@@ -26,7 +26,8 @@ const TENANT_ID = '5e1f0001-0000-4000-8000-000000000001';
 const SCHOOL_ID = '5e1f0002-0000-4000-8000-000000000001';
 const PLACEHOLDER = "'synthetic-test-placeholder'";
 
-// GoTrue-owned columns and tables the two seeds write that the shared replay stub does not carry.
+// GoTrue-owned columns and tables the two seeds write that the shared replay stub does not carry
+// (auth.mfa_factors comes from the stub since INV-AUTHZ-151).
 const AUTH_EXTRA = `
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 ALTER TABLE auth.users ADD COLUMN instance_id uuid, ADD COLUMN confirmation_token text, ADD COLUMN recovery_token text,
@@ -35,7 +36,6 @@ ALTER TABLE auth.users ADD COLUMN instance_id uuid, ADD COLUMN confirmation_toke
   ADD COLUMN IF NOT EXISTS is_sso_user boolean DEFAULT false;
 CREATE TABLE auth.identities (id uuid, user_id uuid, identity_data jsonb, provider text, provider_id text,
   last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz, PRIMARY KEY (provider_id, provider));
-CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY, user_id uuid, factor_type text, status text);
 `;
 
 /** psql variables (:'name') become one synthetic placeholder; nothing else in the seed files is rewritten. */

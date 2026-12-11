@@ -189,6 +189,10 @@ const PINNED: Record<string, string> = {
   'timetable.version.exception_record':
     'POST /api/v1/timetables/versions/:id/exceptions',
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
+  // Scheduled triggers (delegated decisions 2026-12-11, decision 5): frozen at merge.
+  'job.queue.drain': 'GET /api/v1/internal/jobs/drain',
+  'communication.outbox.drain': 'GET /api/v1/internal/cron/comm-outbox',
+  'audit.integrity.run_pass': 'GET /api/v1/internal/cron/audit-integrity',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

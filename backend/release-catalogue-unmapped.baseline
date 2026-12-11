@@ -840,10 +840,8 @@ GET /api/v1/internal/cron/admissions-notice-relay
 GET /api/v1/internal/cron/admissions-offer-expiry
 GET /api/v1/internal/cron/alumni-invitation-expiry
 GET /api/v1/internal/cron/asset-stock-advisories
-GET /api/v1/internal/cron/audit-integrity
 GET /api/v1/internal/cron/cohort-export-generate
 GET /api/v1/internal/cron/comm-evidence-expiry
-GET /api/v1/internal/cron/comm-outbox
 GET /api/v1/internal/cron/comm-signals
 GET /api/v1/internal/cron/event-feed-retention
 GET /api/v1/internal/cron/file-purge
@@ -851,7 +849,6 @@ GET /api/v1/internal/cron/payment-cleanup
 GET /api/v1/internal/cron/principal-exit-fence
 GET /api/v1/internal/cron/subscription-lifecycle
 GET /api/v1/internal/cron/tertiary-notice-dispatch
-GET /api/v1/internal/jobs/drain
 GET /api/v1/internal/jobs/effect-reconcile
 GET /api/v1/internal/jobs/retention-purge
 GET /api/v1/internal/jobs/schedule-tick

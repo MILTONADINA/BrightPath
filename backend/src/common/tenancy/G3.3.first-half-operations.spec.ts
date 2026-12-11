@@ -2,7 +2,7 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1; N = 124 on the combined tree, so 0 .. 61). The second half is
+ * 0 .. floor(N/2)-1; N = 127 on the combined tree, so 0 .. 62). The second half is
  * covered by a sibling worker.
  *
  * Operations decided by finance or dispatch guards run through the REAL
@@ -639,9 +639,10 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Dispatch plus the shifted finance boundary: measured from the 124-entry
-    // combined catalogue, not a wider NOT_PROVEN exception.
-    expect(GUARD_IDS.length).toBe(47);
+    // Dispatch plus the shifted finance boundary: measured from the 127-entry
+    // combined catalogue (the three scheduled triggers move
+    // finance.dispute.open into this half), not a wider NOT_PROVEN exception.
+    expect(GUARD_IDS.length).toBe(48);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

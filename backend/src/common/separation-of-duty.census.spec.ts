@@ -223,6 +223,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.utilization.read',
+  // Scheduled triggers: no human actor (delegated decisions 2026-12-11).
+  'job.queue.drain',
+  'communication.outbox.drain',
+  'audit.integrity.run_pass',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

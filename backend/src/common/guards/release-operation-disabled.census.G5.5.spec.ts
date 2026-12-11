@@ -51,7 +51,7 @@ import {
 // Verified by this suite against the full AppModule graph after both picks.
 const COMPILED_BINDINGS = 3233;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 117;
+const TYPED_CATALOGUE_BINDINGS = 120;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

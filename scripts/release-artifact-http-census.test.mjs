@@ -73,9 +73,11 @@ assert.ok(
 // view, withdraw and the policy, exception and utilization reads). POST drafts/:id/validate and
 // PUT drafts/:id/entries stay unmapped: the save does not durably replay its intent.
 // With SEC-017 and reference dispatch acceptance: non-catalogued 2801 -> 2788, typed 100 -> 113.
-const NON_CATALOGUED_BINDINGS = 2788;
+// Scheduled triggers (CTO delegated decisions 2026-12-11, not owner-signed): job drain, comm outbox
+// and audit integrity moved from the unmapped baseline: non-catalogued 2788 -> 2785, typed 113 -> 116.
+const NON_CATALOGUED_BINDINGS = 2785;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 113;
+const TYPED_CATALOGUE_BINDINGS = 116;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

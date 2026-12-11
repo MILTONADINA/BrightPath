@@ -62,13 +62,27 @@ The seven other scheduled routes stay unmapped.
 `backend/src/release-catalogue/release-catalogue-scheduled-triggers.spec.ts`
 holds these facts.
 
+A later delegated decision, relayed by the coordinator at 2026-12-11T07:11Z and
+likewise not owner-signed, placed the host cron on the same host that runs the
+backend, calling the routes over HTTP with the cron secret. Under it,
+`deploy/selfhost/crontab.example` now runs `node dist/cli/call-cron.js <job>`
+inside the backend service (`backend/src/cli/call-cron.ts`): one loopback GET
+per job with the service's own `CRON_SECRET` as the Bearer header, exit 1 on a
+missing secret, a transport error or any status outside 2xx, and no secret on
+any crontab line. `backend/src/cli/call-cron.spec.ts`,
+`deploy/selfhost/tests/crontab-example.test.mjs` and clause INV-VERIFY-159 hold
+this.
+
 ## Where the code does not fit yet
 
-- Ruling 1: the repository's host scheduler example runs the CLI in process, not
-  HTTP (`deploy/selfhost/crontab.example` line 19), and the CLI refuses every
-  job in a release-restricted runtime without reading the catalogue
-  (`backend/src/cli/run-cron.ts` lines 47-52). Following ruling 1 means the
-  example calls the HTTP routes instead; not changed here.
+- Ruling 1, hosted declaration: `backend/vercel.json` still declares ten crons
+  that run more often than daily, which the free Vercel plan refuses (ADR-009
+  lines 38-39). The same 07:11Z relay asked to remove them; that change was
+  refused by a safety check and is not made. It also conflicts with the earlier
+  standing limit not to change a declared cron frequency to fit a plan, so it
+  needs the owner's own word. The in-process CLI (`backend/src/cli/run-cron.ts`)
+  still refuses every job in a release-restricted runtime and is kept for local
+  use only.
 - Rulings 2 and 4: `job_queue` has no field naming the operation that enqueued a
   job (`backend/prisma/schema.prisma` line 8934), and the job kinds do not
   identify one operation. The only carrier is the payload's `_authority`

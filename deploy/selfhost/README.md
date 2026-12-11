@@ -325,7 +325,8 @@ an operator stack. These are owner-controlled operations, not automatic migratio
 - backup/nightly-backup.sh runs pg-dump-hourly.sh once and keeps the newest 7 archives (BP_NIGHTLY_KEEP,
   default 7; pruning happens only after a successful backup). A failure exits non-zero and writes a
   "nightly backup FAILED" line to the log. The offsite rules of pg-dump-hourly.sh still apply. Schedule:
-  backup/crontab.nightly.example, which reads its environment from an env file, as crontab.example does.
+  backup/crontab.nightly.example, which reads its environment from an env file (crontab.example does not: it
+  calls the scheduled routes over HTTP from inside the backend service).
   [U] Not installed on any host.
 - Network: the dump runs inside the database container (`lib-db.sh` `db_exec`), never over TCP to a host
   name. The `db` service is on the internal `data` network only, so a client pointed at `db:5432`, or at a

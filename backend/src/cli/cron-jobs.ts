@@ -14,7 +14,9 @@ import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.cont
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
  * entry here and invokes the SAME controller handler the HTTP route runs. Only
  * the transport differs: the HTTP route is CronSecretGuard-protected, while the
- * CLI runs in-process from a local shell with no network listener.
+ * CLI runs in-process from a local shell with no network listener. The host
+ * scheduler (deploy/selfhost/crontab.example) uses neither in-process path: it
+ * calls each `vercelPath` over loopback HTTP through cli/call-cron.ts.
  * `cron-jobs.spec.ts` fails if vercel.json and this registry drift apart.
  */
 export interface CronJobDefinition {

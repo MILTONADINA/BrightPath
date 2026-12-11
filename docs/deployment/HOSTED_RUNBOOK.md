@@ -431,18 +431,20 @@ Expected: every checked-in cron schedule/path, the example test ending
 `# fail 0`, and detailed health's cron check up once configured; missing/blank
 credential is `CRON_SECRET_NOT_CONFIGURED`, HTTP 503. The expected job-success
 receipt is a scheduler invocation id/path/time and bounded business outcome for
-EACH job, not an HTTP 401/404/503
-or credential presence. No mutating cron is invoked or installed in this worker.
-The typed catalogue currently leaves these scheduled routes unmapped; CLI
-transport independently refuses a restricted runtime.
-`deploy/selfhost/crontab.example` schedules exactly the ten registry jobs, each
-once, on its `backend/vercel.json` schedule and under its own lock
-(`deploy/selfhost/tests/crontab-example.test.mjs` fails when they diverge,
-INV-VERIFY-159). Do NOT install it unchanged or add arbitrary HTTP replays. The
-example half of PRODUCT gap P4 is closed; the unmapped scheduled routes in the
-typed catalogue remain open, and wiring and next-tick evidence on a real
-scheduler are DEPLOYMENT ONLY. Rollback must reconcile schedules independently
-of code.
+EACH job, not an HTTP 401/404/503 or credential presence. No mutating cron is
+invoked or installed in this worker. Three scheduled routes are typed catalogue
+entries under the delegated decisions of 2026-12-11 (job drain, message outbox
+drain, audit seal; not owner-signed and enabled only by a signed profile); the
+other seven stay unmapped and refused. `deploy/selfhost/crontab.example`
+schedules exactly the ten registry jobs, each once, on its `backend/vercel.json`
+schedule and under its own lock, each line calling its route over HTTP through
+`node dist/cli/call-cron.js <job>` inside the backend service with that
+service's own `CRON_SECRET` (`deploy/selfhost/tests/crontab-example.test.mjs`
+fails when they diverge, INV-VERIFY-159). Do NOT install it unchanged or add
+arbitrary HTTP replays. The example half of PRODUCT gap P4 is closed; the
+unmapped scheduled routes in the typed catalogue remain open, and wiring and
+next-tick evidence on a real scheduler are DEPLOYMENT ONLY. Rollback must
+reconcile schedules independently of code.
 
 What differs by target, and what the practice stack can prove today:
 
@@ -450,14 +452,18 @@ What differs by target, and what the practice stack can prove today:
   the `CRON_SECRET` Bearer. All ten schedules run more often than daily, so the
   plan or an approved replacement scheduler must allow that (LB-28, an owner
   decision). Never change a declared frequency to fit a plan.
-- Host scheduler: the example's lines run `node dist/cli/run-cron.js <job>`
-  in-process, with no HTTP hop and no `CRON_SECRET` on the wire.
-- Practice stack, and any release-restricted runtime: both transports refuse
-  every job. A scheduled HTTP route answers 404 `RELEASE.OPERATION.DISABLED`
-  because no scheduled route is a typed catalogue entry, and the CLI exits 1
-  before it creates a context. Until the owner decisions on scheduled-job
-  operations land, the step 9 receipt here is the inventory, the passing
-  example test and those refusals. It is not job-success evidence.
+- Host scheduler: the example's lines run on the host that runs the backend and
+  call each route over loopback HTTP from inside the backend service, so the
+  `CRON_SECRET` Bearer check and the release guards apply exactly as for the
+  function target. No line holds or prints the secret. `run-cron.js` stays for
+  local use only.
+- Practice stack, and any release-restricted runtime: every job is refused. A
+  scheduled route answers 404 `RELEASE.OPERATION.DISABLED` until a signed
+  profile enables its operation, or 503 `RELEASE_AUTHORITY_UNAVAILABLE`, and
+  `call-cron` exits 1; the CLI also exits 1 before it creates a context. Until
+  the owner decisions on scheduled-job operations land, the step 9 receipt here
+  is the inventory, the passing example test and those refusals. It is not
+  job-success evidence.
 
 ## 10. Bootstrap exactly one platform operator and release owner
 

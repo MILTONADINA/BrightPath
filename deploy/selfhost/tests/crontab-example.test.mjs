@@ -18,14 +18,30 @@ const header = () =>
     .filter((line) => line.startsWith('#'))
     .join('\n');
 
-test('states that the env file is owned by the service user that runs the crontab', () => {
-  assert.match(header(), /owned by the service user/);
-  assert.match(header(), /mode 0600/);
-  assert.doesNotMatch(header(), /root-owned/);
+// INV-VERIFY-159 (CTO delegated decision 1 of 2026-12-11, not owner-signed):
+// host cron calls each scheduled route over HTTP with the cron secret, from
+// inside the backend service, and no crontab line holds or reads a secret.
+test('every scheduled line calls its route over HTTP through call-cron.js inside the backend service', () => {
+  const scheduled = crontab()
+    .split('\n')
+    .filter((line) => line.trim() !== '' && !line.startsWith('#') && !/^[A-Z_]+=/.test(line));
+  assert.ok(scheduled.length >= 10, `scheduled lines parsed: ${scheduled.length}`);
+  const off = scheduled.filter(
+    (line) =>
+      !/ docker compose -f "\$BP_COMPOSE" exec -T backend node dist\/cli\/call-cron\.js [a-z0-9-]+ >>/.test(
+        line
+      )
+  );
+  assert.deepEqual(off, []);
+  assert.doesNotMatch(crontab(), /run-cron\.js/);
 });
 
-test('gives an install step that creates the env file owned by the service user with mode 0600', () => {
-  assert.match(header(), /install -o \S+ -g \S+ -m 0600 \S+ \/etc\/brightpath\/backend\.env/);
+test('no line holds, reads, sources or prints a secret', () => {
+  assert.doesNotMatch(
+    crontab(),
+    /CRON_SECRET=|Bearer|Authorization|\bset -a\b|\. "\$BP_ENV"|BP_ENV=/
+  );
+  assert.match(header(), /CRON_SECRET in the backend service's own environment/);
 });
 
 test('does not set SCHEDULER_MODE, which no code reads (scheduling is Vercel Cron or the host crontab itself)', () => {
@@ -52,14 +68,14 @@ function registryJobNames() {
   return [...registry().matchAll(/name:\s*'([^']+)'/g)].map((m) => m[1]);
 }
 
-// Example job names: the argument after `run-cron.js` on each scheduled line.
+// Example job names: the argument after `call-cron.js` on each scheduled line.
 // Comment lines are skipped so the header's `<job>` placeholder is not counted.
 function crontabJobNames() {
   return crontab()
     .split('\n')
     .filter((line) => !line.startsWith('#'))
     .map((line) => {
-      const m = line.match(/run-cron\.js\s+([a-z0-9-]+)/);
+      const m = line.match(/call-cron\.js\s+([a-z0-9-]+)/);
       return m ? m[1] : null;
     })
     .filter(Boolean);
@@ -114,7 +130,7 @@ function crontabEntries() {
   const lines = crontab().split('\n');
   const entries = [];
   lines.forEach((line, index) => {
-    const job = line.startsWith('#') ? null : line.match(/run-cron\.js\s+([a-z0-9-]+)/);
+    const job = line.startsWith('#') ? null : line.match(/call-cron\.js\s+([a-z0-9-]+)/);
     if (!job) return;
     let above = index - 1;
     while (above >= 0 && lines[above].trim() === '') above -= 1;
@@ -159,11 +175,15 @@ test('crontab.example gives each job its own lock and its own log', () => {
   assert.deepEqual(shared, []);
 });
 
-test('states the release boundary the cron command applies before it runs a job', () => {
-  // run-cron.ts refuses every job in a release-restricted runtime. While it
-  // does, the example must say so; once it no longer does, the note must go.
-  const cli = readFileSync(join(BACKEND_PATH, 'src', 'cli', 'run-cron.ts'), 'utf8');
-  const refuses = /if \(isReleaseRestrictedRuntime\(environment\)\)/.test(cli);
-  const stated = /refuses every job/.test(header()) && /release-restricted runtime/.test(header());
+test('states the release boundary the backend applies to each scheduled route', () => {
+  // The global release guards refuse every route a signed manifest has not
+  // admitted. While they are installed, the example must say so; once they
+  // are not, the note must go.
+  const app = readFileSync(join(BACKEND_PATH, 'src', 'app.module.ts'), 'utf8');
+  const refuses = /ReleaseOperationGuard/.test(app) && /ReleaseAdmissionGuard/.test(app);
+  const stated =
+    /RELEASE\.OPERATION\.DISABLED/.test(header()) &&
+    /RELEASE_AUTHORITY_UNAVAILABLE/.test(header()) &&
+    /release-restricted runtime/.test(header());
   assert.equal(stated, refuses);
 });

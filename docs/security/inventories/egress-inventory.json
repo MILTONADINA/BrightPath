@@ -1,0 +1,1899 @@
+{
+  "schema": "brightpath-security-inventory/v1",
+  "clause": "INV-SEC-230",
+  "inventory": "egress",
+  "generated_by": "node scripts/security-inventories.mjs --write",
+  "scope": [
+    "backend/src",
+    "supabase/functions",
+    "apps/portal/src",
+    "apps/portal/functions",
+    "apps/portal/public",
+    "apps/marketing",
+    "packages/shared/src",
+    "apps/flutter/lib"
+  ],
+  "not_scanned": [
+    "packages/dart-sdk and other generated OpenAPI clients: generated code is regenerated, never hand-edited (CLAUDE.md rule 4); the app constructs every transport they use in apps/flutter/lib",
+    "native platform code under apps/flutter/android and apps/flutter/ios (plugin-owned)"
+  ],
+  "note": "Line numbers are as of generation and are not compared; per-file site counts are compared, as in the INV-SEC-098 census.",
+  "totals": {
+    "files": 87,
+    "sites": 132,
+    "unlisted_files": 0,
+    "guarded_consumers": 6
+  },
+  "files": [
+    {
+      "file": "backend/src/ai/ai-client.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "import Anthropic from '@anthropic-ai/sdk';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Anthropic SDK client built from the operator ANTHROPIC_API_KEY; no tenant URL",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/bff-provider-exchange.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "transport: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/native-provider-revocation-helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "private readonly transport: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/provider-internal-transport.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "transport: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SUPABASE_INTERNAL_URL",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data; backend ceremonies use the validated operator internal origin and only public Auth paths",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/supabase-jwks.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(`${this.url}/.well-known/jwks.json`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data; redirect: 'error'",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/web-ceremonies/gotrue-ceremony-provider.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "transport: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "private readonly transport: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Supabase Auth origin validated at boot from platform configuration; not tenant data",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/common/provider-http-deadline.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "axios.get<T>(url, { ...config, signal }),",
+          "count": 1
+        },
+        {
+          "kind": "axios-or-nest-http",
+          "code": "axios.post<T>(url, data, { ...config, signal }),",
+          "count": 1
+        },
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import axios, { type AxiosRequestConfig } from 'axios';",
+          "count": 1
+        },
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import type { HttpService } from '@nestjs/axios';",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "firstValueFrom(http.get<T>(url, { ...config, signal })),",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "firstValueFrom(http.post<T>(url, data, { ...config, signal })),",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:transport",
+      "reason": "shared absolute-deadline Axios/Nest transport; destinations are reviewed and counted separately at every caller, never approved by this wrapper",
+      "reviewed_site_count": 6
+    },
+    {
+      "file": "backend/src/communication/communication-broadcast-dispatch.util.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const rows = await fetch(cursor, RECIPIENT_PAGE_SIZE);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:not-network",
+      "reason": "a local paging callback parameter named fetch",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/communication/email/email-resend-transport.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(RESEND_SEND_URL, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.resend.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "RESEND_SEND_URL literal https://api.resend.com/emails",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/communication/email/email-smtp-sink.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "smtp-transport",
+          "code": "const transport = nodemailer.createTransport({",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SMTP_HOST",
+        "SMTP_PASS",
+        "SMTP_PORT",
+        "SMTP_USER"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "SMTP host and port come from operator SMTP_HOST / SMTP_PORT for the local mail catcher, never tenant data",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/files/usage/files-read-storage.adapter.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(url, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "fetches a signed URL the platform itself just minted for its own storage bucket",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/finance/finance-gateway-settings.service.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-deadline-transport",
+          "code": "await providerAxios.get(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "await providerAxios.get('https://api.stripe.com/v1/balance', {",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://api.stripe.com",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [
+        "MPESA_CALLBACK_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL; and the Stripe balance origin is a literal",
+      "reviewed_site_count": 3
+    },
+    {
+      "file": "backend/src/finance/momo-request-to-pay.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import axios from 'axios';",
+          "count": 1
+        },
+        {
+          "kind": "axios-or-nest-http",
+          "code": "return axios.post(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:mixed",
+      "reason": "tenant collection_url goes through vetProviderEgress; the axios import and post carry the vetted pinned agent",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "backend/src/finance/mpesa-stk-push.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import axios from 'axios';",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "res = await providerAxios.post(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "tokenRes = await providerAxios.get(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL",
+      "reviewed_site_count": 4
+    },
+    {
+      "file": "backend/src/finance/payment-provider-query-http.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": ": await fetch(queryTarget, {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(",
+          "count": 2
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const tokenRes = await fetch(",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const tokenRes = await fetch(`${baseUrl}/auth/oauth2/token`, {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const tokenResponse = await fetch(`${providerBase}/collection/token/`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://api.stripe.com",
+        "https://openapi.airtel.africa",
+        "https://openapiuat.airtel.africa",
+        "https://proxy.momoapi.mtn.com",
+        "https://sandbox.momodeveloper.mtn.com",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:mixed",
+      "reason": "a tenant collection_url uses providerEgressGet; the other six sites target the literal Daraja, MTN and Airtel origins",
+      "reviewed_site_count": 7
+    },
+    {
+      "file": "backend/src/finance/provider-egress.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "node-http-tls-udp",
+          "code": "} from 'node:https';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:guard",
+      "reason": "the vetted, pinned, no-redirect HTTPS transport (INV-SEC-081)",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/finance/stripe-payment-intent-request.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerAxios.post(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.stripe.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe API origin is a literal in source; the tenant supplies only a secret key and a path id",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "backend/src/finance/stripe-pending-intent.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const res = await providerAxios.get(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.stripe.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe API origin is a literal in source; the tenant supplies only a secret key and a path id",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "backend/src/finance/stripe-refund-provider.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerAxios.post(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.stripe.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe API origin is a literal in source; the tenant supplies only a secret key and a path id",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "backend/src/finance/subscription-mpesa-provider.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const tokenResponse = await fetch(",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [
+        "MPESA_CALLBACK_URL",
+        "MPESA_ENVIRONMENT"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "backend/src/finance/subscription-stripe-provider.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerAxios.get(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerAxios.post(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerAxios } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.stripe.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe API origin is a literal in source; the tenant supplies only a secret key and a path id",
+      "reviewed_site_count": 3
+    },
+    {
+      "file": "backend/src/financial/financial-mpesa-daraja.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const res = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "base URL parameter is always the literal Daraja origin chosen by its caller",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/financial/financial-mpesa-initiation.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await fetch(`${args.baseUrl}/mpesa/stkpush/v1/processrequest`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "base URL argument is the literal Daraja origin chosen from the gateway sandbox flag",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/financial/financial-mpesa-status.service.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const queryRes = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [
+        "MPESA_ENVIRONMENT"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "mpesaBaseUrl is a literal Daraja origin chosen by the MPESA_ENVIRONMENT flag",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/integrations/integrations-messaging-test.service.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import { HttpService } from '@nestjs/axios';",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerHttp.get(this.httpService, url, {",
+          "count": 2
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerHttp } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        },
+        {
+          "kind": "smtp-transport",
+          "code": "const transporter = nodemailer.createTransport({",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.africastalking.com",
+        "https://api.sandbox.africastalking.com",
+        "https://graph.facebook.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "the Africa's Talking and Graph origins are literals; the SMTP test vets and pins its resolved address (resolveSafeSmtpAddress) before createTransport",
+      "reviewed_site_count": 5
+    },
+    {
+      "file": "backend/src/integrations/integrations-test.service.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import { HttpService } from '@nestjs/axios';",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerHttp.get(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerHttp.get<{ access_token?: string }>(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "const response = await providerHttp.post<{ access_token?: string }>(",
+          "count": 1
+        },
+        {
+          "kind": "provider-deadline-transport",
+          "code": "import { providerHttp } from '../common/provider-http-deadline.helper';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://api.stripe.com",
+        "https://openapi.airtel.africa",
+        "https://openapiuat.airtel.africa",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Daraja, Airtel and Stripe test origins are literals chosen by an environment flag",
+      "reviewed_site_count": 5
+    },
+    {
+      "file": "backend/src/integrations/integrations.module.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "axios-or-nest-http",
+          "code": "import { HttpModule } from '@nestjs/axios';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "registers the Nest HttpModule only; the injecting services are listed individually",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/platform/platform-bulk.util.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const rows = await fetch(cursor, ROLE_PAGE_SIZE);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:not-network",
+      "reason": "a local paging callback parameter named fetch",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/queues/provider-webhook-delivery.helper.ts",
+      "surface": "backend-worker",
+      "sites": [
+        {
+          "kind": "node-http-tls-udp",
+          "code": "import { request as httpsRequest, type RequestOptions } from 'node:https';",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:guard",
+      "reason": "the pinned-address webhook transport and resolver (feature 76 FR-004)",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/settings/settings-comms-whatsapp-claim.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "globalThis.fetch(url, init);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://graph.facebook.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "default transport for the literal graph.facebook.com origin; the tenant phone-number id is URL-encoded into the path",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/tertiary/tertiary-db.helper.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const rows = await fetch({",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:not-network",
+      "reason": "a local database-reader callback named fetch",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/_shared/canonical-mobile-money-settlement.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await (input.fetcher ?? fetch)(url, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "POSTs to the platform backend URL from the function environment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/_shared/canonical-provisioning.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await (context.fetcher ?? fetch)(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "POSTs to the platform backend URL from the function environment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/_shared/canonical-stripe-settlement.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await (input.fetcher ?? fetch)(url, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "POSTs to the platform backend URL from the function environment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/_shared/mpesa-stk-query.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetcher: Fetcher = fetch,",
+          "count": 2
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [
+        "MPESA_ENVIRONMENT"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/create-stripe-payment-intent/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "import Stripe from \"npm:stripe@14.10.0\";",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "BACKEND_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe SDK client; the SDK targets api.stripe.com",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/initiate-airtel-payment/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetcher: candidate.fetcher ?? fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://openapi.airtel.africa",
+        "https://openapiuat.airtel.africa"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "default transport; the Airtel origin is a literal chosen by an environment flag",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/initiate-mpesa-payment/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const stkResponse = await fetch(",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "tokenResponse = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [
+        "MPESA_CALLBACK_URL",
+        "MPESA_ENVIRONMENT",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/initiate-mtn-payment/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetcher: candidate.fetcher ?? fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "default transport; mtnBaseUrl returns one of two literal MTN origins",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/mtn-webhook/provider-status.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetcher: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "MTN_ENVIRONMENT"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "default transport for a re-query against the literal MTN origins with server-held credentials",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/onboarding-standalone/canonical-proxy.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await (input.fetcher ?? fetch)(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "proxies to the platform backend URL from the function environment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/send-email-ses/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "import { SendEmailCommand, SESClient } from \"npm:@aws-sdk/client-ses\";",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "AWS_SES_REGION",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "AWS SES SDK client; region and credentials come from the function environment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/send-email/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.resend.com/emails\", {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.sendgrid.com/v3/mail/send\", {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.resend.com",
+        "https://api.sendgrid.com"
+      ],
+      "config_keys": [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "literal api.resend.com and api.sendgrid.com origins",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/send-invitation-email/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.resend.com/emails\", {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.sendgrid.com/v3/mail/send\", {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.resend.com",
+        "https://api.sendgrid.com"
+      ],
+      "config_keys": [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "literal api.resend.com and api.sendgrid.com origins",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/send-sms/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(`${infobipBaseUrl}/sms/2/text/advanced`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.africastalking.com"
+      ],
+      "config_keys": [
+        "INFOBIP_BASE_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "Africa's Talking origin is a literal; the Infobip origin is the operator INFOBIP_BASE_URL environment value",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/send-whatsapp/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "literal graph.facebook.com origin and a fixed API version",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/store-integration-credentials/whatsapp-claim.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetchImpl: typeof fetch = fetch,",
+          "count": 2
+        }
+      ],
+      "literal_hosts": [
+        "https://graph.facebook.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "default transport for the literal graph.facebook.com origin; the id is URL-encoded",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/stripe-webhook/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "import Stripe from \"npm:stripe@14.10.0\";",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "http://localhost",
+        "https://brightpath.app",
+        "https://schoolhub.africa"
+      ],
+      "config_keys": [
+        "BACKEND_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe SDK client used for signature verification; the SDK targets api.stripe.com",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/test-email-connection/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.resend.com/domains\", {",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(\"https://api.sendgrid.com/v3/scopes\", {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.resend.com",
+        "https://api.sendgrid.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "literal api.resend.com and api.sendgrid.com origins",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "supabase/functions/test-mpesa-connection/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.safaricom.co.ke",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Safaricom Daraja origin is chosen from a literal pair by a sandbox/production flag, never a tenant URL",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/test-sms-connection/probe.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetchFn: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.africastalking.com",
+        "https://api.twilio.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:platform-config",
+      "reason": "default transport; probe origins are literals or the operator Infobip base URL",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/test-stripe-connection/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "import Stripe from \"npm:stripe@14.10.0\";",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "Stripe SDK client; the SDK targets api.stripe.com",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "supabase/functions/test-whatsapp-connection/index.ts",
+      "surface": "edge-function",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://graph.facebook.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "INV-SEC-098:constant",
+      "reason": "literal graph.facebook.com origin; the phone-number id is URL-encoded",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await globalThis.fetch(input, init);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "MFA ceremony on /api/v1/auth/mfa/{action} through the BFF cookie session; same-origin request to the portal BFF (/api) under ADR-005; no third-party host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/components/files/durable-upload/durableFileUploadApi.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "response = await fetch(capability.url, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "backend-capability",
+      "reason": "PUT of file bytes to the one-purpose, short-lived Storage capability URL the NestJS reservation just issued (CLAUDE.md rule 3); the portal never chooses the host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/hooks/queries/useBackendHealth.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await window.fetch('/api/v1/health');",
+          "count": 1
+        },
+        {
+          "kind": "fetch",
+          "code": "const response = await window.fetch('/api/v1/version');",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "literal /api/v1/health and /api/v1/version; same-origin request to the portal BFF (/api) under ADR-005; no third-party host",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "apps/portal/src/integrations/supabase/client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(url, options);",
+          "count": 1
+        },
+        {
+          "kind": "supabase-client",
+          "code": "export const supabase = createClient<Database>(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "http://localhost"
+      ],
+      "config_keys": [
+        "VITE_SUPABASE_PUBLISHABLE_KEY",
+        "VITE_SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "csp-connect-src",
+      "reason": "generated supabase-js browser client on operator VITE_SUPABASE_URL, the Supabase host in the portal CSP connect-src; direct browser Auth is the documented ADR-005 release blocker (TECH_DEBT ARCH-1), not an accepted final design",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "apps/portal/src/lib/api/backend-api-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(`${WEB_SESSION_BASE}/health`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "session health probe on WEB_SESSION_BASE; same-origin request to the portal BFF (/api) under ADR-005; no third-party host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/api/file-reservation.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(uploadUrl, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "backend-capability",
+      "reason": "PUT of file bytes to the one-purpose, short-lived Storage capability URL the NestJS reservation just issued (CLAUDE.md rule 3); the portal never chooses the host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/auth/session-roles.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(`${apiBase}/auth/roles`, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "roles read on backendApi baseURL (default /api/v1); same-origin request to the portal BFF (/api) under ADR-005; no third-party host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/bff/api-proxy.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetcher: typeof fetch = fetch,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "BACKEND_ORIGIN"
+      ],
+      "allowlisted": true,
+      "control": "platform-config",
+      "reason": "Cloudflare Pages same-origin /api proxy (INV-SEC-049): forwards to the operator BACKEND_ORIGIN variable, path and query kept; never a request-chosen host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/bff/bff-session-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "export function createBffSessionClient(fetcher: Fetcher = (...args) => fetch(...args)) {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/bff/web-session/client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetchImpl: BffFetch = (input, init) => globalThis.fetch(input, init),",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/image-optimization.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const blob = await fetch(webpData).then(r => r.blob());",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://res.cloudinary.com"
+      ],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "not-network",
+      "reason": "fetch of an in-memory data: URL (the WebP probe image) to get a Blob; the cloudinary literal in the file is an image URL builder, not a call",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/offlineMode.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch('/api/v1/health', {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "literal /api/v1/health reachability probe; same-origin request to the portal BFF (/api) under ADR-005; no third-party host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/storage/storageService.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(uploadUrl, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "backend-capability",
+      "reason": "PUT of file bytes to the one-purpose, short-lived Storage capability URL the NestJS reservation just issued (CLAUDE.md rule 3); the portal never chooses the host",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/bff-ceremonies-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/bff-elevation.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/bff-principal-data.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "unbounded: FetchLike = (input, init) => globalThis.fetch(input, init),",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/bff-session-deps.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetch: overrides.fetch ?? ((input, init) => globalThis.fetch(input, init)),",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/bff-sessions-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "fetch: overrides.fetch ?? ((input, init) => globalThis.fetch(input, init)),",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/invitation-setup-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "ADR-005 web-session client: default transport is globalThis.fetch on same-origin /api paths with credentials: include; no absolute URL is accepted",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/websocket.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "xhr-websocket-sse",
+          "code": "this.ws = new WebSocket(this.url);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "unwired",
+      "reason": "WebSocketClient has no non-test constructor; a caller must bring a reviewed URL that the portal CSP connect-src admits before this opens anything",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "packages/shared/src/api/client.ts",
+      "surface": "shared-web-client",
+      "sites": [
+        {
+          "kind": "axios",
+          "code": "const client = axios.create({",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "same-origin",
+      "reason": "axios.create for the shared authenticated API client; the portal passes the same-origin BFF base and bff-transport refuses an absolute url or baseURL (BffCrossOriginRequestError)",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/app_bootstrap.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "await Supabase.initialize(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "supabase-auth",
+      "reason": "supabase_flutter initialised on SUPABASE_URL with the publishable key for native Auth only; business data goes through NestJS (CLAUDE.md rule 3)",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/api/api_client.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "_dio = Dio(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "API_BASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "api-base-url",
+      "reason": "Dio on configuredApiBaseUrl() (API_BASE_URL define, production default the NestJS backend), which requireTrustedHttpsEndpoint restricts to HTTPS with no userinfo, query or fragment",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/api/native_session_refresh.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "Dio(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SUPABASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "supabase-auth",
+      "reason": "refresh-token exchange at the Supabase Auth token endpoint on SUPABASE_URL (validateSupabaseBuildConfig checks it first); the native session authority under ADR-012, native profile disabled",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/auth/native_session_binding.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "final dio = Dio(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "API_BASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "api-base-url",
+      "reason": "revoke-only capability transport on requireTrustedHttpsEndpoint(baseUrl ?? configuredApiBaseUrl()); carries no bearer token",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/monitoring/sentry_service.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "initializer: initializer ?? SentryFlutter.init,",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "SENTRY_DSN",
+        "SENTRY_ENVIRONMENT"
+      ],
+      "allowlisted": true,
+      "control": "provider-sdk",
+      "reason": "Sentry SDK initialised only when the SENTRY_DSN define is set; the DSN host is the destination",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/network/authenticated_redirect_follow.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "final bare = Dio(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "api-base-url",
+      "reason": "bare Dio that reuses the authenticated adapter with followRedirects off and strips credentials before following a redirect hop; it never picks a host itself",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/notifications/push_notification_service.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "await FirebaseMessaging.instance.requestPermission();",
+          "count": 1
+        },
+        {
+          "kind": "provider-sdk",
+          "code": "await FirebaseMessaging.instance.setAutoInitEnabled(true);",
+          "count": 1
+        },
+        {
+          "kind": "provider-sdk",
+          "code": "final initial = await FirebaseMessaging.instance.getInitialMessage();",
+          "count": 1
+        },
+        {
+          "kind": "provider-sdk",
+          "code": "final token = await FirebaseMessaging.instance.getToken();",
+          "count": 1
+        },
+        {
+          "kind": "provider-sdk",
+          "code": "FirebaseMessaging.instance.onTokenRefresh.listen((token) async {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "provider-sdk",
+      "reason": "Firebase Cloud Messaging SDK (permission, token, refresh, initial message); gated by the push provider admission profile",
+      "reviewed_site_count": 5
+    },
+    {
+      "file": "apps/flutter/lib/core/notifications/push_unregister.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "provider-sdk",
+          "code": "await FirebaseMessaging.instance.deleteToken();",
+          "count": 1
+        },
+        {
+          "kind": "provider-sdk",
+          "code": "final token = await FirebaseMessaging.instance.getToken();",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "provider-sdk",
+      "reason": "Firebase Cloud Messaging getToken/deleteToken during sign-out so the device stops receiving pushes",
+      "reviewed_site_count": 2
+    },
+    {
+      "file": "apps/flutter/lib/core/offline/connectivity_monitor.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "final response = await Dio().head<void>(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [
+        "API_BASE_URL"
+      ],
+      "allowlisted": true,
+      "control": "api-base-url",
+      "reason": "HEAD of the backend health endpoint derived from configuredApiBaseUrl(), to tell real connectivity from a captive network",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/services/file_upload_http.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "static final Dio _storageDio = Dio(",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "backend-capability",
+      "reason": "bare Dio for the PUT of file bytes to the short-lived Storage capability URL the NestJS reservation issued; no auth or logging interceptor",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/core/update/update_launch.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "external-url-launch",
+          "code": "await launchUrl(uri, mode: LaunchMode.externalApplication);",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "external-browser",
+      "reason": "hands the store or update URL from the update check to the OS browser (LaunchMode.externalApplication); the app itself sends nothing",
+      "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/flutter/lib/features/files/data/file_reservation_dio_transport.dart",
+      "surface": "flutter",
+      "sites": [
+        {
+          "kind": "dio",
+          "code": "DirectFileByteTransfer({Dio? dio}) : _dio = dio ?? Dio();",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": true,
+      "control": "backend-capability",
+      "reason": "DirectFileByteTransfer: bare Dio PUT to the backend-issued Storage capability URL; errors are re-thrown without the URL",
+      "reviewed_site_count": 1
+    }
+  ],
+  "guarded_consumers": [
+    {
+      "file": "backend/src/queues/processors/import.processor.ts",
+      "surface": "backend-worker",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    },
+    {
+      "file": "backend/src/queues/processors/webhook.processor.ts",
+      "surface": "backend-worker",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    },
+    {
+      "file": "backend/src/queues/provider-webhook-delivery.service.ts",
+      "surface": "backend-worker",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    },
+    {
+      "file": "backend/src/platform/platform-webhook-test.service.ts",
+      "surface": "backend",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    },
+    {
+      "file": "backend/src/integrations/integrations-webhooks-ceremony.helper.ts",
+      "surface": "backend",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    },
+    {
+      "file": "backend/src/integrations/integrations-webhooks-keys.service.ts",
+      "surface": "backend",
+      "control": "INV-SEC-098:guarded-consumer",
+      "reason": "tenant- or caller-influenced destination; reaches the network only through vetProviderEgress / providerEgressGet / the pinned webhook transport"
+    }
+  ]
+}

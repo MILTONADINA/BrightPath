@@ -3099,5 +3099,13 @@ node_test_floor 'real provider per-account limiter isolation (INV-SEC-196)' \
   deploy/selfhost/tests/provider-account-limiter.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[99] Every outbound call and crypto use is in the committed inventory (INV-SEC-230)."
+echo "     A new outbound call site, a new crypto use or an unreviewed weak shape fails until"
+echo "     scripts/security-inventories.mjs --write regenerates docs/security/inventories/."
+node_test_floor 'egress and crypto inventories' scripts/security-inventories.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node scripts/security-inventories.mjs --check
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

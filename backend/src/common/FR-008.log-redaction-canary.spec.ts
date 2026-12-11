@@ -295,6 +295,9 @@ describe('FR-008 seeded-canary log and error-report redaction', () => {
 
     it('reports the original exception unchanged when nothing needs redacting', () => {
       const clean = new Error(APPROVED);
+      // A fixed stack: a real one carries the checkout path, and a CI runner
+      // workspace path with a long digit run is masked by the phone scrubber.
+      clean.stack = `Error: ${APPROVED}\n    at syncAttendance (src/attendance/sync.ts:1:1)`;
       expect(redactExceptionForReport(clean)).toBe(clean);
     });
 

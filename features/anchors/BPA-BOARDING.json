@@ -146,7 +146,7 @@
    {
     "requirement": "BP-BOARDING-CUSTODY-001",
     "acceptance": "BP-BOARDING-CUSTODY-AC-001",
-    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return"
+    "anchor": "VITEST-CASE apps/portal/src/pages/boarding/BoardingCustodyRows.test.tsx::BPA-BOARDING D4 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return"
    },
    {
     "requirement": "BP-BOARDING-DEPART-001",

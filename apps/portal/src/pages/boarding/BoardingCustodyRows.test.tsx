@@ -9,6 +9,7 @@ import { RollCallRoster } from '@/components/boarding/custody/RollCallRoster';
 import { toRollCallStatus } from '@/lib/api/boarding/roll-calls';
 import { ReturnForm } from '@/components/boarding/transitions/ReturnForm';
 import { isOverdueNotArrived } from '@/components/boarding/transitions/format';
+import { LeaveList } from '@/components/boarding/transitions/LeaveList';
 import type { LeaveRequestRow } from '@/lib/api/boarding/leave-decisions';
 
 // The status shown is the chip; buttons and the observed column are other text.
@@ -64,6 +65,17 @@ vi.mock('@/hooks/useBoarding/use-occupancy', () => ({
     fetchNextPage: vi.fn(),
   }),
   usePlacedLearnerNames: () => ({ data: new Map<string, string>() }),
+}));
+
+const leaveRows: LeaveRequestRow[] = [];
+vi.mock('@/hooks/useBoarding/use-leave-decision', () => ({
+  useLeaveRequestsPage: () => ({
+    isPending: false,
+    isError: false,
+    error: null,
+    data: { rows: leaveRows, nextCursor: null },
+    refetch: vi.fn(),
+  }),
 }));
 
 vi.mock('@/hooks/useBoarding/use-transitions', () => ({
@@ -136,5 +148,27 @@ describe('BPA-BOARDING D4', () => {
     expect(isOverdueNotArrived({ ...departedLeave, sign_in_time: '2026-12-02T18:00:00Z' })).toBe(
       false
     );
+  });
+});
+
+describe('BPA-BOARDING D4', () => {
+  it('BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return', () => {
+    // Approved, past its expected return, but no sign-out or sign-in recorded.
+    leaveRows.splice(0, leaveRows.length, {
+      ...departedLeave,
+      id: 'lv2',
+      status: 'approved',
+      sign_out_time: null,
+      sign_in_time: null,
+    } as LeaveRequestRow);
+    render(
+      <LeaveList statuses={['approved']} selectedId={null} onOpen={vi.fn()} emptyTitle="None" />
+    );
+    const table = screen.getByRole('table', { name: 'Leave requests' });
+    const chips = Array.from(table.querySelectorAll(CHIP)).map((c) => c.textContent);
+    // Approval is a permission: it is shown as not departed, never departed,
+    // returned or overdue.
+    expect(chips).toEqual(['Approved, not departed']);
+    expect(within(table).queryByTestId('overdue-not-arrived')).toBeNull();
   });
 });

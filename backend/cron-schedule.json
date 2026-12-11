@@ -1,0 +1,45 @@
+{
+  "$comment": "Canonical scheduler declaration (INV-VERIFY-159). The host scheduler (deploy/selfhost/crontab.example) calls each path over HTTP with CRON_SECRET on exactly these schedules. backend/vercel.json declares no crons: the free Vercel plan refuses any that run more than once a day.",
+  "crons": [
+    {
+      "path": "/api/v1/internal/jobs/drain",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/payment-cleanup",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/subscription-lifecycle",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/event-feed-retention",
+      "schedule": "15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-outbox",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/principal-exit-fence",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/cohort-export-generate",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/audit-integrity",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-evidence-expiry",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/tertiary-notice-dispatch",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

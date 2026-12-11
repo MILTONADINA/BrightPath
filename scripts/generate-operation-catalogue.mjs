@@ -9,7 +9,7 @@
 //     prefix 'api/v1' (backend/src/app-setup.ts);
 //   - Edge Function entrypoints: supabase/functions/<name>/index.ts, excluding
 //     '_shared' and dot/underscore directories;
-//   - scheduled jobs: the crons[] paths in backend/vercel.json. Each job must
+//   - scheduled jobs: the crons[] paths in backend/cron-schedule.json. Each job must
 //     resolve to an enumerated backend route, otherwise generation fails.
 //
 // Auth classes are the statically declared guard names only (no runtime authz
@@ -415,15 +415,15 @@ function scanEdgeFunctions(root) {
 }
 
 function scanScheduledJobs(root, routes) {
-  const vercelPath = join(root, 'backend', 'vercel.json');
-  if (!existsSync(vercelPath)) return [];
-  const config = JSON.parse(readFileSync(vercelPath, 'utf8'));
+  const schedulePath = join(root, 'backend', 'cron-schedule.json');
+  if (!existsSync(schedulePath)) return [];
+  const config = JSON.parse(readFileSync(schedulePath, 'utf8'));
   const crons = Array.isArray(config.crons) ? config.crons : [];
   return crons.map((cron) => {
     const route = routes.find((r) => r.method === 'GET' && r.path === cron.path);
     if (!route) {
       throw new Error(
-        `backend/vercel.json cron ${cron.path} has no matching backend GET route`,
+        `backend/cron-schedule.json cron ${cron.path} has no matching backend GET route`,
       );
     }
     return {
@@ -436,7 +436,7 @@ function scanScheduledJobs(root, routes) {
       auth_class: route.auth_class,
       guards: route.guards,
       public_marker: route.public_marker,
-      source: 'backend/vercel.json',
+      source: 'backend/cron-schedule.json',
     };
   });
 }

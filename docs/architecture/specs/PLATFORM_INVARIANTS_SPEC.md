@@ -16092,29 +16092,32 @@ and fails when fewer than two test files are found.
 
 ### INV-VERIFY-159 — Every scheduler declaration of a job MUST carry the same job set and schedule
 
-**Applies to:** the hosted cron declaration `backend/vercel.json` (`crons`), the host-cron
-registry `backend/src/cli/cron-jobs.ts`, the host caller `backend/src/cli/call-cron.ts`, the
+**Applies to:** the scheduler declaration `backend/cron-schedule.json` (`crons`), the Vercel
+function config `backend/vercel.json`, the host-cron registry `backend/src/cli/cron-jobs.ts`, the host caller `backend/src/cli/call-cron.ts`, the
 self-host example `deploy/selfhost/crontab.example` and its test
 `deploy/selfhost/tests/crontab-example.test.mjs`.
 
-**Normative:** The hosted cron declaration, the host-cron registry and the self-host crontab
-example MUST describe one job set. Every registry job MUST mirror exactly one hosted path and
-every hosted path MUST have exactly one registry job. The example MUST run each registry job on
-exactly one line, on the schedule the hosted declaration gives the same handler, under a
-`# Vercel:` comment that states that same schedule, and with a lock and a log named for that job
+**Normative:** The scheduler declaration, the host-cron registry and the self-host crontab
+example MUST describe one job set. Every registry job MUST mirror exactly one declared path and
+every declared path MUST have exactly one registry job. The example MUST run each registry job on
+exactly one line, on the schedule the declaration gives the same handler, under a
+`# Schedule:` comment that states that same schedule, and with a lock and a log named for that job
 alone. Each example line MUST call that job's scheduled route over HTTP, through the host caller
 run inside the backend service, so that the route's cron-secret check and the release guards
-apply exactly as they do for the hosted scheduler. An example line MUST NOT hold, read, source or
+apply exactly as they would for any other caller. An example line MUST NOT hold, read, source or
 print the cron secret; the caller reads it from the backend service's own environment, sends it
 only as the Bearer header to the loopback route, and exits non-zero on a missing secret, a
 transport error or any status outside 2xx. While the release guards refuse unmapped or disabled
-scheduled routes, the example MUST say so. A schedule MUST NOT change in one declaration alone. None of these declarations admits a job:
+scheduled routes, the example MUST say so. A schedule MUST NOT change in one declaration alone.
+`backend/vercel.json` MUST NOT declare `crons`: the host scheduler runs every schedule, the free
+Vercel plan refuses a cron that runs more than once a day, and a second scheduler would run a job
+twice. None of these declarations admits a job:
 admission stays with the release authority, and an unmapped scheduled route stays refused.
 
 **Falsified by:** an example line whose five time fields differ from the hosted schedule of the
 same handler; a `# Vercel:` comment that states another schedule; a registry job on no line or on
 two lines; two jobs behind one lock or one log; a hosted schedule changed with the example left
-as it was; an example line that runs the job in-process instead of calling its route; a line that
+as it was; a `crons` key in `backend/vercel.json`; an example line that runs the job in-process instead of calling its route; a line that
 holds or prints the secret; a caller that reports success on a refusal; the example silent about
 the refusal while the release guards still apply it.
 
@@ -16125,14 +16128,18 @@ without a word) still passed. The example also did not say that a production run
 every job until a release profile admits scheduled jobs. Delegated decision 1 of 2026-12-11
 (not owner-signed, `docs/product/owner-decisions/CTO_DELEGATED_DECISIONS_2026-12-11-SCHEDULER.md`)
 made host cron calling the scheduled routes over HTTP with the cron secret the scheduler; the
-example still ran the command line, which bypasses the route's guards.
+example still ran the command line, which bypasses the route's guards. The same day the Vercel
+deploy of the backend was refused because `backend/vercel.json` declared ten crons that run more
+than once a day; the owner left that call to the delegate, who moved the schedules to
+`backend/cron-schedule.json`.
 
 **Enforced by:** gate `[71]` of `scripts/ci-local-gates.sh`, which runs
 `deploy/selfhost/tests/crontab-example.test.mjs` (one line per registry job, schedule and comment
-equal to `backend/vercel.json`, own lock and log, every line an HTTP call through the caller, no
+equal to `backend/cron-schedule.json`, own lock and log, every line an HTTP call through the caller, no
 secret on any line, the stated release boundary), `backend/src/cli/cron-jobs.spec.ts` (registry
-paths equal hosted paths) and `backend/src/cli/call-cron.spec.ts` (loopback route per job, Bearer
-header, refusal on a missing secret, non-2xx and transport error, secret never printed); both
+paths equal declared paths), `backend/src/common/deployment-cron-routes.spec.ts` (no `crons` in
+`backend/vercel.json`) and `backend/src/cli/call-cron.spec.ts` (loopback route per job, Bearer
+header, refusal on a missing secret, non-2xx and transport error, secret never printed); all three
 specs are collected by the canonical backend suite in gate `[28]`.
 
 
@@ -16228,7 +16235,7 @@ ci-local-gates receipt blocks Tier A.
 
 ### INV-VERIFY-090 — Every deployable HTTP route, scheduled job and Edge Function MUST appear in the generated operation catalogue, and a missing or stale catalogue MUST fail the gate
 
-**Applies to:** every `@Controller` class under `backend/src` and every `@Module` registration that lists it, the cron jobs in `backend/vercel.json`, the entrypoints `supabase/functions/<name>/index.ts`, the generated `backend/operation-catalogue.json`, and gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`.
+**Applies to:** every `@Controller` class under `backend/src` and every `@Module` registration that lists it, the cron jobs in `backend/cron-schedule.json`, the entrypoints `supabase/functions/<name>/index.ts`, the generated `backend/operation-catalogue.json`, and gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`.
 
 **Normative:** The committed `backend/operation-catalogue.json` MUST list every deployable backend HTTP route, every scheduled job and every Edge Function entrypoint exactly once, each with its `surface`, `method`, `path`, `owning_module` and `auth_class`. Every `@Controller` class MUST be registered in the `controllers` array of some `@Module` (directly, or through a spread of a same-file const or of an exported const imported from a relative module); generation MUST fail for an unregistered controller unless it appears in the Withheld controllers list below, and MUST fail for a listed controller that a `@Module` registers. A withheld controller serves no route and MUST NOT be catalogued (ADR-007 section 3). Every duplicate operation id MUST be reported in the one failure. The committed file MUST equal a fresh generation byte-for-byte, and its `digest` MUST be the content address of its operations. The gate MUST FAIL when a source route, job or Edge Function is absent from the catalogue, when a catalogued operation no longer exists, or when the catalogue is stale. Its `unclassified_count` MUST equal the number of operations whose `auth_class` is `unclassified`, and that set MUST equal the Known gap list below. An operation that becomes `unclassified` MUST NOT be absorbed silently: the change that introduces it MUST add it to that list.
 

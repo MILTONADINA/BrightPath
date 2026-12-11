@@ -419,10 +419,11 @@ chosen target. Browser traffic is same-origin cookie + CSRF, never provider JWT.
 For an approved function target the scheduler supplies matching Bearer
 transport. For an approved host scheduler reconcile the exact artifact's
 registry with the checked-in example, which the third command proves equal to
-the hosted declaration job by job and schedule by schedule. Inventory commands:
+`backend/cron-schedule.json` job by job and schedule by schedule.
+`backend/vercel.json` declares no crons. Inventory commands:
 
 ```sh
-node -e 'for (const j of JSON.parse(require("fs").readFileSync("backend/vercel.json")).crons) console.log(j.schedule+" GET "+j.path)'
+node -e 'for (const j of JSON.parse(require("fs").readFileSync("backend/cron-schedule.json")).crons) console.log(j.schedule+" GET "+j.path)'
 node "$RUN/rehearsal.mjs" "$RUN" probe
 node --test deploy/selfhost/tests/crontab-example.test.mjs
 ```
@@ -436,22 +437,24 @@ invoked or installed in this worker. Three scheduled routes are typed catalogue
 entries under the delegated decisions of 2026-12-11 (job drain, message outbox
 drain, audit seal; not owner-signed and enabled only by a signed profile); the
 other seven stay unmapped and refused. `deploy/selfhost/crontab.example`
-schedules exactly the ten registry jobs, each once, on its `backend/vercel.json`
-schedule and under its own lock, each line calling its route over HTTP through
-`node dist/cli/call-cron.js <job>` inside the backend service with that
-service's own `CRON_SECRET` (`deploy/selfhost/tests/crontab-example.test.mjs`
-fails when they diverge, INV-VERIFY-159). Do NOT install it unchanged or add
-arbitrary HTTP replays. The example half of PRODUCT gap P4 is closed; the
-unmapped scheduled routes in the typed catalogue remain open, and wiring and
-next-tick evidence on a real scheduler are DEPLOYMENT ONLY. Rollback must
-reconcile schedules independently of code.
+schedules exactly the ten registry jobs, each once, on its
+`backend/cron-schedule.json` schedule and under its own lock, each line calling
+its route over HTTP through `node dist/cli/call-cron.js <job>` inside the
+backend service with that service's own `CRON_SECRET`
+(`deploy/selfhost/tests/crontab-example.test.mjs` fails when they diverge,
+INV-VERIFY-159). Do NOT install it unchanged or add arbitrary HTTP replays. The
+example half of PRODUCT gap P4 is closed; the unmapped scheduled routes in the
+typed catalogue remain open, and wiring and next-tick evidence on a real
+scheduler are DEPLOYMENT ONLY. Rollback must reconcile schedules independently
+of code.
 
 What differs by target, and what the practice stack can prove today:
 
-- Function target: the platform scheduler reads `backend/vercel.json` and sends
-  the `CRON_SECRET` Bearer. All ten schedules run more often than daily, so the
-  plan or an approved replacement scheduler must allow that (LB-28, an owner
-  decision). Never change a declared frequency to fit a plan.
+- Function target: no platform scheduler. `backend/vercel.json` declares no
+  crons, because the free plan refuses any that run more than once a day and the
+  host scheduler already runs all ten (a delegated decision of 2026-12-11 the
+  owner left to the delegate). The declared frequencies are unchanged; they live
+  in `backend/cron-schedule.json`.
 - Host scheduler: the example's lines run on the host that runs the backend and
   call each route over loopback HTTP from inside the backend service, so the
   `CRON_SECRET` Bearer check and the release guards apply exactly as for the

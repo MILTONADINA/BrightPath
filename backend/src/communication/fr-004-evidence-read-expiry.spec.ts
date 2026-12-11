@@ -25,7 +25,7 @@ import {
   type CommCapabilityRequest,
 } from './outbox/comm-capability-grants';
 import { CRON_JOBS } from '../cli/cron-jobs';
-const vercel = require('../../vercel.json') as {
+const vercel = require('../../cron-schedule.json') as {
   crons: Array<{ path: string }>;
 };
 
@@ -289,7 +289,7 @@ describe('FR-004 explicit expiry treatment', () => {
     );
   });
 
-  it('the cron route is CronSecretGuard-protected and registered in cron-jobs and vercel.json', () => {
+  it('the cron route is CronSecretGuard-protected and registered in cron-jobs and cron-schedule.json', () => {
     const guards = Reflect.getMetadata(
       GUARDS_METADATA,
       EvidenceHoldExpiryController,

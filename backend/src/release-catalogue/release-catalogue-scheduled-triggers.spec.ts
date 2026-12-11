@@ -32,7 +32,7 @@ const scheduled = RELEASE_CATALOGUE_ENTRIES.filter(
   (e) => e.operation_class === 'SCHEDULED_JOB',
 );
 const cronPaths = (
-  JSON.parse(readFileSync(resolve(BACKEND, 'vercel.json'), 'utf8')) as {
+  JSON.parse(readFileSync(resolve(BACKEND, 'cron-schedule.json'), 'utf8')) as {
     crons: { path: string }[];
   }
 ).crons.map((c) => `GET ${c.path}`);

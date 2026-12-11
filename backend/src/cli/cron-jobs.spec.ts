@@ -10,7 +10,7 @@ import { CRON_JOBS, findCronJob } from './cron-jobs';
 
 /**
  * Registry checks for the host-cron CLI. The drift test is the important one:
- * every Vercel cron path in backend/vercel.json must have a runnable job, and
+ * every scheduled path in backend/cron-schedule.json must have a runnable job, and
  * every job must mirror a Vercel path, so a new schedule can't ship without a
  * host-cron equivalent (and vice versa).
  */
@@ -27,10 +27,10 @@ function fakeContext(stubs: Map<unknown, Record<string, Handler>>) {
   return { get } as unknown as INestApplicationContext & { get: jest.Mock };
 }
 
-describe('cron job registry — drift against vercel.json', () => {
+describe('cron job registry — drift against cron-schedule.json', () => {
   it('has exactly one host-cron job per Vercel cron path', () => {
     const vercel = JSON.parse(
-      readFileSync(join(__dirname, '..', '..', 'vercel.json'), 'utf8'),
+      readFileSync(join(__dirname, '..', '..', 'cron-schedule.json'), 'utf8'),
     ) as { crons: Array<{ path: string }> };
     const vercelPaths = vercel.crons.map((cron) => cron.path).sort();
     const jobPaths = CRON_JOBS.map((job) => job.vercelPath).sort();

@@ -22,39 +22,39 @@
 # uncatalogued route answers 404 RELEASE.OPERATION.DISABLED and a catalogued
 # one 503 RELEASE_AUTHORITY_UNAVAILABLE; call-cron.js then exits 1 and the
 # job's log records the status. Each schedule below equals the one
-# backend/vercel.json declares for the same handler.
+# backend/cron-schedule.json declares for the same handler.
 
 SHELL=/bin/sh
 PATH=/usr/local/bin:/usr/bin:/bin
 BP_COMPOSE=/opt/brightpath/deploy/selfhost/docker-compose.yml
 BP_LOG=/var/log/brightpath
 
-# Vercel: "* * * * *"  — drain the durable job queue
+# Schedule: "* * * * *"  — drain the durable job queue
 * * * * * flock -n /var/lock/bp-drain.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js drain >>"$BP_LOG/drain.log" 2>&1
 
-# Vercel: "*/5 * * * *" — stale PENDING payment cleanup
+# Schedule: "*/5 * * * *" — stale PENDING payment cleanup
 */5 * * * * flock -n /var/lock/bp-payment-cleanup.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js payment-cleanup >>"$BP_LOG/payment-cleanup.log" 2>&1
 
-# Vercel: "0 * * * *" — subscription expiry and dunning
+# Schedule: "0 * * * *" — subscription expiry and dunning
 0 * * * * flock -n /var/lock/bp-subscription-lifecycle.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js subscription-lifecycle >>"$BP_LOG/subscription-lifecycle.log" 2>&1
 
-# Vercel: "15 * * * *" — event feed retention
+# Schedule: "15 * * * *" — event feed retention
 15 * * * * flock -n /var/lock/bp-event-feed-retention.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js event-feed-retention >>"$BP_LOG/event-feed-retention.log" 2>&1
 
-# Vercel: "*/5 * * * *" — staff exit fences whose effective boundary has passed (FEATURE-30)
+# Schedule: "*/5 * * * *" — staff exit fences whose effective boundary has passed (FEATURE-30)
 */5 * * * * flock -n /var/lock/bp-principal-exit-fence.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js principal-exit-fence >>"$BP_LOG/principal-exit-fence.log" 2>&1
 
-# Vercel: "* * * * *" — drain the communication outbox
+# Schedule: "* * * * *" — drain the communication outbox
 * * * * * flock -n /var/lock/bp-comm-outbox.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js comm-outbox >>"$BP_LOG/comm-outbox.log" 2>&1
 
-# Vercel: "* * * * *" — generate cohort exports
+# Schedule: "* * * * *" — generate cohort exports
 * * * * * flock -n /var/lock/bp-cohort-export-generate.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js cohort-export-generate >>"$BP_LOG/cohort-export-generate.log" 2>&1
 
-# Vercel: "20 * * * *" — append-only expiry records for past-due holds
+# Schedule: "20 * * * *" — append-only expiry records for past-due holds
 20 * * * * flock -n /var/lock/bp-comm-evidence-expiry.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js comm-evidence-expiry >>"$BP_LOG/comm-evidence-expiry.log" 2>&1
 
-# Vercel: "*/15 * * * *" — scheduled audit seal/checkpoint/verify pass
+# Schedule: "*/15 * * * *" — scheduled audit seal/checkpoint/verify pass
 */15 * * * * flock -n /var/lock/bp-audit-integrity.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js audit-integrity >>"$BP_LOG/audit-integrity.log" 2>&1
 
-# Vercel: "*/5 * * * *" — dispatch tertiary notices
+# Schedule: "*/5 * * * *" — dispatch tertiary notices
 */5 * * * * flock -n /var/lock/bp-tertiary-notice-dispatch.lock docker compose -f "$BP_COMPOSE" exec -T backend node dist/cli/call-cron.js tertiary-notice-dispatch >>"$BP_LOG/tertiary-notice-dispatch.log" 2>&1

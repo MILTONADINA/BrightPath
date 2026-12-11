@@ -193,7 +193,7 @@ test('fixture: a duplicate operation id fails closed', () => {
 test('fixture: a scheduled job without a matching backend route fails closed', () => {
   const root = fixtureRoot({
     ...WIDGETS_FILES,
-    'backend/vercel.json': JSON.stringify({ crons: [{ path: '/api/v1/internal/cron/none', schedule: '* * * * *' }] }),
+    'backend/cron-schedule.json': JSON.stringify({ crons: [{ path: '/api/v1/internal/cron/none', schedule: '* * * * *' }] }),
   });
   assert.throws(() => enumerateOperations(root), /has no matching backend GET route/);
 });

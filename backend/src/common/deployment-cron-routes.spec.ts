@@ -18,7 +18,7 @@ import { CronSecretGuard } from './guards/cron-secret.guard';
 
 const sourceRoot = resolve(__dirname, '..');
 const config: { crons: { path: string }[] } = JSON.parse(
-  readFileSync(resolve(sourceRoot, '../vercel.json'), 'utf8'),
+  readFileSync(resolve(sourceRoot, '../cron-schedule.json'), 'utf8'),
 );
 
 interface Route {
@@ -108,7 +108,18 @@ describe('INV-SEC-144 every cron route authenticates before business work', () =
     await app.close();
   });
 
-  it('maps every scheduled Vercel GET to exactly one CronSecretGuard route', () => {
+  it('backend/vercel.json declares no crons; the host scheduler runs every schedule', () => {
+    // The free Vercel plan refuses a cron that runs more than once a day, and
+    // the host cron (deploy/selfhost/crontab.example) calls these routes over
+    // HTTP with CRON_SECRET (INV-VERIFY-159). A cron here would refuse the deploy
+    // or run a job twice.
+    const vercel: Record<string, unknown> = JSON.parse(
+      readFileSync(resolve(sourceRoot, '../vercel.json'), 'utf8'),
+    );
+    expect(Object.keys(vercel)).not.toContain('crons');
+  });
+
+  it('maps every scheduled GET to exactly one CronSecretGuard route', () => {
     expect(config.crons.length).toBeGreaterThanOrEqual(10);
     expect(routes.length).toBeGreaterThanOrEqual(config.crons.length);
     for (const cron of config.crons) {

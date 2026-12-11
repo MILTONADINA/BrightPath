@@ -37,10 +37,10 @@ const cronRoutes = allRoutes.filter((route) =>
   route.binding.includes('/internal/cron/'),
 );
 
-/** Paths the deployed scheduler (backend/vercel.json `crons`) invokes. */
+/** Paths the scheduler (backend/cron-schedule.json `crons`) invokes. */
 function scheduledPaths(): string[] {
   const config: unknown = JSON.parse(
-    readFileSync(join(__dirname, '..', '..', 'vercel.json'), 'utf8'),
+    readFileSync(join(__dirname, '..', '..', 'cron-schedule.json'), 'utf8'),
   );
   const crons =
     typeof config === 'object' && config !== null && 'crons' in config

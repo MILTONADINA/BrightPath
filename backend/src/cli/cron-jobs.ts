@@ -11,18 +11,19 @@ import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-not
 import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.controller';
 
 /**
- * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
+ * Host-cron registry: every scheduled path in backend/cron-schedule.json maps to one
  * entry here and invokes the SAME controller handler the HTTP route runs. Only
  * the transport differs: the HTTP route is CronSecretGuard-protected, while the
  * CLI runs in-process from a local shell with no network listener. The host
  * scheduler (deploy/selfhost/crontab.example) uses neither in-process path: it
  * calls each `vercelPath` over loopback HTTP through cli/call-cron.ts.
- * `cron-jobs.spec.ts` fails if vercel.json and this registry drift apart.
+ * `cron-jobs.spec.ts` fails if cron-schedule.json and this registry drift apart.
+ * (`vercelPath` keeps its historical name; backend/vercel.json declares no crons.)
  */
 export interface CronJobDefinition {
   /** CLI argument: `node dist/cli/run-cron.js <name>`. */
   readonly name: string;
-  /** The Vercel Cron HTTP path this job mirrors (vercel.json `crons[].path`). */
+  /** The scheduled HTTP path this job mirrors (cron-schedule.json `crons[].path`). */
   readonly vercelPath: string;
   /** Runs the job's handler against an initialised Nest application context. */
   readonly run: (context: INestApplicationContext) => Promise<unknown>;

@@ -239,7 +239,7 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
     expect(processors.filter((f) => PAYROLL.test(f))).toEqual([]);
 
     const vercel = JSON.parse(
-      readFileSync(join(BACKEND_ROOT, 'vercel.json'), 'utf8'),
+      readFileSync(join(BACKEND_ROOT, 'cron-schedule.json'), 'utf8'),
     ) as {
       crons?: Array<{ path: string }>;
     };

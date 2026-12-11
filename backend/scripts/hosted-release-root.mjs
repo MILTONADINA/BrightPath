@@ -109,7 +109,8 @@ export function prepare(root, request) {
   const { RELEASE_CATALOGUE_ENTRIES: entries } = require(
     join(backend, 'dist/release-catalogue/release-catalogue.entries'),
   );
-  for (const cron of shipping.readJson(join(backend, 'vercel.json')).crons) {
+  for (const cron of shipping.readJson(join(backend, 'cron-schedule.json'))
+    .crons) {
     if (!entries.some((e) => e.binding === `GET ${cron.path}`))
       console.log(`OPEN_HOSTED_CRON_UNMAPPED GET ${cron.path}`);
   }

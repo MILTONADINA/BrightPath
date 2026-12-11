@@ -73,16 +73,19 @@ any crontab line. `backend/src/cli/call-cron.spec.ts`,
 `deploy/selfhost/tests/crontab-example.test.mjs` and clause INV-VERIFY-159 hold
 this.
 
+At 2026-12-11T07:34Z the owner wrote, in reply to the question whether to remove
+the Vercel crons: "You make all decisions, even on the vercel crons". The
+delegate decided to remove them. `backend/vercel.json` now declares no crons,
+because the free Vercel plan refuses any that run more than once a day and the
+host cron already calls every scheduled route. The ten schedules are unchanged
+and now live in `backend/cron-schedule.json`, which the registry, the crontab
+example, the operation catalogue generator and the hosted release build read
+instead. `backend/src/common/deployment-cron-routes.spec.ts` fails if
+`backend/vercel.json` declares `crons` again. Like the rulings above, this is a
+delegated decision, not an owner signature.
+
 ## Where the code does not fit yet
 
-- Ruling 1, hosted declaration: `backend/vercel.json` still declares ten crons
-  that run more often than daily, which the free Vercel plan refuses (ADR-009
-  lines 38-39). The same 07:11Z relay asked to remove them; that change was
-  refused by a safety check and is not made. It also conflicts with the earlier
-  standing limit not to change a declared cron frequency to fit a plan, so it
-  needs the owner's own word. The in-process CLI (`backend/src/cli/run-cron.ts`)
-  still refuses every job in a release-restricted runtime and is kept for local
-  use only.
 - Rulings 2 and 4: `job_queue` has no field naming the operation that enqueued a
   job (`backend/prisma/schema.prisma` line 8934), and the job kinds do not
   identify one operation. The only carrier is the payload's `_authority`

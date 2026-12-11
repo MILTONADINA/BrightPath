@@ -16958,3 +16958,57 @@ first baseline, so sign-in could never create the authenticated control session.
 `backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts` with the
 production loader, repository practice generator and in-process PostgreSQL
 executing the bootstrap migration and existing release-authority triggers.
+
+### INV-AUTHZ-152 — Provisioning beyond the first school MUST be admitted by more than the boot baseline, and always by a step-up bound to that request
+
+**Applies to:** the tenant provisioning route, its step-up guard, the
+provisioning transaction, lifecycle step-up issuance, the release-authority
+gate and every client that provisions a tenant.
+
+**Normative:** ADR-007 Amendment 4 sections 7 and 10 (ruling
+CTO-RELEASE-CONTROL-PREREQ-006, 2026-12-10). Every provisioning, first or
+later, MUST carry a fresh `PLATFORM_TENANT_LIFECYCLE` step-up bound to that ONE
+request by the idempotency key and evidence digest the server recomputes from
+the request itself, held by a tenant-less platform principal with the live
+provisioning grant, and consumed once in the provisioning transaction. The
+first-school condition of section 7 MUST apply at issuance, at the guard and at
+commit unless the release authority admits the operation by more than the boot
+baseline. In a release-restricted runtime that means exactly: the single
+ENABLED, cohort-free `PUBLICATION` manifest of the deployment target is trusted
+under the verified boot policy, is in its window, is NOT the boot-installed
+bootstrap baseline, lists the provisioning operation by its build-catalogue id,
+and, at the guard, is the manifest the gate's own admission of that request
+selects. A STAGED, expired, untrusted, cohort or school-scoped manifest, more
+than one ENABLED publication manifest, an undeclared handler, an unreadable
+store, an invalid boot policy and an unwired authority MUST answer "baseline
+only". Only an explicit development or test runtime, where the release
+authority gates no route and which is never production, answers without a
+profile. The answer is computed server-side per request and MUST NOT be read
+from the request. Being admitted beyond the baseline MUST NOT replace, widen or
+reuse the bound step-up. A client MUST send the binding digests of the exact
+request it then submits and MUST NOT retry more than once after the server
+granted the step-up.
+
+**Falsified by:** a second school provisioned in a release-restricted runtime
+whose only ENABLED publication manifest is the bootstrap baseline; a further
+school provisioned without a step-up bound to that request, with a consumed
+one or with one bound to another request; a cohort, school-scoped, STAGED or
+replaced manifest lifting the condition; a request-supplied value deciding it;
+or the portal and the backend computing different digests for the same request.
+
+**Why:** the first-school condition shipped with no path for a later school, so
+a signed profile could not open one and a second tenant (required for two-tenant
+isolation testing and for the provisioning journey on a seeded stack) was
+refused everywhere; the portal also sent no binding at all, so even a first
+school was refused from the provisioning screen.
+
+**Enforced by:** `backend/src/release-authority/signed-profile-opens.point10.spec.ts`,
+`backend/src/domain-persistence/tenant-provisioning-step-up.guard.spec.ts`,
+`backend/src/domain-persistence/tenant-provisioning-elevation.point10.spec.ts`,
+`backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts`
+and `backend/src/domain-persistence/tenant-provisioning-binding.golden.spec.ts`,
+run by the canonical backend verification; and
+`apps/portal/src/lib/web-session/provisioning-step-up-binding.test.ts` and
+`apps/portal/src/tests/domain-persistence/BP-TENANT-PROVISION-001.bound-step-up.test.tsx`,
+run by `apps/portal` vitest. The two golden-vector tests pin one fixed request
+to the same two digests.

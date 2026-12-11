@@ -403,6 +403,63 @@ provisioning and the first administrator. For routes outside these rulings,
 record each exact route/refusal code together and keep walking; never admit
 the separate invitation-mail or administrator-activation paths by inference.
 
+## 10. Provisioning after the first school
+
+**Added after the owner's acceptance; needs the owner's signature with the
+rest.** CTO-RELEASE-CONTROL-PREREQ-006 (2026-12-10) completes point 7, which
+left a second school "subject to the signed release profile" without saying
+how. (Section 9, the first-operator factor record at bootstrap, arrives with
+the next batch; the two do not overlap.)
+
+1. `POST /api/v1/platform/tenants/provision` stays on the closed control-plane
+   list (OD-RUNTIME-5). Every provisioning, first or later, requires what
+   OD-RUNTIME-5 lists: a tenant-less platform principal holding a live
+   platform-operator grant with `BP-TENANT-PROVISION-001`; a fresh
+   `PLATFORM_TENANT_LIFECYCLE` step-up bound to that ONE request by its
+   idempotency key and evidence digest (point 7) and consumed in the same
+   transaction as the provisioning; a server-minted tenant id; idempotency by
+   intent id; a control-plane audit record.
+2. The first-school condition of point 7 is a condition of provisioning under
+   the boot baseline. In a release-restricted runtime it applies whenever the
+   release authority admits no more than that baseline: a provisioning
+   request, and the issuance of a bound lifecycle step-up for one, is refused
+   once a tenant exists. This is unchanged.
+3. It is not applied when the ENABLED signed release profile opens the
+   operation. That means exactly: the single ENABLED, cohort-free
+   `PUBLICATION` manifest for the deployment target is trusted under the
+   verified boot policy, is inside its window, is not the boot-installed
+   bootstrap baseline of section 8, and lists the operation by its
+   build-catalogue id `backend:POST /api/v1/platform/tenants/provision`; and,
+   at the guard, the gate's own admission of that request selects that
+   manifest. The boot baseline lists exactly the three pre-principal
+   operations and can never list this one. A STAGED, expired, untrusted,
+   cohort or school-scoped manifest, more than one ENABLED publication
+   manifest, an unreadable authority store and an invalid boot policy all
+   answer "baseline only", and item 2 applies.
+4. An explicit development or test runtime is never production and the release
+   authority gates no route there (ADR-007 section 7). The first-school
+   condition is not applied in such a runtime; everything in item 1 is.
+5. Nothing else changes: point 7's refusal of `PLATFORM_TENANT_LIFECYCLE` bound
+   to any other operation, the single use of a step-up, the recorded-recovery
+   replay rule, and production refusal without the owner's signature receipt.
+6. Proof. With no more than the baseline: a first school is admitted once, and
+   a second is refused at issuance, at the guard and at commit. With the
+   ENABLED signed profile listing the operation: a further school is admitted
+   with a bound step-up, and refused without one, with one bound to a
+   different request, and after the step-up is consumed. A STAGED, expired,
+   cohort, school-scoped or replaced manifest, and one that does not list the
+   operation, leave item 2 in force. Removing the condition at each of the
+   three sites, in either direction, must make a named test fail. On the local
+   development staging stack the provisioning journey and the two-tenant
+   fixture tool must create a further school over HTTP with a bound step-up.
+
+**Known limit, stated so it is not signed by inference.** Today the gate's
+execution registry declares no control-plane class operation, so in a
+release-restricted runtime the gate refuses this route before the guard and
+item 3 cannot yet be observed end to end there. That is recorded as rehearsal
+gap P10 and is fixed and rehearsed separately; nothing in this section opens
+the route in a restricted runtime by itself.
+
 ## What the owner signs, and when
 
 1. Now: a receipt over the exact SHA-256 of this file, with the signing identity

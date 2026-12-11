@@ -16,6 +16,7 @@ import {
   provisioningElevationUse,
   TenantProvisioningStepUpGuard,
 } from './tenant-provisioning-step-up.guard';
+import { TENANT_PROVISION_OPERATION } from '../release-authority/signed-profile-opens.helper';
 
 const validated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({
@@ -450,6 +451,125 @@ describe('TenantProvisioningStepUpGuard (INV-SEC-003, ADR-007 amendment 4 point 
     'refuses $name',
     async ({ change, code }) => {
       const f = fixture();
+      change(f);
+      await refuses(f, code);
+    },
+  );
+});
+
+describe('TenantProvisioningStepUpGuard beyond the first school (INV-AUTHZ-152, ADR-007 amendment 4 point 10)', () => {
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+  afterEach(() => jest.useRealTimers());
+
+  /** The same fixture, with the release authority answering the point 10 question. */
+  function withAuthority(answer: boolean | Error) {
+    const f = fixture();
+    f.tenants.count.mockResolvedValue(1);
+    const admitsBeyondBaseline = jest.fn(() =>
+      answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(answer),
+    );
+    f.guard = new TenantProvisioningStepUpGuard(f.db, f.runtime, {
+      get: () => ({ admitsBeyondBaseline }),
+    });
+    return { ...f, admitsBeyondBaseline };
+  }
+
+  it('admits a further school when the release authority admits beyond the boot baseline and the step-up is bound to this request', async () => {
+    const f = withAuthority(true);
+    await expect(f.guard.canActivate(f.context)).resolves.toBe(true);
+    expect(f.admitsBeyondBaseline).toHaveBeenCalledWith(
+      TENANT_PROVISION_OPERATION,
+      f.context,
+    );
+    expect(provisioningElevationUse(f.request)).toEqual({
+      ...f.elevation.use,
+      beyondBaseline: true,
+    });
+    expect(f.control_plane_audit_facts.rows).toEqual([
+      expect.objectContaining({ actor_id: OPERATOR, outcome_code: 'ADMITTED' }),
+    ]);
+    expect(f.elevation.session_elevations.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a further school when the release authority admits only the boot baseline', async () => {
+    const f = withAuthority(false);
+    await refuses(f);
+    expect(f.admitsBeyondBaseline).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a further school when the release authority cannot answer', async () => {
+    await refuses(withAuthority(new Error('authority store down')));
+  });
+
+  it('refuses a further school when no release authority is wired', async () => {
+    const f = fixture();
+    f.tenants.count.mockResolvedValue(1);
+    f.guard = new TenantProvisioningStepUpGuard(f.db, f.runtime, {
+      get: () => null,
+    });
+    await refuses(f);
+  });
+
+  const stillRequired: [string, (f: Fixture) => void, ErrorCode?][] = [
+    [
+      'no step-up at all',
+      (f) => {
+        f.elevation.session_elevations.rows.splice(0);
+      },
+    ],
+    [
+      'a step-up bound to a different provisioning request',
+      (f) => {
+        Object.assign(f.request.body, { institution_name: 'Another school' });
+      },
+    ],
+    [
+      'a step-up for a different intent',
+      (f) => {
+        Object.assign(f.request.body, {
+          intent_id: '00000000-0000-4000-8000-0000000000aa',
+        });
+      },
+    ],
+    [
+      'a step-up already consumed',
+      (f) => {
+        Object.assign(f.elevation.session_elevations.rows[0], {
+          consumed_at: NOW,
+          revoked_at: NOW,
+        });
+      },
+    ],
+    [
+      'a step-up for another purpose',
+      (f) => {
+        f.elevation.session_elevations.rows[0].purpose =
+          'PLATFORM_RELEASE_CONTROL';
+      },
+    ],
+    [
+      'a tenant-scoped principal',
+      (f) => {
+        f.material.binding.tenantId = '00000000-0000-4000-8000-0000000000bb';
+      },
+    ],
+    [
+      'a principal without the live operator grant',
+      (f) => {
+        f.access_grants.rows[0].status = 'REVOKED';
+      },
+      ErrorCode.ACCESS_AUTHORITY_DENIED,
+    ],
+  ];
+
+  it.each(
+    stillRequired.map(([name, change, code]) => ({ name, change, code })),
+  )(
+    'being admitted beyond the baseline never replaces the bound step-up: refuses $name',
+    async ({ change, code }) => {
+      const f = withAuthority(true);
       change(f);
       await refuses(f, code);
     },

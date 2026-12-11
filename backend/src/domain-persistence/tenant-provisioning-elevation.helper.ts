@@ -11,6 +11,12 @@ import { writeControlAudit } from '../cohort-profiles/control-plane-audit.helper
 export interface ProvisioningElevationUse {
   readonly userId: string;
   readonly sessionId: string;
+  /**
+   * Amendment 4 point 10: the request is admitted by more than the boot
+   * baseline, so the first-school condition is not applied.
+   * Set only by the server-side guard, never from the request.
+   */
+  readonly beyondBaseline?: boolean;
 }
 
 /** Amendment 4 point 7: domain-separated operation, intent and exact semantic input. */
@@ -127,7 +133,9 @@ export async function consumeProvisioningElevation(
   dto: DomainPersistenceProvisionTenantDto,
 ): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('brightpath:first-school-provisioning'))`;
-  if ((await tx.tenants.count()) !== 0) throw elevationRequired();
+  // Point 7: first school only, unless point 10 admits a further school.
+  if (use?.beyondBaseline !== true && (await tx.tenants.count()) !== 0)
+    throw elevationRequired();
   await spendElevation(tx, use, dto);
 }
 

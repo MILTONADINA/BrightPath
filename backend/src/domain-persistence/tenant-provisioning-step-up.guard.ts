@@ -5,7 +5,12 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import type { Request } from 'express';
+import {
+  TENANT_PROVISION_OPERATION,
+  admittedBeyondBaseline,
+} from '../release-authority/signed-profile-opens.helper';
 import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import type { PurposeElevationRuntime } from '../auth/web-credentials/purpose-elevation.helper';
 import { resolveCeremonyContext } from '../auth/web-ceremonies/ceremony-context.helper';
@@ -37,12 +42,15 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
     @Optional()
     @Inject(WEB_CEREMONIES_RUNTIME)
     private readonly runtime: PurposeElevationRuntime | null = null,
+    @Optional()
+    @Inject(ModuleRef)
+    private readonly moduleRef: Pick<ModuleRef, 'get'> | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
     try {
-      await this.authorize(request);
+      await this.authorize(request, context);
     } catch (error) {
       await this.audit(null, 'REFUSED');
       throw error;
@@ -61,7 +69,10 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
     });
   }
 
-  private async authorize(request: Request): Promise<void> {
+  private async authorize(
+    request: Request,
+    context: ExecutionContext,
+  ): Promise<void> {
     if (!this.runtime) throw elevationRequired();
     const principal = await resolveCeremonyContext(
       this.runtime.context,
@@ -80,7 +91,16 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
     const use = { userId: principal.userId, sessionId: principal.sessionId };
     const dto = request.body as DomainPersistenceProvisionTenantDto;
     await assertProvisioningElevation(this.prisma, use, dto);
+    // Point 10: admitted by more than the boot baseline (the ENABLED signed
+    // profile, or a development/test runtime) lifts point 7's first-school
+    // condition; the bound step-up above is required either way.
+    const beyondBaseline = await admittedBeyondBaseline(
+      this.moduleRef,
+      TENANT_PROVISION_OPERATION,
+      context,
+    );
     if (
+      !beyondBaseline &&
       !(await firstSchoolOrRecordedRecovery(
         this.prisma,
         use.userId,
@@ -88,6 +108,6 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
       ))
     )
       throw elevationRequired();
-    uses.set(request, use);
+    uses.set(request, beyondBaseline ? { ...use, beyondBaseline } : use);
   }
 }

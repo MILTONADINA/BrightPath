@@ -1,6 +1,10 @@
 import { BffMfaCustody } from './bff-mfa-custody.helper';
 import { firstSchoolOrRecordedRecovery } from '../../domain-persistence/tenant-provisioning-elevation.helper';
 import {
+  TENANT_PROVISION_OPERATION,
+  type BeyondBaselineAdmission,
+} from '../../release-authority/signed-profile-opens.helper';
+import {
   GoTrueMfaProvider,
   type MfaTokenValidator,
 } from './gotrue-mfa-provider.helper';
@@ -91,6 +95,8 @@ export function createWebCeremoniesRuntime(
   provider?: WebCeremonyProviderPort,
   validator?: MfaTokenValidator,
   mailer?: CeremonyLinkMailPort,
+  /** Amendment 4 point 10; absent means only the boot baseline admits. */
+  beyondBaseline?: BeyondBaselineAdmission,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -200,10 +206,12 @@ export function createWebCeremoniesRuntime(
           principalId: userId,
           now: new Date(nowMs),
         });
-        return (
-          grants.length > 0 &&
-          (await firstSchoolOrRecordedRecovery(prisma, userId, binding))
-        );
+        if (grants.length === 0) return false;
+        // Point 10: admitted by more than the boot baseline, the bound
+        // step-up may be issued for a further school; else point 7 applies.
+        if ((await beyondBaseline?.(TENANT_PROVISION_OPERATION)) === true)
+          return true;
+        return firstSchoolOrRecordedRecovery(prisma, userId, binding);
       },
     }),
     purposeElevation: new PurposeElevationVerifier({

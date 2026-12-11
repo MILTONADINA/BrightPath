@@ -17,6 +17,10 @@ import {
   table,
 } from '../role-grants/role-grants.spec-helper';
 import type { ReleaseControlBinding } from '../web-credentials/session-elevation.policy';
+import {
+  TENANT_PROVISION_OPERATION,
+  type BeyondBaselineAdmission,
+} from '../../release-authority/signed-profile-opens.helper';
 
 const key = (byte: number) => Buffer.alloc(32, byte).toString('base64url');
 const ENV = {
@@ -35,12 +39,23 @@ const ENV = {
 
 type Lookup = (userId: string, nowMs: number) => Promise<boolean>;
 
-function wired(db: ReturnType<typeof grantStoreFake>) {
+function wired(
+  db: ReturnType<typeof grantStoreFake>,
+  beyondBaseline?: BeyondBaselineAdmission,
+) {
   const prisma = grantPrisma(db);
   const bff = createBffWebSessionRuntime(loadBffConfig(ENV), ENV, prisma, {
     validateProviderAccessToken: jest.fn(),
   });
-  const runtime = createWebCeremoniesRuntime(ENV, bff, prisma);
+  const runtime = createWebCeremoniesRuntime(
+    ENV,
+    bff,
+    prisma,
+    undefined,
+    undefined,
+    undefined,
+    beyondBaseline,
+  );
   if (!runtime) throw new Error('runtime not built');
   const deps = (o: unknown) =>
     (
@@ -127,6 +142,50 @@ describe('release-control runtime wiring (ADR-007 Amendment 4)', () => {
       ),
     ).toBe(false);
   });
+  describe('ADR-007 Amendment 4 point 10 (INV-AUTHZ-152): a lifecycle step-up for a further school', () => {
+    const binding = {
+      idempotencyKey: `sha256:${'a'.repeat(64)}`,
+      evidenceDigest: `sha256:${'b'.repeat(64)}`,
+    };
+    function afterFirstSchool(answer: boolean | Error | undefined) {
+      const db = grantStoreFake();
+      seedOperator(db);
+      const beyondBaseline =
+        answer === undefined
+          ? undefined
+          : jest.fn((_operation: string) =>
+              answer instanceof Error
+                ? Promise.reject(answer)
+                : Promise.resolve(answer),
+            );
+      const w = wired(db, beyondBaseline);
+      jest.spyOn(w.prisma.tenants, 'count').mockResolvedValue(1);
+      jest
+        .spyOn(w.prisma.session_elevations, 'findFirst')
+        .mockImplementation(jest.fn().mockResolvedValue(null));
+      const issue = (userId = OPERATOR) =>
+        w.ceremony.firstSchoolProvisioning?.(userId, NOW.getTime(), binding);
+      return { issue, beyondBaseline };
+    }
+
+    it('is issued when the release authority admits provisioning beyond the boot baseline', async () => {
+      const w = afterFirstSchool(true);
+      expect(await w.issue()).toBe(true);
+      expect(w.beyondBaseline).toHaveBeenCalledWith(TENANT_PROVISION_OPERATION);
+    });
+
+    it('is refused when the release authority admits only the boot baseline, or is not wired', async () => {
+      expect(await afterFirstSchool(false).issue()).toBe(false);
+      expect(await afterFirstSchool(undefined).issue()).toBe(false);
+    });
+
+    it('is never issued to a principal without a live platform grant, whatever the release authority answers', async () => {
+      const w = afterFirstSchool(true);
+      expect(await w.issue('00000000-0000-4000-8000-00000000dead')).toBe(false);
+      expect(w.beyondBaseline).not.toHaveBeenCalled();
+    });
+  });
+
   it('both the ceremony and the verifier get a release-owner lookup', () => {
     const w = wired(grantStoreFake());
     expect(typeof w.ceremony.releaseOwner).toBe('function');

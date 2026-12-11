@@ -27,11 +27,35 @@ export const BFF_ELEVATION_PURPOSES = [
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
   // ADR-007 Amendment 4: the backend also requires the bound operation's
-  // idempotency_key and evidence_digest for this purpose (ruling R1); the
-  // portal sends none yet, so a portal step-up for it is refused there.
+  // idempotency_key and evidence_digest for this purpose (ruling R1); no
+  // portal screen sends a binding for it yet, so a portal step-up for it is
+  // refused there. Tenant provisioning sends its binding (see
+  // provisioning-step-up-binding.ts).
   'PLATFORM_RELEASE_CONTROL',
 ] as const;
 export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
+
+/**
+ * ADR-007 Amendment 4 points 6 and 7: the ONE operation a step-up authorizes,
+ * as the digests the backend recomputes from that operation's own request.
+ */
+export interface BffElevationBinding {
+  idempotencyKey: string;
+  evidenceDigest: string;
+}
+
+const BOUND_DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+export function isBffElevationBinding(value: unknown): value is BffElevationBinding {
+  if (typeof value !== 'object' || value === null) return false;
+  const { idempotencyKey, evidenceDigest } = value as Partial<BffElevationBinding>;
+  return (
+    typeof idempotencyKey === 'string' &&
+    BOUND_DIGEST.test(idempotencyKey) &&
+    typeof evidenceDigest === 'string' &&
+    BOUND_DIGEST.test(evidenceDigest)
+  );
+}
 
 export interface BffElevationInput {
   purpose: BffElevationPurpose;
@@ -40,6 +64,8 @@ export interface BffElevationInput {
   factorRef: string;
   /** Six-digit TOTP code. */
   code: string;
+  /** The bound operation, for a purpose whose step-up authorizes exactly one. */
+  binding?: BffElevationBinding;
 }
 
 export type BffElevationOutcome =
@@ -63,7 +89,8 @@ export function isBffElevationInput(
     typeof value.factorRef === 'string' &&
     UUID.test(value.factorRef) &&
     typeof value.code === 'string' &&
-    /^[0-9]{6}$/.test(value.code)
+    /^[0-9]{6}$/.test(value.code) &&
+    (value.binding === undefined || isBffElevationBinding(value.binding))
   );
 }
 
@@ -84,6 +111,12 @@ export async function elevateBffSession(
       password: input.password,
       factor_ref: input.factorRef,
       code: input.code,
+      ...(input.binding
+        ? {
+            idempotency_key: input.binding.idempotencyKey,
+            evidence_digest: input.binding.evidenceDigest,
+          }
+        : {}),
     },
   });
   if (result.status === 200) {

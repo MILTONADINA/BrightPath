@@ -1,0 +1,309 @@
+// The hosted runbook step 14 driver (deploy/selfhost/practice/first-school-smoke.mjs), tested on its own logic with
+// a mocked HTTP layer: no stack, no network, no database.
+//   node --test deploy/selfhost/tests/first-school-smoke.test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  catalogueMap,
+  exitCode,
+  line,
+  loadCatalogue,
+  runSmoke,
+  steps,
+} from '../practice/first-school-smoke.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const DRIVER = join(ROOT, 'deploy', 'selfhost', 'practice', 'first-school-smoke.mjs');
+const ORG = '20000000-0000-4000-8000-000000000001';
+const IDS = {
+  year: '30000000-0000-4000-8000-000000000001',
+  draft: '30000000-0000-4000-8000-000000000002',
+  calendar: '30000000-0000-4000-8000-000000000003',
+  cohortVersion: '30000000-0000-4000-8000-000000000004',
+  cohortKey: '30000000-0000-4000-8000-000000000005',
+  learner: '30000000-0000-4000-8000-000000000006',
+  policyDraft: '30000000-0000-4000-8000-000000000007',
+  policy: '30000000-0000-4000-8000-000000000008',
+  session: '30000000-0000-4000-8000-000000000009',
+  commit: '30000000-0000-4000-8000-00000000000a',
+};
+const context = () => ({
+  organizationId: ORG,
+  date: '2026-12-11',
+  year: '2026',
+  stamp: 'x1',
+  termStart: '2026-01-01',
+  termEnd: '2026-12-31',
+  levelCode: 'G1',
+  schemaVariantId: '30000000-0000-4000-8000-0000000000ff',
+});
+// Every step catalogued, so the happy path exercises the whole walk.
+const allCatalogued = () =>
+  catalogueMap(steps().map((s, i) => ({ binding: s.binding, catalogue_operation_id: `op.${i}` })));
+const ok = (status, data) => ({ status, json: { success: true, data } });
+
+/** A working first school, as the released routes would answer it. Records every request. */
+function workingSchool(overrides = {}) {
+  const calls = [];
+  const answers = {
+    'GET /api/v1/health': () => ok(200, { status: 'ok' }),
+    'GET /api/v1/health/detailed': () => ok(200, { status: 'ok' }),
+    'GET /api/v1/auth/web-session/status': () =>
+      ok(200, { principal: { id: 'p' }, csrfToken: 'never-printed' }),
+    'POST /api/v1/academic/years': () => ok(201, { id: IDS.year }),
+    'POST /api/v1/academic/level-structures': () => ok(201, { id: 'ls' }),
+    'POST /api/v1/academic/calendars': () => ok(201, { id: IDS.draft, status: 'draft' }),
+    [`POST /api/v1/academic/calendars/${IDS.draft}/publish`]: () =>
+      ok(201, { id: IDS.calendar, status: 'published' }),
+    'POST /api/v1/academic/cohorts': () =>
+      ok(201, { id: IDS.cohortVersion, cohort_key: IDS.cohortKey }),
+    [`POST /api/v1/schools/${ORG}/learner-onboarding`]: (body) =>
+      ok(
+        200,
+        body.mode === 'commit'
+          ? { mode: 'commit', learner_id: IDS.learner }
+          : { mode: 'validate', outcome: 'VALID' }
+      ),
+    'POST /api/v1/attendance/policies': () => ok(201, { id: IDS.policyDraft }),
+    [`POST /api/v1/attendance/policies/${IDS.policyDraft}/publish`]: () =>
+      ok(201, { id: IDS.policy }),
+    'POST /api/v1/attendance/configured-sessions': () =>
+      ok(201, { id: IDS.session, roster_version: 3 }),
+    [`GET /api/v1/attendance/configured-sessions/${IDS.session}/roster?limit=100`]: () =>
+      ok(200, { data: [{ learner_id: IDS.learner, status: 'UNMARKED' }], meta: {} }),
+    [`POST /api/v1/attendance/configured-sessions/${IDS.session}/commits`]: () =>
+      ok(201, { commit_id: IDS.commit, entry_count: 1 }),
+    [`GET /api/v1/attendance/configured-sessions/${IDS.session}/commit?limit=100`]: () =>
+      ok(200, {
+        commit_id: IDS.commit,
+        marks: { data: [{ learner_id: IDS.learner, committed_status: 'PRESENT' }], meta: {} },
+      }),
+    ...overrides,
+  };
+  const send = async (method, path, body) => {
+    calls.push({ method, path, body });
+    const answer = answers[`${method} ${path}`];
+    if (!answer) throw new Error(`unexpected request ${method} ${path}`);
+    return answer(body);
+  };
+  return { send, calls };
+}
+
+const byId = (results) => Object.fromEntries(results.map((r) => [r.id, r]));
+
+test('a working school passes every step, threads each returned id into the next request and exits 0', async () => {
+  const { send, calls } = workingSchool();
+  const results = await runSmoke({ send, catalogue: allCatalogued(), context: context() });
+  assert.deepEqual(
+    results.map((r) => r.outcome),
+    Array(steps().length).fill('pass')
+  );
+  assert.equal(exitCode(results), 0);
+  const body = (path) => calls.find((c) => c.path === path && c.method === 'POST').body;
+  assert.equal(body('/api/v1/academic/calendars').academic_year_id, IDS.year);
+  assert.equal(body('/api/v1/academic/cohorts').calendar_version_id, IDS.calendar);
+  const commit = calls.filter((c) => c.path === `/api/v1/schools/${ORG}/learner-onboarding`)[1]
+    .body;
+  assert.equal(commit.mode, 'commit');
+  assert.equal(commit.cohort_version_id, IDS.cohortVersion);
+  assert.equal(body('/api/v1/attendance/configured-sessions').cohort_id, IDS.cohortKey);
+  assert.deepEqual(body(`/api/v1/attendance/configured-sessions/${IDS.session}/commits`), {
+    intent_id: body(`/api/v1/attendance/configured-sessions/${IDS.session}/commits`).intent_id,
+    base_roster_version: 3,
+    policy_version_id: IDS.policy,
+    marks: [{ learner_id: IDS.learner, status: 'PRESENT' }],
+  });
+  // Every write carries its own fresh intent id; none is reused across steps.
+  const intents = calls.map((c) => c.body?.intent_id).filter(Boolean);
+  assert.equal(new Set(intents).size, intents.length);
+});
+
+test('a registered refusal is reported with its status and code, and every step that needed its output is skipped', async () => {
+  const { send, calls } = workingSchool({
+    'POST /api/v1/academic/cohorts': () => ({
+      status: 422,
+      json: { error: { code: 'ACADEMIC_COHORT_LEVEL_INVALID' } },
+    }),
+  });
+  const r = byId(await runSmoke({ send, catalogue: allCatalogued(), context: context() }));
+  assert.equal(r.S08.outcome, 'refused');
+  assert.equal(r.S08.status, 422);
+  assert.equal(r.S08.code, 'ACADEMIC_COHORT_LEVEL_INVALID');
+  for (const id of ['S09', 'S10', 'S13', 'S14', 'S15', 'S16'])
+    assert.equal(r[id].outcome, 'skipped', id);
+  assert.match(r.S09.detail, /cohortVersionId/);
+  // Policy steps do not depend on the cohort and still ran.
+  assert.equal(r.S12.outcome, 'pass');
+  assert.equal(
+    calls.some((c) => c.path.includes('learner-onboarding')),
+    false
+  );
+});
+
+test('a 503 with a registered code is a refusal; a 500 or a transport error is a failure', async () => {
+  const refusal = workingSchool({
+    'GET /api/v1/health/detailed': () => ({
+      status: 503,
+      json: { error: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' } },
+    }),
+    'POST /api/v1/attendance/policies': () => ({
+      status: 500,
+      json: { error: { code: 'INTERNAL' } },
+    }),
+    'POST /api/v1/academic/level-structures': () => {
+      throw new Error('socket hang up');
+    },
+  });
+  const r = byId(
+    await runSmoke({ send: refusal.send, catalogue: allCatalogued(), context: context() })
+  );
+  assert.equal(r.S02.outcome, 'refused');
+  assert.equal(r.S02.code, 'RELEASE_AUTHORITY_UNAVAILABLE');
+  assert.equal(r.S11.outcome, 'failed');
+  assert.equal(r.S05.outcome, 'failed');
+  assert.match(r.S05.detail, /transport: socket hang up/);
+});
+
+test('an expected status with the wrong readback fails the step', async () => {
+  const { send } = workingSchool({
+    [`GET /api/v1/attendance/configured-sessions/${IDS.session}/roster?limit=100`]: () =>
+      ok(200, { data: [], meta: {} }),
+    [`GET /api/v1/attendance/configured-sessions/${IDS.session}/commit?limit=100`]: () =>
+      ok(200, {
+        commit_id: IDS.commit,
+        marks: { data: [{ learner_id: IDS.learner, committed_status: 'ABSENT' }] },
+      }),
+  });
+  const results = await runSmoke({ send, catalogue: allCatalogued(), context: context() });
+  const r = byId(results);
+  assert.equal(r.S14.outcome, 'failed');
+  assert.match(r.S14.detail, /not on the roster/);
+  assert.equal(r.S16.outcome, 'failed');
+  assert.match(r.S16.detail, /not read back PRESENT/);
+  assert.equal(exitCode(results), 1);
+
+  // A commit that answers 200 but names no learner fails, and nothing downstream runs on a guess.
+  const noLearner = workingSchool({
+    [`POST /api/v1/schools/${ORG}/learner-onboarding`]: (body) =>
+      ok(200, body.mode === 'commit' ? { mode: 'commit' } : { mode: 'validate', outcome: 'VALID' }),
+  });
+  const n = byId(
+    await runSmoke({ send: noLearner.send, catalogue: allCatalogued(), context: context() })
+  );
+  assert.equal(n.S10.outcome, 'failed');
+  assert.match(n.S10.detail, /no learner_id/);
+});
+
+test('a step with no catalogue entry is never requested unless --allow-uncatalogued is given', async () => {
+  const catalogue = allCatalogued();
+  catalogue.delete('POST /api/v1/academic/years');
+  const strict = workingSchool();
+  const r = byId(await runSmoke({ send: strict.send, catalogue, context: context() }));
+  assert.equal(r.S04.outcome, 'refused');
+  assert.equal(r.S04.code, 'NOT_CATALOGUED');
+  assert.equal(r.S04.op, null);
+  assert.equal(
+    strict.calls.some((c) => c.path === '/api/v1/academic/years'),
+    false
+  );
+  assert.equal(r.S06.outcome, 'skipped');
+
+  const diagnosis = workingSchool();
+  const d = byId(
+    await runSmoke({ send: diagnosis.send, catalogue, context: context(), allowUncatalogued: true })
+  );
+  assert.equal(d.S04.outcome, 'pass');
+  assert.match(line(d.S04), /\[uncatalogued\]/);
+});
+
+test('an operator-supplied academic year is used, reported as given, and keeps the run from exiting 0', async () => {
+  const { send, calls } = workingSchool();
+  const results = await runSmoke({
+    send,
+    catalogue: allCatalogued(),
+    context: { ...context(), academicYearId: IDS.year },
+  });
+  const r = byId(results);
+  assert.equal(r.S04.outcome, 'given');
+  assert.equal(
+    calls.some((c) => c.path === '/api/v1/academic/years'),
+    false
+  );
+  assert.equal(r.S06.outcome, 'pass');
+  assert.equal(exitCode(results), 1);
+});
+
+test('a missing schema variant skips the level structure step without a request', async () => {
+  const { send, calls } = workingSchool();
+  const r = byId(
+    await runSmoke({
+      send,
+      catalogue: allCatalogued(),
+      context: { ...context(), schemaVariantId: undefined },
+    })
+  );
+  assert.equal(r.S05.outcome, 'skipped');
+  assert.equal(
+    calls.some((c) => c.path === '/api/v1/academic/level-structures'),
+    false
+  );
+});
+
+test('printed lines carry status and code but never a body, cookie or CSRF value', async () => {
+  const { send } = workingSchool({
+    'POST /api/v1/academic/cohorts': () => ({
+      status: 403,
+      json: { error: { code: 'FORBIDDEN' }, csrfToken: 'leak-me' },
+    }),
+  });
+  const out = (await runSmoke({ send, catalogue: allCatalogued(), context: context() }))
+    .map(line)
+    .join('\n');
+  assert.match(
+    out,
+    /^REFUSED S08 POST \/api\/v1\/academic\/cohorts \[op\.7\] status=403 code=FORBIDDEN cohort publish/m
+  );
+  assert.doesNotMatch(out, /never-printed|leak-me|Smoke Learner|SMOKE-/);
+});
+
+test('the driver holds no service-role, database or bearer path', () => {
+  const source = readFileSync(DRIVER, 'utf8');
+  for (const forbidden of [
+    /service_role/i,
+    /SERVICE_ROLE/,
+    /postgres(ql)?:\/\//,
+    /from 'pg'/,
+    /prisma/i,
+    /Authorization/,
+    /apikey/i,
+    /writeFileSync/,
+  ]) {
+    assert.doesNotMatch(source, forbidden, String(forbidden));
+  }
+});
+
+test('every step binding is a real backend route in the committed OpenAPI document', () => {
+  const openapi = JSON.parse(readFileSync(join(ROOT, 'backend', 'openapi.json'), 'utf8'));
+  for (const step of steps()) {
+    const [method, path] = step.binding.split(' ');
+    const templated = path.replace(/:([A-Za-z]+)/g, '{$1}');
+    assert.ok(
+      openapi.paths[templated]?.[method.toLowerCase()],
+      `${step.id} ${step.binding} is not in backend/openapi.json`
+    );
+  }
+});
+
+test('the catalogue loads from this checkout and names the catalogued steps by their operation ids', async () => {
+  // Uses the repo's own loader, which needs the installed typescript package (as gate [71] has).
+  const catalogue = await loadCatalogue();
+  assert.equal(
+    catalogue.get('POST /api/v1/attendance/configured-sessions'),
+    'attendance.session.open'
+  );
+  assert.equal(catalogue.get('POST /api/v1/academic/calendars'), 'academic.calendar.draft');
+  assert.ok(catalogue.size >= 100);
+});

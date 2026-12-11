@@ -16332,6 +16332,42 @@ silently (G5.8 round 2 ruling 2).
 `apps/portal` vitest. The storage prohibition is review-enforced only; no check
 covers it yet.
 
+### INV-VERIFY-161 — The first-school acceptance smoke MUST walk released routes only and report every step
+
+**Applies to:** `deploy/selfhost/practice/first-school-smoke.mjs`, its test
+`deploy/selfhost/tests/first-school-smoke.test.mjs`, and step 14 of
+`docs/deployment/HOSTED_RUNBOOK.md`.
+
+**Normative:** The step 14 driver MUST act only as the signed-in school administrator,
+through the same-origin BFF session cookie and CSRF token, and MUST hold no service-role,
+bearer, provider or database path. It MUST NOT request a route that has no entry in the
+release catalogue of the same checkout unless the operator asks for an uncatalogued
+diagnosis run, and such a run MUST label each uncatalogued line. Each step MUST print
+exactly one outcome: pass, refused (HTTP status and registered error code), failed,
+skipped (naming the missing earlier value) or given (an operator-supplied id). A step that
+returns its expected status with the wrong readback MUST fail. The driver MUST exit 0 only
+when every step passes, so an operator-supplied id or a skipped step can never read as a
+working first school.
+
+**Falsified by:** a request carrying an `Authorization` header, a service-role key or a
+database connection; an uncatalogued route requested without the diagnosis flag; a refused
+or skipped step, or a roster or commit read back without the onboarded learner marked
+present, while the driver exits 0; a printed line that carries a cookie, CSRF token or
+request body.
+
+**Why:** hosted runbook rehearsal 2026-12-09 never reached step 14 and the runbook said no
+end-to-end driver existed, so no rehearsal could show that a first school works. Its
+request table named legacy routes (`/classes`, `/students`, `/attendance/records/bulk`)
+that the first-school catalogue does not list, so a hand-run smoke could pass on routes the
+release refuses.
+
+**Enforced by:** gate `[71]` of `scripts/ci-local-gates.sh`, which runs
+`deploy/selfhost/tests/first-school-smoke.test.mjs` under INV-VERIFY-086 with a floor of 11
+tests (mocked HTTP: pass path with every id threaded, registered refusal and skipped
+dependants, 503 refusal against 500 and transport failure, wrong readback, uncatalogued
+step not requested, given year never exits 0, no service-role or database path, every
+binding present in `backend/openapi.json`, catalogue loaded by the repo's own loader).
+
 ## INV-SCALE — capacity of the shared request path under load
 
 ### INV-SCALE-001 — A signed-in request MUST NOT exceed its measured authorization query ceiling, and duplicates MUST be removed only by request-scoped memoisation

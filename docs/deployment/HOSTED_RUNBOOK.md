@@ -607,26 +607,72 @@ record these gaps; do not enable development mail capture or public signup.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 
-No success line is pre-recorded. These are required future observed outcomes:
+No success line is pre-recorded. Run the step 14 driver as the invited
+administrator from step 13, against this run's origin and CA, from the repo
+checkout of the frozen commit after `pnpm install --frozen-lockfile` (its
+catalogue loader needs the repo's `typescript` package). It walks the released
+first-school routes through the BFF session cookie and CSRF only; it never uses
+a service role, a bearer token or a database connection, and writes no file
+(INV-VERIFY-161):
 
-| Exact request/action, via administrator BFF session and CSRF                                                                                                                                              | Expected result and readback                                                              | If different                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `GET /api/v1/health`, `GET /api/v1/health/detailed`                                                                                                                                                       | HTTP 200; detailed status healthy, every named check up                                   | refuse launch; resolve named dependency/authority           |
-| Sign in as the invited administrator; `GET /api/v1/auth/web-session/status`                                                                                                                               | authenticated canonical administrator at the provisioned leaf; cookie flags only recorded | resolve step 13, never substitute operator/seed credentials |
-| Establish academic year and grade level using admitted school settings                                                                                                                                    | real persisted IDs for the exact leaf                                                     | do not invent UUIDs or SQL seed them                        |
-| `POST /api/v1/classes` with `name`, leaf `organization_id`, real `academic_year_id`, `grade_level_id`; `GET /api/v1/classes/<returned-id>`                                                                | HTTP 201 then 200, same class id/leaf                                                     | reconcile intent and scope; retain failure                  |
-| `POST /api/v1/students` with synthetic `first_name`, `admission_number`, `date_of_birth`, `gender`, `enrollment_date`, paired `class_section_id`/`academic_year_id`; `GET /api/v1/students/<returned-id>` | HTTP 201 then 200, same learner in this class/school                                      | do not copy real child data or force a tenant field         |
-| `POST /api/v1/attendance/records/bulk` with `classId`, current non-future `date`, one returned v4 `studentIds` entry and `status:"present"`                                                               | HTTP 201, one persisted mark                                                              | do not replay ambiguous writes with a fresh intent          |
-| `GET /api/v1/attendance/student/<student-id>/records?fromDate=<date>&toDate=<date>&page=1&limit=25`                                                                                                       | HTTP 200 with that exact learner/class/date/present mark                                  | not working; investigate persisted/read authority boundary  |
+```sh
+node deploy/selfhost/practice/first-school-smoke.mjs \
+  --origin "https://$HOST:$PORT" --ca "$RUN/ca.pem" --organization "<leaf organization id from step 12>" \
+  --login "$RUN/first-admin.local.env" \
+  [--schema-variant "<admitted schema variant id>"] [--level-code G1] [--date YYYY-MM-DD]
+```
 
-These request shapes are source-bound to `CreateClassDto`, `CreateStudentDto`,
-`BulkMarkAttendanceDto` and the actual controllers, not invented generated APIs.
-Academic setup, school entitlement, and each operation's profile/capability are
-prerequisites; the current frozen tree provides no complete empty-school smoke
-runner. Consequently no exact successful CLI output for the whole smoke exists
-today; this is an explicit runbook/product gap to close with an authenticated
-end-to-end driver, not a placeholder script advertised as executable. Until the
-whole table is actually observed, first school is NOT REACHED.
+`--login` names a mode 600 file outside the tree holding `EMAIL=` and
+`PASSWORD=` of the step 13 administrator. A seed-phase practice run may pass
+`--sessions <sessions.json> --account <name>` from `signin-practice.mjs`
+instead. Each step prints one line: `PASS`, `REFUSED` (status and registered
+code), `FAILED`, `SKIPPED` (the earlier value it needed) or `GIVEN`; the last
+line is `STEP14 ... first_school=WORKING|NOT REACHED`. Exit 0 only when every
+step passes.
+
+| Step       | Request (administrator BFF session, CSRF on writes)                                                          | Pass means                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| S01 to S03 | `GET /api/v1/health`, `GET /api/v1/health/detailed`, `GET /api/v1/auth/web-session/status`                   | 200; healthy; an authenticated principal          |
+| S04        | `POST /api/v1/academic/years` (or `--academic-year <id>`, printed `GIVEN`)                                   | a real academic year id                           |
+| S05        | `POST /api/v1/academic/level-structures` (row 16, needs `--schema-variant`)                                  | 201                                               |
+| S06, S07   | `POST /api/v1/academic/calendars`, `POST /api/v1/academic/calendars/<draft>/publish` (row 15)                | 201, then a `published` calendar version          |
+| S08        | `POST /api/v1/academic/cohorts` with that calendar version and `--level-code` (row 18)                       | 201, a cohort version and cohort key              |
+| S09, S10   | `POST /api/v1/schools/<leaf>/learner-onboarding`, `validate` then `commit` with a synthetic learner (row 50) | 200, a `learner_id`                               |
+| S11, S12   | `POST /api/v1/attendance/policies` with session `morning`, then `/publish` (row 23)                          | 201, a published policy version                   |
+| S13        | `POST /api/v1/attendance/configured-sessions` for the cohort, today, `morning` (row 24)                      | 201, a session and roster version                 |
+| S14        | `GET /api/v1/attendance/configured-sessions/<id>/roster` (row 28)                                            | 200 with the onboarded learner                    |
+| S15        | `POST /api/v1/attendance/configured-sessions/<id>/commits`, the learner `PRESENT` (rows 25, 26)              | 201, `entry_count` 1                              |
+| S16        | `GET /api/v1/attendance/configured-sessions/<id>/commit` (row 27)                                            | 200, the same commit, learner read back `PRESENT` |
+
+A route with no entry in the checkout's release catalogue is not requested: it
+prints `REFUSED ... code=NOT_CATALOGUED` and the steps that needed its output
+print `SKIPPED`. `--allow-uncatalogued` requests it anyway and labels the line
+`[uncatalogued]`; that is a diagnosis run, never step 14 evidence. Do not replay
+an ambiguous write with a fresh intent, do not SQL-seed a missing id and do not
+substitute operator or seed credentials for the step 13 administrator.
+
+On dev `53729fe36` the walk cannot pass, by reading of the code (not yet
+observed on a served stack):
+
+- S04: no catalogued route creates an academic year, and the calendar draft
+  needs one (`academic-calendar-publish.helper.ts` `calendarYearBounds`).
+  `POST /api/v1/academic/years` is role-label gated and tenant-wide only.
+- S08: cohort publish requires an active `grade_levels` row with the level code
+  (`academic-cohort-version.helper.ts`); the catalogued level structure writes
+  `academic_level_structures`, and only uncatalogued routes write
+  `grade_levels`.
+- S09, S10, S14, S16: no catalogue entry yet (rows 50, 28 and the row 27 read).
+- S13: session open resolves `cohort_id` in `classes` and builds the roster from
+  `student_enrollments` (`attendance-grant-cohort.helper.ts`,
+  `attendance-configured-session.helper.ts` `loadConfiguredRoster`). The
+  catalogued cohort, onboarding and membership routes write
+  `academic_cohort_versions`, `students` and `enrolment_memberships`, and no
+  catalogued route writes `classes`, `class_sections` or `student_enrollments`.
+  Released routes therefore cannot yet produce a cohort that attendance can
+  open.
+
+Until the driver prints `first_school=WORKING` on this run, first school is NOT
+REACHED.
 
 ## 15. Backup/restore and rollback before exposing a real school
 

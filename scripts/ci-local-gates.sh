@@ -2392,6 +2392,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
     deploy/selfhost/tests/provider-account-limiter.test.mjs) ;; # INV-SEC-196, gate [98]
+    deploy/selfhost/tests/first-school-smoke.test.mjs) ;; # INV-VERIFY-161, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2400,6 +2401,8 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted runbook step 14 first-school smoke driver (INV-VERIFY-161)' deploy/selfhost/tests/first-school-smoke.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1

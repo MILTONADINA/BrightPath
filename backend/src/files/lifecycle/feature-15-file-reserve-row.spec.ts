@@ -79,7 +79,7 @@ describe('feature 15 file reservation row (US-15.3)', () => {
     service = new FileReservationService(db.client, store);
   });
 
-  it('feature 15 BP-FILE-RESERVE-001 FR-011 concurrent replays and a quota race yield one reservation or a refusal, at a server path, before any upload authority', async () => {
+  it('feature 15 BP-FILE-RESERVE-001 FR-011 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): concurrent replays and a quota race yield one reservation or a refusal, at a server path, before any upload authority', async () => {
     // Concurrency on one intent: one reservation, the same ref twice.
     const [a, b] = await Promise.all([
       service.reserve(dto(), callerFor()),

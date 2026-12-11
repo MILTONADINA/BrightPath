@@ -115,7 +115,7 @@ function setup(opts: {
   return { service, prisma, tx };
 }
 
-describe('feature 15 BP-FILE-ATTACH-001 FR-006 attach a usable file to an authorized record', () => {
+describe('feature 15 BP-FILE-ATTACH-001 FR-006 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): attach a usable file to an authorized record', () => {
   it('is denied before any domain read while the profile disables it (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
     await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
@@ -289,7 +289,7 @@ describe('feature 15 BP-FILE-ATTACH-001 FR-006 attach a usable file to an author
   });
 });
 
-describe('feature 15 BP-FILE-ATTACH-001 FR-006 concurrent identical attach intents', () => {
+describe('feature 15 BP-FILE-ATTACH-001 FR-006 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): concurrent identical attach intents', () => {
   const unique = () =>
     new Prisma.PrismaClientKnownRequestError('unique', {
       code: 'P2002',

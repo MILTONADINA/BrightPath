@@ -102,7 +102,7 @@ function setup(opts: {
   return { service, prisma, storage, holds };
 }
 
-describe('feature 15 BP-FILE-READ-001 FR-010 read a private file under current authority', () => {
+describe('feature 15 BP-FILE-READ-001 FR-010 NOT_PROVEN (file read clauses proven here; criterion 0188-R02 also needs report publication and delivery evidence): read a private file under current authority', () => {
   it('is denied before any domain read while disabled (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
     await expect(
@@ -288,7 +288,7 @@ describe('feature 15 BP-FILE-READ-001 FR-010 read a private file under current a
   });
 });
 
-describe('feature 15 BP-FILE-READ-001 FR-010 provider failure and variant refusal', () => {
+describe('feature 15 BP-FILE-READ-001 FR-010 NOT_PROVEN (file read clauses proven here; criterion 0188-R02 also needs report publication and delivery evidence): provider failure and variant refusal', () => {
   it('a provider failure on a proxied chunk is PROVIDER_UNAVAILABLE and no bytes leave', async () => {
     const { service, prisma } = setup({ readFails: true });
     await expect(

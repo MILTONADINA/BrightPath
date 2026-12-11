@@ -176842,7 +176842,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - insufficient role"
+            "description": "Forbidden"
           },
           "404": {
             "description": "Referenced record not found in the caller scope"

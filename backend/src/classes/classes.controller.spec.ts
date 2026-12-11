@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClassesController } from './classes.controller';
+import { ClassCreateController } from './class-create.controller';
 import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -65,7 +66,6 @@ describe('ClassesController', () => {
 
   it.each([
     ['class read', ClassesController.prototype.findAll],
-    ['class create', ClassesController.prototype.create],
     ['class update', ClassesController.prototype.update],
     ['class delete', ClassesController.prototype.remove],
     ['class timetable', ClassesController.prototype.getTimetable],
@@ -125,7 +125,9 @@ describe('ClassesController', () => {
     });
 
     it('create should pass tenant_id from request', () => {
-      ctrl.create(req, { name: 'Class A' } as any);
+      new ClassCreateController(mockSvc as never).create(req, {
+        name: 'Class A',
+      } as any);
       expect(mockSvc.create).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Class A', tenant_id: 't1' }),
         scope,
@@ -226,7 +228,12 @@ describe('ClassesController', () => {
     it('create with null tenant_id is refused', async () => {
       mockClassesService.create.mockResolvedValue({ id: 'c1' });
       await expect(
-        Promise.resolve().then(() => controller.create(reqNullTenant, {})),
+        Promise.resolve().then(() =>
+          new ClassCreateController(mockClassesService as never).create(
+            reqNullTenant,
+            {} as never,
+          ),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockClassesService.create).not.toHaveBeenCalled();
     });

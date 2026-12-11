@@ -6,6 +6,7 @@ import { EnrollmentsClassQueriesController } from './enrollments-class-queries.c
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentCreateController } from './enrollment-create.controller';
 import { EnrolmentExitController } from './enrolment-exit.controller';
 import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrollmentsService } from './enrollments.service';
@@ -97,6 +98,7 @@ describe('EnrollmentsController', () => {
     EnrollmentsBulkController &
     EnrollmentsBatchWithdrawController &
     EnrollmentsMutationsController &
+    EnrollmentCreateController &
     EnrolmentExitController;
 
   // Feature 14: the withdrawal exit service behind EnrolmentExitController.
@@ -111,6 +113,7 @@ describe('EnrollmentsController', () => {
         EnrollmentsClassQueriesController,
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
+        EnrollmentCreateController,
         EnrollmentsMutationsController,
         // Feature 14 (BP-PROGRESSION-WITHDRAW-001): POST /enrollments/:id/withdraw
         // moved here unchanged in path and operation id.
@@ -157,6 +160,9 @@ describe('EnrollmentsController', () => {
     const _exitCtrl = module.get<EnrolmentExitController>(
       EnrolmentExitController,
     );
+    const _createCtrl = module.get<EnrollmentCreateController>(
+      EnrollmentCreateController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
@@ -165,6 +171,7 @@ describe('EnrollmentsController', () => {
       _batchWithdrawCtrl,
       _mutationsCtrl,
       _exitCtrl,
+      _createCtrl,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [
@@ -174,6 +181,7 @@ describe('EnrollmentsController', () => {
       _batchWithdrawCtrl,
       _mutationsCtrl,
       _exitCtrl,
+      _createCtrl,
     ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),

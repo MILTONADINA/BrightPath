@@ -25,10 +25,8 @@ import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import {
   ApiBadRequestUnauthorized,
   ApiConflictState,
-  ApiSchoolScopeNotFound,
 } from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
 import { mutationIdentity } from './enrollment-mutation-identity';
@@ -41,20 +39,6 @@ import { mutationIdentity } from './enrollment-mutation-identity';
 @UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsMutationsController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
-
-  @Post()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Create a new enrollment' })
-  @ApiResponse({ status: 201, description: 'Enrollment created successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiSchoolScopeNotFound('Referenced record')
-  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  @ApiConflictState()
-  async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
-    const { tenant_id, actorId } = mutationIdentity(req);
-    return this.enrollmentsService.create({ ...body, tenant_id }, actorId);
-  }
 
   @Patch(':id')
   // RBAC: the generic update mutates enrollment status

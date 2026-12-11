@@ -26,7 +26,7 @@ export async function createScopedClass(
   );
   return prisma.$transaction(async (tx) => {
     const newClass = await tx.classes.create({ data });
-    await tx.class_sections.create({
+    const section = await tx.class_sections.create({
       data: {
         tenant_id: data.tenant_id,
         name: `${newClass.name} - Stream A`,
@@ -38,7 +38,9 @@ export async function createScopedClass(
         room_number: data.room_number,
       },
     });
-    return newClass;
+    // The default section is where a learner is enrolled (POST /enrollments
+    // takes class_section_id), so the caller gets its id with the class.
+    return { ...newClass, default_section_id: section.id };
   });
 }
 

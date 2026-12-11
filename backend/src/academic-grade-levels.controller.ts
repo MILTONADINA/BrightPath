@@ -37,7 +37,7 @@ import { PaginationQueryDto } from './common/dto/pagination.dto';
 export class AcademicGradeLevelsController {
   constructor(private readonly gradeLevelsService: GradeLevelsService) {}
 
-  // POST grade-levels: AcademicGradeLevelCreateController (BP-ACADEMIC-LEVEL-001
+  // POST grade-levels: AcademicGradeLevelCreateController (the grade level
   // capability, never a role label; academic/academic-grade-level-create.controller.ts).
 
   @Get('grade-levels')

@@ -1,5 +1,5 @@
 // prettier-ignore
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
   ApiUnauthorizedResponse,
@@ -10,7 +10,6 @@ import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateClassDto } from './dto/create-class.dto';
 import { UpdateClassDto } from './dto/update-class.dto';
 import { ListClassesQueryDto } from './dto/list-classes-query.dto';
 import {
@@ -31,18 +30,6 @@ const requestScope = (req: RoleScopedRequest) =>
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
-  @Post()
-  @Roles(...CLASSES_WRITE_ROLES)
-  @ApiOperation({ summary: 'Create a new class' })
-  @ApiResponse({ status: 201, description: 'Class created successfully' })
-  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  create(@Req() req: RoleScopedRequest, @Body() data: CreateClassDto) {
-    return this.classesService.create(
-      { ...data, tenant_id: requireTenantId(req.user.tenant_id) },
-      requestScope(req),
-    );
-  }
-
   @Get()
   @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'List all classes with optional filters' })

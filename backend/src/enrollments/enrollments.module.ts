@@ -4,6 +4,7 @@ import { EnrollmentsClassQueriesController } from './enrollments-class-queries.c
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentCreateController } from './enrollment-create.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsListsService } from './enrollments-lists.service';
@@ -34,6 +35,7 @@ import { EnrolmentBatchService } from './enrolment-batch/enrolment-batch.service
     EnrollmentsClassQueriesController,
     EnrollmentsBulkController,
     EnrollmentsBatchWithdrawController,
+    EnrollmentCreateController,
     EnrollmentsMutationsController,
     StudentEnrollmentsCompatController,
     EnrolmentExitController,

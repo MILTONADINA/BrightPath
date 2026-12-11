@@ -1,6 +1,7 @@
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentCreateController } from './enrollment-create.controller';
 import { EnrolmentExitController } from './enrolment-exit.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsController } from './enrollments.controller';
@@ -33,7 +34,7 @@ describe('conflict-throwing mutations publish 409', () => {
     [StudentsEnrollOpsController, 'assignClass'],
     [StudentsController, 'create'],
     [StudentsBulkImportController, 'bulkImportStudents'],
-    [EnrollmentsMutationsController, 'create'],
+    [EnrollmentCreateController, 'create'],
     [EnrollmentsMutationsController, 'update'],
     // Feature 14: withdraw moved to EnrolmentExitController (same path/id).
     [EnrolmentExitController, 'withdraw'],

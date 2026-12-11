@@ -208,7 +208,8 @@ describe('ClassesService', () => {
 
       const result = await service.create(input as any);
 
-      expect(result).toEqual(newClass);
+      // The default section id comes back with the class: POST /enrollments takes it.
+      expect(result).toEqual({ ...newClass, default_section_id: 'cs1' });
       expect(mockTx.classes.create).toHaveBeenCalledWith({ data: input });
       expect(mockTx.class_sections.create).toHaveBeenCalledWith(
         expect.objectContaining({

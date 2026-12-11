@@ -9,6 +9,7 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
 import { ClassesSubjectsController } from './classes-subjects.controller';
 import { ClassesController } from './classes.controller';
+import { ClassCreateController } from './class-create.controller';
 
 type Handler = (...args: unknown[]) => unknown;
 
@@ -22,10 +23,10 @@ const CASES: ReadonlyArray<
     ['updateGradeLevel', 'removeGradeLevel'],
   ],
   [ClassesSubjectsController, ['getSubjects'], []],
+  [ClassCreateController, ['create'], []],
   [
     ClassesController,
     [
-      'create',
       'findOne',
       'update',
       'getStudentCount',

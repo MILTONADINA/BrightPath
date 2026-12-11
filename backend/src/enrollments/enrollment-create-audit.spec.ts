@@ -1,5 +1,5 @@
 import { AuditService } from '../audit/audit.service';
-import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentCreateController } from './enrollment-create.controller';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsService } from './enrollments.service';
 
@@ -114,7 +114,7 @@ function harness(seed: Array<Record<string, unknown>> = []) {
     null as never,
     null as never,
   );
-  const controller = new EnrollmentsMutationsController(service);
+  const controller = new EnrollmentCreateController(service);
   return { rows, auditCreate, mutations, controller };
 }
 

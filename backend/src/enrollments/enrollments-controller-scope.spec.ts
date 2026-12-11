@@ -10,6 +10,7 @@ import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentCreateController } from './enrollment-create.controller';
 import { EnrolmentExitController } from './enrolment-exit.controller';
 import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
@@ -44,6 +45,7 @@ describe('enrollment controllers derive scope from the request', () => {
   let svc: Record<string, jest.Mock>;
   let reads: EnrollmentsController;
   let mutations: EnrollmentsMutationsController;
+  let creates: EnrollmentCreateController;
   let bulk: EnrollmentsBulkController;
   let batchWithdraw: EnrollmentsBatchWithdrawController;
   let exit: EnrolmentExitController;
@@ -55,6 +57,7 @@ describe('enrollment controllers derive scope from the request', () => {
     const module = await Test.createTestingModule({
       controllers: [
         EnrollmentsController,
+        EnrollmentCreateController,
         EnrollmentsMutationsController,
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
@@ -77,9 +80,12 @@ describe('enrollment controllers derive scope from the request', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(EnrollmentWriteScopeGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(SchoolCapabilityGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     reads = module.get(EnrollmentsController);
     mutations = module.get(EnrollmentsMutationsController);
+    creates = module.get(EnrollmentCreateController);
     bulk = module.get(EnrollmentsBulkController);
     batchWithdraw = module.get(EnrollmentsBatchWithdrawController);
     exit = module.get(EnrolmentExitController);
@@ -143,10 +149,26 @@ describe('enrollment controllers derive scope from the request', () => {
     ).toEqual([SchoolCapabilityGuard, EnrollmentWriteScopeGuard]);
   });
 
+  it('OWNER-GRANT-001 BP-ENROLMENT-CREATE-001 create applies EnrollmentWriteScopeGuard after SchoolCapabilityGuard, never RolesGuard', () => {
+    expect(
+      Reflect.getMetadata('__guards__', EnrollmentCreateController),
+    ).toEqual([SupabaseGuard, SchoolCapabilityGuard, EnrollmentWriteScopeGuard]);
+    expect(
+      Reflect.getMetadata(
+        'schoolGrantCapability',
+        EnrollmentCreateController.prototype.create,
+      ) ??
+        Reflect.getMetadata('schoolGrantCapability', EnrollmentCreateController),
+    ).toEqual(['BP-ENROLMENT-CREATE-001']);
+    expect(
+      Reflect.getMetadata('roles', EnrollmentCreateController.prototype.create),
+    ).toBeUndefined();
+  });
+
   it('every write refuses a request with no tenant instead of passing an empty string', async () => {
     const noTenant = { user: { sub: 'u1' } } as never;
     const calls = [
-      mutations.create({} as never, noTenant),
+      creates.create({} as never, noTenant),
       mutations.update(noTenant, 'e', {}),
       // Feature 14: withdraw moved to EnrolmentExitController.
       exit.withdraw(noTenant, 'e', { reason: 'r' } as never),

@@ -150,7 +150,9 @@ describe('IctSupport D3 server primitive', () => {
     expect(
       validationErrors(
         IctServiceCreateDto,
-        serviceBody({ provider_account_ref: 'sk_live_51Habcdefghij' }),
+        serviceBody({
+          provider_account_ref: ['sk', 'live', '51Habcdefghij'].join('_'),
+        }),
       ),
     ).toContain('provider_account_ref');
     expect(

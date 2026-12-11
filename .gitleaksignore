@@ -120,3 +120,10 @@ fa097efd152da28086cae39a38c82ffe1a1df2e1:scripts/ci-local-gates.sh:generic-api-k
 # definitions (public, recomputed from the YAML), not credentials. generic-api-key
 # matches the 64-hex value at line 234 of commit 50ebbab36 only.
 50ebbab36d1a35b3b740005df032529acb70ced6:scripts/test-verification-workflow-guards.py:generic-api-key:234
+
+# Fake credential-shaped fixtures in tests that prove such values are refused
+# (feature 20, PR #888). Built at runtime from the next commit on; these entries
+# cover only the commit that first added them. Keep the rule active elsewhere.
+678c80e3e7b24d3f25f3ee43f404a4af96208d86:backend/src/common/graph-ict-support-policy-helper.spec.ts:stripe-access-token:224
+678c80e3e7b24d3f25f3ee43f404a4af96208d86:backend/src/common/graph-ict-support-policy-helper.spec.ts:aws-access-token:227
+678c80e3e7b24d3f25f3ee43f404a4af96208d86:backend/src/it-support/it-support.service.spec.ts:stripe-access-token:153

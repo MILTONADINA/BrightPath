@@ -221,10 +221,10 @@ describe('IctSupport policy helper', () => {
     // values and unapproved reference kinds are refused.
     expect(isSafeOpaqueReference('acct.email-1')).toBe(true);
     for (const credential of [
-      'sk_live_51Habcdefghij',
+      ['sk', 'live', '51Habcdefghij'].join('_'),
       'password=hunter2',
       'bearer.abc',
-      'AKIAABCDEFGHIJKLMNOP',
+      'AKIA' + 'ABCDEFGHIJKLMNOP',
     ]) {
       expect(isSafeOpaqueReference(credential)).toBe(false);
     }

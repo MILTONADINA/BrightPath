@@ -755,3 +755,142 @@ describe('BP-BLUEPRINT-0747-001', () => {
     });
   });
 });
+
+/**
+ * FR-005 / FR-008 (BP-BLUEPRINT-0738-001) on the legacy incident reads: a
+ * caller who can read the incident through a discipline role sees no witness
+ * identities and no hearing witness statements unless they hold an exact
+ * current `witness` purpose grant for the case's tenant and school leaf.
+ */
+describe('legacy incident reads withhold the witness partition without its purpose grant', () => {
+  const TENANT = 'tenant-w';
+  const OTHER_TENANT = 'tenant-x';
+  const PRINCIPAL = 'principal-w';
+  const SCHOOL_A = 'school-a';
+  const SCHOOL_B = 'school-b';
+  const NOW = new Date();
+  const later = new Date(NOW.getTime() + 86_400_000);
+  const earlier = new Date(NOW.getTime() - 86_400_000);
+  const reader = { tenantId: TENANT, actorId: PRINCIPAL };
+
+  type GrantRow = {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+    partition: string;
+    expires_at: Date | null;
+  };
+
+  function incidentRow() {
+    return {
+      id: 'incident-w',
+      tenant_id: TENANT,
+      student_id: 'student-w',
+      witnesses: 'SENTINEL witness identity',
+      disciplinary_hearings: [
+        { id: 'hearing-w', witness_statements: ['SENTINEL statement'] },
+      ],
+    };
+  }
+
+  function world(grants: GrantRow[]) {
+    const prisma = {
+      // A school-A discipline reader: the role row reads the incident, nothing more.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
+      behavior_incidents: {
+        findFirst: jest.fn().mockResolvedValue(incidentRow()),
+        findMany: jest.fn().mockResolvedValue([incidentRow()]),
+        count: jest.fn().mockResolvedValue(1),
+      },
+      students: {
+        findMany: jest.fn(
+          async (args: {
+            where: { tenant_id: string; id: { in: string[] } };
+          }) =>
+            args.where.tenant_id === TENANT &&
+            args.where.id.in.includes('student-w')
+              ? [{ id: 'student-w', organization_id: SCHOOL_A }]
+              : [],
+        ),
+      },
+      conduct_purpose_grants: {
+        findMany: jest.fn(
+          async (args: {
+            where: {
+              tenant_id: string;
+              principal_id: string;
+              organization_id?: string;
+            };
+          }) =>
+            grants.filter(
+              (g) =>
+                g.tenant_id === args.where.tenant_id &&
+                g.principal_id === args.where.principal_id &&
+                (!args.where.organization_id ||
+                  g.organization_id === args.where.organization_id),
+            ),
+        ),
+      },
+    };
+    const service = new DisciplinaryIncidentsService(
+      prisma as unknown as PrismaService,
+    );
+    return { service, prisma };
+  }
+
+  const grant = (over: Partial<GrantRow> = {}): GrantRow => ({
+    tenant_id: TENANT,
+    organization_id: SCHOOL_A,
+    principal_id: PRINCIPAL,
+    partition: 'witness',
+    expires_at: later,
+    ...over,
+  });
+
+  async function reads(grants: GrantRow[]) {
+    const { service } = world(grants);
+    const byId = await service.findIncidentById('incident-w', reader);
+    const list = await service.findAllIncidents(reader);
+    return { byId, listed: list.data[0] };
+  }
+
+  it('a reader without a witness purpose grant gets no witnesses and no witness_statements', async () => {
+    const { byId, listed } = await reads([]);
+    expect(byId.witnesses).toBeNull();
+    expect(byId.disciplinary_hearings[0].witness_statements).toBeNull();
+    expect(listed.witnesses).toBeNull();
+    expect(JSON.stringify({ byId, listed })).not.toContain('SENTINEL');
+    // The rest of the incident is still read.
+    expect(byId.id).toBe('incident-w');
+  });
+
+  it('a reader with a current witness grant for the case school sees the witness partition', async () => {
+    const { byId, listed } = await reads([grant()]);
+    expect(byId.witnesses).toBe('SENTINEL witness identity');
+    expect(byId.disciplinary_hearings[0].witness_statements).toEqual([
+      'SENTINEL statement',
+    ]);
+    expect(listed.witnesses).toBe('SENTINEL witness identity');
+  });
+
+  it.each([
+    [
+      'another school (a grant held for another case)',
+      { organization_id: SCHOOL_B },
+    ],
+    ['another tenant', { tenant_id: OTHER_TENANT }],
+    ['another principal', { principal_id: 'principal-other' }],
+    ['another purpose', { partition: 'allegation' }],
+    ['an expired grant', { expires_at: earlier }],
+  ])('a witness grant for %s discloses nothing', async (_label, over) => {
+    const { byId, listed } = await reads([grant(over)]);
+    expect(byId.witnesses).toBeNull();
+    expect(byId.disciplinary_hearings[0].witness_statements).toBeNull();
+    expect(listed.witnesses).toBeNull();
+    expect(JSON.stringify({ byId, listed })).not.toContain('SENTINEL');
+  });
+});

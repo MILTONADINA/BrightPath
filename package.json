@@ -21,7 +21,7 @@
     "preview": "pnpm --filter @brightpath/portal preview",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "prepare": "git config core.hooksPath .husky",
+    "prepare": "node .husky/install-hooks.mjs",
     "audit": "pnpm audit"
   },
   "devDependencies": {

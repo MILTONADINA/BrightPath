@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const gates = readFileSync(new URL('./ci-local-gates.sh', import.meta.url), 'utf8');
 const packageManifest = JSON.parse(
@@ -207,8 +220,236 @@ test('the portal mirror shards isolated Vitest runs and aggregates every shard',
 });
 
 test('the tracked hook is installed through a worktree-portable hooks path', () => {
-  assert.equal(packageManifest.scripts.prepare, 'git config core.hooksPath .husky');
+  assert.equal(packageManifest.scripts.prepare, 'node .husky/install-hooks.mjs');
   assert.match(gates, /HOOKS_DIR" != "\.husky"/);
+});
+
+// INV-VERIFY-018 on a deployment build. Since 2026-11-25 the root `prepare` was
+// the bare `git config core.hooksPath .husky`. A Vercel build installs from an
+// exported tree (`.vercelignore` removes `.git/`), so that command exited 128
+// and every portal and marketing build died inside `pnpm install`. The fixtures
+// below run the manifest's REAL `prepare` string through a shell, the way a
+// package manager does, so reverting the manifest or the installer fails here.
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const hookInstaller = '.husky/install-hooks.mjs';
+
+function hookFixture(parent) {
+  const root = mkdtempSync(join(parent ?? realpathSync(tmpdir()), 'brightpath-prepare-'));
+  mkdirSync(join(root, '.husky'));
+  cpSync(join(repoRoot, hookInstaller), join(root, hookInstaller));
+  cpSync(join(repoRoot, '.husky/pre-commit'), join(root, '.husky/pre-commit'));
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ private: true, type: 'module', scripts: packageManifest.scripts })
+  );
+  return root;
+}
+
+function fixtureGit(cwd, ...args) {
+  return spawnSync(
+    'git',
+    ['-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', ...args],
+    { cwd, encoding: 'utf8' }
+  );
+}
+
+function runPrepare(cwd) {
+  return spawnSync(packageManifest.scripts.prepare, { cwd, shell: true, encoding: 'utf8' });
+}
+
+function hooksPath(cwd) {
+  return fixtureGit(cwd, 'config', '--get', 'core.hooksPath');
+}
+
+test('prepare is a successful no-op in an exported tree with no .git', () => {
+  const root = hookFixture();
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped, .* has no \.git entry/);
+  assert.equal(existsSync(join(root, '.git')), false);
+});
+
+// Vercel deletes the files `.vercelignore` matches but keeps the directories, so
+// its build tree has a `.git/` folder with no HEAD, config or objects. An
+// existence check alone treated that as a checkout (deployment
+// dpl_Cqy8RMbU5Vi1jKo9iieT6R9iV73C failed in `git config`). The export here is
+// nested in a real repository so any Git call that climbs would be caught too.
+test('prepare is a successful no-op in a deployment export with an emptied .git folder', () => {
+  const outer = mkdtempSync(join(realpathSync(tmpdir()), 'brightpath-outer-'));
+  assert.equal(fixtureGit(outer, 'init', '-q').status, 0);
+  const root = hookFixture(outer);
+  for (const dir of ['.git/refs/heads', '.git/objects/info', '.git/hooks']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped, .*\.git has no HEAD/);
+  assert.equal(existsSync(join(root, '.git/HEAD')), false);
+  assert.notEqual(hooksPath(outer).status, 0, 'outer repository hook path must stay unset');
+});
+
+test('prepare binds a real checkout to the tracked .husky hook path', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  assert.notEqual(hooksPath(root).status, 0, 'fixture must start with no hook path');
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: core\.hooksPath=\.husky/);
+  assert.equal(hooksPath(root).stdout.trim(), '.husky');
+});
+
+test('prepare binds the hook path from a linked worktree whose .git is a file', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  assert.equal(fixtureGit(root, 'add', '-A').status, 0);
+  const commit = fixtureGit(root, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture');
+  assert.equal(commit.status, 0, commit.stderr);
+  const linked = `${root}-linked`;
+  const added = fixtureGit(root, 'worktree', 'add', '-q', linked);
+  assert.equal(added.status, 0, added.stderr);
+  const result = runPrepare(linked);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(hooksPath(linked).stdout.trim(), '.husky');
+  assert.equal(hooksPath(root).stdout.trim(), '.husky');
+});
+
+test('prepare never rewrites the hook path of a repository that merely contains an export', () => {
+  const outer = mkdtempSync(join(realpathSync(tmpdir()), 'brightpath-outer-'));
+  assert.equal(fixtureGit(outer, 'init', '-q').status, 0);
+  const result = runPrepare(hookFixture(outer));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped/);
+  assert.notEqual(hooksPath(outer).status, 0, 'outer repository hook path must stay unset');
+});
+
+test('prepare fails closed when a real checkout cannot record the hook path', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  // A held config lock makes `git config` fail for any user, root included.
+  writeFileSync(join(root, '.git/config.lock'), '');
+  const result = runPrepare(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /git hooks: FAIL: could not set core\.hooksPath/);
+  assert.notEqual(hooksPath(root).status, 0);
+});
+
+test('the deployment ignore file cannot remove the install-time hook installer', () => {
+  // `.vercelignore` drops every `scripts/` directory from the build tree, so the
+  // installer must live outside it or `pnpm install` fails on a missing module.
+  const ignored = spawnSync(
+    'git',
+    [
+      'ls-files',
+      '-ci',
+      '--exclude-from=.vercelignore',
+      '--',
+      hookInstaller,
+      'package.json',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+    ],
+    { cwd: repoRoot, encoding: 'utf8' }
+  );
+  assert.equal(ignored.status, 0, ignored.stderr);
+  assert.equal(ignored.stdout, '');
+  const tracked = spawnSync('git', ['ls-files', '--', hookInstaller], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  assert.equal(tracked.stdout.trim(), hookInstaller);
+});
+
+// Vercel deletes every `.vercelignore` match from the clone BEFORE it installs
+// or builds. Until 2026-12-11 that file carried a bare `scripts/` rule and the
+// test-source globs, so the tree Vercel built was not the tree CI verified: the
+// portal build command's first word (`bash scripts/portal-typecheck-ratchet.sh`)
+// named a file that no longer existed, and the ratchet's exact source-membership
+// programs had lost src/tests/, e2e/ and every *.test.ts(x). Markdown is exempt:
+// no build command or compiler reads it.
+function gitPaths(...args) {
+  // The tracked inventory is several megabytes; the 1 MiB default truncates it.
+  const result = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout.split('\n').filter(Boolean);
+}
+
+function removedFromVercelBuildTree(...pathspecs) {
+  return gitPaths('ls-files', '-ci', '--exclude-from=.vercelignore', '--', ...pathspecs).filter(
+    (path) => !path.endsWith('.md')
+  );
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
+}
+
+const SCRIPT_REFERENCE =
+  /(?:^|[\s"'=])((?:\.\.?\/)*[\w@.-]+(?:\/[\w@.-]+)+\.(?:sh|mjs|cjs|js|py))(?=$|[\s"'&;|)])/g;
+
+function vercelBuildScripts() {
+  // [directory the command runs in, command text]
+  const commands = [];
+  for (const config of [
+    'vercel.json',
+    'apps/portal/vercel.json',
+    'apps/marketing/vercel.json',
+    'backend/vercel.json',
+  ]) {
+    const { installCommand = '', buildCommand = '' } = readJson(config);
+    const directory = config.includes('/') ? config.slice(0, config.lastIndexOf('/')) : '.';
+    commands.push([directory, installCommand], [directory, buildCommand]);
+  }
+  for (const directory of ['apps/portal', 'apps/marketing', 'backend', 'packages/shared']) {
+    const { scripts = {} } = readJson(`${directory}/package.json`);
+    for (const name of ['prebuild', 'build', 'postbuild', 'typecheck', 'postinstall']) {
+      commands.push([directory, scripts[name] ?? '']);
+    }
+  }
+  commands.push(['.', packageManifest.scripts.prepare]);
+  const tracked = new Set(gitPaths('ls-files'));
+  const referenced = new Set();
+  for (const [directory, command] of commands) {
+    for (const [, reference] of command.matchAll(SCRIPT_REFERENCE)) {
+      const path = join(directory, reference).split('\\').join('/');
+      if (tracked.has(path)) referenced.add(path);
+    }
+  }
+  return [...referenced].sort();
+}
+
+test('the deployment ignore file cannot remove a script a Vercel build command runs', () => {
+  const referenced = vercelBuildScripts();
+  for (const required of [
+    '.husky/install-hooks.mjs',
+    'backend/scripts/hosted-release-root.mjs',
+    'backend/scripts/verify-build-artifact.js',
+    'scripts/portal-production-build.mjs',
+    'scripts/portal-typecheck-ratchet.sh',
+  ]) {
+    assert.ok(referenced.includes(required), `build-command discovery lost ${required}`);
+  }
+  assert.deepEqual(removedFromVercelBuildTree(...referenced), []);
+  // A referenced script reads its siblings (the ratchet runs three helpers from
+  // scripts/), so the whole directory that holds it must survive, not one file.
+  const directories = [...new Set(referenced.map((path) => path.slice(0, path.lastIndexOf('/'))))];
+  assert.deepEqual(removedFromVercelBuildTree(...directories), []);
+});
+
+test('the deployment ignore file cannot remove sources from a surface the builds compile', () => {
+  for (const surface of [
+    'apps/portal/src',
+    'apps/portal/e2e',
+    'apps/marketing/src',
+    'packages/shared/src',
+    'supabase/functions',
+  ]) {
+    assert.ok(gitPaths('ls-files', '--', surface).length > 0, `${surface} has no tracked files`);
+    assert.deepEqual(removedFromVercelBuildTree(surface), [], `${surface} loses files on Vercel`);
+  }
 });
 
 test('the hook gate validates the executable mode stored in Git', () => {

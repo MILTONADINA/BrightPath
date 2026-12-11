@@ -6,21 +6,22 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Testing
+# Test OUTPUT only. Test and E2E SOURCES stay in the build tree: the portal
+# build command runs scripts/portal-typecheck-ratchet.sh, whose exact
+# source-membership, E2E and Stripe-contract programs compile src/tests/, e2e/
+# and every *.test.ts(x)/*.spec.ts(x) file. A tree with those removed is not
+# the tree CI verified, and the ratchet rejects it.
 coverage/
 .nyc_output/
 *.lcov
 test-results/
 playwright-report/
-**/*.test.ts
-**/*.test.tsx
-**/*.spec.ts
-**/*.spec.tsx
-src/tests/
-e2e/
 
-# Development scripts (not needed in production)
-scripts/
+# Never ignore a `scripts/` directory here. The Vercel build commands run
+# scripts/portal-typecheck-ratchet.sh and scripts/portal-production-build.mjs
+# (portal) and backend/scripts/hosted-release-root.mjs (backend); a bare
+# `scripts/` rule removed all of them and failed every build at its first step.
+# scripts/r122-verification-wiring.test.mjs enforces both rules.
 
 # Documentation (not needed in production)
 docs/

@@ -1,0 +1,3 @@
+{
+  "_doc": "Register a retained external evidence file per preflight row and need kind, e.g. {\"G5.4\": {\"device\": \"docs/evidence/<receipt>.json\"}}. docs/release/preflight_remeasure.py counts a need as met only when the registered file exists. Registering a file is not an approval; the row still needs every check green, no holding blocker probe and no open code gap (INV-VERIFY-161). Kinds: staging, host, device, browser, review, candidate."
+}

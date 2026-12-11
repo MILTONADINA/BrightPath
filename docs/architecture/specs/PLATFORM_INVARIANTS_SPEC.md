@@ -16622,6 +16622,36 @@ context, blocking image rebuilds despite passing in a complete checkout.
 floor in gate `[6]` of `scripts/ci-local-gates.sh`. The existing no-Edge guard
 suite retains its five-test floor and legacy-refusal mutations.
 
+### INV-VERIFY-161 — A preflight row status MUST be computed from executed checks and repository probes, never typed
+
+**Applies to:** `docs/release/preflight_remeasure.py`, the dated
+`docs/evidence/preflight-v1-rows-*.json` measurements and
+`docs/release/V1_PREFLIGHT_EVIDENCE.md`.
+
+**Normative:** A V1 preflight row MAY be MET only when every check the row
+names was executed by the generator at the recorded commit and exited 0, no
+blocker probe of the row still matches its owner, signature, counsel or review
+record, no environment the row needs lacks a retained evidence file, and no
+code gap of the row is open. A row with no executed check MUST NOT be MET. A
+failing required check, or a holding probe that is the row's own subject, MUST
+make the row NOT MET. NOT APPLICABLE MUST hold only while its recorded
+exclusion still matches. The generator MUST record each command's exit and
+last output line and MUST NOT grant release, activation or lifecycle authority.
+
+**Falsified by:** a measurement that reports MET for a row whose check failed,
+whose blocker probe still matches, whose need has no evidence file or which ran
+no check; or a status that changes without a change in a check result or
+probed file.
+
+**Why:** The 2026-12-08 measurement typed all 58 statuses by hand and hashed
+its sources; 189 commits later its own totals check failed on a stale hash and
+no row could move without a person rewriting prose. Owner acts recorded in the
+repository now clear their probe on the next run instead.
+
+**Enforced by:** gate `[41]` in `scripts/ci-local-gates.sh`, which runs the
+`RemeasureTests` suite of `docs/release/preflight_remeasure.py` beside the
+totals proofs.
+
 ### INV-VERIFY-158 — Tracked root entries MUST have reviewed readers
 
 **Applies to:** the repository Git index, root layout inventory and local CI.

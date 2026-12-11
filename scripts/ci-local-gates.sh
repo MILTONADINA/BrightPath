@@ -1935,7 +1935,8 @@ node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-003: totals are derived from row identities, not a handwritten aggregate.
-python_test_floor 'V1 preflight totals reporting proofs' 8 docs/release/preflight_totals.py
+# INV-VERIFY-161: row statuses are computed from executed checks and probes.
+python_test_floor 'V1 preflight totals reporting proofs' 23 docs/release/preflight_totals.py docs/release/preflight_remeasure.py
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."

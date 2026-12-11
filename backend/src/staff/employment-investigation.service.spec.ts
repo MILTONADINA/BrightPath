@@ -327,3 +327,63 @@ describe('the case-event read is bounded by the closed event-kind set', () => {
     });
   });
 });
+
+describe('feature 16 investigation row (US-16.3)', () => {
+  it('feature 16 BP-EMPLOYMENT-INVESTIGATE-001 FR-011: an investigation opens only on a routed case, by a current investigator case-role holder, with a conflict-free investigator inside the school; it records no finding; and every evidence item, the employee response and any accommodation is recorded by the assigned investigator with its version and provenance', async () => {
+    // Conflicted actors are refused before any write.
+    const conflicted = buildOpen({ complainant: INVESTIGATOR });
+    await expect(
+      conflicted.service.open(COMPLAINT, TENANT, SCOPE, openDto(), ACTOR),
+    ).rejects.toMatchObject({ response: { code: 'INVESTIGATOR_CONFLICTED' } });
+    // An allegation alone (case not yet routed) opens nothing.
+    const unrouted = buildOpen({ priorEvents: [] });
+    await expect(
+      unrouted.service.open(COMPLAINT, TENANT, SCOPE, openDto(), ACTOR),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    // Without a current investigator case role the actor cannot open it.
+    const noRole = buildOpen();
+    noRole.tx.employment_case_roles.findFirst.mockResolvedValue(null);
+    await expect(
+      noRole.service.open(COMPLAINT, TENANT, SCOPE, openDto(), ACTOR),
+    ).rejects.toBeDefined();
+    for (const b of [conflicted, unrouted, noRole]) {
+      expect(b.tx.employment_investigations.create).not.toHaveBeenCalled();
+    }
+
+    // Opened: the case moves one state and no finding exists (findings has no create).
+    const { service, tx } = buildOpen();
+    await service.open(COMPLAINT, TENANT, SCOPE, openDto(), ACTOR);
+    expect(tx.employment_investigations.create).toHaveBeenCalledTimes(1);
+    expect(
+      tx.employment_complaint_events.create.mock.calls.map(
+        (c: any) => c[0].data.event_kind,
+      ),
+    ).toEqual(['investigation_opened']);
+
+    for (const kind of ['evidence', 'employee_response', 'accommodation']) {
+      const rec = buildRecord();
+      await rec.service.record(
+        INVESTIGATION,
+        TENANT,
+        SCOPE,
+        itemDto({ item_kind: kind }),
+        INVESTIGATOR,
+      );
+      expect(
+        rec.tx.employment_evidence_items.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        item_kind: kind,
+        evidence_version_ref: 'evidence-v2',
+        provenance_ref: 'source-log-9',
+        recorded_by: INVESTIGATOR,
+      });
+    }
+    const stranger = buildRecord({
+      actorStaffId: '38383838-3838-4383-8383-383838383838',
+    });
+    await expect(
+      stranger.service.record(INVESTIGATION, TENANT, SCOPE, itemDto(), ACTOR),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(stranger.tx.employment_evidence_items.create).not.toHaveBeenCalled();
+  });
+});

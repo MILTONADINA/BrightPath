@@ -107,6 +107,19 @@ describe('FR-005 a fault triages risk and places the asset out of service', () =
       id: 'f',
       asset_id: ASSET,
     });
+    prisma.assets.findFirst.mockResolvedValue({ asset_category_id: 'cat-1' });
+    // FR-011: a work order needs an activated class.
+    prisma.asset_class_activation_inputs.findFirst.mockResolvedValue({
+      device_network: 'lan',
+      part_lead_time_days: 5,
+      maintenance_lead_time_days: 10,
+      power_environment: 'grid',
+      scanner_available: false,
+      local_unit: 'pc',
+      local_currency: 'KES',
+      procurement_accounting_ref: 'policy-1',
+      specialist_safety_ref: 'none-required',
+    });
     const service = new AssetJourneyMaintenanceService(
       prisma as unknown as PrismaService,
     );

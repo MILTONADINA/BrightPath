@@ -13,6 +13,7 @@ import {
   loadCatalogue,
   runSmoke,
   steps,
+  summary,
 } from '../practice/first-school-smoke.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -324,20 +325,65 @@ test('an operator-supplied academic year is used, reported as given, and keeps t
   assert.equal(exitCode(results), 1);
 });
 
-test('a missing schema variant skips the level structure step without a request', async () => {
+test('a missing schema variant leaves the optional level structure step unrun and the first school working', async () => {
   const { send, calls } = workingSchool();
-  const r = byId(
-    await runSmoke({
-      send,
-      catalogue: allCatalogued(),
-      context: { ...context(), schemaVariantId: undefined },
-    })
-  );
-  assert.equal(r.S05.outcome, 'skipped');
+  const results = await runSmoke({
+    send,
+    catalogue: allCatalogued(),
+    context: { ...context(), schemaVariantId: undefined },
+  });
+  const r = byId(results);
+  assert.equal(r.S05.outcome, 'optional');
+  assert.match(r.S05.detail, /schemaVariantId/);
   assert.equal(
     calls.some((c) => c.path === '/api/v1/academic/level-structures'),
     false
   );
+  assert.equal(exitCode(results), 0);
+  assert.match(summary(results), /optional=1 first_school=WORKING$/);
+});
+
+test('a level structure switched off in the release is optional; any other refusal of it still blocks', async () => {
+  const off = workingSchool({
+    'POST /api/v1/academic/level-structures': () => ({
+      status: 404,
+      json: { error: { code: 'RELEASE.OPERATION.DISABLED' } },
+    }),
+  });
+  const offResults = await runSmoke({
+    send: off.send,
+    catalogue: allCatalogued(),
+    context: context(),
+  });
+  assert.equal(byId(offResults).S05.outcome, 'optional');
+  assert.equal(byId(offResults).S05.code, 'RELEASE.OPERATION.DISABLED');
+  assert.equal(exitCode(offResults), 0);
+  const bad = workingSchool({
+    'POST /api/v1/academic/level-structures': () => ({
+      status: 422,
+      json: { error: { code: 'LOCALE.VARIANT_UNAVAILABLE' } },
+    }),
+  });
+  const badResults = await runSmoke({
+    send: bad.send,
+    catalogue: allCatalogued(),
+    context: context(),
+  });
+  assert.equal(byId(badResults).S05.outcome, 'refused');
+  assert.equal(exitCode(badResults), 1);
+  assert.match(summary(badResults), /first_school=NOT REACHED$/);
+});
+
+test('a run that passed only through uncatalogued routes is labelled diagnosis', async () => {
+  const { send } = workingSchool();
+  const results = await runSmoke({
+    send,
+    catalogue: new Map(),
+    context: context(),
+    allowUncatalogued: true,
+  });
+  assert.equal(exitCode(results), 0);
+  assert.match(summary(results), /first_school=WORKING uncatalogued=\d+ \(diagnosis\)$/);
 });
 
 test('printed lines carry status and code but never a body, cookie or CSRF value', async () => {

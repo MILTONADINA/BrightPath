@@ -16344,10 +16344,14 @@ bearer, provider or database path. It MUST NOT request a route that has no entry
 release catalogue of the same checkout unless the operator asks for an uncatalogued
 diagnosis run, and such a run MUST label each uncatalogued line. Each step MUST print
 exactly one outcome: pass, refused (HTTP status and registered error code), failed,
-skipped (naming the missing earlier value) or given (an operator-supplied id). A step that
-returns its expected status with the wrong readback MUST fail. The driver MUST exit 0 only
-when every step passes, so an operator-supplied id or a skipped step can never read as a
-working first school.
+skipped (naming the missing earlier value), given (an operator-supplied id) or optional. A
+step that returns its expected status with the wrong readback MUST fail. Only a step the
+driver marks optional (S05, the level structure, which a first school does not need) may
+print optional, and only when it did not run or the release refused it with
+`404 RELEASE.OPERATION.DISABLED`; any other refusal of it stays refused. The driver MUST
+exit 0 only when every step passes or is optional, so an operator-supplied id or a skipped
+required step can never read as a working first school, and a run that passed only on
+uncatalogued routes MUST say so on its last line.
 
 **Falsified by:** a request carrying an `Authorization` header, a service-role key or a
 database connection; an uncatalogued route requested without the diagnosis flag; a refused

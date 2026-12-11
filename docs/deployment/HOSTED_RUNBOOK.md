@@ -619,7 +619,7 @@ a service role, a bearer token or a database connection, and writes no file
 node deploy/selfhost/practice/first-school-smoke.mjs \
   --origin "https://$HOST:$PORT" --ca "$RUN/ca.pem" --organization "<leaf organization id from step 12>" \
   --login "$RUN/first-admin.local.env" --teacher-login "$RUN/first-teacher.local.env" \
-  [--schema-variant "<admitted schema variant id>"] [--level-code G1] [--date YYYY-MM-DD] \
+  --teacher-staff "<staff id of that teacher>" [--schema-variant "<admitted schema variant id>"] [--level-code G1] [--date YYYY-MM-DD] \
   [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] [--supersedes-calendar "<published calendar id>"]
 ```
 
@@ -636,18 +636,33 @@ academic year, and a year that already has a published calendar needs
 `--supersedes-calendar`. A refused line also prints the registered sub-codes
 from `error.details.errors` (codes only, never values). Each step prints one
 line: `PASS`, `REFUSED` (status and registered code), `FAILED`, `SKIPPED` (the
-earlier value it needed) or `GIVEN`; the last line is
-`STEP14 ... first_school=WORKING|NOT REACHED`. Exit 0 only when every step
-passes.
+earlier value it needed), `GIVEN` or `OPTIONAL`; the last line is
+`STEP14 ... first_school=WORKING|NOT REACHED`, and a run that passed only with
+`--allow-uncatalogued` prints
+`first_school=WORKING uncatalogued=<n> (diagnosis)`, which is never step 14
+evidence. Exit 0 only when every step passes or is optional.
+
+S05 is optional for a first school (delegated decision, 2026-12-11): a first
+school runs on grade levels alone (S04a). The level structure operations are
+switched off in this release on purpose (`BP-ACADEMIC-LEVEL-001`,
+`backend/src/locale-policy/locale-policy-operations.catalogue.ts`), so S05
+prints `OPTIONAL` when no `--schema-variant` is given or when the route answers
+`404 RELEASE.OPERATION.DISABLED`. Any other refusal of S05 is still `REFUSED`
+and blocks the run. `--teacher-staff` names the teacher's staff id; S10a makes
+that teacher the class teacher, which is how attendance grants the teacher the
+class.
 
 | Step       | Request (admin BFF session, teacher S13+, CSRF)                                                              | Pass means                                        |
 | ---------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
 | S01 to S03 | `GET /api/v1/health`, `GET /api/v1/health/detailed`, `GET /api/v1/auth/web-session/status`                   | 200; healthy; an authenticated principal          |
 | S04        | `POST /api/v1/academic/years` (or `--academic-year <id>`, printed `GIVEN`)                                   | a real academic year id                           |
-| S05        | `POST /api/v1/academic/level-structures` (row 16, needs `--schema-variant`)                                  | 201                                               |
+| S04a       | `POST /api/v1/academic/grade-levels` with `--level-code`                                                     | 201, a grade level at this school                 |
+| S05        | `POST /api/v1/academic/level-structures` (row 16, needs `--schema-variant`; optional, see above)             | 201, or `OPTIONAL`                                |
 | S06, S07   | `POST /api/v1/academic/calendars`, `POST /api/v1/academic/calendars/<draft>/publish` (row 15)                | 201, then a `published` calendar version          |
 | S08        | `POST /api/v1/academic/cohorts` with that calendar version and `--level-code` (row 18)                       | 201, a cohort version and cohort key              |
 | S09, S10   | `POST /api/v1/schools/<leaf>/learner-onboarding`, `validate` then `commit` with a synthetic learner (row 50) | 200, a `learner_id`                               |
+| S10a       | `POST /api/v1/classes` with the year, grade level and `--teacher-staff` as class teacher                     | 201, a class and its `default_section_id`         |
+| S10b       | `POST /api/v1/enrollments` of the learner into that section                                                  | 201                                               |
 | S11, S12   | `POST /api/v1/attendance/policies` with session `morning`, then `/publish` (row 23)                          | 201, a published policy version                   |
 | S13        | `POST /api/v1/attendance/configured-sessions` for the cohort, today, `morning` (row 24)                      | 201, a session and roster version                 |
 | S14        | `GET /api/v1/attendance/configured-sessions/<id>/roster` (row 28)                                            | 200 with the onboarded learner                    |
@@ -661,46 +676,36 @@ print `SKIPPED`. `--allow-uncatalogued` requests it anyway and labels the line
 an ambiguous write with a fresh intent, do not SQL-seed a missing id and do not
 substitute operator or seed credentials for the step 13 administrator.
 
-Observed on a local served stack, backend built from dev `53729fe36`
-(`docker-compose.yml` plus `docker-compose.staging.yml`, seeded synthetic
-school, driver at the commit that added this text). Last run, with
-`--allow-uncatalogued`, `--academic-year` of the seeded year, the term dates,
-`--supersedes-calendar` and a seeded teacher:
+Observed on a local served stack, backend built from PR #892 at `cbb7ce85e`
+(class create and enrolment on school capabilities), seeded synthetic school,
+`--allow-uncatalogued`, a seeded teacher, no `--schema-variant`, driver before
+S05 became optional:
 
 ```text
-GIVEN   S04 POST /api/v1/academic/years [uncatalogued] (supplied by the operator, not created by a released route) academic year
 SKIPPED S05 POST /api/v1/academic/level-structures [academic.level_structure.create] (needs schemaVariantId) level structure (row 16)
-PASS    S06 ... S12 (calendar draft and publish, cohort publish, onboarding validate and commit, policy draft and publish)
-REFUSED S13 POST /api/v1/attendance/configured-sessions [attendance.session.open] as=teacher status=403 code=FORBIDDEN attendance session open (row 24)
-STEP14 pass=10 given=1 skipped=4 refused=1 first_school=NOT REACHED
+PASS    S01 ... S04a, S06 ... S16 (year, grade level, calendar, cohort, onboarding, class, enrolment, policy, session, roster, commit, read back PRESENT)
+STEP14 pass=18 skipped=1 first_school=NOT REACHED
 ```
+
+With an operator-inserted admitted schema variant, S05 answered
+`404 RELEASE.OPERATION.DISABLED`. With S05 optional the same run reads
+`first_school=WORKING uncatalogued=<n> (diagnosis)`, which is still not step 14
+evidence.
 
 What stands between the released routes and a working first school:
 
-- S04: no catalogued route creates an academic year. Requested anyway as the
-  school administrator it answers `403 OPERATION.NOT_PERMITTED`; the route needs
-  tenant-wide scope.
-- S05: no `institution_schema_variants` row exists on a fresh stack and no
-  released route creates one, so the level structure cannot be written.
-- S08 passed only because the seed holds a `grade_levels` row for `G7`; cohort
-  publish needs one (`academic-cohort-version.helper.ts`) and only uncatalogued
-  routes write `grade_levels`.
-- S09, S10, S14, S16: no catalogue entry yet (rows 50, 28 and the row 27 read).
-  S09 and S10 answered 200 when requested.
-- S13: as the administrator it is refused (`authz.grant.denied`,
-  `BP-ATTENDANCE-SESSION-001`). As a teacher it is refused with "Attendance
-  class scope cannot be resolved": session open resolves `cohort_id` in
-  `classes`, grants a teacher only through a class assignment, and builds the
-  roster from `student_enrollments` (`attendance-grant-cohort.helper.ts`,
-  `attendance-configured-session.helper.ts`). Released routes write
-  `academic_cohort_versions`, `students` and `enrolment_memberships` and never
-  `classes` or `student_enrollments`, so they cannot yet produce a cohort that
-  attendance can open.
+- Catalogue: the year, grade level, onboarding, class, enrolment, roster and
+  commit read routes have no release catalogue entry yet, so a run without
+  `--allow-uncatalogued` skips them.
+- S05 (optional): no `institution_schema_variants` row exists on a fresh stack.
+  That table is written only by migration, so a default variant needs a
+  migration, and the level structure operations stay switched off.
+- No hosted run has reached step 14 yet.
 
-On that staging overlay the BFF sign-in itself first failed (401 for every
-account) because the backend's default `AUTH_JWKS_VALIDATION=enforce` rejects
-the HS256 tokens the staging GoTrue issues; the run above used a local,
-uncommitted override to `dual`. That setting is never used on the hosted path.
+On the staging overlay the BFF sign-in first fails (401 for every account)
+because the backend's default `AUTH_JWKS_VALIDATION=enforce` rejects the HS256
+tokens the staging GoTrue issues; the local runs above used an uncommitted
+override to `dual`. That setting is never used on the hosted path.
 
 Until the driver prints `first_school=WORKING` on this run, first school is NOT
 REACHED.

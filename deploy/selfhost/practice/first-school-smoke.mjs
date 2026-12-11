@@ -3,8 +3,9 @@
 // database connection and never writes a file. Every request is an ordinary administrator request.
 //
 // Each step prints one line: pass, refused (HTTP status and registered error code), failed, skipped (a value an
-// earlier step should have produced is missing) or given (an id the operator supplied instead of a released route).
-// The exit code is 0 only when every step passes.
+// earlier step should have produced is missing), given (an id the operator supplied instead of a released route)
+// or optional (S05 only: not run, or switched off in this release; it does not block a first school).
+// The exit code is 0 only when every step passes or is optional.
 //
 // A step whose route has no entry in the release catalogue of this checkout
 // (backend/src/release-catalogue/release-catalogue.entries.ts, read by scripts/check-release-catalogue.mjs, so the
@@ -134,6 +135,10 @@ export function steps() {
       path: () => '/api/v1/academic/level-structures',
       expect: [201],
       needs: ['schemaVariantId'],
+      // Optional for a first school (coordinator decision, delegated, 2026-12-11): a first school
+      // runs on grade levels alone (S04a); the level structure operations stay switched off
+      // (locale-policy-operations.catalogue.ts, BP-ACADEMIC-LEVEL-001 not activated).
+      optional: true,
       body: (c) => ({
         intent_id: randomUUID(),
         schema_variant_id: c.schemaVariantId,
@@ -402,7 +407,11 @@ export async function runSmoke({
       (k) => c[k] === undefined || c[k] === null || c[k] === ''
     );
     if (missing.length > 0) {
-      results.push({ ...base, outcome: 'skipped', detail: `needs ${missing.join(', ')}` });
+      results.push(
+        step.optional
+          ? { ...base, outcome: 'optional', detail: `not run: needs ${missing.join(', ')}` }
+          : { ...base, outcome: 'skipped', detail: `needs ${missing.join(', ')}` }
+      );
       continue;
     }
     if (!op && !allowUncatalogued) {
@@ -430,6 +439,16 @@ export async function runSmoke({
           ? 'refused'
           : 'failed';
       const sub = refusalCodes(res);
+      if (step.optional && res.status === 404 && code === 'RELEASE.OPERATION.DISABLED') {
+        results.push({
+          ...base,
+          outcome: 'optional',
+          status: res.status,
+          code,
+          detail: 'switched off in this release',
+        });
+        continue;
+      }
       results.push({ ...base, outcome, status: res.status, code, ...(sub ? { detail: sub } : {}) });
       continue;
     }
@@ -464,8 +483,29 @@ export function line(r) {
   return `${parts.join(' ')} ${r.title}`;
 }
 
+/** An optional step that did not run, or that the release switched off, does not block a first school. */
 export const exitCode = (results) =>
-  results.length > 0 && results.every((r) => r.outcome === 'pass') ? 0 : 1;
+  results.length > 0 && results.every((r) => r.outcome === 'pass' || r.outcome === 'optional')
+    ? 0
+    : 1;
+
+/** Steps that passed only because --allow-uncatalogued requested an uncatalogued route. */
+export const uncataloguedPasses = (results) =>
+  results.filter((r) => r.outcome === 'pass' && !r.op).length;
+
+export function summary(results) {
+  const counts = Object.groupBy(results, (r) => r.outcome);
+  const n = uncataloguedPasses(results);
+  const state =
+    exitCode(results) !== 0
+      ? 'NOT REACHED'
+      : n > 0
+        ? `WORKING uncatalogued=${n} (diagnosis)`
+        : 'WORKING';
+  return `STEP14 ${Object.entries(counts)
+    .map(([k, v]) => `${k}=${v.length}`)
+    .join(' ')} first_school=${state}`;
+}
 
 function args(argv) {
   const out = {};
@@ -550,12 +590,7 @@ async function main() {
     sendAs: teacher ? { teacher } : {},
   });
   for (const r of results) console.log(line(r));
-  const counts = Object.groupBy(results, (r) => r.outcome);
-  console.log(
-    `STEP14 ${Object.entries(counts)
-      .map(([k, v]) => `${k}=${v.length}`)
-      .join(' ')} first_school=${exitCode(results) === 0 ? 'WORKING' : 'NOT REACHED'}`
-  );
+  console.log(summary(results));
   process.exitCode = exitCode(results);
 }
 

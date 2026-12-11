@@ -16090,6 +16090,40 @@ and fails when fewer than two test files are found.
 
 
 
+### INV-VERIFY-159 — Every scheduler declaration of a job MUST carry the same job set and schedule
+
+**Applies to:** the hosted cron declaration `backend/vercel.json` (`crons`), the host-cron
+registry `backend/src/cli/cron-jobs.ts`, the self-host example `deploy/selfhost/crontab.example`
+and its test `deploy/selfhost/tests/crontab-example.test.mjs`.
+
+**Normative:** The hosted cron declaration, the host-cron registry and the self-host crontab
+example MUST describe one job set. Every registry job MUST mirror exactly one hosted path and
+every hosted path MUST have exactly one registry job. The example MUST run each registry job on
+exactly one line, on the schedule the hosted declaration gives the same handler, under a
+`# Vercel:` comment that states that same schedule, and with a lock and a log named for that job
+alone. While the cron command refuses jobs in a release-restricted runtime, the example MUST say
+so. A schedule MUST NOT change in one declaration alone. None of these declarations admits a job:
+admission stays with the release authority, and an unmapped scheduled route stays refused.
+
+**Falsified by:** an example line whose five time fields differ from the hosted schedule of the
+same handler; a `# Vercel:` comment that states another schedule; a registry job on no line or on
+two lines; two jobs behind one lock or one log; a hosted schedule changed with the example left
+as it was; the example silent about the refusal while the cron command still applies it.
+
+**Why:** hosted runbook rehearsal 2026-12-09 (gap P4) found the example still carrying a retired
+job and missing five registry jobs. The repair compared job names as a set, so a job on the wrong
+schedule, a job scheduled twice, or two jobs behind one `flock -n` lock (which skips one of them
+without a word) still passed. The example also did not say that a production runtime refuses
+every job until a release profile admits scheduled jobs.
+
+**Enforced by:** gate `[71]` of `scripts/ci-local-gates.sh`, which runs
+`deploy/selfhost/tests/crontab-example.test.mjs` (one line per registry job, schedule and comment
+equal to `backend/vercel.json`, own lock and log, the stated release boundary), and
+`backend/src/cli/cron-jobs.spec.ts` (registry paths equal hosted paths; collected by the
+canonical backend suite in gate `[28]`).
+
+
+
 ### INV-VERIFY-094 — The local staging seed MUST give every V1 staff role a usable tenant
 
 **Applies to:** `deploy/selfhost/seed/synthetic-seed.sql` and `deploy/selfhost/seed.sh`, the synthetic data

@@ -19,6 +19,13 @@
 #     node dist/cli/run-cron.js <job>
 #
 # flock(1) stops a slow run from overlapping its next tick (Linux util-linux).
+#
+# Release boundary: run-cron.js refuses every job (exit 1, before any database
+# connection) in a release-restricted runtime, which is every runtime whose
+# NODE_ENV is not development or test. Until an approved release profile admits
+# scheduled jobs, installing these lines on a production runtime only writes
+# that refusal to each log. Each schedule below equals the one backend/vercel.json
+# declares for the same handler.
 
 SHELL=/bin/sh
 PATH=/usr/local/bin:/usr/bin:/bin

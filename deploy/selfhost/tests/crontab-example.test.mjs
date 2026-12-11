@@ -83,3 +83,87 @@ test('crontab.example schedules every registry job and no job the registry does 
     `crontab.example jobs not in the registry: ${missingFromRegistry.join(', ')}`
   );
 });
+
+// INV-VERIFY-159. The name diff above is a set comparison: it passes when a job runs twice, runs
+// on the wrong schedule or shares another job's lock. The checks below read
+// each scheduled line whole and compare it with the hosted declaration
+// (backend/vercel.json) through the registry's `vercelPath`.
+const BACKEND_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'backend');
+
+// Registry pairs: each CRON_JOBS entry states `name` and then `vercelPath`.
+function registryJobPaths() {
+  return new Map(
+    [...registry().matchAll(/name:\s*'([^']+)',\s*vercelPath:\s*'([^']+)'/g)].map((m) => [
+      m[1],
+      m[2],
+    ])
+  );
+}
+
+// Hosted schedule per path, as the function target's scheduler reads it.
+function hostedSchedules() {
+  const config = JSON.parse(readFileSync(join(BACKEND_PATH, 'vercel.json'), 'utf8'));
+  return new Map(
+    config.crons.map((cron) => [cron.path, cron.schedule.trim().split(/\s+/).join(' ')])
+  );
+}
+
+// One record per scheduled line: its five time fields, its job, its lock and
+// log names, and the schedule the `# Vercel: "..."` comment above it claims.
+function crontabEntries() {
+  const lines = crontab().split('\n');
+  const entries = [];
+  lines.forEach((line, index) => {
+    const job = line.startsWith('#') ? null : line.match(/run-cron\.js\s+([a-z0-9-]+)/);
+    if (!job) return;
+    let above = index - 1;
+    while (above >= 0 && lines[above].trim() === '') above -= 1;
+    entries.push({
+      job: job[1],
+      schedule: line.trim().split(/\s+/).slice(0, 5).join(' '),
+      comment: (lines[above] ?? '').match(/^# Vercel: "([^"]+)"/)?.[1] ?? null,
+      lock: line.match(/flock -n \/var\/lock\/bp-([a-z0-9-]+)\.lock\s/)?.[1] ?? null,
+      log: line.match(/>>"\$BP_LOG\/([a-z0-9-]+)\.log" 2>&1$/)?.[1] ?? null,
+    });
+  });
+  return entries;
+}
+
+test('crontab.example runs each registry job on exactly one line', () => {
+  const jobs = crontabEntries().map((entry) => entry.job);
+  const repeated = jobs.filter((job, index) => jobs.indexOf(job) !== index);
+  assert.deepEqual(repeated, [], `jobs scheduled more than once: ${repeated.join(', ')}`);
+  assert.equal(jobs.length, registryJobPaths().size);
+});
+
+test('crontab.example fires each job on the schedule backend/vercel.json declares for the same handler', () => {
+  const paths = registryJobPaths();
+  const hosted = hostedSchedules();
+  assert.ok(paths.size >= 10, `registry pairs parsed: ${paths.size}`);
+  const drift = crontabEntries()
+    .map((entry) => ({ ...entry, hosted: hosted.get(paths.get(entry.job)) ?? null }))
+    .filter((entry) => entry.schedule !== entry.hosted || entry.comment !== entry.hosted)
+    .map(
+      (entry) =>
+        `${entry.job}: line "${entry.schedule}", comment "${entry.comment}", vercel.json "${entry.hosted}"`
+    );
+  assert.deepEqual(drift, []);
+});
+
+test('crontab.example gives each job its own lock and its own log', () => {
+  // `flock -n` skips a run while the lock is held, so a lock copied from
+  // another line would silently drop one of the two jobs.
+  const shared = crontabEntries()
+    .filter((entry) => entry.lock !== entry.job || entry.log !== entry.job)
+    .map((entry) => `${entry.job}: lock ${entry.lock}, log ${entry.log}`);
+  assert.deepEqual(shared, []);
+});
+
+test('states the release boundary the cron command applies before it runs a job', () => {
+  // run-cron.ts refuses every job in a release-restricted runtime. While it
+  // does, the example must say so; once it no longer does, the note must go.
+  const cli = readFileSync(join(BACKEND_PATH, 'src', 'cli', 'run-cron.ts'), 'utf8');
+  const refuses = /if \(isReleaseRestrictedRuntime\(environment\)\)/.test(cli);
+  const stated = /refuses every job/.test(header()) && /release-restricted runtime/.test(header());
+  assert.equal(stated, refuses);
+});

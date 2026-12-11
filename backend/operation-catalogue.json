@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:584830a80165a27cbcfba7353307f7183db6b0a382d759aad9588a5f77152c87",
+  "digest": "sha256:a02ca97acfc5f4b929c9092bac09301837f722e2d00ae9ca65a1ce72e5340e7a",
   "count": 3318,
   "unclassified_count": 67,
   "operations": [
@@ -30725,7 +30725,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -30739,7 +30739,7 @@
       "owning_module": "enrolment-create",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

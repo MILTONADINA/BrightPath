@@ -55,7 +55,7 @@ const COMPILED_BINDINGS = 3233;
  * 32, 33 grade writes (save, decide, publish) add three; the 2026-12-11
  * delegated rows 21, 23, 27 and 28 add seven (delegated, not owner-signed).
  */
-const TYPED_CATALOGUE_BINDINGS = 127;
+const TYPED_CATALOGUE_BINDINGS = 129;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

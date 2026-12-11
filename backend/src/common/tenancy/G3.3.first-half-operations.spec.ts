@@ -2,7 +2,7 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1; N = 134 on the combined tree, so 0 .. 66). The second half is
+ * 0 .. floor(N/2)-1; N = 136 on the combined tree, so 0 .. 67). The second half is
  * covered by a sibling worker.
  *
  * Operations decided by finance or dispatch guards run through the REAL
@@ -130,6 +130,11 @@ const NOT_PROVEN: Readonly<
     guards: ['FinanceCollectionOperationContractGuard'],
     reason:
       'provider callback carries no user session; the provider signature and tenant correlation decide it; it entered this half when the 2026-12-11 delegated rows grew N',
+  },
+  'publication.grade.published.read': {
+    guards: ['SupabaseGuard'],
+    reason:
+      'no guard decides it; admitAcademicOperation (GRADE_PUBLISHED_READ) reads the caller grant inside the handler; it entered this half when the 2026-12-11 delegated rows grew N',
   },
   'auth.oauth.provider_callback': {
     guards: ['CeremonyReleaseGuard'],
@@ -649,7 +654,7 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Dispatch plus the shifted finance boundary: measured from the 134-entry
+    // Dispatch plus the shifted finance boundary: measured from the 136-entry
     // combined catalogue (the row 30, 32, 33 grade writes and the 2026-12-11
     // delegated rows move the finance boundary into this half). The one new
     // NOT_PROVEN ids are finance.refund.request, a role-label route already in
@@ -659,7 +664,7 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );
-    expect(NOT_PROVEN_IDS.length).toBe(17);
+    expect(NOT_PROVEN_IDS.length).toBe(18);
   });
 });
 

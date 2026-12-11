@@ -151,6 +151,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  'enrolment.prerequisite-policy.draft':
+    'POST /api/v1/enrolment-prerequisite-policies',
+  'enrolment.prerequisite-policy.publish':
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',

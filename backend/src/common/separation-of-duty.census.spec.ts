@@ -205,6 +205,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  'enrolment.prerequisite-policy.draft',
+  'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',

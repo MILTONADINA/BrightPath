@@ -137,6 +137,11 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   ],
   // Row 21 prerequisite authorize, 2026-12-11 delegated decision (not owner-signed).
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisite-policies'],
+  [
+    'BP-ENROLMENT-CREATE-001',
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+  ],
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisites'],
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-memberships'],
   ['BP-PROGRESSION-WITHDRAW-001', 'POST /api/v1/enrollments/:id/withdraw'],

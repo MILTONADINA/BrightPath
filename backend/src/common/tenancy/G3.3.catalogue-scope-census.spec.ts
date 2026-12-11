@@ -94,11 +94,11 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 38,
+  SchoolCapabilityGuard: 40,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
-const CATALOGUED_TENANT_ROUTES = 113;
+const CATALOGUED_TENANT_ROUTES = 115;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

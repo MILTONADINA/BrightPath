@@ -127,6 +127,12 @@ export const ALLOWLIST = {
     'mixed',
     'a tenant collection_url uses providerEgressGet; the other six sites target the literal Daraja, MTN and Airtel origins'
   ),
+  // ---- backend: loopback scheduler caller ---------------------------------
+  'backend/src/cli/call-cron.ts': e(
+    1,
+    'constant',
+    'host cron caller (INV-VERIFY-159): literal loopback origin http://127.0.0.1 with an operator PORT and a registry path from cron-jobs.ts; no tenant or request input'
+  ),
   // ---- backend: constant provider origins --------------------------------
   'backend/src/communication/email/email-resend-transport.helper.ts': e(
     1,

@@ -14,6 +14,7 @@ const BASE = [
   '.mcp.json',
   'scripts/ops/local-actions-runner.sh',
   'scripts/ops/runner/Dockerfile',
+  'scripts/ops/runner/job-started.sh',
   'docs/ops/LOCAL_ACTIONS_RUNNER.md',
   'scripts/loop-graph/nodes.mjs',
   'scripts/loop-graph/run.mjs',

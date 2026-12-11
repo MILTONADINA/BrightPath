@@ -51,7 +51,15 @@ import {
 // Verified by this suite against the full AppModule graph after both picks.
 const COMPILED_BINDINGS = 3233;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 117;
+const TYPED_CATALOGUE_BINDINGS = 126;
+/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+const DENY_ONLY_BINDINGS = [
+  'GET /api/v1/release-control/receipts',
+  'POST /api/v1/release-control/activations',
+  'POST /api/v1/release-control/admissions',
+  'POST /api/v1/release-control/emergency-disable',
+  'POST /api/v1/release-control/rollbacks',
+];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;
@@ -186,18 +194,24 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     );
   });
 
-  it('G5.5 a typed catalogue binding only defers to the ADR-007 admission decision; probes pass', async () => {
+  it('G5.5 typed catalogue bindings defer except retained deny-only receipts; probes pass', async () => {
     const guard = guardWith(false);
     const deferred: string[] = [];
+    const denyOnly: string[] = [];
     for (const r of routes) {
       if (!isProbe(r) && !typedBindings.has(r.binding)) continue;
+      const retained = DENY_ONLY_BINDINGS.includes(r.binding);
       expect([r.binding, await outcome(guard, r)]).toEqual([
         r.binding,
-        'DEFER',
+        retained ? DISABLED : 'DEFER',
       ]);
-      if (!isProbe(r)) deferred.push(r.binding);
+      if (retained) denyOnly.push(r.binding);
+      else if (!isProbe(r)) deferred.push(r.binding);
     }
-    expect(deferred).toHaveLength(TYPED_CATALOGUE_BINDINGS);
+    expect(denyOnly.sort()).toEqual(DENY_ONLY_BINDINGS);
+    expect(deferred).toHaveLength(
+      TYPED_CATALOGUE_BINDINGS - DENY_ONLY_BINDINGS.length,
+    );
   });
 
   it('G5.5 old clients of the legacy generic sync are refused 404 although the bindings are catalogued', async () => {

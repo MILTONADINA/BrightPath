@@ -56,6 +56,11 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  TenantPlatformLifecycleController: Object.freeze({
+    // The global guard delegates ONLY this handler to TenantProvisioningStepUpGuard:
+    // its one-use operation-bound proof must never satisfy general lifecycle reads.
+    provision: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   // Feature 36 "Step-up for tenant lifecycle" (LB-06-F08): restrict, lift and
   // activate are /platform/tenants/:tenantId/* operator transitions of the
   // tenant-less principal -> platform-scope purpose. The lifecycle authority
@@ -74,6 +79,17 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     issue: 'PLATFORM_ROLE_GRANT',
   }),
 });
+
+/** Exact-route delegation; sibling handlers keep their normal elevation policy. */
+export function delegatesProvisioningElevation(
+  controllerName: string | undefined,
+  handlerName: string | undefined,
+): boolean {
+  return (
+    controllerName === 'TenantPlatformLifecycleController' &&
+    handlerName === 'provision'
+  );
+}
 
 /** The purpose a route needs, or null when the route is not mapped. */
 export function elevationPurposeFor(

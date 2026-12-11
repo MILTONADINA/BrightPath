@@ -224,11 +224,17 @@ EXPECTED_BRANCH_CHECKS = tuple(
 # Enforcement machinery and OpenAPI spec freshness were re-derived again when their
 # proof steps moved to `rc=0; out=$(...) || rc=$?`: under `bash -e` the old
 # `out=$(...)` then `rc=$?` exited silently before printing the failing proof.
+# Local gates was re-derived when its Flutter setup moved from subosito/
+# flutter-action (no linux-arm64 archive in the published release manifest, so
+# the action failed on every bp-local runner) to
+# scripts/ci/setup-flutter.sh, which obtains the exact apps/flutter/.fvmrc tag
+# from the official source repository and verifies `flutter --version` reports
+# exactly the pin; the job's other steps are unchanged.
 EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "c8700090fe6b451f537997b5c9847a1513e17b26978d1c229c4ae043b5995693",
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "a7a1e93f83f12329c8b7be7c19673856f0a0849053461e277ddb4b344a8d67fc",
     # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
     # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
     # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.

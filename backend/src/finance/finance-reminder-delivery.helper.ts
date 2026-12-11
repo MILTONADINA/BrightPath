@@ -30,6 +30,7 @@ import {
 } from '../communication/email/email-effect-delivery.helper';
 import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
 import { refuseFirstReleaseEdgeOperation } from '../common/first-release-edge-refusal.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 const PAYABLE_REMINDER_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
@@ -588,6 +589,7 @@ async function claimReminderDispatchLocked(
 
   const rows = await prisma.$queryRaw<
     Array<{
+      id: string;
       status: string | null;
       student_id: string;
       invoice_number: string;
@@ -597,7 +599,7 @@ async function claimReminderDispatchLocked(
       organization_id: string | null;
     }>
   >(Prisma.sql`
-    SELECT student_id, status, invoice_number, total_amount, amount_paid, currency,
+    SELECT id, student_id, status, invoice_number, total_amount, amount_paid, currency,
       organization_id
     FROM public.invoices
     WHERE id = ${input.invoiceId}::uuid
@@ -605,7 +607,16 @@ async function claimReminderDispatchLocked(
       AND deleted_at IS NULL
     FOR UPDATE
   `);
-  const invoice = rows[0];
+  const invoice = rows[0]
+    ? (
+        await projectInvoiceLedgerMoney(
+          prisma,
+          input.tenantId,
+          [{ ...rows[0], status: rows[0].status ?? '' }],
+          input.actorScope,
+        )
+      )[0]
+    : undefined;
   const payable = invoice
     ? PAYABLE_REMINDER_STATUSES.has((invoice.status ?? '').toLowerCase())
     : false;

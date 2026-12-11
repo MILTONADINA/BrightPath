@@ -265,11 +265,18 @@ describe('GRANT-REV-F7 SchoolCapabilityGuard keeps the RolesGuard request-bounda
         schoolGuard(teacherAtA()).canActivate(
           ctx(req(extra as Partial<SchoolCapabilityRequest>)),
         ),
-      ).rejects.toThrow('not scoped to that school');
+      ).rejects.toMatchObject({
+        status: 404,
+        response: {
+          statusCode: 404,
+          message: 'School not found',
+          error: 'Not Found',
+        },
+      });
     },
   );
 
-  it('GRANT-REV-F7-4 naming the granted school, or a non-organization id, is admitted', async () => {
+  it('GRANT-REV-F7-4 naming the granted school is admitted, but an absent organization is opaque', async () => {
     await expect(
       schoolGuard(teacherAtA()).canActivate(
         ctx(req({ params: { organizationId: SCHOOL_A } })),
@@ -283,7 +290,14 @@ describe('GRANT-REV-F7 SchoolCapabilityGuard keeps the RolesGuard request-bounda
           }),
         ),
       ),
-    ).resolves.toBe(true);
+    ).rejects.toMatchObject({
+      status: 404,
+      response: {
+        statusCode: 404,
+        message: 'School not found',
+        error: 'Not Found',
+      },
+    });
   });
 });
 

@@ -817,9 +817,500 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     boot_rule: 'PROVIDER_AUTHENTICATED',
     semantic_digest: 'sem.v1:auth.oauth.provider_callback',
   },
+  // Amendment 4 OD-RUNTIME-4/5 and points 6/7: membership is not activation.
+  {
+    catalogue_operation_id: 'release.authority.admit_artifact',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/manifests/admit-artifact',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'admit exact signed artifact evidence, never activate',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.admit-artifact',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.admit_artifact',
+  },
+  {
+    catalogue_operation_id: 'release.authority.admit_profile',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/manifests/admit-profile',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'admit exact signed profile evidence as DISABLED',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.admit-profile',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.admit_profile',
+  },
+  {
+    catalogue_operation_id: 'release.authority.transition',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/manifests/transitions',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'apply one authorized transition with a monotonic fence',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.transition',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.transition',
+  },
+  {
+    catalogue_operation_id: 'release.authority.recover',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/manifests/recover',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'recover only to an admitted successor with root authority',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.recover',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.recover',
+  },
+  {
+    catalogue_operation_id: 'release.authority.lookup',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/release-authority/intents/:intentId',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'resolve only the original principal intent receipt',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.lookup',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.lookup',
+  },
+  {
+    catalogue_operation_id: 'platform.tenant.provision',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/tenants/provision',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'provision the first school under its live provisioning grant',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'PROVISIONING',
+      bindings: [
+        {
+          operation: 'control-plane:platform.tenant.provision',
+          purpose: 'PLATFORM_TENANT_LIFECYCLE',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:platform.tenant.provision',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_elevate',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/elevate',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'obtain a step-up bound to one control operation',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'PREREQUISITE',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.admit-artifact',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.admit-profile',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.transition',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.recover',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.lookup',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:platform.tenant.provision',
+          purpose: 'PLATFORM_TENANT_LIFECYCLE',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:auth.bff.web_session_elevate',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_mfa_challenge',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/mfa/challenge',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'challenge the current factor only for a pending bound elevation',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'PREREQUISITE',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.admit-artifact',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.admit-profile',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.transition',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.recover',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.lookup',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:platform.tenant.provision',
+          purpose: 'PLATFORM_TENANT_LIFECYCLE',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:auth.bff.web_session_mfa_challenge',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_mfa_verify',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/mfa/verify',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v2-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose: 'verify the current factor only for a pending bound elevation',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'PREREQUISITE',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.admit-artifact',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.admit-profile',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.transition',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.recover',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:release-authority.lookup',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'control-plane:platform.tenant.provision',
+          purpose: 'PLATFORM_TENANT_LIFECYCLE',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:auth.bff.web_session_mfa_verify',
+  },
   // ------------------------------- BOOTSTRAP / release control (FR-012, FR-015)
   {
     catalogue_operation_id: 'release.control.admit_manifest',
+    deny_only: true,
     operation_class: 'RELEASE_CONTROL',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/release-control/admissions',
@@ -849,6 +1340,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'release.control.activate_manifest',
+    deny_only: true,
     operation_class: 'RELEASE_CONTROL',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/release-control/activations',
@@ -883,6 +1375,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'release.control.rollback_manifest',
+    deny_only: true,
     operation_class: 'RELEASE_CONTROL',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/release-control/rollbacks',
@@ -917,6 +1410,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // -------------------------------------------- EMERGENCY_DISABLE (FR-012/015)
   {
     catalogue_operation_id: 'release.control.emergency_disable',
+    deny_only: true,
     operation_class: 'RELEASE_CONTROL',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/release-control/emergency-disable',
@@ -945,6 +1439,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // --------------------------------------------- RECONCILIATION (FR-012/013)
   {
     catalogue_operation_id: 'release.control.list_receipts',
+    deny_only: true,
     operation_class: 'RELEASE_CONTROL',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/release-control/receipts',

@@ -147,6 +147,7 @@ describe('FinanceInvoiceActionsService', () => {
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: jest.fn().mockImplementation((query) => {
         const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('AS net_allocated')) return Promise.resolve([]);
         if (sql.includes('locked_tenant AS MATERIALIZED')) {
           return Promise.resolve([{ tenants: 1, poisoned_contacts: false }]);
         }

@@ -16,8 +16,8 @@ part 'web_ceremony_elevate_dto.g.dart';
 /// * [password]
 /// * [factorRef] - Opaque reference of the active factor used.
 /// * [code]
-/// * [idempotencyKey] - PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.
-/// * [evidenceDigest] - PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.
+/// * [idempotencyKey] - Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation.
+/// * [evidenceDigest] - Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation.
 @BuiltValue()
 abstract class WebCeremonyElevateDto
     implements Built<WebCeremonyElevateDto, WebCeremonyElevateDtoBuilder> {
@@ -35,11 +35,11 @@ abstract class WebCeremonyElevateDto
   @BuiltValueField(wireName: r'code')
   String get code;
 
-  /// PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.
+  /// Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation.
   @BuiltValueField(wireName: r'idempotency_key')
   String? get idempotencyKey;
 
-  /// PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.
+  /// Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation.
   @BuiltValueField(wireName: r'evidence_digest')
   String? get evidenceDigest;
 

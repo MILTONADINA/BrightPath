@@ -18,6 +18,8 @@ import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { useNetworkStatus } from '@/hooks/useOffline';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { provisioningStepUpBinding } from '@/lib/web-session/provisioning-step-up-binding';
 import {
   UUID_PATTERN,
   getProvisioningIntent,
@@ -51,6 +53,7 @@ function requestFrom(values: ProvisioningFormValues, intentId: string): Provisio
 export function ProvisioningStatusPanel() {
   const T = COPY.provisioning;
   const { isOnline } = useNetworkStatus();
+  const { runWithStepUp } = useStepUp();
   const [values, setValues] = useState<ProvisioningFormValues>(EMPTY_PROVISIONING_FORM);
   const [lookup, setLookup] = useState('');
   const [result, setResult] = useState<ProvisionResultView | null>(null);
@@ -81,7 +84,10 @@ export function ProvisioningStatusPanel() {
     setFailure(null);
     setSent(request);
     try {
-      setResult(await provisionTenant(request));
+      // Provisioning needs a step-up bound to this exact request (ADR-007
+      // Amendment 4 point 7): the dialog sends the request's own digests.
+      const binding = await provisioningStepUpBinding(request);
+      setResult(await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => provisionTenant(request), binding));
     } catch (error) {
       fail(error);
     } finally {

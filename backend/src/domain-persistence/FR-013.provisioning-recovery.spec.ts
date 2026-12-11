@@ -46,6 +46,7 @@ import {
 import { TenantPlatformLifecycleController } from './tenant-platform-lifecycle.controller';
 import { TenantProvisioningService } from './tenant-provisioning.service';
 import { INTENT_LEASE_MS } from './tenant-provisioning-intent.helper';
+import { provisioningElevationFixture } from './tenant-provisioning-elevation.spec-helper';
 
 const OPERATOR = '00000000-0000-4000-8000-0000000000a9';
 const OWNER_EMAIL = 'principal@fixture-school.example';
@@ -112,6 +113,7 @@ type Store = Record<
  * FAILED-state bookkeeping too, which models a crash after provider identity.
  */
 function harness() {
+  const elevation = provisioningElevationFixture(OPERATOR);
   const db: Store = {
     intents: [],
     tenants: [],
@@ -189,6 +191,13 @@ function harness() {
     ),
   };
   const tx = {
+    bff_sessions: elevation.bff_sessions,
+    mfa_factor_bindings: elevation.mfa_factor_bindings,
+    session_elevations: elevation.session_elevations,
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    control_plane_audit_facts: {
+      create: jest.fn(() => Promise.resolve({ id: 'audit' })),
+    },
     identity_invitations: invitationsApi,
     audit_logs: {
       create: jest.fn(
@@ -196,6 +205,7 @@ function harness() {
       ),
     },
     tenants: {
+      count: jest.fn(() => Promise.resolve(db.tenants.length)),
       create: jest.fn(async ({ data }) => {
         hit('tenant');
         if (db.tenants.some((t) => t.slug === data.slug)) {
@@ -226,6 +236,9 @@ function harness() {
   };
   let queue: Promise<unknown> = Promise.resolve();
   const prisma = {
+    bff_sessions: elevation.bff_sessions,
+    mfa_factor_bindings: elevation.mfa_factor_bindings,
+    session_elevations: elevation.session_elevations,
     country_presets: {
       findUnique: jest.fn(async ({ where }) =>
         where.id === 'KE'
@@ -241,10 +254,18 @@ function harness() {
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => {
       const run = queue.then(async () => {
         const snapshot = structuredClone(db);
+        const elevationSnapshot = structuredClone(
+          elevation.session_elevations.rows,
+        );
         try {
           return await fn(tx);
         } catch (error) {
           Object.assign(db, snapshot);
+          elevation.session_elevations.rows.splice(
+            0,
+            elevation.session_elevations.rows.length,
+            ...elevationSnapshot,
+          );
           throw error;
         }
       });
@@ -266,6 +287,12 @@ function harness() {
     audit as never,
     ports,
   );
+  const provision = service.provision.bind(service);
+  jest
+    .spyOn(service, 'provision')
+    .mockImplementation((actor, input) =>
+      provision(actor, input, elevation.issue(input)),
+    );
   return { service, db, control, tx, ports, prisma };
 }
 
@@ -565,12 +592,29 @@ describe('FR-013 provisioning recovery (BP-TENANT-PROVISION-001)', () => {
   describe('(5) BP-BLUEPRINT-0085-R01-AC-001 duplicate bootstrap and custom domain', () => {
     it('a concurrent duplicate of the same intent creates no second tenant or owner invitation', async () => {
       const h = harness();
-      const [a, b] = await Promise.all([
+      const outcomes = await Promise.allSettled([
         h.service.provision(OPERATOR, dto),
         h.service.provision(OPERATOR, dto),
       ]);
-      expect(a).toEqual(b);
-      expect(a.state).toBe('COMMITTED');
+      // Amendment 4 point 7: a duplicate shares the intent, not another spend.
+      const committed = outcomes.filter(
+        (result) => result.status === 'fulfilled',
+      );
+      const refused = outcomes.filter((result) => result.status === 'rejected');
+      expect(committed).toEqual([
+        {
+          status: 'fulfilled',
+          value: expect.objectContaining({ state: 'COMMITTED' }),
+        },
+      ]);
+      expect(refused).toEqual([
+        {
+          status: 'rejected',
+          reason: expect.objectContaining({
+            code: ErrorCode.AUTH_ELEVATION_REQUIRED,
+          }),
+        },
+      ]);
       expect(h.db.tenants).toHaveLength(1);
       expect(h.db.invitations).toHaveLength(1);
     });

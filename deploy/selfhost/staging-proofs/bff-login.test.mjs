@@ -16,6 +16,7 @@ import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { webSessionClient } from '../seed/web-session-client.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -141,9 +142,8 @@ async function login(email, password) {
 
 // Enrol, activate and verify a TOTP factor; returns the session to continue with.
 async function satisfyMfa(email, password, session) {
-  let { cookie, csrf } = session;
-  const write = () => ({ ...sameOrigin, Cookie: cookie, 'x-bp-csrf': csrf });
-  const enrol = await request('POST', '/api/v1/auth/web-session/mfa/enroll', {
+  const write = () => session.write();
+  const enrol = await session.request('POST', '/api/v1/auth/web-session/mfa/enroll', {
     headers: write(),
     body: { intent_id: randomUUID() },
   });
@@ -155,7 +155,7 @@ async function satisfyMfa(email, password, session) {
   const key = base32(secret);
 
   const activateStep = currentStep();
-  const verify = await request('POST', '/api/v1/auth/web-session/mfa/verify', {
+  const verify = await session.request('POST', '/api/v1/auth/web-session/mfa/verify', {
     headers: write(),
     body: { factor_ref: factorRef, code: totp(key, activateStep) },
   });
@@ -163,19 +163,19 @@ async function satisfyMfa(email, password, session) {
   assert.equal(verify.json?.data?.status, 'ACTIVATED', 'factor was not activated');
   if (verify.json?.data?.sessions_revoked) {
     const again = await login(email, password);
-    cookie = sessionCookie(again);
-    csrf = again.json?.data?.csrfToken;
+    session.cookie = sessionCookie(again);
+    session.csrf = again.json?.data?.csrfToken;
   }
 
   // A code is accepted once per step, so the assurance challenge uses the next one.
   const challengeStep = await nextStep(activateStep);
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: write(),
     body: { factor_ref: factorRef, code: totp(key, challengeStep) },
   });
   assert.equal(challenge.status, 200, `mfa challenge returned ${challenge.status} ${errorCode(challenge) ?? ''}`);
   assert.equal(challenge.json?.data?.status, 'VERIFIED', 'challenge did not verify');
-  return { cookie, csrf };
+  return session;
 }
 
 function sessionCookie(res) {
@@ -204,21 +204,16 @@ for (const account of ACCOUNTS) {
     assert.equal(typeof loginData?.subjectReference, 'string', 'login returned no subject reference');
     assert.equal(loginData.principal, undefined, 'login answered principal content before any principal exists');
     assert.equal(typeof loginData?.csrfToken, 'string', 'login returned no CSRF value');
-    let cookie = sessionCookie(first);
-    let csrf = loginData.csrfToken;
+    const session = webSessionClient(request, sameOrigin, { cookie: sessionCookie(first), csrf: loginData.csrfToken });
 
     // 2. The cookie-only roles read returns the seeded business role. A role under the MFA policy is
     // refused with 403 MFA_REQUIRED (and nothing else) until the session holds TOTP assurance.
-    let roles = await request('GET', '/api/v1/auth/roles', {
-      headers: { ...sameOrigin, Cookie: cookie },
-    });
+    let roles = await session.request('GET', '/api/v1/auth/roles');
     if (roles.status === 403) {
       assert.equal(errorCode(roles), 'MFA_REQUIRED', `roles refused with ${errorCode(roles)}`);
-      ({ cookie, csrf } = await satisfyMfa(email, password, { cookie, csrf }));
+      await satisfyMfa(email, password, session);
       console.log(`# ${account.key}: MFA required; TOTP enrolled, activated and verified`);
-      roles = await request('GET', '/api/v1/auth/roles', {
-        headers: { ...sameOrigin, Cookie: cookie },
-      });
+      roles = await session.request('GET', '/api/v1/auth/roles');
     }
     assert.equal(roles.status, 200, `roles returned ${roles.status}`);
     assert.ok(
@@ -227,9 +222,7 @@ for (const account of ACCOUNTS) {
     );
 
     // The status read's principal carries the same subject reference the sign-in answered.
-    const principal = await request('GET', '/api/v1/auth/web-session/status', {
-      headers: { ...sameOrigin, Cookie: cookie },
-    });
+    const principal = await session.request('GET', '/api/v1/auth/web-session/status');
     assert.equal(principal.status, 200, `status returned ${principal.status}`);
     assert.equal(
       principal.json?.data?.principal?.subjectReference,
@@ -238,9 +231,8 @@ for (const account of ACCOUNTS) {
     );
 
     // 3. Logout needs the CSRF value and revokes the session; the cookie is then rejected.
-    const logout = await request('POST', '/api/v1/auth/web-session/logout', {
-      headers: { ...sameOrigin, Cookie: cookie, 'x-bp-csrf': csrf },
-    });
+    const cookie = session.cookie;
+    const logout = await session.request('POST', '/api/v1/auth/web-session/logout');
     assert.equal(logout.status, 204, `logout returned ${logout.status}`);
     const after = await request('GET', '/api/v1/auth/web-session/status', {
       headers: { ...sameOrigin, Cookie: cookie },

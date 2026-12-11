@@ -1,7 +1,8 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { ChildConsentPolicyController } from './child-consent-policy.controller';
-import type { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_CHILD_CONSENT_POLICY } from './child-consent-policy.types';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 
 /**
  * students-20: a change to the child-consent policy is a privileged
@@ -52,9 +53,7 @@ function buildDb(opts: { existingId?: string; auditFails?: boolean } = {}) {
 describe('students-20: updatePolicy is an audited privileged change', () => {
   it('writes the audit row with the settings change, naming actor, tenant and keys', async () => {
     const { db, committed } = buildDb({ existingId: 'row-1' });
-    await new ChildConsentPolicyService(
-      db as never as PrismaService,
-    ).updatePolicy(
+    await new ChildConsentPolicyService(asPrisma(db)).updatePolicy(
       'tenant-1',
       { enabled: true, minor_age_threshold: 16 },
       'admin-1',
@@ -79,9 +78,11 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
 
   it('audits the first save (row creation) too', async () => {
     const { db, committed } = buildDb();
-    await new ChildConsentPolicyService(
-      db as never as PrismaService,
-    ).updatePolicy('tenant-1', { enabled: true }, 'admin-1');
+    await new ChildConsentPolicyService(asPrisma(db)).updatePolicy(
+      'tenant-1',
+      { enabled: true },
+      'admin-1',
+    );
     expect(committed).toContain('settings.create');
     expect(
       committed.some((w) => w.includes('"resource_id":"setting-new"')),
@@ -94,7 +95,7 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
       auditFails: true,
     });
     await expect(
-      new ChildConsentPolicyService(db as never as PrismaService).updatePolicy(
+      new ChildConsentPolicyService(asPrisma(db)).updatePolicy(
         'tenant-1',
         { enabled: false },
         'admin-1',
@@ -104,10 +105,11 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
   });
 
   it('the controller passes the authenticated actor and refuses a request without one', async () => {
-    const updatePolicy = jest.fn().mockResolvedValue({ enabled: true });
-    const controller = new ChildConsentPolicyController({
-      updatePolicy,
-    } as never);
+    const service = new ChildConsentPolicyService(asPrisma({}));
+    const updatePolicy = jest
+      .spyOn(service, 'updatePolicy')
+      .mockResolvedValue(DEFAULT_CHILD_CONSENT_POLICY);
+    const controller = new ChildConsentPolicyController(service);
     // The policy is one row for the whole tenant, so only a tenant-wide caller
     // may change it (SEC-089 sweep of the shared settings table).
     const tenantWide = { tenantWide: true, organizationIds: [] };
@@ -133,10 +135,9 @@ describe('students-20: updatePolicy is an audited privileged change', () => {
   });
 
   it('a school-scoped administrator cannot change the tenant-wide policy', async () => {
-    const updatePolicy = jest.fn();
-    const controller = new ChildConsentPolicyController({
-      updatePolicy,
-    } as never);
+    const service = new ChildConsentPolicyService(asPrisma({}));
+    const updatePolicy = jest.spyOn(service, 'updatePolicy');
+    const controller = new ChildConsentPolicyController(service);
     for (const organizationScope of [
       { tenantWide: false, organizationIds: ['school-a'] },
       undefined,

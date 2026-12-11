@@ -6,9 +6,14 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { TenantProvisioningStepUpGuard } from '../../domain-persistence/tenant-provisioning-step-up.guard';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.runtime';
 import { deriveCredentialChannel } from './credential-channel';
-import { elevationPurposeFor } from './elevation-purpose-routes';
+import {
+  delegatesProvisioningElevation,
+  elevationPurposeFor,
+} from './elevation-purpose-routes';
 import {
   requirePurposeElevation,
   type PurposeElevationRuntime,
@@ -40,6 +45,22 @@ export class PurposeElevationGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
+    const routeGuards: unknown = Reflect.getMetadata(
+      GUARDS_METADATA,
+      context.getHandler(),
+    );
+    // This route's guard checks the exact operation/intent/body binding; the
+    // general verifier deliberately excludes bound first-school elevations.
+    // Missing route-guard wiring never creates a delegation bypass.
+    if (
+      delegatesProvisioningElevation(
+        context.getClass()?.name,
+        context.getHandler()?.name,
+      ) &&
+      Array.isArray(routeGuards) &&
+      routeGuards.includes(TenantProvisioningStepUpGuard)
+    )
+      return true;
     const purpose = elevationPurposeFor(
       context.getClass()?.name,
       context.getHandler()?.name,

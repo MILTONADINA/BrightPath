@@ -78,6 +78,7 @@ import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { P7_FIXTURE_KEYS, P7_FIXTURE_SQL, readP7Sql } from './e2e-principals-p7.mjs';
+import { webSessionClient } from './web-session-client.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -484,7 +485,7 @@ function feeVersionPublished(container) {
 // ---- BFF client (same shape as staging-proofs/bff-invitation.test.mjs) -------------------------------------
 
 const origin = new URL(ORIGIN);
-const ca = readFileSync(join(SELFHOST, 'staging', 'certs', 'ca.pem'));
+const ca = readFileSync(process.env.BP_STAGING_CA ?? join(SELFHOST, 'staging', 'certs', 'ca.pem'));
 const sameOrigin = { Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
 
 function request(method, path, { headers = {}, body } = {}) {
@@ -559,18 +560,17 @@ async function nextStep(after) {
 }
 
 async function signIn(email, password) {
-  const res = await request('POST', '/api/v1/auth/web-session/login', { headers: sameOrigin, body: { email, password } });
+  const session = webSessionClient(request, sameOrigin, { email });
+  const res = await session.request('POST', '/api/v1/auth/web-session/login', { body: { email, password } });
   expectStatus(res, 200, 'login');
   const cookie = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${COOKIE}=`));
   if (!cookie || typeof res.json?.data?.csrfToken !== 'string') fail('login set no session cookie or CSRF value');
-  const session = { email, cookie: cookie.split(';')[0], csrf: res.json.data.csrfToken };
-  session.write = () => ({ ...sameOrigin, Cookie: session.cookie, 'x-bp-csrf': session.csrf });
   return session;
 }
 
 /** Enrols, activates and challenges one TOTP factor; returns the base32 secret (kept in memory only). */
 async function enrolTotp(session, password) {
-  const enrol = await request('POST', '/api/v1/auth/web-session/mfa/enroll', { headers: session.write(), body: { intent_id: randomUUID() } });
+  const enrol = await session.request('POST', '/api/v1/auth/web-session/mfa/enroll', { body: { intent_id: randomUUID() } });
   expectStatus(enrol, 200, 'mfa enroll');
   factorEnrolled = true;
   const { factor_ref: factorRef, otpauth_uri: uri } = enrol.json?.data ?? {};
@@ -578,14 +578,17 @@ async function enrolTotp(session, password) {
   if (typeof factorRef !== 'string' || !secret) fail('enrolment returned no factor reference or secret');
   const key = base32(secret);
   const activateStep = currentStep();
-  const verify = await request('POST', '/api/v1/auth/web-session/mfa/verify', {
+  const verify = await session.request('POST', '/api/v1/auth/web-session/mfa/verify', {
     headers: session.write(),
     body: { factor_ref: factorRef, code: totp(key, activateStep) },
   });
   expectStatus(verify, 200, 'mfa verify');
-  if (verify.json?.data?.sessions_revoked) Object.assign(session, await signIn(session.email, password));
+  if (verify.json?.data?.sessions_revoked) {
+    const login = await session.request('POST', '/api/v1/auth/web-session/login', { body: { email: session.email, password } });
+    expectStatus(login, 200, 'login after factor replacement');
+  }
   const challengeStep = await nextStep(activateStep);
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: factorRef, code: totp(key, challengeStep) },
   });
@@ -597,7 +600,7 @@ async function enrolTotp(session, password) {
 async function elevate(session, purpose, password) {
   const step = await nextStep(session.lastStep);
   session.lastStep = step;
-  const res = await request('POST', '/api/v1/auth/web-session/elevate', {
+  const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
     body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
   });
@@ -653,7 +656,7 @@ async function completeSetup(token, contactEmail, password) {
 
 /** The live grants of one principal at the seeded school, read through GET /access/role-grants (status=active). */
 async function liveSchoolRoles(session, principalId) {
-  const res = await request('GET', `/api/v1/access/role-grants?principalId=${principalId}&status=active&limit=100`, {
+  const res = await session.request('GET', `/api/v1/access/role-grants?principalId=${principalId}&status=active&limit=100`, {
     headers: { ...sameOrigin, Cookie: session.cookie },
   });
   expectStatus(res, 200, 'role grant list');
@@ -681,7 +684,7 @@ async function issueSchoolGrants(session, password) {
       continue;
     }
     await elevate(session, 'ROLE_GRANT', password);
-    const res = await request('POST', '/api/v1/access/role-grants', {
+    const res = await session.request('POST', '/api/v1/access/role-grants', {
       headers: session.write(),
       body: { intent_id: randomUUID(), principal_id: grant.principalId, role: grant.role, organization_id: SCHOOL_ID },
     });
@@ -706,7 +709,7 @@ async function issueSchoolGrants(session, password) {
 async function issueObligations(email, password) {
   const preparer = await signIn(email, password);
   const idempotent = () => ({ ...preparer.write(), 'Idempotency-Key': randomUUID() });
-  const create = await request('POST', '/api/v1/finance/obligation-batches', {
+  const create = await preparer.request('POST', '/api/v1/finance/obligation-batches', {
     headers: idempotent(),
     body: { intent_id: randomUUID(), fee_policy_version_id: FEE_POLICY_VERSION_ID },
   });
@@ -716,7 +719,7 @@ async function issueObligations(email, password) {
   }
   let batch = create.json?.data ?? create.json;
   for (let round = 0; round < 50 && batch?.status === 'running' && batch?.counts?.pending > 0; round += 1) {
-    const resume = await request('POST', `/api/v1/finance/obligation-batches/${batch.id}/resume`, {
+    const resume = await preparer.request('POST', `/api/v1/finance/obligation-batches/${batch.id}/resume`, {
       headers: idempotent(),
       body: { intent_id: randomUUID() },
     });
@@ -758,7 +761,7 @@ async function linkGuardianLegacyRecord(session, container) {
     log('the guardian legacy link already exists; skipped');
     return true;
   }
-  const res = await request('POST', '/api/v1/guardians/link', {
+  const res = await session.request('POST', '/api/v1/guardians/link', {
     headers: session.write(),
     body: { student_id: P3_LEARNER_ID, guardian_id: GUARDIAN_RECORD_ID, relationship: 'guardian' },
   });
@@ -816,7 +819,7 @@ async function establishP3Relationships(session, container) {
       log(`the ${rel.label} relationship of ${rel.email} is already live; skipped`);
       continue;
     }
-    const res = await request('POST', '/api/v1/relationships', {
+    const res = await session.request('POST', '/api/v1/relationships', {
       headers: { ...session.write(), 'Idempotency-Key': randomUUID() },
       body: {
         intent_id: randomUUID(),
@@ -852,7 +855,7 @@ async function establishP3Relationships(session, container) {
 async function reproveSession(session) {
   if (!session?.factorRef || !session?.key) return;
   const step = await nextStep(session.lastStep);
-  const res = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const res = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: session.factorRef, code: totp(session.key, step) },
   });
@@ -917,7 +920,7 @@ async function signSyntheticPolicy(session, container) {
     log(`${SYNTHETIC_POLICY_LABEL}: a signed version already exists at this school; nothing signed`);
     return null;
   }
-  const draft = await request('POST', '/api/v1/academic-publication/policy/drafts', {
+  const draft = await session.request('POST', '/api/v1/academic-publication/policy/drafts', {
     headers: session.write(),
     body: SYNTHETIC_POLICY,
   });
@@ -926,7 +929,7 @@ async function signSyntheticPolicy(session, container) {
   if (typeof unsigned?.id !== 'string' || unsigned?.signed_at !== null || unsigned?.superseded_at !== null) {
     fail('the synthetic assessment policy draft answered 201 without exactly one unsigned version');
   }
-  const sign = await request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
+  const sign = await session.request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
     headers: session.write(),
     body: {},
   });
@@ -948,14 +951,14 @@ async function signSyntheticPolicy(session, container) {
  * only). The factor reference is read from the product route; the secret stays in memory and nothing is printed.
  */
 async function challengeEnrolled(session, secret) {
-  const res = await request('GET', '/api/v1/auth/web-session/mfa/factors', { headers: { ...sameOrigin, Cookie: session.cookie } });
+  const res = await session.request('GET', '/api/v1/auth/web-session/mfa/factors');
   expectStatus(res, 200, 'mfa factors');
   const list = res.json?.data ?? res.json;
   const refs = Array.isArray(list) ? list.map((f) => f?.factor_ref).filter((r) => typeof r === 'string') : [];
   if (refs.length !== 1) fail('resume expects exactly one enrolled factor for the step-up principal');
   const key = base32(secret);
   const step = await nextStep(currentStep());
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: refs[0], code: totp(key, step) },
   });
@@ -999,7 +1002,7 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
  * grant for that address. Returns the generated password (kept in memory, written only to the accounts file).
  */
 async function inviteAdministrator(operator, email, prefix, container) {
-  const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
+  const invite = await operator.request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
     headers: operator.write(),
     body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: email },
   });
@@ -1008,7 +1011,7 @@ async function inviteAdministrator(operator, email, prefix, container) {
   const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
   await completeSetup(token, email, password);
   const invitee = await signIn(email, password);
-  const accept = await request('POST', '/api/v1/identity/invitations/accept', {
+  const accept = await invitee.request('POST', '/api/v1/identity/invitations/accept', {
     headers: invitee.write(),
     body: { intent_id: randomUUID(), token },
   });
@@ -1033,10 +1036,15 @@ const preparerEmail = creds.get('SYNTH_PREPARER_EMAIL');
 const preparerPassword = creds.get('SYNTH_PREPARER_PASSWORD');
 if (!preparerEmail || !preparerPassword) fail('the finance preparer credentials are missing from the accounts file; run seed.sh first');
 
-// Resume (BP_SEED_RESUME=grants): steps 1-5 already completed on this stack, so the accounts file holds the step-up
+// A completed seed resumes automatically; a partial seed still hits the fresh-stack
+// refusals below rather than enrolling another factor or inventing missing secrets.
+const seededFactors = ['OPERATOR', 'ADMIN', 'STEPUP', 'GRADE_APPROVER', 'GUARDIAN', 'PAYER', 'LEARNER'];
+const completedSeed = seededFactors.every((key) => creds.get(`SYNTH_${key}_EMAIL`) &&
+  creds.get(`SYNTH_${key}_PASSWORD`) && creds.get(`SYNTH_${key}_TOTP_SECRET`));
+// Resume (BP_SEED_RESUME=grants or a completed seed): steps 1-5 already completed on this stack, so the accounts file holds the step-up
 // principal and its enrolled factor. Only steps 6-9 run, through the same product routes; no account, factor,
 // invitation or credential is created or changed, and the accounts file is not rewritten.
-if (process.env.BP_SEED_RESUME === 'grants') {
+if (process.env.BP_SEED_RESUME === 'grants' || completedSeed) {
   const email = creds.get('SYNTH_STEPUP_EMAIL');
   const password = creds.get('SYNTH_STEPUP_PASSWORD');
   const secret = creds.get('SYNTH_STEPUP_TOTP_SECRET');
@@ -1083,7 +1091,7 @@ const fixtureKeys = writeFixtures(container);
 const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
 log(`list A fixture values written to e2e-fixtures.local.env: ${fixtureKeys.join(', ') || 'none'}${absent.length ? `; not available: ${absent.join(', ')}` : ''}`);
 // Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
-const capture = spawnSync('docker', ['exec', backendContainer(), 'printenv', 'INVITATION_CAPTURE_ENABLED'], { encoding: 'utf8' });
+const capture = spawnSync('docker', ['exec', backendContainer(), 'node', '-p', 'process.env.INVITATION_CAPTURE_ENABLED === "true"'], { encoding: 'utf8' });
 if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: bring the backend up with docker-compose.staging.yml (INVITATION_CAPTURE_ENABLED), then reseed a fresh stack');
 const operator = await signIn(operatorEmail, operatorPassword);
 const admin = await signIn(adminEmail, adminPassword);

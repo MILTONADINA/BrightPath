@@ -12,6 +12,7 @@ import request = require('supertest');
 import { ElevationCeremonyController } from '../../auth/web-ceremonies/elevation-ceremony.controller';
 import { WEB_CEREMONIES_RUNTIME } from '../../auth/web-ceremonies/web-ceremonies.runtime';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ReleaseAdmissionGuard } from './release-admission.guard';
 
 class SyncController {
   refuseTableEnvelope() {}
@@ -135,8 +136,52 @@ describe('FR-010 legacy generic sync routes are denied in the release artifact',
 });
 
 describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
+  it.each(
+    RELEASE_CATALOGUE_ENTRIES.filter((e) => e.control_plane !== undefined),
+  )(
+    'P2 $binding without its typed binding is refused over HTTP',
+    async (entry) => {
+      production();
+      const [method, path] = entry.binding.split(' ');
+      const verb = method === 'GET' ? Get : Post;
+      const invoked = jest.fn();
+      @Controller()
+      class MissingControlBindingController {
+        @verb(path.replace('/api/v1/', ''))
+        invoke() {
+          invoked();
+          return {};
+        }
+      }
+      const missing = guard(
+        false,
+        {},
+        new Set([entry.catalogue_operation_id]),
+        RELEASE_CATALOGUE_ENTRIES.filter((e) => e !== entry),
+      );
+      const module = await Test.createTestingModule({
+        controllers: [MissingControlBindingController],
+      }).compile();
+      const app = module.createNestApplication({ logger: false });
+      app.setGlobalPrefix('api/v1');
+      app.useGlobalGuards(missing.g);
+      try {
+        await app.init();
+        const url = path.replace(':intentId', 'fixture-intent');
+        const client = request(app.getHttpServer());
+        const response = await (method === 'GET'
+          ? client.get(url)
+          : client.post(url).send({}));
+        expect(response.status).toBe(404);
+        expect(response.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        expect(invoked).not.toHaveBeenCalled();
+      } finally {
+        await app.close();
+      }
+    },
+  );
   it.each(['PLATFORM_RELEASE_CONTROL', 'PLATFORM_TENANT_LIFECYCLE'])(
-    'Amendment 4 ingress: %s is refused over HTTP by the existing closed catalogue before the ceremony can run',
+    'Amendment 4 ingress: %s is refused over HTTP by release admission before the ceremony can run',
     async (purpose) => {
       production();
       const closed = guard();
@@ -150,14 +195,14 @@ describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
       }).compile();
       const app = moduleRef.createNestApplication({ logger: false });
       app.setGlobalPrefix('api/v1');
-      app.useGlobalGuards(closed.g);
+      app.useGlobalGuards(new ReleaseAdmissionGuard(new Reflector()), closed.g);
       try {
         await app.init();
         const res = await request(app.getHttpServer())
           .post('/api/v1/auth/web-session/elevate')
           .send({ purpose });
-        expect(res.status).toBe(404);
-        expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        expect(res.status).toBe(503);
+        expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
         expect(closed.admission.admittedOperationIds).not.toHaveBeenCalled();
         console.log(
           `RELEASE_CONTROL_BOOTSTRAP_BLOCKER POST /api/v1/auth/web-session/elevate status=${res.status} code=${res.body.code}`,
@@ -254,14 +299,20 @@ describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
     expect(report.admission.admittedOperationIds).toHaveBeenCalledTimes(1);
   });
 
-  it('FR-012 manifest-independent boot rules serve the release-control TCB path without a manifest', async () => {
+  it('P2 retained feature-39 control bindings refuse rather than gain TCB authority', async () => {
     production();
     await expect(
       guard().g.canActivate(ctx(ReleaseControlController, 'listReceipts')),
-    ).resolves.toBe(true);
+    ).rejects.toMatchObject({
+      status: 404,
+      response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
+    });
     await expect(
       guard().g.canActivate(ctx(ReleaseControlController, 'admit')),
-    ).resolves.toBe(true);
+    ).rejects.toMatchObject({
+      status: 404,
+      response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
+    });
   });
 
   it('BP-BLUEPRINT-0020-R01-AC-001 deleting a mapping denies its direct call', async () => {

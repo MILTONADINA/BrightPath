@@ -24,6 +24,7 @@ import {
   commitHarness,
   commitRow,
 } from './attendance-commit-fixture.spec-helper';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -71,11 +72,16 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
           model,
           tenant: TENANT,
         });
-        if (!(
-          model === 'attendance_sessions' &&
-          row.id === SESSION &&
-          !row.organization_id
-        )) {
+        if (
+          !(
+            model === 'attendance_sessions' &&
+            row.id === SESSION &&
+            !row.organization_id
+          ) &&
+          // The audit chain head read is per tenant by design (feature 15
+          // FR-002); the appended fact itself carries the school leaf.
+          !(model === 'audit_facts' && arg.where)
+        ) {
           // student_enrollments has no leaf column: the G5.4 roster-drift read
           // carries the school leaf through the enrolled student itself.
           const org =
@@ -121,6 +127,7 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
   it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
     const prisma = {
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      ...auditFactsFake(),
       schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
       $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
         work(prisma),
@@ -191,7 +198,11 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
         model,
         tenant: TENANT,
       });
-      if (model !== 'attendance_commits') {
+      // The audit chain head read is per tenant by design (feature 15 FR-002).
+      if (
+        model !== 'attendance_commits' &&
+        !(model === 'audit_facts' && arg.where)
+      ) {
         expect({
           model,
           org: model === 'audit_logs' ? row.school_id : row.organization_id,

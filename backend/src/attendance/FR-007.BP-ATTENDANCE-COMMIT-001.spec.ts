@@ -172,14 +172,18 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
       ),
     ).toEqual([]);
     expect(Object.keys(h.tx).sort()).toEqual([
+      '$executeRaw',
       'attendance_commit_marks',
       'attendance_commits',
       'attendance_session_marks',
+      'audit_facts',
       'audit_logs',
       'schools',
       'student_enrollments',
     ]);
     expect(h.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    // The chained fact is the dual write beside the legacy row (feature 15 FR-003).
+    expect(h.tx.audit_facts.create).toHaveBeenCalledTimes(1);
     expect(Object.keys(h.tx.schools)).toEqual(['findFirst']);
     // Both scope and G5.4 enrolment lookups are read-only.
     expect(Object.keys(h.tx.student_enrollments)).toEqual(['findMany']);

@@ -6,6 +6,7 @@ import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper
 import {
   authoritativeAuditHarness,
   CORRECTION,
+  REASON,
   SCHOOL,
   type Mutation,
 } from './attendance-authoritative-audit.spec-helper';
@@ -31,6 +32,11 @@ const CASES: [Mutation, string, string, string][] = [
   ['commit', 'CREATE', 'AttendanceCommit', COMMIT],
   ['correction', 'CREATE', 'AttendanceCorrection', CORRECTION],
 ];
+const FACTS: Record<Mutation, [string, string]> = {
+  publication: ['attendance.policy.publish', 'attendance_policy_versions'],
+  commit: ['attendance.session.commit', 'attendance_commits'],
+  correction: ['attendance.mark.correct', 'attendance_corrections'],
+};
 
 describe('INV-TRUTH-036 CTO-ATTENDANCE-AUDIT-001 authoritative attendance audit', () => {
   beforeEach(() => {
@@ -96,6 +102,41 @@ describe('INV-TRUTH-036 CTO-ATTENDANCE-AUDIT-001 authoritative attendance audit'
       await h.run();
       expect(h.state().audits).toEqual(facts);
       expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    // Feature 15 FR-002/FR-003: the chained fact is written in the same
+    // business transaction as the legacy row, and carries ids only.
+    it('appends exactly one chained MUTATION fact in the business transaction, with ids only', async () => {
+      await h.run();
+      const [operation, table] = FACTS[mutation];
+      const facts = h.state().facts;
+      expect(facts).toHaveLength(1);
+      expect(facts[0]).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        fact_class: 'MUTATION',
+        catalogue_operation_id: operation,
+        principal_type: 'USER',
+        principal_id: ACTOR,
+        decision: 'ALLOWED',
+        target_ref: `${table}:${resourceId}`,
+      });
+      const text = JSON.stringify(facts[0], (_key, value: unknown) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      );
+      expect(text).not.toContain(REASON);
+      expect(text).not.toContain('ABSENT');
+    });
+
+    it('rolls back the business mutation and legacy row when the chained fact fails', async () => {
+      const before = structuredClone(h.state());
+      h.failure.fact = true;
+      await expect(h.run()).rejects.toMatchObject({
+        code: ErrorCode.AUDIT_WRITE_FAILED,
+      });
+      expect(h.state()).toEqual(before);
+      expect(h.state().facts).toEqual([]);
+      expect(h.state().audits).toEqual([]);
     });
 
     it('rolls back the business mutation when the audit insert fails', async () => {

@@ -289,4 +289,71 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
     ]);
     expect(s.staffUpdates).toHaveLength(1);
   });
+  it('feature 16 BP-EMPLOYMENT-DEATH-CLOSE-001 FR-005: an unverified death report ends nothing, and a closure verified by a second authorized person records the fact with its evidence reference while writing no staff, account or pay change', async () => {
+    const s = store();
+    const svc = new EmploymentTransitionService(s.prisma as never);
+    s.policy('death_closure');
+
+    // An unverified message, and a report verified by its own recorder, are refused.
+    for (const extra of [{}, { verified_by: HR }]) {
+      await expect(
+        svc.record(E1, TENANT, SCOPE, exit('death_closure', extra), HR),
+      ).rejects.toMatchObject({
+        response: { code: 'DEATH_CLOSURE_UNVERIFIED' },
+      });
+    }
+    expect(s.writes).toEqual([]);
+
+    const fact = (await svc.record(
+      E1,
+      TENANT,
+      SCOPE,
+      exit('death_closure', { verified_by: VERIFIER }),
+      HR,
+    )) as Row;
+    expect(fact).toMatchObject({
+      transition_type: 'death_closure',
+      evidence_ref: 'evidence/letter-1',
+      recorded_by: HR,
+      verified_by: VERIFIER,
+    });
+    // No staff column, account or payroll write: estate and pay stay separate.
+    expect(s.writes).toEqual([
+      'employment_transitions.create',
+      'audit_logs.create',
+    ]);
+    expect(JSON.stringify(s.t.audit_logs)).not.toContain('evidence/letter-1');
+  });
+
+  it('feature 16 BP-EMPLOYMENT-CONTRACT-END-001 FR-004 NOT_PROVEN (a contract end is refused without the bound contract date or on another date, but nothing checks a pending renewal, a dispute or the required notice: the contract_end gate reads only staff.contract_end_date and the policy row)', async () => {
+    const s = store();
+    const svc = new EmploymentTransitionService(s.prisma as never);
+    s.policy('contract_end');
+
+    // No bound contract date: a clock or a missing document ends nothing.
+    await expect(
+      svc.record(E1, TENANT, SCOPE, exit('contract_end'), HR),
+    ).rejects.toMatchObject({ response: { code: 'CONTRACT_TERMS_MISSING' } });
+    s.t.staff[0].contract_end_date = new Date('2026-11-30T00:00:00.000Z');
+    await expect(
+      svc.record(
+        E1,
+        TENANT,
+        SCOPE,
+        exit('contract_end', { effective_date: '2026-12-01' }),
+        HR,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'CONTRACT_END_DATE_MISMATCH' },
+    });
+
+    // The gap: with a renewal or dispute pending the contract still ends,
+    // because no renewal, dispute or notice record is ever read.
+    await svc.record(E1, TENANT, SCOPE, exit('contract_end'), HR);
+    expect(s.writes).toEqual([
+      'employment_transitions.create',
+      'staff.updateMany',
+      'audit_logs.create',
+    ]);
+  });
 });

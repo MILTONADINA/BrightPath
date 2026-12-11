@@ -8,6 +8,8 @@ import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 import { BoardingStatsService } from './boarding-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { listDormitoryOccupancy } from './boarding-occupancy-list.helper';
+import { recordOccupancy } from './boarding-occupancy.helper';
 
 /** sha256 of the empty custody link set: the digest of a learner with no guardian links. */
 const EMPTY_CUSTODY_FINGERPRINT = createHash('sha256')
@@ -1698,5 +1700,297 @@ describe('BoardingService', () => {
         });
       } catch (_) {}
     });
+  });
+});
+
+/**
+ * BPA-BOARDING D3 (feature 06) occupancy and return proofs through the real
+ * BoardingService facade and occupancy helpers, against stateful in-memory
+ * tables so presence is only ever what an observation recorded.
+ */
+describe('BPA-BOARDING D3', () => {
+  const TENANT = 'tenant-1';
+  const ORG = 'school-a';
+  const DORM = 'dorm-1';
+  const LEARNER = 'learner-1';
+  const SCOPE = { tenantWide: false, organizationIds: [ORG] };
+  type Row = Record<string, unknown>;
+
+  function matches(row: Row, where: Row = {}): boolean {
+    return Object.entries(where).every(([key, value]) => {
+      if (key === 'students') return true; // fixture learner is live, in scope
+      if (
+        value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value)
+      ) {
+        if (value instanceof Date) {
+          return (row[key] as Date)?.getTime() === value.getTime();
+        }
+        if ('in' in value) {
+          return (value as { in: unknown[] }).in.includes(row[key]);
+        }
+        return true;
+      }
+      if (value === null) return row[key] === null || row[key] === undefined;
+      return row[key] === value;
+    });
+  }
+
+  function sortRows(rows: Row[], orderBy: Row | Row[] = []): Row[] {
+    const clauses = Array.isArray(orderBy) ? orderBy : [orderBy];
+    return [...rows].sort((a, b) => {
+      for (const clause of clauses) {
+        const [[key, dir]] = Object.entries(clause);
+        const x = a[key] instanceof Date ? (a[key] as Date).getTime() : a[key];
+        const y = b[key] instanceof Date ? (b[key] as Date).getTime() : b[key];
+        if (x === y) continue;
+        return (x! < y! ? -1 : 1) * (dir === 'desc' ? -1 : 1);
+      }
+      return 0;
+    });
+  }
+
+  function table(rows: Row[]) {
+    let seq = 0;
+    return {
+      rows,
+      findFirst: jest.fn(
+        async ({ where, orderBy }: { where?: Row; orderBy?: Row[] } = {}) => {
+          const hit = sortRows(
+            rows.filter((r) => matches(r, where)),
+            orderBy,
+          )[0];
+          return hit ? { ...hit } : null;
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          orderBy,
+          distinct,
+        }: { where?: Row; orderBy?: Row[]; distinct?: string[] } = {}) => {
+          const hits = sortRows(
+            rows.filter((r) => matches(r, where)),
+            orderBy,
+          );
+          if (!distinct) return hits.map((r) => ({ ...r }));
+          const seen = new Set<unknown>();
+          return hits.filter((r) => {
+            if (seen.has(r[distinct[0]])) return false;
+            seen.add(r[distinct[0]]);
+            return true;
+          });
+        },
+      ),
+      count: jest.fn(
+        async ({ where }: { where?: Row } = {}) =>
+          rows.filter((r) => matches(r, where)).length,
+      ),
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        seq += 1;
+        const row = { id: `row-${seq}`, created_at: new Date(seq), ...data };
+        rows.push(row);
+        return { ...row };
+      }),
+      updateMany: jest.fn(
+        async ({ where, data }: { where: Row; data: Row }) => {
+          const hits = rows.filter((r) => matches(r, where));
+          hits.forEach((r) => Object.assign(r, data));
+          return { count: hits.length };
+        },
+      ),
+    };
+  }
+
+  function world(leave: Row) {
+    const db = {
+      students: table([
+        {
+          id: LEARNER,
+          tenant_id: TENANT,
+          organization_id: ORG,
+          deleted_at: null,
+        },
+      ]),
+      dormitories: table([
+        { id: DORM, tenant_id: TENANT, organization_id: ORG },
+      ]),
+      bed_allocations: table([
+        {
+          id: 'placement-1',
+          tenant_id: TENANT,
+          organization_id: ORG,
+          dormitory_id: DORM,
+          student_id: LEARNER,
+          status: 'occupied',
+        },
+      ]),
+      exeat_requests: table([
+        {
+          id: 'leave-1',
+          tenant_id: TENANT,
+          student_id: LEARNER,
+          leave_end: new Date('2026-03-27T18:00:00Z'),
+          sign_in_time: null,
+          return_intent_id: null,
+          return_intent_digest: null,
+          ...leave,
+        },
+      ]),
+      boarding_occupancy_observations: table([]),
+      boarding_return_discrepancies: table([]),
+      $queryRaw: jest.fn(async () => [{ id: LEARNER }]),
+    };
+    const prisma = {
+      ...db,
+      $transaction: jest.fn(async (fn: (tx: typeof db) => unknown) => fn(db)),
+    } as unknown as PrismaService;
+    const exeat = new BoardingExeatService(prisma);
+    const service = new BoardingService(
+      {} as never,
+      {} as never,
+      exeat,
+      {} as never,
+    );
+    const occupancy = async () =>
+      (await listDormitoryOccupancy(prisma, TENANT, DORM, {}, SCOPE)) as {
+        data: Row[];
+        meta: { total: number };
+      };
+    return { db, prisma, service, occupancy };
+  }
+
+  const observe = (prisma: PrismaService, body: Row) =>
+    recordOccupancy(prisma, TENANT, SCOPE, 'house-parent-1', {
+      learner_id: LEARNER,
+      location: 'Hall A - room 3',
+      physical_state: 'PRESENT',
+      observed_at: '2026-11-10T20:00:00.000Z',
+      intent_id: 'intent-obs-1',
+      ...body,
+    } as never);
+
+  it('BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence', async () => {
+    const w = world({ status: 'approved', sign_out_time: null });
+
+    // A placement and a granted leave prove neither presence nor absence.
+    const before = await w.occupancy();
+    expect(before.data).toEqual([
+      expect.objectContaining({
+        learner_id: LEARNER,
+        physical_state: 'NOT_RECORDED',
+        location: null,
+        observed_at: null,
+        observed_by: null,
+      }),
+    ]);
+    expect(w.db.exeat_requests.findFirst).not.toHaveBeenCalled();
+    expect(w.db.exeat_requests.findMany).not.toHaveBeenCalled();
+
+    // Recording occupancy, then a duplicate roll-forward, conserves the count.
+    await observe(w.prisma, {});
+    await observe(w.prisma, {
+      intent_id: 'intent-obs-2',
+      observed_at: '2026-11-10T21:00:00.000Z',
+    });
+    const rolled = await w.occupancy();
+    expect(rolled.meta.total).toBe(1);
+    expect(rolled.data).toHaveLength(1);
+    expect(rolled.data[0]).toMatchObject({
+      physical_state: 'PRESENT',
+      observed_by: 'house-parent-1',
+    });
+
+    // A simultaneous contradicting move exposes uncertainty for reconciliation.
+    const err = await observe(w.prisma, {
+      intent_id: 'intent-obs-3',
+      location: 'Hall B - room 1',
+      physical_state: 'ABSENT',
+      observed_at: '2026-11-10T21:00:00.000Z',
+    }).catch((e: { getStatus(): number; getResponse(): unknown }) => e);
+    expect((err as { getStatus(): number }).getStatus()).toBe(409);
+    expect((err as { getResponse(): unknown }).getResponse()).toMatchObject({
+      code: 'BOARDING.OCCUPANCY.UNCERTAIN_STATE',
+    });
+    const after = await w.occupancy();
+    expect(after.meta.total).toBe(1);
+    expect(after.data[0]).toMatchObject({ physical_state: 'NOT_RECORDED' });
+    expect(
+      w.db.boarding_occupancy_observations.rows.filter((r) => r.uncertain),
+    ).toHaveLength(1);
+  });
+
+  it('BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival', async () => {
+    const departedAt = new Date('2026-03-25T08:05:00Z');
+    const w = world({ status: 'departed', sign_out_time: departedAt });
+
+    // Left unrecorded past the expected return time: no arrival is inferred.
+    const pending = await w.occupancy();
+    expect(pending.data[0]).toMatchObject({ physical_state: 'NOT_RECORDED' });
+    expect(w.db.exeat_requests.rows[0]).toMatchObject({
+      status: 'departed',
+      sign_in_time: null,
+    });
+
+    // The recorded return uses the observed arrival, not leave_end.
+    const input = {
+      intent_id: 'intent-return-1',
+      arrived_at: '2026-03-28T09:30:00.000Z',
+    };
+    await w.service.recordExeatReturn(
+      'leave-1',
+      TENANT,
+      'house-parent-1',
+      input,
+      SCOPE,
+    );
+    const leave = w.db.exeat_requests.rows[0];
+    expect(leave.status).toBe('returned');
+    expect(leave.sign_in_time).toEqual(new Date(input.arrived_at));
+    expect(leave.sign_in_time).not.toEqual(leave.leave_end);
+    expect(leave.is_late_return).toBe(true);
+
+    // Duplicate capture restores occupancy once.
+    await w.service.recordExeatReturn(
+      'leave-1',
+      TENANT,
+      'house-parent-1',
+      input,
+      SCOPE,
+    );
+    expect(w.db.boarding_occupancy_observations.rows).toHaveLength(1);
+    expect(w.db.boarding_occupancy_observations.rows[0]).toMatchObject({
+      physical_state: 'PRESENT',
+      observed_at: new Date(input.arrived_at),
+    });
+    expect((await w.occupancy()).data[0]).toMatchObject({
+      physical_state: 'PRESENT',
+    });
+
+    // A conflicting second capture is refused and stays visible as a discrepancy.
+    const err = await w.service
+      .recordExeatReturn(
+        'leave-1',
+        TENANT,
+        'house-parent-2',
+        {
+          intent_id: 'intent-return-2',
+          arrived_at: '2026-03-28T10:00:00.000Z',
+        },
+        SCOPE,
+      )
+      .catch((e: { getResponse(): unknown }) => e);
+    expect((err as { getResponse(): unknown }).getResponse()).toMatchObject({
+      code: 'ALREADY_RETURNED',
+    });
+    expect(w.db.boarding_return_discrepancies.rows).toEqual([
+      expect.objectContaining({
+        kind: 'DUPLICATE_RETURN',
+        organization_id: ORG,
+        exeat_id: 'leave-1',
+      }),
+    ]);
+    expect(w.db.boarding_occupancy_observations.rows).toHaveLength(1);
   });
 });

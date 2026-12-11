@@ -10,11 +10,7 @@ export interface AuditLogParams {
   // A committed workflow transition is named by its contract entry's
   // registered audit event (feature 94), never by a generic verb.
   action:
-    | 'CREATE'
-    | 'UPDATE'
-    | 'DELETE'
-    | 'READ'
-    | 'workflow.transition.committed';
+    'CREATE' | 'UPDATE' | 'DELETE' | 'READ' | 'workflow.transition.committed';
   resourceType: string;
   // Optional: tenant-wide reads (list endpoints) have no single resource id.
   resourceId?: string;

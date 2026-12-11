@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IdentityInvitationsService } from './identity-invitations.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -108,6 +109,7 @@ function createStore(ids: string[]) {
         return { count: 1 };
       },
     },
+    ...auditFactsTableFake(),
     audit_logs: {
       create: async (args: unknown) => {
         await tick();
@@ -119,6 +121,7 @@ function createStore(ids: string[]) {
 
   const prisma = {
     // Denials persist outside the transaction; `audits` still counts effects.
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: async (
       fn: (t: ReturnType<typeof tx>) => Promise<unknown>,

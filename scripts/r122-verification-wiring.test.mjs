@@ -340,6 +340,99 @@ test('the deployment ignore file cannot remove the install-time hook installer',
   assert.equal(tracked.stdout.trim(), hookInstaller);
 });
 
+// Vercel deletes every `.vercelignore` match from the clone BEFORE it installs
+// or builds. Until 2026-12-11 that file carried a bare `scripts/` rule and the
+// test-source globs, so the tree Vercel built was not the tree CI verified: the
+// portal build command's first word (`bash scripts/portal-typecheck-ratchet.sh`)
+// named a file that no longer existed, and the ratchet's exact source-membership
+// programs had lost src/tests/, e2e/ and every *.test.ts(x). Markdown is exempt:
+// no build command or compiler reads it.
+function gitPaths(...args) {
+  // The tracked inventory is several megabytes; the 1 MiB default truncates it.
+  const result = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout.split('\n').filter(Boolean);
+}
+
+function removedFromVercelBuildTree(...pathspecs) {
+  return gitPaths('ls-files', '-ci', '--exclude-from=.vercelignore', '--', ...pathspecs).filter(
+    (path) => !path.endsWith('.md')
+  );
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
+}
+
+const SCRIPT_REFERENCE =
+  /(?:^|[\s"'=])((?:\.\.?\/)*[\w@.-]+(?:\/[\w@.-]+)+\.(?:sh|mjs|cjs|js|py))(?=$|[\s"'&;|)])/g;
+
+function vercelBuildScripts() {
+  // [directory the command runs in, command text]
+  const commands = [];
+  for (const config of [
+    'vercel.json',
+    'apps/portal/vercel.json',
+    'apps/marketing/vercel.json',
+    'backend/vercel.json',
+  ]) {
+    const { installCommand = '', buildCommand = '' } = readJson(config);
+    const directory = config.includes('/') ? config.slice(0, config.lastIndexOf('/')) : '.';
+    commands.push([directory, installCommand], [directory, buildCommand]);
+  }
+  for (const directory of ['apps/portal', 'apps/marketing', 'backend', 'packages/shared']) {
+    const { scripts = {} } = readJson(`${directory}/package.json`);
+    for (const name of ['prebuild', 'build', 'postbuild', 'typecheck', 'postinstall']) {
+      commands.push([directory, scripts[name] ?? '']);
+    }
+  }
+  commands.push(['.', packageManifest.scripts.prepare]);
+  const tracked = new Set(gitPaths('ls-files'));
+  const referenced = new Set();
+  for (const [directory, command] of commands) {
+    for (const [, reference] of command.matchAll(SCRIPT_REFERENCE)) {
+      const path = join(directory, reference).split('\\').join('/');
+      if (tracked.has(path)) referenced.add(path);
+    }
+  }
+  return [...referenced].sort();
+}
+
+test('the deployment ignore file cannot remove a script a Vercel build command runs', () => {
+  const referenced = vercelBuildScripts();
+  for (const required of [
+    '.husky/install-hooks.mjs',
+    'backend/scripts/hosted-release-root.mjs',
+    'backend/scripts/verify-build-artifact.js',
+    'scripts/portal-production-build.mjs',
+    'scripts/portal-typecheck-ratchet.sh',
+  ]) {
+    assert.ok(referenced.includes(required), `build-command discovery lost ${required}`);
+  }
+  assert.deepEqual(removedFromVercelBuildTree(...referenced), []);
+  // A referenced script reads its siblings (the ratchet runs three helpers from
+  // scripts/), so the whole directory that holds it must survive, not one file.
+  const directories = [...new Set(referenced.map((path) => path.slice(0, path.lastIndexOf('/'))))];
+  assert.deepEqual(removedFromVercelBuildTree(...directories), []);
+});
+
+test('the deployment ignore file cannot remove sources from a surface the builds compile', () => {
+  for (const surface of [
+    'apps/portal/src',
+    'apps/portal/e2e',
+    'apps/marketing/src',
+    'packages/shared/src',
+    'supabase/functions',
+  ]) {
+    assert.ok(gitPaths('ls-files', '--', surface).length > 0, `${surface} has no tracked files`);
+    assert.deepEqual(removedFromVercelBuildTree(surface), [], `${surface} loses files on Vercel`);
+  }
+});
+
 test('the hook gate validates the executable mode stored in Git', () => {
   assert.match(gates, /git ls-files -s -- \.husky\/pre-commit/);
   assert.match(gates, /HOOK_INDEX_MODE" != "100755"/);

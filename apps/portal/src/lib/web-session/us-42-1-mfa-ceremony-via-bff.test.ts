@@ -18,6 +18,7 @@ import {
   verifyMfaFactor,
 } from './bff-ceremonies-client';
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from './csrf-proof';
+import { STATUS_THROTTLE_RETRIES } from './status-throttle-retry';
 
 const CSRF = 'C'.repeat(43);
 const INTENT = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -140,17 +141,29 @@ describe('US-42.1 MFA ceremonies stay inside NestJS', () => {
     [429, 'throttled'],
     [503, 'degraded'],
   ])('verification cannot continue when post-rotation status is %s', async (status, failure) => {
-    const fetcher = vi.fn(async (url: string) => {
-      if (url.endsWith('/mfa/verify'))
-        return new Response(JSON.stringify({ status: 'ACTIVATED', sessions_revoked: false }));
-      if (status === 0) throw new TypeError('network');
-      return new Response(JSON.stringify({ csrfToken: 'malformed' }), { status });
-    });
-    expect(await verifyMfaFactor(FACTOR, '123456', fetcher)).toEqual({ ok: false, failure });
-    expect(getCsrfProof()).toBeNull();
-    expect(fetcher.mock.calls.map(([url]) => url.split('/').pop())).toEqual(['verify', 'status']);
-    expect(await enrollMfaFactor(INTENT, fetcher)).toEqual({ ok: false, failure: 'reauth' });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(async (url: string) => {
+        if (url.endsWith('/mfa/verify'))
+          return new Response(JSON.stringify({ status: 'ACTIVATED', sessions_revoked: false }));
+        if (status === 0) throw new TypeError('network');
+        return new Response(JSON.stringify({ csrfToken: 'malformed' }), { status });
+      });
+      const verifying = verifyMfaFactor(FACTOR, '123456', fetcher);
+      await vi.runAllTimersAsync();
+      expect(await verifying).toEqual({ ok: false, failure });
+      expect(getCsrfProof()).toBeNull();
+      // INV-SEC-197: a 429 re-read is retried within bounds before it is reported; other answers are final.
+      const reads = status === 429 ? 1 + STATUS_THROTTLE_RETRIES : 1;
+      expect(fetcher.mock.calls.map(([url]) => url.split('/').pop())).toEqual([
+        'verify',
+        ...Array<string>(reads).fill('status'),
+      ]);
+      expect(await enrollMfaFactor(INTENT, fetcher)).toEqual({ ok: false, failure: 'reauth' });
+      expect(fetcher).toHaveBeenCalledTimes(1 + reads);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('verification waits for the rotated proof before reporting success', async () => {

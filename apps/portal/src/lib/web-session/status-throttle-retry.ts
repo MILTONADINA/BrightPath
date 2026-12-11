@@ -19,7 +19,10 @@ export const STATUS_JITTER_FRACTION = 0.5;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** ms to wait before retry `attempt` (0-based) of a throttled read; null when it must not be retried inline. */
-export function statusRetryDelayMs(response: Response, attempt: number): number | null {
+export function statusRetryDelayMs(
+  response: Pick<Response, 'headers'>,
+  attempt: number
+): number | null {
   const stated = throttleRetryDelayMs({
     status: 429,
     response: { status: 429, headers: response.headers },
@@ -29,18 +32,24 @@ export function statusRetryDelayMs(response: Response, attempt: number): number 
   return Math.round(wait * (1 + STATUS_JITTER_FRACTION * Math.random()));
 }
 
-/** One status read, repeated while it answers 429, within the bounds above. */
-export async function readStatusWithRetry(read: () => Promise<Response>): Promise<Response> {
-  let response = await read();
-  for (
-    let attempt = 0;
-    response.status === 429 && attempt < STATUS_THROTTLE_RETRIES;
-    attempt += 1
-  ) {
-    const delay = statusRetryDelayMs(response, attempt);
+/**
+ * One status read, repeated while it answers 429, within the bounds above. Works on a fetch
+ * Response and on the session transport's own result (status plus the refusal's headers).
+ */
+export async function retryWhileThrottled<T extends { status: number; headers?: Headers }>(
+  read: () => Promise<T>
+): Promise<T> {
+  let result = await read();
+  for (let attempt = 0; result.status === 429 && attempt < STATUS_THROTTLE_RETRIES; attempt += 1) {
+    const delay = statusRetryDelayMs({ headers: result.headers ?? new Headers() }, attempt);
     if (delay === null) break;
     await sleep(delay);
-    response = await read();
+    result = await read();
   }
-  return response;
+  return result;
+}
+
+/** One status read over fetch, repeated while it answers 429 (see retryWhileThrottled). */
+export function readStatusWithRetry(read: () => Promise<Response>): Promise<Response> {
+  return retryWhileThrottled(read);
 }

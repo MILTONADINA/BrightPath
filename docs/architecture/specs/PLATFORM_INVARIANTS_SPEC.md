@@ -8791,7 +8791,12 @@ the coordinator under the owner's product-decision delegation; it is not
 owner-signed.
 
 **Enforced by:** `apps/portal/src/lib/web-session/journey-429-stage-two-status.test.ts`
-(six cases fail on dev 53729fe36c, all seven pass with the fix).
+(six cases fail on dev 53729fe36c, all seven pass with the fix);
+`apps/portal/src/lib/web-session/rederive-ceremony-csrf-429.test.ts` for the CSRF
+re-read after a step-up or MFA verification (`rederiveCeremonyCsrf`): a 429 then
+200 completes, Retry-After is honoured, the retries are bounded and a 401 is not
+retried (removing the retry fails three of its four cases). All run by `apps/portal`
+vitest.
 
 
 ### INV-SEC-003 — A guard MUST have preservation tests

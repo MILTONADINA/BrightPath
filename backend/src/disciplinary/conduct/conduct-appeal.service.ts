@@ -15,6 +15,7 @@ import {
   assertAppealTimely,
 } from './conduct-appeal.policy';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const APPEAL_REUSED_MESSAGE = 'intent_id was already used for another request';
 
@@ -159,7 +160,7 @@ export class ConductAppealService {
             channel_exception_id: dto.channel_exception_id ?? null,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

@@ -12,6 +12,7 @@ import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
 import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const ALLEGATION_DECISION_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -141,7 +142,7 @@ export class ConductAllegationDecisionService {
             decided_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

@@ -20,6 +20,7 @@ import {
   toCustodyView,
   toPolicyChain,
 } from './conduct-evidence-custody.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface CustodyReadView {
   evidence_id: string;
@@ -98,7 +99,7 @@ export class ConductEvidenceChainService {
             created_at: now,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

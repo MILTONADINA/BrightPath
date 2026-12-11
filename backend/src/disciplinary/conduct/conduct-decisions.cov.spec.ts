@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 jest.mock('./conduct-case-scope.helper', () => ({
   assertConductCaseInActorSchool: jest.fn().mockResolvedValue(undefined),
 }));
@@ -28,6 +29,7 @@ describe('ConductAllegationDecisionService edge paths', () => {
       conduct_hearing_allegation_decisions: {
         create: jest.fn().mockResolvedValue({ id: 'd1' }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma: any = {
@@ -114,6 +116,7 @@ describe('ConductAppealDecisionService edge paths', () => {
       conduct_appeal_decisions: {
         create: jest.fn().mockResolvedValue({ id: 'd1', outcome: 'upheld' }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma: any = {
@@ -208,6 +211,7 @@ describe('ConductAppealService.file edge paths', () => {
   function build(over: Record<string, any> = {}) {
     const tx: any = {
       conduct_appeals: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma: any = {

@@ -84,6 +84,11 @@ export class ConductShapeDb {
     return full;
   }
 
+  /** The chained audit fact's per-tenant lock (feature 15 FR-003). */
+  $executeRaw(): Promise<number> {
+    return Promise.resolve(0);
+  }
+
   $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     return fn(this.client());
   }

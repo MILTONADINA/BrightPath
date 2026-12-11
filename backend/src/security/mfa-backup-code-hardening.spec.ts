@@ -232,6 +232,17 @@ describe('INV-SEC-100 MFA backup codes resist a table copy and online guessing',
     await expect(service.consume(USER, code)).resolves.toBe(true);
   });
 
+  it('SEC-041 current backup-code consumers also admit only one concurrent claim', async () => {
+    const { service } = await build();
+    const [code] = await service.regenerate(USER, TENANT);
+    const results = await Promise.all([
+      service.consume(USER, code),
+      service.consume(USER, code),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter((result) => !result)).toHaveLength(1);
+  });
+
   it('refuses every attempt after 5 wrong ones, even the right code', async () => {
     const { service } = await build();
     const [code] = await service.regenerate(USER, TENANT);

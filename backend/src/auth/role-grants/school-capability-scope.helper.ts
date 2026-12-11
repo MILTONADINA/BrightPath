@@ -1,4 +1,8 @@
-import { ForbiddenException, type Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  type Logger,
+} from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   getNamedOrganizationIds,
@@ -16,8 +20,8 @@ import type { RoleScopedRequest } from '../roles.guard';
  *    School grants are tenant-scoped, so no cross-tenant resource target is
  *    ever admitted here;
  *  - every school the request names must be one of the granted leaf schools
- *    (a grant in one school never authorizes a sibling). A named id that is
- *    not an organization or school of this tenant is not a claim.
+ *    (a grant in one school never authorizes a sibling). Missing, foreign,
+ *    ambiguous and uncovered school ids share one opaque not-found (SEC-069).
  */
 type ScopeRequest = Pick<
   RoleScopedRequest,
@@ -67,7 +71,5 @@ export async function assertNamedSchoolsGranted(
     `Organization scope mismatch: principal=${opaqueRef(input.principalId)}, ` +
       `requested=${foreign.length}, denial=NO_LIVE_GRANT`,
   );
-  throw new ForbiddenException(
-    'Your role is not scoped to that school; a grant for one school does not authorize another',
-  );
+  throw new NotFoundException('School not found');
 }

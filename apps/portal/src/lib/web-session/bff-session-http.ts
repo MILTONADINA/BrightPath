@@ -9,12 +9,16 @@
  * bodies are reduced to an allowlisted projection, so a provider token that a
  * faulty server might echo is dropped before it can reach state or storage.
  */
-import { BFF_CSRF_PATTERN, BFF_SUBJECT_REFERENCE_PATTERN, parseSessionStatus as parseCoreStatus } from "@/lib/bff/web-session/contract";
-import { webSessionResponse, unwrap, WebSessionError } from "@/lib/api/auth/web-session-helpers";
-import { getCsrfProof } from "./csrf-proof";
-import type { BffLoginResult, BffPrincipal } from "./bff-session-types";
+import {
+  BFF_CSRF_PATTERN,
+  BFF_SUBJECT_REFERENCE_PATTERN,
+  parseSessionStatus as parseCoreStatus,
+} from '@/lib/bff/web-session/contract';
+import { webSessionResponse, unwrap, WebSessionError } from '@/lib/api/auth/web-session-helpers';
+import { clearCsrfProof, getCsrfProof, setCsrfProof } from './csrf-proof';
+import type { BffLoginResult, BffPrincipal } from './bff-session-types';
 
-export const BFF_SESSION_BASE = "/api/v1/auth/web-session";
+export const BFF_SESSION_BASE = '/api/v1/auth/web-session';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -27,7 +31,7 @@ export interface BffHttpResult {
 }
 
 export interface BffRequest {
-  method: "GET" | "POST";
+  method: 'GET' | 'POST';
   path: string;
   body?: Record<string, unknown>;
   /** Attach the session-bound CSRF proof (unsafe cookie requests). */
@@ -43,7 +47,7 @@ export async function bffRequest(fetcher: FetchLike, request: BffRequest): Promi
       body: request.body,
       csrf: request.csrf ? getCsrfProof() : null,
       idempotencyKey: request.idempotencyKey,
-      idempotencyHeader: "Idempotency-Key",
+      idempotencyHeader: 'Idempotency-Key',
       fetchImpl: fetcher as typeof fetch,
     });
     return { status: response.status, body: unwrap<unknown>(response.body) };
@@ -78,6 +82,16 @@ export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
   }
 }
 
+/** Re-derive the rotated handle's proof before a ceremony permits continuation. Never replay the ceremony. */
+export async function rederiveCeremonyCsrf(fetcher: FetchLike): Promise<BffHttpResult | null> {
+  clearCsrfProof();
+  const result = await bffRequest(fetcher, { method: 'GET', path: '/status' });
+  const parsed = result.status === 200 ? parseSessionStatus(result.body) : null;
+  if (!parsed) return result.status === 200 ? { status: 403, body: null } : result;
+  setCsrfProof(parsed.csrfToken);
+  return null;
+}
+
 /** A valid sign-in/refresh outcome: a principal, or none when operations are not enabled (ADR-007 §7). */
 export interface ParsedSignedIn {
   principal: BffPrincipal | null;
@@ -86,19 +100,25 @@ export interface ParsedSignedIn {
 }
 
 function parseNotEnabled(body: unknown): { subjectReference: string; csrfToken: string } | null {
-  if (typeof body !== "object" || body === null) return null;
-  if (!("principal" in body) || body.principal !== null) return null;
-  if (!("operationsEnabled" in body) || body.operationsEnabled !== false) return null;
-  if (!("subjectReference" in body) || typeof body.subjectReference !== "string") return null;
-  if (!("csrfToken" in body) || typeof body.csrfToken !== "string") return null;
+  if (typeof body !== 'object' || body === null) return null;
+  if (!('principal' in body) || body.principal !== null) return null;
+  if (!('operationsEnabled' in body) || body.operationsEnabled !== false) return null;
+  if (!('subjectReference' in body) || typeof body.subjectReference !== 'string') return null;
+  if (!('csrfToken' in body) || typeof body.csrfToken !== 'string') return null;
   const { subjectReference, csrfToken } = body;
-  if (!BFF_SUBJECT_REFERENCE_PATTERN.test(subjectReference) || !BFF_CSRF_PATTERN.test(csrfToken)) return null;
+  if (!BFF_SUBJECT_REFERENCE_PATTERN.test(subjectReference) || !BFF_CSRF_PATTERN.test(csrfToken))
+    return null;
   return { subjectReference, csrfToken };
 }
 
 export function parseSignedIn(body: unknown): ParsedSignedIn | null {
   const parsed = parseSessionStatus(body);
-  if (parsed) return { principal: parsed.principal, subjectReference: parsed.principal.subjectReference, csrfToken: parsed.csrfToken };
+  if (parsed)
+    return {
+      principal: parsed.principal,
+      subjectReference: parsed.principal.subjectReference,
+      csrfToken: parsed.csrfToken,
+    };
   const none = parseNotEnabled(body);
   return none ? { principal: null, ...none } : null;
 }
@@ -110,21 +130,21 @@ export function loginResultOf(parsed: ParsedSignedIn): BffLoginResult {
 }
 
 /** Disabled (route absent / unadmitted) or degraded (authority/storage down). */
-export function unavailableReasonFor(status: number): "disabled" | "degraded" | "offline" | null {
-  if (status === 0) return "offline";
-  if (status === 404 || status === 501) return "disabled";
-  if (status === 503 || status === 502 || status === 504) return "degraded";
+export function unavailableReasonFor(status: number): 'disabled' | 'degraded' | 'offline' | null {
+  if (status === 0) return 'offline';
+  if (status === 404 || status === 501) return 'disabled';
+  if (status === 503 || status === 502 || status === 504) return 'degraded';
   return null;
 }
 
 /** Random v4 UUID for intent ids / Idempotency-Key values. */
 export function newIntentId(): string {
   const c = globalThis.crypto as Crypto & { randomUUID?: () => string };
-  if (typeof c.randomUUID === "function") return c.randomUUID();
+  if (typeof c.randomUUID === 'function') return c.randomUUID();
   const b = new Uint8Array(16);
   c.getRandomValues(b);
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;
-  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }

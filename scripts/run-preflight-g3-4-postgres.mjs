@@ -147,8 +147,8 @@ async function main() {
     docker('pull', 'postgres:17-alpine');
   }
   const census = censusSources();
-  assert.equal(census.operations.length, 124);
-  assert.equal(census.tables.length, 233);
+  assert.equal(census.operations.length, 133);
+  assert.equal(census.tables.length, 237);
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [
     'backend/prisma/schema.prisma',

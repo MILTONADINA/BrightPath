@@ -12,7 +12,12 @@
  * - the response is reduced to `{ purpose, expiresAt }`.
  */
 import { getCsrfProof } from './csrf-proof';
-import { bffRequest, unavailableReasonFor, type FetchLike } from './bff-session-http';
+import {
+  bffRequest,
+  rederiveCeremonyCsrf,
+  unavailableReasonFor,
+  type FetchLike,
+} from './bff-session-http';
 
 /** Mirrors ELEVATION_PURPOSES in backend session-elevation.policy.ts. */
 export const BFF_ELEVATION_PURPOSES = [
@@ -22,11 +27,35 @@ export const BFF_ELEVATION_PURPOSES = [
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
   // ADR-007 Amendment 4: the backend also requires the bound operation's
-  // idempotency_key and evidence_digest for this purpose (ruling R1); the
-  // portal sends none yet, so a portal step-up for it is refused there.
+  // idempotency_key and evidence_digest for this purpose (ruling R1); no
+  // portal screen sends a binding for it yet, so a portal step-up for it is
+  // refused there. Tenant provisioning sends its binding (see
+  // provisioning-step-up-binding.ts).
   'PLATFORM_RELEASE_CONTROL',
 ] as const;
 export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
+
+/**
+ * ADR-007 Amendment 4 points 6 and 7: the ONE operation a step-up authorizes,
+ * as the digests the backend recomputes from that operation's own request.
+ */
+export interface BffElevationBinding {
+  idempotencyKey: string;
+  evidenceDigest: string;
+}
+
+const BOUND_DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+export function isBffElevationBinding(value: unknown): value is BffElevationBinding {
+  if (typeof value !== 'object' || value === null) return false;
+  const { idempotencyKey, evidenceDigest } = value as Partial<BffElevationBinding>;
+  return (
+    typeof idempotencyKey === 'string' &&
+    BOUND_DIGEST.test(idempotencyKey) &&
+    typeof evidenceDigest === 'string' &&
+    BOUND_DIGEST.test(evidenceDigest)
+  );
+}
 
 export interface BffElevationInput {
   purpose: BffElevationPurpose;
@@ -35,6 +64,8 @@ export interface BffElevationInput {
   factorRef: string;
   /** Six-digit TOTP code. */
   code: string;
+  /** The bound operation, for a purpose whose step-up authorizes exactly one. */
+  binding?: BffElevationBinding;
 }
 
 export type BffElevationOutcome =
@@ -58,7 +89,8 @@ export function isBffElevationInput(
     typeof value.factorRef === 'string' &&
     UUID.test(value.factorRef) &&
     typeof value.code === 'string' &&
-    /^[0-9]{6}$/.test(value.code)
+    /^[0-9]{6}$/.test(value.code) &&
+    (value.binding === undefined || isBffElevationBinding(value.binding))
   );
 }
 
@@ -70,7 +102,7 @@ export async function elevateBffSession(
 ): Promise<BffElevationOutcome> {
   if (!isBffElevationInput(input)) return { kind: 'invalid' };
   if (getCsrfProof() === null) return { kind: 'denied' };
-  const result = await bffRequest(fetcher, {
+  let result = await bffRequest(fetcher, {
     method: 'POST',
     path: '/elevate',
     csrf: true,
@@ -79,15 +111,22 @@ export async function elevateBffSession(
       password: input.password,
       factor_ref: input.factorRef,
       code: input.code,
+      ...(input.binding
+        ? {
+            idempotency_key: input.binding.idempotencyKey,
+            evidence_digest: input.binding.evidenceDigest,
+          }
+        : {}),
     },
   });
   if (result.status === 200) {
     const body = result.body as { purpose?: unknown; expires_at?: unknown } | null;
     const expiresAt = typeof body?.expires_at === 'string' ? body.expires_at : '';
     if (body?.purpose === input.purpose && Number.isFinite(Date.parse(expiresAt))) {
-      return { kind: 'elevated', purpose: input.purpose, expiresAt };
-    }
-    return { kind: 'denied' };
+      const failure = await rederiveCeremonyCsrf(fetcher);
+      if (!failure) return { kind: 'elevated', purpose: input.purpose, expiresAt };
+      result = failure;
+    } else return { kind: 'denied' };
   }
   if (result.status === 429) return { kind: 'rate_limited' };
   if (unavailableReasonFor(result.status) !== null) return { kind: 'unavailable' };

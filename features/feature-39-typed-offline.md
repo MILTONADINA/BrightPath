@@ -82,6 +82,19 @@ journey remain open. Source-bound continuation evidence is in
 `docs/evidence/release-control-runtime-20261208.md` (Finish-D). This note is
 not graph completion or activation evidence.
 
+P2 catalogue continuation (INV-AUTHZ-131): the existing catalogue gate checks
+both directions against source-enumerated mounted control routes and validates
+their literal purpose/extra-authority pairs. The five retained feature-39
+bindings are explicitly deny-only. Provisioning invokes its lifecycle purpose
+and re-reads its first-school/provisioning-grant condition before the handler.
+Neither catalogue membership nor that additional refusal installs v2, enables
+a profile, or proves the complete operation-bound first-school ceremony.
+Point 7 continuation: provisioning revalidates the operation/intent/input-bound
+lifecycle elevation in its aggregate transaction, atomically consumes/revokes
+it, and serializes the first-school test. The general lifecycle verifier does
+not honour a bound first-school proof. Unit HTTP and in-process storage proof
+do not establish the owner-installed v2 journey or production activation.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

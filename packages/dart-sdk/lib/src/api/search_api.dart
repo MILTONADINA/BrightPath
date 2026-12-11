@@ -72,8 +72,8 @@ class SearchApi {
   ///
   ///
   /// Parameters:
-  /// * [q]
-  /// * [limit]
+  /// * [q] - Search text
+  /// * [limit] - Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -85,7 +85,7 @@ class SearchApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> searchControllerGlobalSearch({
     required String q,
-    required num limit,
+    num? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -114,7 +114,9 @@ class SearchApi {
 
     final _queryParameters = <String, dynamic>{
       r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
-      r'limit': encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -184,10 +186,10 @@ class SearchApi {
   ///
   ///
   /// Parameters:
-  /// * [q]
+  /// * [q] - Search text
+  /// * [limit] - Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted
+  /// * [offset] - Integer-valued offset from 0 to 2147483647; decimal and exponential numeric forms are accepted
   /// * [status]
-  /// * [limit]
-  /// * [offset]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -199,9 +201,9 @@ class SearchApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> searchControllerSearchStudents({
     required String q,
-    required String status,
-    required num limit,
-    required num offset,
+    num? limit,
+    num? offset,
+    String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -230,11 +232,15 @@ class SearchApi {
 
     final _queryParameters = <String, dynamic>{
       r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
-      r'status':
-          encodeQueryParameter(_serializers, status, const FullType(String)),
-      r'limit': encodeQueryParameter(_serializers, limit, const FullType(num)),
-      r'offset':
-          encodeQueryParameter(_serializers, offset, const FullType(num)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (offset != null)
+        r'offset':
+            encodeQueryParameter(_serializers, offset, const FullType(num)),
+      if (status != null)
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

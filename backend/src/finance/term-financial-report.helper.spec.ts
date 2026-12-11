@@ -54,9 +54,13 @@ describe('loadTermFinancialReport', () => {
       },
     ]);
     prisma.tenants.findUnique.mockResolvedValue({ currency: 'KES' });
-    prisma.$queryRaw.mockResolvedValue([
-      { generation: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
-    ]);
+    prisma.$queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(
+        sql.text.includes('AS generation')
+          ? [{ generation: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }]
+          : [],
+      ),
+    );
     prisma.$transaction.mockImplementation(
       (operation: (tx: typeof prisma) => unknown) => operation(prisma),
     );

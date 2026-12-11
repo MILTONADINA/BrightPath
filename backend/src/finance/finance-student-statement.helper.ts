@@ -16,6 +16,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
 import { requireExplicitCurrency } from './currency-default';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -152,8 +153,29 @@ export async function getStudentStatementSnapshot(
       ]);
       // FR-033: totals are per currency. No cross-currency sum exists anywhere
       // in this read; a scalar total is derived only from a single group.
-      const byCurrency = summariseByCurrency(currencyGroups);
-      const invoiceRows = invoices.map((invoice) => ({
+      const projected = await projectInvoiceLedgerMoney(
+        tx,
+        tenantId,
+        invoices,
+        actorScope,
+      );
+      const ledgerDeltas = new Map<string, Prisma.Decimal>();
+      for (const [index, invoice] of projected.entries()) {
+        if (NON_OWING_STATUSES.includes(invoice.status)) continue;
+        const currency = statementCurrency(
+          invoice.currency,
+          `Invoice ${invoice.id}`,
+        );
+        const delta = exactDecimal(invoice.amount_paid).minus(
+          exactDecimal(invoices[index].amount_paid),
+        );
+        ledgerDeltas.set(
+          currency,
+          (ledgerDeltas.get(currency) ?? new Prisma.Decimal(0)).plus(delta),
+        );
+      }
+      const byCurrency = summariseByCurrency(currencyGroups, ledgerDeltas);
+      const invoiceRows = projected.map((invoice) => ({
         ...invoice,
         currency: statementCurrency(invoice.currency, `Invoice ${invoice.id}`),
         total_amount: definedExactMoney(invoice.total_amount),
@@ -301,6 +323,7 @@ function summariseByCurrency(
     currency: string | null;
     _sum: { total_amount: unknown; amount_paid: unknown };
   }[],
+  ledgerDeltas: ReadonlyMap<string, Prisma.Decimal>,
 ): StatementCurrencyTotal[] {
   const totals = new Map<
     string,
@@ -322,15 +345,16 @@ function summariseByCurrency(
   return [...totals]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, v]) => {
+      const paid = v.paid.plus(ledgerDeltas.get(currency) ?? 0);
       const outstanding = exactOutstanding(
         v.invoiced,
-        v.paid,
+        paid,
         `Statement ${currency} aggregate`,
       );
       return {
         currency,
         totalInvoiced: v.invoiced.toFixed(2),
-        totalPaid: v.paid.toFixed(2),
+        totalPaid: paid.toFixed(2),
         totalOutstanding: outstanding.toFixed(2),
       };
     });

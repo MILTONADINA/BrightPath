@@ -62,7 +62,7 @@ describe('computeInvoiceStats — coherent exact summary', () => {
     };
     const sql = query.strings.join('?');
     expect(sql).toContain('COUNT(*) FILTER');
-    expect(sql).toContain("i.status = 'paid'");
+    expect(sql).toContain("ELSE i.status END = 'paid'");
     expect(sql).toContain("i.status = 'overdue'");
     expect(query.values).toContain('NGN');
   });

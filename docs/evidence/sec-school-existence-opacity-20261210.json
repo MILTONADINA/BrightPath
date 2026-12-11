@@ -1,0 +1,280 @@
+{
+  "scope": "Local diagnostic evidence only; no staged, canonical full-suite, release or live closure claim.",
+  "base_head": "5971beb749f394b05a1caa934dc652a0471ce335",
+  "findings": [
+    {
+      "id": "SEC-053",
+      "state": "ALREADY-FIXED (concrete administrative aliases only)",
+      "fix_commit": "128cb006ad",
+      "test": "backend/src/security/b60-review-session-alias-opacity.spec.ts:114",
+      "limitation": "Original staged route catalogue was not supplied and its named evidence file is absent; broad row closure remains open."
+    },
+    {
+      "id": "SEC-068",
+      "state": "FIXED-NOW",
+      "test": "backend/src/auth/school-object-opacity.http.spec.ts:51",
+      "mutation": "Deleting the missing-effective-school refusal fails the grade HTTP attack (403 rather than 404)."
+    },
+    {
+      "id": "SEC-069",
+      "state": "FIXED-NOW",
+      "test": "backend/src/auth/named-school-opacity.SEC-069.http.spec.ts:154",
+      "mutation": "Deleting snapshot/grant scope refusals and the delegable-set visibility refusal fails every named-school attack. Deleting unresolved-school refusal separately fails ten cases."
+    },
+    {
+      "id": "SEC-070",
+      "state": "FIXED-NOW (no-effect validation)",
+      "test": "backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts:14",
+      "mutation": "Removing the school predicate fails both membership and learner-only validation attacks."
+    },
+    {
+      "id": "SEC-093",
+      "state": "FIXED-NOW",
+      "test": "backend/src/auth/school-object-opacity.http.spec.ts:51",
+      "mutation": "Deleting the calendar read scope guard fails the event HTTP attack (200 rather than 404)."
+    }
+  ],
+  "source_hashes": {
+    "backend/src/academic/BP-ASSESSMENT-DEFINE-001.holders-admission.spec.ts": "sha256:8f27a6bc7fa7f076c6030a4cb5d5d48bd1ecf487952ce3e162d921cab269729a",
+    "backend/src/auth/authorization-snapshot.helper.spec.ts": "sha256:b0a50c9f872a7361ff6b12687e9896ac36ac05a8f7d5894b5ebd40f96e4cae54",
+    "backend/src/auth/authorization-snapshot.helper.ts": "sha256:eec39da6c8a7a229f8d57b85a67128157ebe0a876cc1c49dad98eb394681bfd7",
+    "backend/src/auth/named-school-opacity.SEC-069.http.spec.ts": "sha256:34da1ba29205cdafcddacaed97ea74021d514bd8cd18a65a8d31b4f0e4d1df61",
+    "backend/src/auth/principal-capabilities.BP-BLUEPRINT-controls.spec.ts": "sha256:dc787a5405a5bb32d7fdfa22ce19d85d883926b737b2ce103d2e489d10abba31",
+    "backend/src/auth/principal-capabilities.BP-CUSTOM-ROLE-COMPOSITION-001.spec.ts": "sha256:ad0f4bf8f51dd135287e5c62ac337870fe68edbf2c72abc6d7d3cb06fe7b2381",
+    "backend/src/auth/principal-capabilities.controller.response-shape.spec.ts": "sha256:b0a8fbd17bd63719cf827f556557943d71e52482014c1a6def7edb86832ee27f",
+    "backend/src/auth/principal-capabilities.fr-010.spec.ts": "sha256:a41cf01148e6a0ff098a9e1e4aad3a82dc4a2ac9657f679501b29a8612918867",
+    "backend/src/auth/principal-capabilities.grant-rows.spec.ts": "sha256:9cb27608811add761859f78df8d8a831e2f425beb525a29a539e819b18335332",
+    "backend/src/auth/principal-capabilities.service.ts": "sha256:b4580e648125bde6fe3c191b17093fbc8e1f8592bc569a126d2dca531d7e36ac",
+    "backend/src/auth/principal-grant.capped-read.spec.ts": "sha256:4b6c7b1fb3447a300f9347b3909c3a88d0adafe56dad479f6bd39eb884a4986c",
+    "backend/src/auth/role-grants/school-capability-scope.helper.ts": "sha256:7afcfcf925f65a085f95d8ebbf69930d5d727bd36dba81e16ec5342e4235d5d3",
+    "backend/src/auth/roles.guard.spec.ts": "sha256:4ff9d762c58f9701a1e07c136c7afcb870b961545dbd036fe62f9856c388ed60",
+    "backend/src/auth/school-existence-opacity.spec-helper.ts": "sha256:1bce9cd15f75d407f5146cfed0cf0c582c39f0294992049e8e7ab3cb2c556a1b",
+    "backend/src/auth/school-object-opacity.http.spec.ts": "sha256:9faed790433b44bdcd03f0299455b58ac8256e14f2b96245f52bd83d41617393",
+    "backend/src/calendar/calendar-event-access.helper.ts": "sha256:2d74168b4c4acf515af8504d4840f65776f1cb753f9942ec0c001657b2a9602e",
+    "backend/src/enrollments/learner-batch/learner-batch-validate.helper.ts": "sha256:b4d7bcd0ec307650903b970ac562d11453d9ddf5f19d679282c7bc356e683222",
+    "backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts": "sha256:ae8176aef0829f1e1b91be292b02e88d6dd6a9a7b1c036d5a8e97e6804c523a2",
+    "backend/src/grades/grades-read-authorization.helper.spec.ts": "sha256:5349e66f57eb7dc6117a8a20459464796368e5353c4a456e2de43aa09189f663",
+    "backend/src/grades/grades-read-authorization.helper.ts": "sha256:11fbd7257b14de80248509930fbc3bf978701fcdcb79a65de17cda75c5805ca1",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "sha256:210e23b9f83fccb34fdc21e5ae860589a43b148d5e19013e1aebab275d532ea4",
+    "docs/architecture/specs/SECURITY_SPEC.md": "sha256:be01f447e17b3a59985ee1c1077b7fc83fa2d7dc04a77c12974e9faf30260468",
+    "scripts/ci-local-gates.sh": "sha256:d11bf3479b173db23fef684a1cd809e659e1e90ff79ac73b0692d979ff5acb46"
+  },
+  "mutation_runs": [
+    {
+      "finding": "SEC-068_SEC-093",
+      "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/school-object-opacity.http.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "output_lines": [
+        "FAIL src/auth/school-object-opacity.http.spec.ts",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 2 total"
+      ]
+    },
+    {
+      "finding": "SEC-069",
+      "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/named-school-opacity.SEC-069.http.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "output_lines": [
+        "FAIL src/auth/named-school-opacity.SEC-069.http.spec.ts",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       11 failed, 11 total"
+      ]
+    },
+    {
+      "finding": "SEC-070",
+      "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "output_lines": [
+        "FAIL src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 2 total"
+      ]
+    },
+    {
+      "finding": "SEC-069_UNRESOLVED",
+      "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/named-school-opacity.SEC-069.http.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "output_lines": [
+        "FAIL src/auth/named-school-opacity.SEC-069.http.spec.ts",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       10 failed, 1 passed, 11 total"
+      ]
+    }
+  ],
+  "restored_attack_run": {
+    "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/school-object-opacity.http.spec.ts src/auth/named-school-opacity.SEC-069.http.spec.ts src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "output_lines": [
+      "Test Suites: 4 passed, 4 total",
+      "Tests:       22 passed, 22 total"
+    ]
+  },
+  "focused_module_run": {
+    "command": "NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/academic/BP-ASSESSMENT-DEFINE-001.admission.spec.ts src/academic/BP-ASSESSMENT-DEFINE-001.holders-admission.spec.ts src/auth/authorization-snapshot.helper.spec.ts src/auth/named-school-opacity.SEC-069.http.spec.ts src/auth/principal-capabilities.BP-BLUEPRINT-controls.spec.ts src/auth/principal-capabilities.BP-CUSTOM-ROLE-COMPOSITION-001.spec.ts src/auth/principal-capabilities.BP-GRANT-NARROW-001.spec.ts src/auth/principal-capabilities.controller.delegation.spec.ts src/auth/principal-capabilities.controller.response-shape.spec.ts src/auth/principal-capabilities.controller.spec.ts src/auth/principal-capabilities.fr-001.spec.ts src/auth/principal-capabilities.fr-002.spec.ts src/auth/principal-capabilities.fr-003.spec.ts src/auth/principal-capabilities.fr-004.spec.ts src/auth/principal-capabilities.fr-005.spec.ts src/auth/principal-capabilities.fr-006.spec.ts src/auth/principal-capabilities.fr-007.spec.ts src/auth/principal-capabilities.fr-008.spec.ts src/auth/principal-capabilities.fr-009.spec.ts src/auth/principal-capabilities.fr-010.spec.ts src/auth/principal-capabilities.fr-011.spec.ts src/auth/principal-capabilities.fr-012.spec.ts src/auth/principal-capabilities.fr-013.spec.ts src/auth/principal-capabilities.fr-014.spec.ts src/auth/principal-capabilities.fr-015.spec.ts src/auth/principal-capabilities.fr-016.spec.ts src/auth/principal-capabilities.fr-017.spec.ts src/auth/principal-capabilities.fr-018.spec.ts src/auth/principal-capabilities.grant-rows.spec.ts src/auth/principal-capabilities.guard.branches.spec.ts src/auth/principal-capabilities.helper.cov.spec.ts src/auth/principal-capabilities.us-30-1.spec.ts src/auth/principal-capabilities.us-30-2.spec.ts src/auth/principal-capabilities.us-30-3.spec.ts src/auth/principal-capabilities.us-30-4.spec.ts src/auth/principal-capabilities.us-30-5.spec.ts src/auth/principal-capabilities.us-30-6.spec.ts src/auth/principal-grant.capped-read.spec.ts src/auth/role-grants/request-school-capability-grants.helper.spec.ts src/auth/role-grants/school-capability.BP-GRANT-REBIND-001.spec.ts src/auth/roles.guard.spec.ts src/auth/school-object-opacity.http.spec.ts src/calendar/calendar-event-update-authz.helper.spec.ts src/calendar/calendar-events-read.controller.spec.ts src/calendar/calendar-events.service.cov.spec.ts src/calendar/calendar-request-identity.controllers.spec.ts src/calendar/calendar.service.spec.ts src/enrollments/learner-batch/feature96-FR-001.learner-batch-items.spec.ts src/enrollments/learner-batch/feature96-FR-004.learner-batch-validate-commit.spec.ts src/enrollments/learner-batch/feature96-FR-006.learner-batch-minimum-data.spec.ts src/enrollments/learner-batch/learner-batch-item-commit.cov.spec.ts src/enrollments/learner-batch/learner-batch-section-school.INV-TENANCY-013.spec.ts src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts src/grades/grades-read-authorization-learner.spec.ts src/grades/grades-read-authorization.helper.spec.ts src/grades/grades-reads.service.spec.ts src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "output_lines": [
+      "Test Suites: 57 passed, 57 total",
+      "Tests:       527 passed, 527 total"
+    ]
+  },
+  "lint": {
+    "command": "cd backend && npx eslint src/academic/BP-ASSESSMENT-DEFINE-001.holders-admission.spec.ts src/auth/authorization-snapshot.helper.spec.ts src/auth/authorization-snapshot.helper.ts src/auth/principal-capabilities.BP-BLUEPRINT-controls.spec.ts src/auth/principal-capabilities.BP-CUSTOM-ROLE-COMPOSITION-001.spec.ts src/auth/principal-capabilities.controller.response-shape.spec.ts src/auth/principal-capabilities.fr-010.spec.ts src/auth/principal-capabilities.grant-rows.spec.ts src/auth/principal-capabilities.service.ts src/auth/principal-grant.capped-read.spec.ts src/auth/role-grants/school-capability-scope.helper.ts src/auth/roles.guard.spec.ts src/calendar/calendar-event-access.helper.ts src/enrollments/learner-batch/learner-batch-validate.helper.ts src/grades/grades-read-authorization.helper.spec.ts src/grades/grades-read-authorization.helper.ts src/auth/named-school-opacity.SEC-069.http.spec.ts src/auth/school-existence-opacity.spec-helper.ts src/auth/school-object-opacity.http.spec.ts src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts",
+    "exit_code": 0
+  },
+  "gates": [
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "spec traceability: 461 clauses, 107 gates, 446 mechanical, 13 PROCESS, 0 UNENFORCED, 459 falsifiable / 0 not, 459 justified",
+        "PASS"
+      ]
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "tenancy invariants: 529 findings (TENANCY-001=522, TENANCY-002=7); 207 current / 207 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9315 tenant-scoped calls scanned"
+      ]
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS"
+      ]
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+      ]
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: all 107 gates parsed and 462 active gate sources scanned (370 JS, 42 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+      ]
+    },
+    {
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "\u2139 pass 48",
+        "\u2139 fail 0"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+      ]
+    }
+  ],
+  "additional_observed_checks": [
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json --noEmit",
+      "exit_code": 0,
+      "evidence_log_line": "FINAL_BACKEND_TYPECHECK_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-openapi-freshness.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    }
+  ],
+  "decisions_taken": [
+    "Use opaque not-found for target-dependent scope refusals; retain target-independent role, tenant-spoof and relationship refusals (ADR-006; INV-TENANCY-081).",
+    "Keep incomplete school delegable reads fail-closed as not-found. The shared service also makes no-authority grant-issue paths opaque; no refusal or effect check is relaxed.",
+    "Scope both learner validation modes to the batch school. Pending is a preview only: commit-time uniqueness and membership checks are unchanged.",
+    "Register all attack suites in the existing gate [84], keeping floors and ratchets untouched.",
+    "Add INV-TENANCY-081 (origin/dev maximum 061 plus 20) without reformatting the invariant spec. Feature acceptance rows are in SECURITY_SPEC.md, within the permitted paths; root features files were not changed."
+  ],
+  "same_shape_sweep": [
+    "The grade school-access helper is shared by the grade list with a student filter, by-student history, averages, student reports/statistics, effective scales and award projection; the opaque no-effective-school refusal covers these call paths.",
+    "Both live-label snapshot and catalogue-grant named-school guards use the same tenant-bound resolver. Missing/foreign/ambiguous school-profile ids cannot fall through; covered profile aliases remain admitted.",
+    "Calendar getEventById is the calendar read-scope helper consumer. Calendar write scope remains unchanged at backend/src/calendar/calendar-event-access.helper.ts:26 and :40; this task does not claim write-route opacity closure.",
+    "Batch membership and learner-only previews share loadExistingLearners; commit paths remain unchanged at backend/src/enrollments/learner-batch/learner-batch-item-commit.helper.ts:118 and learner-only-item-helper.ts."
+  ],
+  "secure_assertion_replacements": [
+    {
+      "path": "backend/src/grades/grades-read-authorization.helper.spec.ts:43",
+      "before": "sibling-school ForbiddenException",
+      "after": "NotFoundException"
+    },
+    {
+      "path": "backend/src/auth/authorization-snapshot.helper.spec.ts:235,278,303",
+      "before": "sibling-school forbidden; missing-school admission; ambiguity-specific message",
+      "after": "opaque not-found for all three"
+    },
+    {
+      "path": "backend/src/auth/roles.guard.spec.ts:821",
+      "before": "sibling-school ForbiddenException",
+      "after": "NotFoundException"
+    },
+    {
+      "path": "backend/src/academic/BP-ASSESSMENT-DEFINE-001.holders-admission.spec.ts:89",
+      "before": "sibling-school ForbiddenException",
+      "after": "NotFoundException"
+    },
+    {
+      "path": "backend/src/auth/principal-grant.capped-read.spec.ts:213",
+      "before": "incomplete school set returned an empty success",
+      "after": "ACCESS.GRANT.NOT_FOUND"
+    },
+    {
+      "path": "backend/src/auth/principal-capabilities.BP-BLUEPRINT-controls.spec.ts:215,217",
+      "before": "unauthorized school empty success; issue ceiling refusal",
+      "after": "opaque not-found; unchanged no-grant-effect assertion"
+    },
+    {
+      "path": "backend/src/auth/principal-capabilities.BP-CUSTOM-ROLE-COMPOSITION-001.spec.ts:183,193",
+      "before": "unauthorized school empty success",
+      "after": "opaque not-found; authorized school control unchanged"
+    },
+    {
+      "path": "backend/src/auth/principal-capabilities.controller.response-shape.spec.ts:61-69",
+      "before": "unauthorized school used as empty-success DTO fixture",
+      "after": "school refusal asserted; empty-success DTO fixture retained for tenant scope"
+    },
+    {
+      "path": "backend/src/auth/principal-capabilities.fr-010.spec.ts:32,109",
+      "before": "sibling or no-step-up issue ceiling refusal",
+      "after": "opaque not-found; all no-effect assertions retained"
+    },
+    {
+      "path": "backend/src/auth/principal-capabilities.grant-rows.spec.ts:145,167,241",
+      "before": "sibling issue ceiling refusal; expired grant empty success",
+      "after": "opaque not-found; all no-effect and expiry assertions retained"
+    }
+  ],
+  "self_check": {
+    "allowed_paths": true,
+    "new_suppressions": 0,
+    "invariant_spec_removed_lines_against_origin_dev": 0,
+    "changed_backend_service_lines": 170,
+    "inherited_branch_suppressions_before_this_change": 48,
+    "limitation": "The literal whole-branch suppression self-check is not clean because of inherited changes. This job introduces none and does not rewrite unrelated predecessor work."
+  },
+  "not_run": [
+    "Full backend suite (orchestrator)",
+    "Canonical full-backend container runner (prohibited in this job)",
+    "Full CI mirror",
+    "Live/staged requests, deployment and migration application"
+  ],
+  "open_questions_for_cto": [
+    "Provide the complete SEC-053 staged object-route catalogue for broad row closure; the named round-1 evidence file is absent from this checkout.",
+    "SEC-070 validation is opaque, but tenant-wide learner-number uniqueness still causes commit-time collisions. Any change to number-allocation semantics needs its own approved scope; no uniqueness check was weakened here.",
+    "The inherited branch has 48 suppression additions before this task. They are outside this bounded fix; the new change has zero."
+  ]
+}

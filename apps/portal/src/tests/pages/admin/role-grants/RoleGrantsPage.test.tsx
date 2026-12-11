@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
-import { setCsrfProof } from '@/lib/web-session/csrf-proof';
+import { getCsrfProof, setCsrfProof } from '@/lib/web-session/csrf-proof';
+import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { axe } from '@/tests/a11y/axe-helper';
 import RoleGrantsPage from '@/pages/admin/role-grants/RoleGrantsPage';
 
@@ -24,6 +25,7 @@ const grant = { id: '33333333-3333-4333-8333-333333333333', principal_id: '22222
   effective_to: null, state: 'ACTIVE', revoked_at: null, revocation_reason: null };
 const factor = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
 const secret = 'ceremony-only-password';
+const rotatedCsrf = 'b'.repeat(43);
 function mount() {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <StepUpProvider><RoleGrantsPage /></StepUpProvider>
@@ -46,9 +48,12 @@ beforeEach(() => {
   mocks.school = '11111111-1111-4111-8111-111111111111';
   vi.clearAllMocks(); mocks.role = 'school_admin'; vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', mocks.fetch); setCsrfProof('a'.repeat(43));
+  // A step-up rotates the session handle, so the client re-reads the status for the new CSRF proof.
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/mfa/factors') ? [{ factor_ref: factor }] :
-      { purpose: 'ROLE_GRANT', expires_at: '2026-11-19T12:15:00Z' }), { status: 200 }));
+      isStatusUrl(url) ? statusBodyOf({ userId: '44444444-4444-4444-8444-444444444444', tenantId: null,
+        role: 'school_admin', mustChangePassword: false }, rotatedCsrf) :
+        { purpose: 'ROLE_GRANT', expires_at: '2026-11-19T12:15:00Z' }), { status: 200 }));
   mocks.get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => ({ data: url === '/access/role-grants/candidates'
     ? { data: [{ id: grant.principal_id, display_name: 'Maria Teacher' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } }
     : { data: [{ ...grant, principal_display_name: config?.params?.page === 2 ? 'Second Person' : 'Maria Teacher' }],
@@ -83,6 +88,9 @@ it('steps up on server refusal, retries the identical intent, and confines the p
   expect(ceremony[0]).toBe('/api/v1/auth/web-session/elevate');
   expect(JSON.parse(ceremony[1].body)).toEqual({ purpose: 'ROLE_GRANT', password: secret, factor_ref: factor, code: '123456' });
   expect(mocks.fetch.mock.calls.some(([url]) => url.endsWith('/mfa/factors'))).toBe(true);
+  // The retry runs under the proof re-derived after the step-up, never the stale one.
+  expect(mocks.fetch.mock.calls.some(([url]) => isStatusUrl(url))).toBe(true);
+  expect(getCsrfProof()).toBe(rotatedCsrf);
   for (const call of [...mocks.get.mock.calls, ...mocks.post.mock.calls,
     ...mocks.fetch.mock.calls.filter(([url]) => !url.endsWith('/elevate'))]) {
     expect(JSON.stringify(call)).not.toContain(secret);

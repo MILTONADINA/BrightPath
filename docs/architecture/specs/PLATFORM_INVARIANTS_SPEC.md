@@ -1895,6 +1895,53 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
+
+**Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,
+generic invoice status edits, student fee pages, student statements, invoice PDFs
+and CSV exports (feature 19 FR-010/FR-022; feature 31 FR-033).
+
+**Normative:** A cancel or void MUST refuse with conflict when any settlement
+value remains allocated to the obligation, even when legacy `amount_paid` is
+zero. The read and write MUST share the tenant finance writer lock used by
+allocation. Existing paid-state, active-plan and legacy-payment refusals MUST
+remain. Applied unwinds reduce allocated value; negative net allocations MUST
+refuse, never authorize a cancellation. Generic status edits MUST enforce the
+existing paid/partial transition refusals against ledger-projected paid state,
+never downgrade an allocated settlement using stale legacy columns.
+Read projections MUST add exact net
+allocations to legacy recorded paid, derive the remaining balance and paid or
+partial display state in the same snapshot, and MUST NOT write those display
+values back to the invoice. Credits, waivers and unallocated cash MUST NOT be
+relabeled as paid allocations. Statement totals MUST count the same projected
+owing rows within each currency; cursor generations MUST bind allocated value.
+Every allocation read MUST bind tenant, obligation, learner, school and currency.
+Status-filtered invoice lists MUST select and count the ledger-projected status
+before applying the page limit or cursor; their generation and cursor membership
+MUST describe that same cohort. A pending filter MUST NOT emit a paid invoice,
+and a paid filter MUST include a ledger-settled invoice with stale legacy status.
+Collection-rate and payment outstanding aggregates MUST include the exact net
+allocated settlement in their existing currency, date and school cohort.
+Reminder eligibility and rendered balance MUST use the locked ledger projection;
+a fully allocated invoice MUST NOT acquire a reminder dispatch.
+
+**Falsified by:** successful cancel/void of an allocated obligation with stale
+legacy paid zero; a settled invoice/statement/PDF showing unpaid; an unwind
+counted as a new payment; cross-scope facts changing a projected balance.
+
+**Why:** SEC-045 and SEC-046 reproduced cancellation and unpaid projections
+after allocation because ledger facts deliberately leave legacy paid columns
+unchanged; using those columns alone loses both the lifecycle refusal and the
+settled value in read-back.
+
+**Enforced by:**
+`backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts` (real HTTP
+controllers and role/relation guards, state-bearing persistence double) and
+`backend/src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts`
+(shipped parameterized SQL on isolated PostgreSQL), registered in gate `[38]`
+of `scripts/ci-local-gates.sh`. These are focused diagnostic proofs, not a
+canonical whole-backend receipt or production admission.
+
 ### INV-MONEY-043 — Aid MUST spend the obligation's shared exact headroom
 
 **Applies to:** backend aid-credit, legacy payment, allocation, credit and waiver
@@ -3464,6 +3511,20 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/files/files-management-scope.az-012.spec.ts` (fake Prisma applying the real `where`; mutation-proved: removing the school predicate, or widening the scope to non-authorizing role rows, fails the sibling-school and tenant-wide cases).
 
+### INV-TENANCY-081 — School-scoped reads and learner-number previews MUST NOT disclose sibling-school existence
+
+**Applies to:** backend grade-by-student and calendar-event reads, named-school admission through RolesGuard and SchoolCapabilityGuard, the delegable-grants read, and learner-batch validation in both membership and learner-only modes.
+
+**Normative:** A route-admitted school-scoped actor naming a sibling-school, absent or foreign-tenant target MUST receive the same HTTP 404 status and body on that route, before protected data or effects are returned. A named organization or school-profile alias MUST resolve within the actor's tenant and to a leaf covered by the route-authorizing authority; an unresolved or ambiguous alias MUST NOT fall through to the handler. Admission failures independent of the target remain refusals. A learner-number validation preview MUST read existing numbers only within the batch's tenant and school, so a sibling-school number and an absent or foreign-tenant number produce identical pending findings. Pending MUST NOT promise successful creation: commit-time uniqueness, policy and membership refusals remain mandatory and MUST NOT be weakened to make the preview succeed.
+
+**Falsified by:** any of the six SEC-069 named-school reads returning 403 or an empty 200 for a sibling school but 404 for an absent school; a grade or calendar read distinguishing those targets; or a no-write learner validation marking only the sibling-school number conflicted.
+
+**UUID spelling:** Named organization and school-profile UUIDs MUST compare in PostgreSQL's canonical case-insensitive form. Lower-, upper- and mixed-case spellings MUST preserve an authorized caller's access without admitting an unauthorized caller or weakening tenant and leaf predicates. `backend/src/auth/authorization-snapshot.helper.spec.ts` exercises both named-school guards against PGlite UUID query results, including mixed aliases and sibling, absent and foreign refusals; gate `[84]` registers this regression.
+
+**Why:** SEC-053/068/069/070/093 exposed same-tenant sibling existence even when the protected read or effect was refused. Tenant isolation alone does not hide sibling-school existence, and a generic role label does not widen a leaf grant (ADR-006).
+
+**Enforced by:** `backend/src/auth/school-object-opacity.http.spec.ts`, `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts`, `backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts`, and the retained alias regression `backend/src/security/b60-review-session-alias-opacity.spec.ts`, registered in gate `[84]` of `scripts/ci-local-gates.sh`. HTTP proofs use real controllers and authorization guards with synthetic authentication and predicate-evaluating persistence; they are not staged or release evidence. The SEC-053 source did not enumerate every staged object route, so the alias proof does not close an unknown route catalogue.
+
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 
 **Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.
@@ -3487,6 +3548,22 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 **Why:** the unmerged start-now-30 inventory identified a reusable signup resume query token and a dormant unproved password-reset template slot. Current HTML escaping renamed two anchor expressions; escaping prevents HTML injection but does not make a reusable query token single-use.
 
 **Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs `scripts/check-emailed-link-inventory.mjs` and its registered test (non-empty source census, missing/stale/duplicate entries, reasons and frozen findings), separately from `backend/src/common/emailed-link-inventory.spec.ts` (executed ceremony and invitation builders, issuer-to-message token continuity, fragment-only delivery, secret-free messages and the preserved signup finding). The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs; source matching is not behavioural proof.
+
+### INV-SEC-217 — Single-use proofs and rising browser assurance MUST fence prior credentials atomically
+
+**Applies to:** legacy backup-code consumption and all BFF provider-TOTP assurance writers, including enrolment verification, sign-in challenge and purpose step-up.
+
+**Normative:** An unused backup code MUST be claimed by a conditional write that includes its owner and unused state; only one affected row may establish success. Concurrent attempts MUST NOT both succeed. This legacy hardening does not authorize a new backup-code route or replace the provider-owned MFA contract. A BFF assurance grant MUST rotate the opaque handle and encrypted credential generation in the same transaction as its session-bound elevation, single-use proof and audit event. The old handle MUST immediately fail authentication, and old-generation purpose proofs MUST not survive. The replacement handle MUST be published only after commit, only in the existing Secure HttpOnly cookie with unchanged scope and bounded expiry, never in response JSON. A fresh purpose proof MUST bind to the rotated generation. The native-only challenge MUST refuse cookie-session callers before consuming provider proof. Audit or proof failure MUST roll back the rotation and elevation together.
+
+**Falsified by:** two successful concurrent claims of one backup code; a pre-step-up handle authenticating after verified MFA; enrolment or purpose step-up omitting the replacement cookie; an old-generation purpose grant being reused; or audit failure leaving a rotated handle or elevated session.
+
+**Why:** SEC-041 used read-then-update-by-id without unused-state CAS. SEC-048 elevated the session behind an unchanged browser handle; sibling enrolment verification and purpose step-up shared the same writer.
+
+**Enforced by:** `backend/src/security/security.service.spec.ts` and `backend/src/security/mfa-backup-code-hardening.spec.ts` (concurrent service attacks), registered explicitly in gate `[84]`; `scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs` in gate `[83]` executes `backend/src/auth/web-ceremonies/bff-mfa.pglite-runner.cjs` (real Nest HTTP controllers/intake guards, parameterized assurance SQL in isolated PostgreSQL, synthetic provider and identity/store ports, old-cookie replay, stale CSRF, new-cookie continuity, enrolment/purpose siblings and audit rollback). These are local regression proofs, not live-provider, release or deployment approval.
+
+After a successful non-revoking MFA verification or purpose step-up, the portal MUST await a validated no-store session-status read and install the rotated handle's in-memory CSRF proof before reporting success to its continuation. A failed or malformed status read MUST discard the old proof, report failure and MUST NOT replay the single-use ceremony. A revoking replacement MUST clear the proof without probing or continuing that session. Portal regression enforcement: `apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts` and `apps/portal/src/lib/web-session/fr-014-biometric-no-elevation.test.ts`, discovered by the portal Vitest gate in `scripts/ci-local-gates.sh` (rotated-cookie/CSRF transport fixtures, continuation, delayed status, fail-closed reads and guard-removal mutations).
+
+Purpose step-up MUST persist its purpose-bound grant and applicable control-plane audit fact through the same transaction client as proof consumption, session assurance, credential generation, handle history and ceremony audit. A purpose-store or control-plane-audit failure MUST leave the pre-request handle usable, its credential envelope and generation unchanged, and no newly committed proof, grant or audit. The existing HTTP/PostgreSQL runner above enforces both failures for platform scope and the purpose-store failure for tenant scope, then proves a successful retry and replacement-cookie continuity.
 
 ## INV-AUTHZ — who may do what
 
@@ -8646,6 +8723,41 @@ retains the public-proxy overwrite proof. SECURITY_SPEC 1.2.2 and the deployment
 guide record unchanged application budgets, managed-provider settings and
 residuals.
 
+### INV-SEC-216 — Stored file-attach success and malformed route inputs MUST cross current boundaries
+
+**Applies to:** backend file-attachment intent replay, search routes and the
+student, class-section and enrollment school-resource guard family.
+
+**Normative:** A stored attachment response MUST reauthorize the caller's
+current `file.attach` capability and the current live record before returning
+success. The same rule MUST cover the unique-conflict recovery path; a lost
+grant or withdrawn record MUST yield the existing existence-hiding refusal
+without a second attachment or success audit. Search query DTOs MUST reject
+array/object/repeated text values and non-integral, negative or out-of-range
+pagination before calling the engine.
+Search pagination MUST retain integral numeric wire forms such as `10.0` and
+`1e1`: parse scalar numbers in full, then validate their integer value and bounds.
+Student search status filters MUST accept the current closed student lifecycle
+catalogue, including inactive students, rather than a narrower private list.
+A guard that looks up a UUID path parameter MUST validate its scalar UUID
+shape before database access or
+delegation to a relationship guard, because controller pipes run later.
+Malformed input MUST answer 400, never a database/provider-induced 500.
+
+**Falsified by:** replay after grant loss or record withdrawal returning stored
+success, including after a unique conflict; malformed search input reaching the
+engine; or a malformed resource path reaching a school/relationship query.
+
+**Why:** SEC-044 bypassed record reauthorization through both replay returns;
+SEC-049's controller UUID pipe could not protect the earlier guard lookup.
+
+**Enforced by:** gate `[84]` explicitly runs
+`backend/src/files/usage/fr-006-file-attach.spec.ts` and
+`backend/src/search/malformed-input.SEC-049.spec.ts`; the same gate retains
+`backend/src/settings/admission-number.SEC-050.repo-contract.test.ts` as an
+HTTP/actual-SQL counter regression, not a claim about the unavailable staging
+error. The replay and input refusals have guard-removal mutation controls.
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`
@@ -11799,6 +11911,16 @@ test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
 `scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
 `[40]` independently owns the PWA-enabled offline case.
+The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
+only through `scripts/ci/setup-flutter.sh`: the published Flutter release
+manifest carries no linux-arm64 archive, so `subosito/flutter-action` resolved
+no version there and the job died before any gate ran. The script obtains the
+exact `apps/flutter/.fvmrc` tag from the official source repository, verifies
+`flutter --version` reports exactly the pin, and puts the SDK on `PATH`; it
+fails closed on a cache holding a different pin, so an upgrade is never
+silent and a downgrade is never allowed. Its proof suite
+`scripts/ci/setup-flutter.test.mjs` (workflow-guard-tests) exercises every
+accept/reject branch of the script.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
 
@@ -16490,7 +16612,7 @@ acceptance is ONLY the receipt file
 `backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
 the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
 writes (naming the amendment's SHA-256
-`sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`), with a
+`sha256:a9d009869c8652fc7564379c001ed7ab1f3a2679bcdc8d8827b286bac69bc2ee`), with a
 detached SSHSIG (`.sig`) over those bytes in namespace
 `brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
 fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's
@@ -16523,6 +16645,54 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs`.
+
+### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
+
+**Applies to:** the typed release catalogue, mounted release-authority routes,
+first-school provisioning and the three Amendment 4 prerequisite routes.
+
+**Normative:** Every mounted control route MUST have exactly one typed entry
+with Amendment 4's CONTROL_PLANE scope, INTENT_ID idempotency, ZERO_OR_ONE effect
+and TCB_ONLY boot rule, and the literal operation/purpose/extra-authority pair
+from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted
+route. The five retained release.control.* entries MUST remain deny-only and
+MUST NOT acquire Amendment 4 authority. Catalogue membership MUST NOT activate
+an operation or bypass the signed release-authority gate. Provisioning MUST
+invoke its fresh PLATFORM_TENANT_LIFECYCLE purpose before its handler, with the
+first-school and live provisioning-grant condition derived server-side.
+The first-school elevation MUST bind the exact operation, intent and semantic
+input and MUST be consumed and revoked in the aggregate transaction; rollback
+MUST leave it unspent. Expired, replayed, substituted or unbound elevations
+MUST refuse. A bound first-school elevation MUST satisfy no other lifecycle
+operation, and a first-school race MUST admit at most one tenant.
+
+The global purpose-elevation stage MUST delegate only the exact
+`TenantPlatformLifecycleController.provision` handler carrying
+`TenantProvisioningStepUpGuard` to its operation-bound verifier. A fresh valid
+bound proof MUST reach that handler under the composed global and route guards;
+the general lifecycle verifier MUST continue to exclude bound proofs. Missing
+route-guard wiring MUST NOT create a delegation bypass. Before signed-profile
+enablement of the provisioning lookup, uncertain-outcome recovery MUST replay
+the same intent and semantic input under fresh operation-bound elevation,
+never infer lookup activation or mint a replacement intent.
+
+**Falsified by:** removing a mounted control entry, adding an orphan control
+entry, replacing its purpose/authority pair, enabling a retained deny-only
+entry, or invoking the provisioning handler without its lifecycle elevation.
+
+**Why:** hosted rehearsal P2 found missing bindings for the mounted authority,
+provisioning and prerequisite routes, and no provisioning lifecycle step-up.
+
+**Enforced by:** gate `[6]`, `scripts/check-release-catalogue.mjs` and
+`scripts/check-release-catalogue-unmapped.test.mjs`; backend Jest runs
+`backend/src/domain-persistence/tenant-platform-lifecycle.controller.cov.spec.ts`
+and `backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts`.
+
+The provisioning HTTP proof composes the real global purpose guard and route
+guard, admits a valid bound proof, refuses absent, wrong-purpose, expired and
+replayed proofs before the handler, and preserves the general lifecycle route.
+`backend/src/auth/web-credentials/auth-041-elevation-binding.spec.ts` preserves
+fail-closed verification when synthetic handlers carry no route guard.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
@@ -16763,3 +16933,94 @@ no ignores or debt baseline), `apps/portal/src/tests/security/portal-export-boun
 UTF-8 decoding), and `backend/src/staff/payroll/payroll-fr-027.spec.ts`
 (HTTP uppercase payee UUIDs through real in-process PostgreSQL conversion before
 initial/linked snapshot hashing and the next integrity check).
+
+### INV-AUTHZ-130 — Signed v2 boot MUST bootstrap the first publication baseline once per empty target
+
+**Applies to:** production boot, the boot-installation recorder, runtime control
+context and practice/public release payload producers.
+
+**Normative:** ADR-007 Amendment 4 sections OD-RUNTIME-3 and 8 govern v2 only.
+Boot MUST verify the original pinned v2 policy through `verifyBootPolicyV2`,
+including all three runtime pins, independently measured build members and the
+separately protected reviewed profile contract. V1 MUST open no v2 authority.
+The root receipt, artifact admission, exact-three-operation signed PUBLICATION
+baseline, monotonic fence and immutable audit MUST commit together in one
+serializable transaction. Both provider accounts and application principals
+MUST be measured empty; no implementation-defined restricted-account status
+qualifies. Missing receipt, wrong signature, wrong digest, extra operation,
+unmeasured build and practice material on a non-practice target MUST refuse.
+The exact current receipt replay MUST change no state. Once any baseline has
+ever been ENABLED, boot MUST install, replace and re-enable nothing, including
+after suspension. A higher signed policy still follows the boot anti-rollback
+rule; a different bootstrap digest alone MUST NOT reject that policy and MUST
+record one informational audit note, not another baseline activation. Same pins
+across restarts MUST produce no second bootstrap audit. Practice signers MUST
+remain ephemeral and practice-only; real-owner payload show commands MUST print
+the exact domain-separated payload and digest and MUST never sign.
+
+**Falsified by:** a second boot changing baseline state, an unsigned or
+substituted baseline being enabled, a nonempty population qualifying, a lower
+boot receipt version installing, or request data supplying the observed build
+or reviewed contract.
+
+**Why:** hosted rehearsal P1 could verify no v2 installation and had no atomic
+first baseline, so sign-in could never create the authenticated control session.
+
+**Enforced by:** gate `[84]` in `scripts/ci-local-gates.sh` runs
+`backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts` with the
+production loader, repository practice generator and in-process PostgreSQL
+executing the bootstrap migration and existing release-authority triggers.
+
+### INV-AUTHZ-152 — Provisioning beyond the first school MUST be admitted by more than the boot baseline, and always by a step-up bound to that request
+
+**Applies to:** the tenant provisioning route, its step-up guard, the
+provisioning transaction, lifecycle step-up issuance, the release-authority
+gate and every client that provisions a tenant.
+
+**Normative:** ADR-007 Amendment 4 sections 7 and 10 (ruling
+CTO-RELEASE-CONTROL-PREREQ-006, 2026-12-10). Every provisioning, first or
+later, MUST carry a fresh `PLATFORM_TENANT_LIFECYCLE` step-up bound to that ONE
+request by the idempotency key and evidence digest the server recomputes from
+the request itself, held by a tenant-less platform principal with the live
+provisioning grant, and consumed once in the provisioning transaction. The
+first-school condition of section 7 MUST apply at issuance, at the guard and at
+commit unless the release authority admits the operation by more than the boot
+baseline. In a release-restricted runtime that means exactly: the single
+ENABLED, cohort-free `PUBLICATION` manifest of the deployment target is trusted
+under the verified boot policy, is in its window, is NOT the boot-installed
+bootstrap baseline, lists the provisioning operation by its build-catalogue id,
+and, at the guard, is the manifest the gate's own admission of that request
+selects. A STAGED, expired, untrusted, cohort or school-scoped manifest, more
+than one ENABLED publication manifest, an undeclared handler, an unreadable
+store, an invalid boot policy and an unwired authority MUST answer "baseline
+only". Only an explicit development or test runtime, where the release
+authority gates no route and which is never production, answers without a
+profile. The answer is computed server-side per request and MUST NOT be read
+from the request. Being admitted beyond the baseline MUST NOT replace, widen or
+reuse the bound step-up. A client MUST send the binding digests of the exact
+request it then submits and MUST NOT retry more than once after the server
+granted the step-up.
+
+**Falsified by:** a second school provisioned in a release-restricted runtime
+whose only ENABLED publication manifest is the bootstrap baseline; a further
+school provisioned without a step-up bound to that request, with a consumed
+one or with one bound to another request; a cohort, school-scoped, STAGED or
+replaced manifest lifting the condition; a request-supplied value deciding it;
+or the portal and the backend computing different digests for the same request.
+
+**Why:** the first-school condition shipped with no path for a later school, so
+a signed profile could not open one and a second tenant (required for two-tenant
+isolation testing and for the provisioning journey on a seeded stack) was
+refused everywhere; the portal also sent no binding at all, so even a first
+school was refused from the provisioning screen.
+
+**Enforced by:** `backend/src/release-authority/signed-profile-opens.point10.spec.ts`,
+`backend/src/domain-persistence/tenant-provisioning-step-up.guard.spec.ts`,
+`backend/src/domain-persistence/tenant-provisioning-elevation.point10.spec.ts`,
+`backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts`
+and `backend/src/domain-persistence/tenant-provisioning-binding.golden.spec.ts`,
+run by the canonical backend verification; and
+`apps/portal/src/lib/web-session/provisioning-step-up-binding.test.ts` and
+`apps/portal/src/tests/domain-persistence/BP-TENANT-PROVISION-001.bound-step-up.test.tsx`,
+run by `apps/portal` vitest. The two golden-vector tests pin one fixed request
+to the same two digests.

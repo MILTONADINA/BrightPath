@@ -7,6 +7,7 @@
  */
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { asTx } from '../common/testing/prisma-double.spec-helper';
 import type { AuthorityGenerationRow } from '../tenancy-lifecycle/authority-generation.helper';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
 import { fenceFinanceEffect } from './finance-effect-fence-helper';
@@ -116,7 +117,7 @@ const refusal = async (promise: Promise<unknown>) => {
 describe('fenceFinanceEffect refusal and edge branches', () => {
   it('refuses a principal without an authority snapshot before any lock', async () => {
     const tx = fenceTx();
-    const error = await refusal(fenceFinanceEffect(tx as never, NO_SNAPSHOT));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), NO_SNAPSHOT));
     expect(error?.code).toBe(ErrorCode.AUTHORITY_GENERATION_STALE);
     expect(error?.getStatus()).toBe(403);
     expect(error?.getResponse()).toMatchObject({
@@ -128,7 +129,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
 
   it('refuses a suspended tenant before the generation locks', async () => {
     const tx = fenceTx({ tenant: [{ status: 'suspended', is_active: false }] });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.TENANT_SUSPENDED);
     expect(error?.getStatus()).toBe(403);
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
@@ -137,7 +138,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
 
   it('refuses a restricted tenant before the generation locks', async () => {
     const tx = fenceTx({ tenant: [{ status: 'restricted', is_active: true }] });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.TENANT_RESTRICTED);
     expect(error?.getStatus()).toBe(403);
   });
@@ -153,7 +154,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
         },
       ],
     });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.TENANT_RESTRICTED);
     expect(error?.getStatus()).toBe(403);
     expect(tx.tenant_restrictions.findMany).toHaveBeenCalledWith(
@@ -166,7 +167,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
 
   it('refuses when a generation row is missing at the share lock', async () => {
     const tx = fenceTx({ inserts: [[], []], locked: [GENERATIONS[0]] });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.AUTHORITY_GENERATION_STALE);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(tx.$queryRaw).toHaveBeenCalledTimes(4);
@@ -180,7 +181,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
         { subject_kind: 'principal', subject_id: ACTOR, generation: 2n },
       ],
     });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.AUTHORITY_GENERATION_STALE);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
@@ -203,7 +204,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
       },
     };
     await expect(
-      fenceFinanceEffect(tx as never, baselinePrincipal),
+      fenceFinanceEffect(asTx(tx), baselinePrincipal),
     ).resolves.toBeUndefined();
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     expect(tx.$executeRaw.mock.calls[0][0].values).toContain(
@@ -215,7 +216,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
 
   it('refuses when the principal holds no current school grant', async () => {
     const tx = fenceTx({ grants: [] });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.FINANCE_CAPABILITY_DENIED);
     expect(error?.getStatus()).toBe(403);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
@@ -229,13 +230,13 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
         id: `grant-${index}`,
       })),
     });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.FINANCE_CAPABILITY_DENIED);
   });
 
   it('refuses when the organization row is not an active leaf school', async () => {
     const tx = fenceTx({ school: [] });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.FINANCE_CAPABILITY_DENIED);
     expect(error?.getStatus()).toBe(403);
     expect(tx.$queryRaw).toHaveBeenCalledTimes(6);
@@ -250,7 +251,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
         { id: 'org-2', type: 'school', is_active: true, archived_at: null },
       ],
     });
-    const error = await refusal(fenceFinanceEffect(tx as never, PRINCIPAL));
+    const error = await refusal(fenceFinanceEffect(asTx(tx), PRINCIPAL));
     expect(error?.code).toBe(ErrorCode.FINANCE_CAPABILITY_DENIED);
     expect(error?.getStatus()).toBe(403);
   });
@@ -258,7 +259,7 @@ describe('fenceFinanceEffect refusal and edge branches', () => {
   it('refuses an operation whose catalogue entry names no list A capability', async () => {
     const tx = fenceTx();
     const error = await refusal(
-      fenceFinanceEffect(tx as never, {
+      fenceFinanceEffect(asTx(tx), {
         ...NO_SNAPSHOT,
         operationId: 'finance.unknown.operation',
         authoritySnapshot: SNAPSHOT,

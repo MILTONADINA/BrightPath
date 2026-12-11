@@ -5,8 +5,10 @@
  * replay lookup's digest conflict. The happy paths live in FR-011/US-20.2.
  */
 import { Prisma } from '@prisma/client';
+import { AuditService } from '../../audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import {
   correctCustodyAtomically,
   registerDeviceAtomically,
@@ -14,6 +16,7 @@ import {
   type IctCustodyInput,
   type IctRegisterInput,
 } from './ict-devices-custody.helper';
+import type { IctDeviceRow } from './ict-devices-projection.helper';
 
 const WHEN = new Date('2026-05-01T00:00:00.000Z');
 
@@ -38,12 +41,19 @@ const registerInput: IctRegisterInput = {
   custodianId: 'person-1',
 };
 
-const deviceRow = {
+const deviceRow = (over: Partial<IctDeviceRow> = {}): IctDeviceRow => ({
   id: 'dev-1',
   organization_id: 'org-1',
-  version: 1,
+  asset_tag: 'LAP-1',
+  type: 'laptop',
+  status: 'active',
   current_custodian_id: 'alice',
-};
+  location: null,
+  version: 1,
+  created_at: WHEN,
+  updated_at: WHEN,
+  ...over,
+});
 
 const custodyInput: IctCustodyInput = {
   tenantId: 't1',
@@ -83,6 +93,16 @@ const mkPrisma = (tx: Record<string, unknown>) => ({
   $transaction: jest.fn((cb: (client: unknown) => unknown) => cb(tx)),
 });
 
+/**
+ * A real AuditService whose only used method is a spy: the helpers only ever
+ * call logAwait, so the stored prisma double is never reached.
+ */
+const auditDouble = (): AuditService => {
+  const audit = new AuditService(asPrisma({}));
+  jest.spyOn(audit, 'logAwait').mockResolvedValue(undefined);
+  return audit;
+};
+
 const refusal = async (promise: Promise<unknown>) => {
   try {
     await promise;
@@ -98,11 +118,11 @@ describe('ict-devices-custody refusal and edge branches', () => {
       const create = jest
         .fn()
         .mockRejectedValue(uniqueOn('tenant_id', 'intent_id'));
-      const audit = { logAwait: jest.fn() };
+      const audit = auditDouble();
       await expect(
         registerDeviceAtomically(
-          mkPrisma({ ict_devices: { create } }) as never,
-          audit as never,
+          asPrisma(mkPrisma({ ict_devices: { create } })),
+          audit,
           registerInput,
         ),
       ).resolves.toBeNull();
@@ -122,11 +142,11 @@ describe('ict-devices-custody refusal and edge branches', () => {
       const create = jest
         .fn()
         .mockRejectedValue(uniqueOn('tenant_id', 'asset_tag'));
-      const audit = { logAwait: jest.fn() };
+      const audit = auditDouble();
       const error = await refusal(
         registerDeviceAtomically(
-          mkPrisma({ ict_devices: { create } }) as never,
-          audit as never,
+          asPrisma(mkPrisma({ ict_devices: { create } })),
+          audit,
           registerInput,
         ),
       );
@@ -141,11 +161,11 @@ describe('ict-devices-custody refusal and edge branches', () => {
     it('rethrows any other registration failure unchanged', async () => {
       const boom = new Error('boom');
       const create = jest.fn().mockRejectedValue(boom);
-      const audit = { logAwait: jest.fn() };
+      const audit = auditDouble();
       await expect(
         registerDeviceAtomically(
-          mkPrisma({ ict_devices: { create } }) as never,
-          audit as never,
+          asPrisma(mkPrisma({ ict_devices: { create } })),
+          audit,
           registerInput,
         ),
       ).rejects.toBe(boom);
@@ -167,12 +187,12 @@ describe('ict-devices-custody refusal and edge branches', () => {
         ict_devices: { updateMany, findFirst },
         ict_device_custody_events: { create: eventsCreate },
       };
-      const audit = { logAwait: jest.fn() };
+      const audit = auditDouble();
       const error = await refusal(
         correctCustodyAtomically(
-          mkPrisma(tx) as never,
-          audit as never,
-          deviceRow as never,
+          asPrisma(mkPrisma(tx)),
+          audit,
+          deviceRow(),
           custodyInput,
         ),
       );
@@ -215,9 +235,9 @@ describe('ict-devices-custody refusal and edge branches', () => {
       };
       const error = await refusal(
         correctCustodyAtomically(
-          mkPrisma(tx) as never,
-          { logAwait: jest.fn() } as never,
-          deviceRow as never,
+          asPrisma(mkPrisma(tx)),
+          auditDouble(),
+          deviceRow(),
           custodyInput,
         ),
       );
@@ -237,12 +257,12 @@ describe('ict-devices-custody refusal and edge branches', () => {
         ict_devices: { updateMany, findFirst: jest.fn() },
         ict_device_custody_events: { create: eventsCreate },
       };
-      const audit = { logAwait: jest.fn() };
+      const audit = auditDouble();
       await expect(
         correctCustodyAtomically(
-          mkPrisma(tx) as never,
-          audit as never,
-          deviceRow as never,
+          asPrisma(mkPrisma(tx)),
+          audit,
+          deviceRow(),
           custodyInput,
         ),
       ).resolves.toBeNull();
@@ -276,9 +296,9 @@ describe('ict-devices-custody refusal and edge branches', () => {
       };
       const error = await refusal(
         correctCustodyAtomically(
-          mkPrisma(tx) as never,
-          { logAwait: jest.fn() } as never,
-          deviceRow as never,
+          asPrisma(mkPrisma(tx)),
+          auditDouble(),
+          deviceRow(),
           custodyInput,
         ),
       );
@@ -303,9 +323,9 @@ describe('ict-devices-custody refusal and edge branches', () => {
       };
       await expect(
         correctCustodyAtomically(
-          mkPrisma(tx) as never,
-          { logAwait: jest.fn() } as never,
-          deviceRow as never,
+          asPrisma(mkPrisma(tx)),
+          auditDouble(),
+          deviceRow(),
           custodyInput,
         ),
       ).rejects.toBe(boom);
@@ -323,7 +343,7 @@ describe('ict-devices-custody refusal and edge branches', () => {
         ict_device_custody_events: { findFirst: eventsFindFirst },
       };
       const error = await refusal(
-        replayRegisterIntent(prisma as never, 't1', 'org-1', 'i1', 'dg-1'),
+        replayRegisterIntent(asPrisma(prisma), 't1', 'org-1', 'i1', 'dg-1'),
       );
       expect(error?.code).toBe(ErrorCode.ICT_INTENT_CONFLICT);
       expect(error?.getStatus()).toBe(409);
@@ -342,7 +362,7 @@ describe('ict-devices-custody refusal and edge branches', () => {
         ict_device_custody_events: { findFirst: eventsFindFirst },
       };
       await expect(
-        replayRegisterIntent(prisma as never, 't1', 'org-1', 'i1', 'dg-1'),
+        replayRegisterIntent(asPrisma(prisma), 't1', 'org-1', 'i1', 'dg-1'),
       ).resolves.toBeNull();
       expect(eventsFindFirst).not.toHaveBeenCalled();
     });
@@ -358,7 +378,7 @@ describe('ict-devices-custody refusal and edge branches', () => {
         ict_device_custody_events: { findFirst: eventsFindFirst },
       };
       const out = await replayRegisterIntent(
-        prisma as never,
+        asPrisma(prisma),
         't1',
         'org-1',
         'i1',

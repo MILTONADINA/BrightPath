@@ -13,6 +13,11 @@ import {
   invoiceRelationPoisonExistsSql,
 } from './finance-relation-integrity-preflight.helper';
 import { foldLedgerGroups, toReportRow } from './report-currency.helper';
+import { adjustInvoiceLedgerGroups } from './invoice-ledger-aggregate.helper';
+import {
+  invoiceNetAllocationSql,
+  projectInvoiceLedgerMoney,
+} from './invoice-ledger-projection.helper';
 import {
   assertSameReportGeneration,
   decodeReportGenerationCursor,
@@ -97,6 +102,7 @@ export async function loadTermFinancialReport(
             jsonb_build_array(
               i.id, i.invoice_number, i.total_amount::text,
               COALESCE(i.amount_paid, 0)::text, i.currency, i.status,
+              (${invoiceNetAllocationSql(Prisma.sql`i`)})::text,
               i.student_id, i.due_date::text, i.created_at::text,
               i.updated_at::text, s.first_name, s.last_name,
               s.admission_number
@@ -171,10 +177,21 @@ export async function loadTermFinancialReport(
         }),
       ]);
       const fold = foldLedgerGroups(
-        groups,
+        await adjustInvoiceLedgerGroups(
+          tx,
+          tenantId,
+          groups,
+          Prisma.sql`AND i.term_id = ${termId}::uuid AND i.status IN (${Prisma.join([...OUTSTANDING_INVOICE_STATUSES, 'paid'])})`,
+          actorScope,
+        ),
         explicitCurrencyOrNull(tenant?.currency),
       );
-      const page = toGenerationBoundPage(rows, limit, total, generation);
+      const page = toGenerationBoundPage(
+        await projectInvoiceLedgerMoney(tx, tenantId, rows, actorScope),
+        limit,
+        total,
+        generation,
+      );
       return {
         totalExpected: fold.totalExpected,
         totalCollected: fold.totalCollected,

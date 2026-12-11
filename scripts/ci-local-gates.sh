@@ -459,7 +459,7 @@ node scripts/check-backend-build-hermetic.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
-node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 8
+node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 9
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -1839,6 +1839,12 @@ node scripts/check-semgrep-money-patterns.mjs --selftest \
   && python3 scripts/check-flutter-money-scale.py
 [ $? -ne 0 ] && fail=1
 
+# INV-MONEY-063 / SEC-045 and SEC-046: ledger-allocated invoice lifecycle and reads.
+(cd backend && npx jest --runTestsByPath \
+  src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts \
+  src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[39] Portal money is never formatted without saying WHICH money."
 echo "     apps/portal/src/lib/utils.ts declares formatCurrency(amount,"
 echo "     currency = \"KES\"), so formatCurrency(x) stamps Kenyan shillings on"
@@ -2399,9 +2405,11 @@ for selfhost_f in $selfhost_files; do
   case "$selfhost_f" in
     deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
     deploy/selfhost/tests/backend-env-passthrough.test.mjs) ;; # INV-VERIFY-095, floor below
+    deploy/selfhost/tests/asymmetric-jwt.test.mjs) ;; # P5 signer and service-key contract, floor below
     deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
+    deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
@@ -2413,6 +2421,10 @@ for selfhost_f in $selfhost_files; do
   esac
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1
@@ -2664,6 +2676,20 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
 jest_repo_contract_floor 439
 [ $? -ne 0 ] && fail=1
 
+# INV-AUTHZ-130: Amendment 4 section 8 signed boot, restart attacks and HTTP sign-in proofs.
+(cd backend && npx jest -c jest.repo-contract.config.js --runTestsByPath \
+  src/release-authority/boot-baseline-v2.repo-contract.test.ts \
+  src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
+# INV-AUTHZ-130/131: backend-only bootstrap coverage and catalogue-wide authority census.
+(cd backend && npx jest --runTestsByPath \
+  src/release-authority/boot-runtime-bootstrap.spec.ts \
+  src/finance/finance-student-statement.ledger.spec.ts \
+  src/common/tenancy/G3.3.first-half-operations.spec.ts \
+  src/common/separation-of-duty.census.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation
 # of the existing school-role, machine-credential and session boundaries.
 # INV-SEC-185: the source census is separate from executable message proofs.
@@ -2684,11 +2710,45 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
   src/common/emailed-link-inventory.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-SEC-216 / SEC-044, SEC-049, SEC-050: current replay authority and clean input refusals.
+(cd backend && npx jest --runTestsByPath \
+  src/files/usage/fr-006-file-attach.spec.ts \
+  src/search/malformed-input.SEC-049.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+(cd backend && npx jest -c jest.repo-contract.config.js --runTestsByPath \
+  src/settings/admission-number.SEC-050.repo-contract.test.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
+# INV-SEC-217 / SEC-041: concurrent legacy and current backup-code claims.
+# SEC-048 HTTP rotation and sibling proofs run in the existing gate [83]
+# auth--bff-mfa.pglite contract (23 scenarios; no external provider or database).
+(cd backend && npx jest --runTestsByPath \
+  src/security/security.service.spec.ts \
+  src/security/mfa-backup-code-hardening.spec.ts \
+  src/auth-ceremonies/mfa-ceremony.controller.spec.ts \
+  src/auth/web-ceremonies/bff-mfa-challenge.controller.spec.ts \
+  src/auth/web-ceremonies/bff-mfa-custody.helper.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+# Explicit runner binding for the traceability graph; gate [83] also asserts
+# its complete scenario count through the registered cross-repo wrapper.
+TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commonjs"}' \
+  node backend/src/auth/web-ceremonies/bff-mfa.pglite-runner.cjs
+[ $? -ne 0 ] && fail=1
+
 # INV-TENANCY-089 / SEC-089: consent subject authority and shared-table kind.
 (cd backend && npx jest --runTestsByPath \
   src/gdpr/gdpr-consents-scope.SEC-089.spec.ts \
   src/settings/tenant-settings-kind.SEC-089.spec.ts \
   src/students/child-consent-policy.controller.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
+# INV-TENANCY-081: school existence opacity, including no-effect previews.
+(cd backend && npx jest --runTestsByPath \
+  src/auth/authorization-snapshot.helper.spec.ts \
+  src/auth/school-object-opacity.http.spec.ts \
+  src/auth/named-school-opacity.SEC-069.http.spec.ts \
+  src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts \
+  src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
 # INV-CONC-067 / INV-STORAGE-031: registry-derived replay-safety and actual-byte

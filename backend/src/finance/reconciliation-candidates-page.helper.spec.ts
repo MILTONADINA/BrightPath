@@ -21,12 +21,8 @@ describe('reconciliation candidate pagination', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-    prisma.$queryRaw.mockResolvedValue([
-      {
-        poisoned_invoice_relation: false,
-        poisoned_payment_relation: false,
-      },
-    ]);
+    // No poisoned relations and no ledger allocations in these fixtures.
+    prisma.$queryRaw.mockResolvedValue([]);
     prisma.$transaction.mockImplementation(
       (operation: (tx: unknown) => unknown) => operation(prisma),
     );

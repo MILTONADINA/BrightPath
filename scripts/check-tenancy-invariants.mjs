@@ -755,7 +755,8 @@ export const TRIAGE_SIZE = 298;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
-export const TRIAGE_SHA256 = '356ef150282c325a63be0fd5ff40a2fb64caa604946bbb712b7181742c670f7d';
+// SEC-045/046: two finance import additions move citations only; all 298 rows retain their identity, class and rationale.
+export const TRIAGE_SHA256 = 'a5f2bacf564d6a2c26cf0581d5c738a16d2ac4849e1d7368f91a1ebe0d82e15e';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

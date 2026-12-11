@@ -15565,14 +15565,17 @@
             "name": "q",
             "required": true,
             "in": "query",
+            "description": "Search text",
             "schema": {
+              "maxLength": 1000,
               "type": "string"
             }
           },
           {
             "name": "limit",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted",
             "schema": {
               "type": "number"
             }
@@ -15614,32 +15617,45 @@
             "name": "q",
             "required": true,
             "in": "query",
+            "description": "Search text",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": true,
-            "in": "query",
-            "schema": {
+              "maxLength": 1000,
               "type": "string"
             }
           },
           {
             "name": "limit",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted",
             "schema": {
               "type": "number"
             }
           },
           {
             "name": "offset",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Integer-valued offset from 0 to 2147483647; decimal and exponential numeric forms are accepted",
             "schema": {
               "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           }
         ],
@@ -168955,7 +168971,7 @@
             "description": "AUTH.SESSION.EXPIRED stale or revoked session"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Cookie-session callers must use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -226129,12 +226145,12 @@
           "idempotency_key": {
             "type": "string",
             "pattern": "^sha256:[0-9a-f]{64}$",
-            "description": "PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes."
+            "description": "Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation."
           },
           "evidence_digest": {
             "type": "string",
             "pattern": "^sha256:[0-9a-f]{64}$",
-            "description": "PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes."
+            "description": "Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation."
           }
         },
         "required": [

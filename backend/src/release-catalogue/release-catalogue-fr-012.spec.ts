@@ -79,6 +79,8 @@ describe('FR-012 boot/meta routes carry an explicit class and boot rule', () => 
         admitted: new Set(),
       });
       const independent =
+        e.deny_only !== true &&
+        e.control_plane === undefined &&
         e.operation_class !== 'GENERIC_SYNC' &&
         e.boot_rule !== undefined &&
         MANIFEST_INDEPENDENT_BOOT_RULES.has(e.boot_rule);

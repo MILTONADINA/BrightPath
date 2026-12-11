@@ -1,3 +1,5 @@
+import { ModuleRef } from '@nestjs/core';
+import { admittedBeyondBaseline } from '../release-authority/signed-profile-opens.helper';
 import { Module, Global } from '@nestjs/common';
 import { NativeSessionController } from './native-session.controller';
 import { NativeSessionService } from './native-session.service';
@@ -181,6 +183,7 @@ const authDevRoutes =
         SupabaseStrategy,
         EmailService,
         SystemEmailLinkCustody,
+        ModuleRef,
       ],
       useFactory: (
         bff: BffWebSessionRuntime | null,
@@ -188,6 +191,7 @@ const authDevRoutes =
         strategy: SupabaseStrategy,
         email: EmailService,
         custody: SystemEmailLinkCustody,
+        moduleRef: ModuleRef,
       ) =>
         createWebCeremoniesRuntime(
           process.env,
@@ -196,6 +200,7 @@ const authDevRoutes =
           undefined,
           strategy,
           new EmailCeremonyLinkMailer(email, custody),
+          (operationId) => admittedBeyondBaseline(moduleRef, operationId),
         ),
     },
     {

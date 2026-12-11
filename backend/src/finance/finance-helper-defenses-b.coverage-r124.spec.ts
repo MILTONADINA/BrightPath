@@ -62,15 +62,17 @@ describe('R124 finance helper defensive branches B', () => {
 
     it('extracts Prisma status-set input and rejects a lost invoice update CAS', async () => {
       const prisma = {
-        $queryRaw: jest.fn().mockImplementation((query) =>
-          query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+        $queryRaw: jest.fn().mockImplementation((query: Prisma.Sql) =>
+          query.text.includes('locked_invoice AS MATERIALIZED')
             ? [{ invoices: 1n }]
-            : [
-                {
-                  poisoned_invoice_relation: false,
-                  poisoned_payment_relation: false,
-                },
-              ],
+            : query.text.includes('AS net_allocated')
+              ? [{ obligation_id: INVOICE, net_allocated: '0.00' }]
+              : [
+                  {
+                    poisoned_invoice_relation: false,
+                    poisoned_payment_relation: false,
+                  },
+                ],
         ),
         $transaction: jest.fn((work) => work(prisma)),
         profiles: {
@@ -80,6 +82,7 @@ describe('R124 finance helper defensive branches B', () => {
           findFirst: jest.fn().mockResolvedValue({
             status: 'draft',
             amount_paid: '0.00',
+            total_amount: '100.00',
           }),
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         },

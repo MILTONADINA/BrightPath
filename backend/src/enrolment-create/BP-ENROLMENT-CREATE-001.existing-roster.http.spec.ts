@@ -543,7 +543,7 @@ describe('BP-ENROLMENT-CREATE-AC-001 existing-roster HTTP/controller boundary', 
       const before = structuredClone(store.tables);
       const body =
         path === PREREQUISITES ? prerequisiteBody() : membershipBody();
-      await post(path, { ...body, organization_id: OTHER_SCHOOL }).expect(403);
+      await post(path, { ...body, organization_id: OTHER_SCHOOL }).expect(404);
       expect(transaction).not.toHaveBeenCalled();
       expectNoEffect(before, 0);
     },

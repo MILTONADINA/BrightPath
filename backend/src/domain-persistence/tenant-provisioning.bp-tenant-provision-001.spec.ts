@@ -18,6 +18,7 @@ import { hashInvitationToken } from '../identity/identity-invitation-token.helpe
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
 import { TenantProvisioningService } from './tenant-provisioning.service';
 import { BOOTSTRAP_OWNER_CEILING_REF } from './tenant-provisioning-owner-invitation.helper';
+import { provisioningElevationFixture } from './tenant-provisioning-elevation.spec-helper';
 
 /**
  * BP-TENANT-PROVISION-001 (feature 14 FR-013; CTO decision 2026-11-28 under
@@ -72,11 +73,13 @@ const WRITES = [
   'identity_invitations.create',
   'audit_logs.create',
   'audit.logAwait',
+  'control_plane_audit_facts.create',
 ] as const;
 
 function world() {
   const db = grantStoreFake();
   seedOperator(db);
+  const elevation = provisioningElevationFixture(OPERATOR);
   // The invitee exists at the provider (setup step) but belongs to no tenant.
   db.profiles.rows.push({
     id: OWNER,
@@ -130,8 +133,12 @@ function world() {
     }),
   });
   failing('audit_logs', db.audit_logs);
+  failing('control_plane_audit_facts', db.control_plane_audit_facts);
   const store: Record<string, unknown> = {
     ...db,
+    bff_sessions: elevation.bff_sessions,
+    mfa_factor_bindings: elevation.mfa_factor_bindings,
+    session_elevations: elevation.session_elevations,
     // The legitimate bootstrap invitee has confirmed this provider address.
     $queryRaw: jest.fn((sql: { sql: string; values: unknown[] }) => {
       expect(sql.sql).toMatch(/email_confirmed_at\s+IS\s+NOT\s+NULL/i);
@@ -169,6 +176,8 @@ function world() {
     Object.values(store).filter((t): t is { rows: Row[] } =>
       Array.isArray((t as { rows?: unknown })?.rows),
     );
+  const tenants = store.tenants as ReturnType<typeof table>;
+  tenants.count.mockImplementation(() => Promise.resolve(tenants.rows.length));
   store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {
     const snapshot = tables().map((t) => t.rows.map((r) => ({ ...r })));
     try {
@@ -211,6 +220,12 @@ function world() {
     audit as never,
     ports,
   );
+  const provision = service.provision.bind(service);
+  jest
+    .spyOn(service, 'provision')
+    .mockImplementation((actor, input) =>
+      provision(actor, input, elevation.issue(input)),
+    );
   const accept = (
     token: string,
     at = new Date(),
@@ -248,6 +263,8 @@ function world() {
     control,
     leftovers,
     principals,
+    elevation,
+    rawProvision: provision,
   };
 }
 
@@ -359,6 +376,7 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
       );
       expect(w.leftovers()).toEqual(NOTHING);
       expect(w.tokens).toHaveLength(0);
+      expect(w.elevation.session_elevations.rows[0].consumed_at).toBeNull();
       const [failed, ...more] = w.rows('tenant_provisioning_intents');
       expect(more).toHaveLength(0);
       expect(failed.state).toBe('FAILED');
@@ -379,6 +397,22 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
       expect(w.tokens).toHaveLength(1);
     },
   );
+
+  it('P2 real provisioning commits the elevation with the aggregate and refuses its replay', async () => {
+    const w = world();
+    const use = w.elevation.issue(dto);
+    const first = await w.rawProvision(OPERATOR, dto, use);
+    expect(first.state).toBe('COMMITTED');
+    expect(w.elevation.session_elevations.rows[0]).toMatchObject({
+      consumed_at: expect.any(Date),
+      revoked_at: expect.any(Date),
+    });
+    await expect(w.rawProvision(OPERATOR, dto, use)).rejects.toMatchObject({
+      code: ErrorCode.AUTH_ELEVATION_REQUIRED,
+    });
+    expect(w.rows('tenants')).toHaveLength(1);
+    expect(w.rows('identity_invitations')).toHaveLength(1);
+  });
 
   it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0040-R01-AC-001: a replay returns the first result and issues no second invitation; a changed body or owner under the same intent is refused', async () => {
     const w = world();
@@ -402,6 +436,25 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
     });
     expect(w.leftovers()).toMatchObject({ tenants: 1, invitations: 1 });
     expect(w.tokens).toHaveLength(1);
+  });
+
+  it('B1 committed recovery spends its fresh proof once with zero additional effects', async () => {
+    const w = world();
+    const first = await w.rawProvision(OPERATOR, dto, w.elevation.issue(dto));
+    const before = w.leftovers();
+    const use = w.elevation.issue(dto);
+    const recovered = await w.rawProvision(OPERATOR, dto, use);
+    expect(recovered).toEqual(first);
+    expect(w.leftovers()).toEqual(before);
+    expect(w.tokens).toHaveLength(1);
+    expect(w.elevation.session_elevations.rows[0]).toMatchObject({
+      consumed_at: expect.any(Date),
+      revoked_at: expect.any(Date),
+    });
+    await expect(w.rawProvision(OPERATOR, dto, use)).rejects.toMatchObject({
+      code: ErrorCode.AUTH_ELEVATION_REQUIRED,
+    });
+    expect(w.leftovers()).toEqual(before);
   });
 
   it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0467-R01-AC-001: a principal without a live platform-operator grant is refused before any read or write', async () => {

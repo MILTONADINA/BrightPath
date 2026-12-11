@@ -1,4 +1,4 @@
-import { verifyBootPolicy } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
 import {
   practiceStackFindings,
   practiceStackMarked,
@@ -54,7 +54,11 @@ export function releaseControlRuntimeRefusal(
     boot.artifact_manifest_digest === null
   )
     return 'RELEASE_CONTROL_BOOT_UNVERIFIED';
-  const verdict = verifyBootPolicy(policy_bytes, anchor_digest, observation);
+  const verdict = verifyInstalledBootPolicy(
+    policy_bytes,
+    anchor_digest,
+    observation,
+  );
   if (!verdict.ok) return 'RELEASE_CONTROL_BOOT_UNVERIFIED';
   if (practiceStackFindings(verdict.policy, target, env).length > 0)
     return 'RELEASE_CONTROL_PRACTICE_TARGET_REFUSED';

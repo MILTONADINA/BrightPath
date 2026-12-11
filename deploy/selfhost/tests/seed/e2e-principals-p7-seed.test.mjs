@@ -32,7 +32,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 ALTER TABLE auth.users ADD COLUMN instance_id uuid, ADD COLUMN confirmation_token text, ADD COLUMN recovery_token text,
   ADD COLUMN email_change_token_new text, ADD COLUMN email_change text, ADD COLUMN phone_change text,
   ADD COLUMN phone_change_token text, ADD COLUMN reauthentication_token text, ADD COLUMN email_change_token_current text,
-  ADD COLUMN is_sso_user boolean DEFAULT false;
+  ADD COLUMN IF NOT EXISTS is_sso_user boolean DEFAULT false;
 CREATE TABLE auth.identities (id uuid, user_id uuid, identity_data jsonb, provider text, provider_id text,
   last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz, PRIMARY KEY (provider_id, provider));
 CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY, user_id uuid, factor_type text, status text);

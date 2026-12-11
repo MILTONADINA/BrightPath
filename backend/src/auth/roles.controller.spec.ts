@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { RolesController } from './roles.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
@@ -969,7 +969,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
       .canActivate(context as never)
       .then(() => null)
       .catch((error: unknown) => error);
-    expect(denial).toBeInstanceOf(ForbiddenException);
+    expect(denial).toBeInstanceOf(NotFoundException);
     const message = (denial as Error).message;
     expect(message).not.toContain(SCHOOL_B);
     expect(message).not.toContain(PRINCIPAL_ID);

@@ -28,7 +28,7 @@
  *   is produced and no resource-scoped operation is admitted by this snapshot.
  */
 import { createHash } from 'crypto';
-import { ForbiddenException, type Logger } from '@nestjs/common';
+import { NotFoundException, type Logger } from '@nestjs/common';
 import {
   APP_ROLES,
   type AppRole,
@@ -355,7 +355,8 @@ type OrganizationReader = Pick<PrismaService, 'organizations' | 'schools'>;
 /**
  * Resolve named ids to REAL organizations of this tenant. Every read carries
  * the explicit tenant predicate (Prisma is service_role and bypasses RLS). A
- * value that is not an organization or school of this tenant is not a claim.
+ * missing, foreign or ambiguous value receives the same opaque not-found as
+ * an existing school outside the route-authorizing scope (SEC-069).
  */
 export async function resolveNamedOrganizations(
   prisma: OrganizationReader,
@@ -363,13 +364,18 @@ export async function resolveNamedOrganizations(
   named: readonly string[],
 ): Promise<string[]> {
   if (named.length === 0) return [];
+  // PostgreSQL UUID equality ignores casing and returns lowercase ids. Match
+  // that canonical form before membership checks; spelling is not authority.
+  const canonicalNamed = [...new Set(named.map((id) => id.toLowerCase()))];
   const organizations = await prisma.organizations.findMany({
-    where: { id: { in: [...named] }, tenant_id: tenantId },
+    where: { id: { in: canonicalNamed }, tenant_id: tenantId },
     select: { id: true },
-    take: named.length,
+    take: canonicalNamed.length,
   });
-  const organizationIds = new Set(organizations.map(({ id }) => id));
-  const unresolved = named.filter((id) => !organizationIds.has(id));
+  const organizationIds = new Set(
+    organizations.map(({ id }) => id.toLowerCase()),
+  );
+  const unresolved = canonicalNamed.filter((id) => !organizationIds.has(id));
   const schools = unresolved.length
     ? await prisma.schools.findMany({
         where: { id: { in: unresolved }, tenant_id: tenantId },
@@ -377,13 +383,18 @@ export async function resolveNamedOrganizations(
         take: unresolved.length,
       })
     : [];
+  if (
+    unresolved.some(
+      (id) => !schools.some((school) => school.id.toLowerCase() === id),
+    )
+  ) {
+    throw new NotFoundException('School not found');
+  }
   for (const school of schools) {
     if (!school.organization_id) {
-      throw new ForbiddenException(
-        'The requested school has no unambiguous organization scope',
-      );
+      throw new NotFoundException('School not found');
     }
-    organizationIds.add(school.organization_id);
+    organizationIds.add(school.organization_id.toLowerCase());
   }
   return [...organizationIds];
 }
@@ -415,8 +426,5 @@ export async function assertSnapshotCoversNamedOrganizations(
       snapshot.authority.principalId,
     )}, requested=${foreign.length}, denial=NO_LIVE_GRANT`,
   );
-  throw new ForbiddenException(
-    'Your role is not scoped to that school; a role row for one school does ' +
-      'not authorize another',
-  );
+  throw new NotFoundException('School not found');
 }

@@ -2,7 +2,7 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1; N = 124 on the combined tree, so 0 .. 61). The second half is
+ * 0 .. floor(N/2)-1, measured from the combined catalogue). The second half is
  * covered by a sibling worker.
  *
  * Operations decided by finance or dispatch guards run through the REAL
@@ -20,13 +20,20 @@
  *
  * Operations decided by no capability guard (entries 0 .. 14: anonymous probes,
  * BFF session, provider callback, role-label control plane, offline recovery)
- * are NOT_PROVEN here; each test pins the guard list that makes that so.
+ * remain NOT_PROVEN here; each test pins the guard list that makes that so.
+ * Amendment 4's nine new controls/prerequisites are proved separately through
+ * the real BFF intake, SupabaseGuard and deciding live platform authority.
  */
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
+import {
+  controlAuthorityMatrix,
+  controlGuardKind,
+  type ControlGuardKind,
+} from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import {
   FIRST_SCHOOL_ROLES,
@@ -158,7 +165,7 @@ const NOT_PROVEN: Readonly<
   },
 };
 
-type GuardKind = 'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH';
+type GuardKind = 'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH' | ControlGuardKind;
 
 interface Row {
   readonly id: string;
@@ -214,6 +221,8 @@ function holderOf(capabilities: readonly string[]): string | undefined {
 }
 
 function rowOf(id: string, route: CompiledRoute): Row | undefined {
+  const control = controlGuardKind(id);
+  if (control) return { id, route, guard: control, holder: undefined };
   const guards = routeGuards(route);
   if (guards.includes(CommDispatchCapabilityGuard)) {
     return { id, route, guard: 'DISPATCH', holder: 'dispatch-test-source' };
@@ -639,9 +648,9 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Dispatch plus the shifted finance boundary: measured from the 124-entry
-    // combined catalogue, not a wider NOT_PROVEN exception.
-    expect(GUARD_IDS.length).toBe(47);
+    // Amendment 4 adds nine decided controls/prerequisites and shifts the
+    // finance boundary; none is added to the NOT_PROVEN exception set.
+    expect(GUARD_IDS.length).toBe(51);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );
@@ -679,6 +688,18 @@ describe('PREFLIGHT G3.3 first half: per-operation authority scenarios through t
       const row = rowsById.get(id);
       expect(row).toBeDefined();
       const r = row as Row;
+      const control = controlGuardKind(id);
+      if (control) {
+        expect(await controlAuthorityMatrix(r.route, control)).toEqual({
+          positive: 'ADMIT',
+          sibling: 'ADMIT',
+          foreignTenant: control === 'SESSION' ? '401' : '403',
+          impersonated: '401',
+          beforeRevocation: 'ADMIT',
+          afterRevocation: control === 'SESSION' ? '401' : '403',
+        });
+        return;
+      }
       expect([id, await matrix(r)]).toEqual([id, expected(r, false)]);
       if (r.guard === 'ADJUSTMENTS') {
         const s = store();

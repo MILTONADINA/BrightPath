@@ -202,8 +202,19 @@ describe('BffMfaCustody.grant', () => {
         const text = sqlOf(query);
         if (text.includes('FROM public.bff_session_principals'))
           return options.principal ?? [{ epoch: before.epoch }];
-        if (text.includes('SELECT id FROM public.bff_sessions'))
-          return options.session ?? [{ id: SESSION }];
+        if (
+          text.includes(
+            'SELECT id, absolute_expires_at FROM public.bff_sessions',
+          )
+        )
+          return (
+            options.session ?? [
+              {
+                id: SESSION,
+                absolute_expires_at: new Date(Date.now() + 7200000),
+              },
+            ]
+          );
         if (text.includes('DELETE FROM public.auth_mfa_code_receipts'))
           return [];
         if (text.includes('INSERT INTO public.auth_mfa_code_receipts'))
@@ -213,6 +224,7 @@ describe('BffMfaCustody.grant', () => {
           text.includes('UPDATE public.auth_mfa_elevations') ||
           text.includes('INSERT INTO public.auth_mfa_elevations') ||
           text.includes('UPDATE public.bff_sessions') ||
+          text.includes('INSERT INTO public.bff_session_handle_history') ||
           text.includes('INSERT INTO public.auth_ceremony_events')
         )
           return [];
@@ -252,7 +264,13 @@ describe('BffMfaCustody.grant', () => {
     );
     expect(sealed).toBeDefined();
     const newEnvelope = sealed!.values[0] as string;
-    expect(crypto.decrypt(newEnvelope, bindingOf(ctx()))).toEqual(fresh);
+    expect(
+      crypto.decrypt(newEnvelope, {
+        ...bindingOf(ctx()),
+        generation: ctx().generation + 1,
+      }),
+    ).toEqual(fresh);
+    expect(() => crypto.decrypt(newEnvelope, bindingOf(ctx()))).toThrow();
 
     const elevation = writes.find((q) =>
       sqlOf(q).includes('INSERT INTO public.auth_mfa_elevations'),

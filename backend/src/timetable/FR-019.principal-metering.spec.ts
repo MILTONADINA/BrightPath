@@ -105,7 +105,7 @@ async function staffRequest(staff: string, ip: string): Promise<object> {
   return req;
 }
 
-describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 metering through the real guard', () => {
+describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (tenant component): metering through the real guard', () => {
   it('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (tenant component): publish, withdraw and exception recording charge the shared storage on the medium tier, keyed per verified principal and not per address', async () => {
     for (const [controller, handler] of HANDLERS) {
       const storage = new RecordingStorage();

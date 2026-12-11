@@ -170,6 +170,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic-publication/grades/:versionId/corrections',
   'publication.grade.withdraw':
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  'publication.grade.draft.save':
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  'publication.grade.decide':
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  'publication.grade.publish':
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
   // Versioned timetable (G2.1 slice B; release-catalogue-timetable-versions.spec.ts
   // reads each binding from its controller).
   'timetable.draft.create': 'POST /api/v1/timetables/drafts',

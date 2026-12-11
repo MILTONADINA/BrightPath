@@ -1671,9 +1671,7 @@ PATCH /api/v1/users/me/consents
 PATCH /api/v1/users/me/profile
 POST /api/v1/academic-publication/attendance/sessions/:sessionId/bulk-mark
 POST /api/v1/academic-publication/grades/:versionId/appeals
-POST /api/v1/academic-publication/grades/:versionId/decision
 POST /api/v1/academic-publication/grades/:versionId/moderation
-POST /api/v1/academic-publication/grades/:versionId/publication
 POST /api/v1/academic-publication/grades/appeals/:appealId/resolution
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview
@@ -3065,7 +3063,6 @@ POST /api/v1/users/me/password-changed
 POST /api/v1/users/notification-preferences
 POST /api/v1/workflow-contract/admissions
 POST /api/v1/workflow-contract/admissions/entries
-PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId
 PUT /api/v1/activities/events/:eventId
 PUT /api/v1/alumni/:id/free-text/achievements
 PUT /api/v1/alumni/:id/free-text/biography

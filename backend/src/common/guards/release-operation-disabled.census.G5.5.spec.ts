@@ -50,8 +50,11 @@ import {
 // dispatch plus 13 existing timetable routes add 14 typed catalogue bindings.
 // Verified by this suite against the full AppModule graph after both picks.
 const COMPILED_BINDINGS = 3233;
-/** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 117;
+/**
+ * Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. The row 30,
+ * 32, 33 grade writes (save, decide, publish) add three.
+ */
+const TYPED_CATALOGUE_BINDINGS = 120;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

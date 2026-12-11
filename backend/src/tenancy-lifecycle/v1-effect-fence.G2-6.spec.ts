@@ -163,6 +163,19 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-GRADE-WITHDRAW-001',
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
   ],
+  // Rows 30, 32, 33: the grade writes behind the listed read-backs.
+  [
+    'BP-GRADE-DRAFT-001',
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  ],
+  [
+    'BP-GRADE-APPROVE-001',
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  ],
+  [
+    'BP-GRADE-PUBLISH-001',
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
+  ],
   // Row 55, the separate enrolment batch (PRODUCT_SPEC BP-ENROLMENT-BATCH-001).
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches'],
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/commit'],
@@ -176,8 +189,6 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
  * the catalogue is not yet total for list A (G2.1).
  */
 const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
-  'POST /api/v1/academic-publication/grades/:versionId/decision',
-  'POST /api/v1/academic-publication/grades/:versionId/publication',
   'POST /api/v1/academic-publication/policy/drafts',
   'POST /api/v1/academic-publication/policy/drafts/:id/sign',
   'POST /api/v1/academic/assessment-policies',
@@ -197,7 +208,6 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'POST /api/v1/schools/:organizationId/learner-onboarding',
   'POST /api/v1/security/sessions/:userId/revoke-all',
   'POST /api/v1/timetables/assign-teacher',
-  'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
 ];
 
 /** Guards that decide authority from CURRENT role grants on every request. */

@@ -278,21 +278,35 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     expect(registry.definitions.size).toBe(0);
   });
 
-  it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {
-    for (const handler of [statementCohort.page, financeStudents.statement]) {
-      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
-        expect.arrayContaining([expect.any(String)]),
-      );
-      expect(
-        Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handler),
-      ).toBeUndefined();
-    }
+  it('row 41: the statement page is decided by the school grant; the per-student statement stays role-label gated with a tenant-wide scope', () => {
+    // Delegated decision 2026-12-11 (not owner-signed): the school-scoped read
+    // (the cohort page) moved to SchoolCapabilityGuard, whose scope is never
+    // tenantWide; the tenant-wide per-student read stays out of the release.
+    expect(
+      Reflect.getMetadata(ROLES_KEY, statementCohort.page),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, statementCohort.page),
+    ).toEqual(['BP-STATEMENT-VIEW-001']);
+    expect(Reflect.getMetadata(ROLES_KEY, financeStudents.statement)).toEqual(
+      expect.arrayContaining([expect.any(String)]),
+    );
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, financeStudents.statement),
+    ).toBeUndefined();
     const tenantId = '00000000-0000-4000-8000-000000000001';
     const scope = scopeFromRoleRows([{ role: 'admin', organization_id: null }]);
     expect(scope.tenantWide).toBe(true);
     expect(invoiceOrganizationWhere(scope, tenantId)).toEqual(
       invoiceOrganizationWhere(undefined, tenantId),
     );
+    const school = '00000000-0000-4000-8000-000000000002';
+    expect(
+      invoiceOrganizationWhere(
+        { tenantWide: false, organizationIds: [school] },
+        tenantId,
+      ),
+    ).not.toEqual(invoiceOrganizationWhere(undefined, tenantId));
   });
 
   it('row 43: the report view is role-grant gated (no label) and a label confers no capability', () => {

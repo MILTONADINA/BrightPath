@@ -123,7 +123,7 @@ function setup(o: Opts = {}) {
   return { service, prisma, tx, bucket, closeCalls };
 }
 
-describe('FR-008 durable file cleanup', () => {
+describe('feature 15 BP-FILE-CLEANUP-001 FR-008 durable file cleanup', () => {
   it('is denied before any recovery, selection or claim while disabled (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
     await expect(service.runOnce()).rejects.toMatchObject({
@@ -229,7 +229,7 @@ describe('FR-008 durable file cleanup', () => {
   });
 });
 
-describe('FR-008 cleanup edge outcomes', () => {
+describe('feature 15 BP-FILE-CLEANUP-001 FR-008 cleanup edge outcomes', () => {
   it('a key shared with another live object is parked for review and never removed', async () => {
     const { service, bucket } = setup({ shared: true });
     expect((await service.runOnce()).outcome).toBe('SHARED_PATH');

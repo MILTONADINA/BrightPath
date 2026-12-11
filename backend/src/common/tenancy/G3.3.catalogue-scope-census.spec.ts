@@ -84,7 +84,9 @@ type Decider =
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
-// and 13 timetable routes; this suite verifies the entire decider partition.
+// and 13 timetable routes, plus the 2026-12-11 delegated rows 21, 23, 27 and
+// 28 (seven SchoolCapabilityGuard routes; delegated, not owner-signed); this
+// suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   AcademicHandlerAdmission: 2,
   FinanceAdjustmentsAdmissionGuard: 29,
@@ -92,11 +94,11 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 31,
+  SchoolCapabilityGuard: 38,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
-const CATALOGUED_TENANT_ROUTES = 106;
+const CATALOGUED_TENANT_ROUTES = 113;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

@@ -136,6 +136,8 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-ACADEMIC-ASSIGNMENT-001',
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   ],
+  // Row 21 prerequisite authorize, 2026-12-11 delegated decision (not owner-signed).
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisites'],
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-memberships'],
   ['BP-PROGRESSION-WITHDRAW-001', 'POST /api/v1/enrollments/:id/withdraw'],
   ['BP-ATTENDANCE-POLICY-001', 'POST /api/v1/attendance/policies'],
@@ -200,7 +202,6 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'POST /api/v1/enrollments/batches/:batchId/cancel',
   'POST /api/v1/enrollments/batches/:batchId/commit',
   'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
-  'POST /api/v1/enrolment-prerequisites',
   'POST /api/v1/finance/payment-reversals/:id/approve',
   'POST /api/v1/finance/payment-reversals/:id/reject',
   'POST /api/v1/finance/payments/:id/reversals',

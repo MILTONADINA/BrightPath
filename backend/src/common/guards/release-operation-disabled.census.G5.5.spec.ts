@@ -52,9 +52,10 @@ import {
 const COMPILED_BINDINGS = 3233;
 /**
  * Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. The row 30,
- * 32, 33 grade writes (save, decide, publish) add three.
+ * 32, 33 grade writes (save, decide, publish) add three; the 2026-12-11
+ * delegated rows 21, 23, 27 and 28 add seven (delegated, not owner-signed).
  */
-const TYPED_CATALOGUE_BINDINGS = 120;
+const TYPED_CATALOGUE_BINDINGS = 127;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

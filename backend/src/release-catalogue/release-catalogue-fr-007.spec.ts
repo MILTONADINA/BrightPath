@@ -151,6 +151,7 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
@@ -160,6 +161,14 @@ const PINNED: Record<string, string> = {
   'attendance.session.commit':
     'POST /api/v1/attendance/configured-sessions/:id/commits',
   'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
+  'attendance.policy.list': 'GET /api/v1/attendance/policies',
+  'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
+  'attendance.commit.read':
+    'GET /api/v1/attendance/configured-sessions/:id/commit',
+  'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
+  'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
+  'attendance.session.roster':
+    'GET /api/v1/attendance/configured-sessions/:id/roster',
   // Grades (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35).
   'academic.assessment_definition.define': 'POST /api/v1/academic/assessments',
   'academic.assessment_definition.change':

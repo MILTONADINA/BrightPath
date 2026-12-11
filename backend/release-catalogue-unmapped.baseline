@@ -323,14 +323,8 @@ GET /api/v1/assignments/parent/:studentId/children
 GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
-GET /api/v1/attendance/configured-sessions
-GET /api/v1/attendance/configured-sessions/:id
-GET /api/v1/attendance/configured-sessions/:id/commit
-GET /api/v1/attendance/configured-sessions/:id/roster
 GET /api/v1/attendance/exports/:id
 GET /api/v1/attendance/markable-classes
-GET /api/v1/attendance/policies
-GET /api/v1/attendance/policies/current
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -2105,7 +2099,6 @@ POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote
 POST /api/v1/enrolment-prerequisite-policies
 POST /api/v1/enrolment-prerequisite-policies/:id/publish
-POST /api/v1/enrolment-prerequisites
 POST /api/v1/entitlements/denial
 POST /api/v1/entitlements/quota/increment
 POST /api/v1/entitlements/subscription

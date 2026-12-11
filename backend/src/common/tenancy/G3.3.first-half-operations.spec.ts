@@ -2,7 +2,7 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1; N = 127 on the combined tree, so 0 .. 62). The second half is
+ * 0 .. floor(N/2)-1; N = 134 on the combined tree, so 0 .. 66). The second half is
  * covered by a sibling worker.
  *
  * Operations decided by finance or dispatch guards run through the REAL
@@ -82,7 +82,7 @@ const N = RELEASE_CATALOGUE_ENTRIES.length;
 const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES.slice(0, Math.floor(N / 2));
 const FIRST_HALF_IDS = FIRST_HALF.map((e) => e.catalogue_operation_id);
 
-/** Entries 0 .. 14: decided by no capability guard; the guard list is pinned. */
+/** Decided by no capability guard; the guard list is pinned. */
 const NOT_PROVEN: Readonly<
   Record<string, { guards: string[]; reason: string }>
 > = {
@@ -120,6 +120,16 @@ const NOT_PROVEN: Readonly<
     guards: [],
     reason:
       'session logout is authenticated by the BFF cookie, not a capability guard',
+  },
+  'finance.refund.request': {
+    guards: ['SupabaseGuard', 'RolesGuard', 'LegacyFinanceWriterGuard'],
+    reason:
+      'legacy ledger refund request decided by a role label (RolesGuard, LegacyFinanceWriterRoute); it entered this half when the 2026-12-11 delegated rows grew N; no finance capability guard decides it (pre-existing, reported)',
+  },
+  'finance.provider.callback': {
+    guards: ['FinanceCollectionOperationContractGuard'],
+    reason:
+      'provider callback carries no user session; the provider signature and tenant correlation decide it; it entered this half when the 2026-12-11 delegated rows grew N',
   },
   'auth.oauth.provider_callback': {
     guards: ['CeremonyReleaseGuard'],
@@ -639,14 +649,17 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Dispatch plus the shifted finance boundary: measured from the 127-entry
-    // combined catalogue (the three row 30, 32, 33 grade writes move
-    // finance.dispute.open into this half), not a wider NOT_PROVEN exception.
-    expect(GUARD_IDS.length).toBe(48);
+    // Dispatch plus the shifted finance boundary: measured from the 134-entry
+    // combined catalogue (the row 30, 32, 33 grade writes and the 2026-12-11
+    // delegated rows move the finance boundary into this half). The one new
+    // NOT_PROVEN ids are finance.refund.request, a role-label route already in
+    // the catalogue, and finance.provider.callback, decided by the provider
+    // signature and tenant correlation.
+    expect(GUARD_IDS.length).toBe(50);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );
-    expect(NOT_PROVEN_IDS.length).toBe(15);
+    expect(NOT_PROVEN_IDS.length).toBe(17);
   });
 });
 

@@ -340,7 +340,7 @@ const historyCase: MutationProofCase<AuditVerifierDeps> = {
   },
 };
 
-describe('FR-004 adverse persistence fixtures falsify each guarantee', () => {
+describe('feature 15 BP-BLUEPRINT-0074-001 FR-004 adverse persistence fixtures falsify each guarantee', () => {
   it('builds independent fixtures: fresh ids, two tenants, sibling schools under one group root', () => {
     const a = buildAdversePersistenceFixture();
     const b = buildAdversePersistenceFixture();

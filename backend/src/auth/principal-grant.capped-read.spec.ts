@@ -208,13 +208,9 @@ describe('INV-VERIFY-013: a capped live-grant read never decides an exit or a du
     it('a grantor whose live grants hit the cap can issue nothing: the stamp would cover only part of the set', async () => {
       const store = new CappedGrantStore(grantorGrants(CAP));
       const { service } = issueHarness(store);
-      const set = await service.delegableSet(
-        actor(),
-        'SCHOOL',
-        SCHOOL_A,
-        store,
-      );
-      expect(set).toMatchObject({ canIssue: false, operations: [] });
+      await expect(
+        service.delegableSet(actor(), 'SCHOOL', SCHOOL_A, store),
+      ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     });
 
     it('a grantor below the cap keeps their delegable operations', async () => {

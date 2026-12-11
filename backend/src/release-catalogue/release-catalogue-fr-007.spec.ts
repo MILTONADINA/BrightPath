@@ -34,6 +34,20 @@ const PINNED: Record<string, string> = {
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
+  'release.authority.admit_artifact':
+    'POST /api/v1/release-authority/manifests/admit-artifact',
+  'release.authority.admit_profile':
+    'POST /api/v1/release-authority/manifests/admit-profile',
+  'release.authority.transition':
+    'POST /api/v1/release-authority/manifests/transitions',
+  'release.authority.recover':
+    'POST /api/v1/release-authority/manifests/recover',
+  'release.authority.lookup': 'GET /api/v1/release-authority/intents/:intentId',
+  'platform.tenant.provision': 'POST /api/v1/platform/tenants/provision',
+  'auth.bff.web_session_elevate': 'POST /api/v1/auth/web-session/elevate',
+  'auth.bff.web_session_mfa_challenge':
+    'POST /api/v1/auth/web-session/mfa/challenge',
+  'auth.bff.web_session_mfa_verify': 'POST /api/v1/auth/web-session/mfa/verify',
   'release.control.admit_manifest': 'POST /api/v1/release-control/admissions',
   'release.control.activate_manifest':
     'POST /api/v1/release-control/activations',

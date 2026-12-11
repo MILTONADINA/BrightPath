@@ -22,7 +22,7 @@ import { resolve } from 'node:path';
 
 /** SHA-256 of docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md. */
 export const AMENDMENT_4_SHA256 =
-  '490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9';
+  'a9d009869c8652fc7564379c001ed7ab1f3a2679bcdc8d8827b286bac69bc2ee';
 export const AMENDMENT_4_PATH =
   'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md';
 export const OWNER_RECEIPT_PRINCIPAL = 'owner';

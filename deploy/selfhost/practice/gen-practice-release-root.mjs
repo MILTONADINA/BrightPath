@@ -1,7 +1,7 @@
 // PRACTICE STACK ONLY. Evidence that never satisfies RELEASE-AUTH-AC-012 (ADR-007 BR-16; TRUST-R2 item 4).
 //
 // Emits a production-FORMAT release root for a local Docker practice stack: a boot policy
-// (brightpath.release-boot-policy.v1) whose every key id, root and target is in the reserved `practice-`
+// (v1 by default, v2 with --boot-policy v2) whose every key id, root and target is in the reserved `practice-`
 // namespace, the root-signed boot-installation receipt, the signed artifact manifest over the shipped
 // operation catalogue, the build-provenance file, the signed DISABLED-cohort profile manifest and its refused
 // variants (unsigned, tampered by one byte, expired, wrong key), a boot receipt signed by a different
@@ -38,7 +38,16 @@ function parseArgs(argv) {
     const name = flag.slice(2);
     if (name === 'omit') out.omit.push(value);
     else if (
-      ['backend', 'out', 'instance', 'environment', 'tenant', 'school', 'version'].includes(name)
+      [
+        'backend',
+        'out',
+        'instance',
+        'environment',
+        'tenant',
+        'school',
+        'version',
+        'boot-policy',
+      ].includes(name)
     )
       out[name] = value;
     else if (name === 'artifact-root') out.artifactRoot = resolve(value);
@@ -55,6 +64,8 @@ function parseArgs(argv) {
   out.version = Number(out.version ?? '1');
   if (!Number.isInteger(out.version) || out.version < 1)
     refuse('Refusing: --version must be a positive integer');
+  if (out['boot-policy'] !== undefined && out['boot-policy'] !== 'v2')
+    refuse('Refusing: --boot-policy must be v2');
   return out;
 }
 
@@ -87,6 +98,8 @@ function loadBackend(root) {
     canonical: ra('release-authority-canonical.helper'),
     manifest: ra('manifest-admission.helper'),
     verifier: ra('boot-policy-verifier.helper'),
+    v2: ra('boot-policy-v2.helper'),
+    ownerReceipt: ra('owner-receipt.helper'),
     receipt: ra('boot-installation-receipt.helper'),
     probe: ra('production-boot-probe.helper'),
     identity: ra('build-artifact-identity.helper'),

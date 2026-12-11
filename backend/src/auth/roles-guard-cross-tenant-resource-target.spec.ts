@@ -1,4 +1,8 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { APP_ROLES } from './app-roles';
 import { RolesGuard, type RoleScopedRequest } from './roles.guard';
@@ -223,9 +227,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
       () => undefined,
       (error: unknown) => error,
     );
-    expect(denial).toBeInstanceOf(ForbiddenException);
+    expect(denial).toBeInstanceOf(NotFoundException);
     expect(
-      JSON.stringify((denial as ForbiddenException).getResponse()),
+      JSON.stringify((denial as NotFoundException).getResponse()),
     ).not.toContain(RESOURCE);
     // The school predicate is explicit and tenant-bound (service_role bypasses RLS).
     expect(prisma.organizations.findMany).toHaveBeenCalledWith(

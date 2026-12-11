@@ -31,8 +31,10 @@ describe('SearchController', () => {
 
   describe('endpoint methods', () => {
     it('rejects a non-UUID tenant context (SEC-2 filter-injection guard)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: "x' OR 1=1" } } as never;
-      await expect(controller.globalSearch(req, 'john')).rejects.toThrow(
+      const req = Object.assign(new Request('http://localhost'), {
+        user: { sub: 'u1', tenant_id: "x' OR 1=1" },
+      });
+      await expect(controller.globalSearch(req, { q: 'john' })).rejects.toThrow(
         'Invalid tenant context',
       );
     });
@@ -68,7 +70,7 @@ describe('SearchController', () => {
       const req = {
         user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
       };
-      const result = await ctrl.globalSearch(req, 'test', 5);
+      const result = await ctrl.globalSearch(req, { q: 'test', limit: 5 });
       expect(result.query).toBe('test');
       expect(result.results).toHaveProperty('students');
     });
@@ -77,7 +79,12 @@ describe('SearchController', () => {
       const req = {
         user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
       };
-      await ctrl.searchStudents(req, 'john', 'active', 10, 0);
+      await ctrl.searchStudents(req, {
+        q: 'john',
+        status: 'active',
+        limit: 10,
+        offset: 0,
+      });
       expect(mockSvc.searchStudents).toHaveBeenCalledWith(
         '11111111-2222-4333-8444-555555555555',
         { tenantWide: false, organizationIds: [] },
@@ -142,7 +149,10 @@ describe('SearchController', () => {
         user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
       };
       try {
-        await branchCtrl.globalSearch(req as any, 'test', 0);
+        await branchCtrl.globalSearch(
+          Object.assign(new Request('http://localhost'), req),
+          { q: 'test', limit: 0 },
+        );
       } catch (_) {}
     });
 
@@ -151,7 +161,10 @@ describe('SearchController', () => {
         user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
       };
       try {
-        await branchCtrl.globalSearch(req as any, 'test', undefined as any);
+        await branchCtrl.globalSearch(
+          Object.assign(new Request('http://localhost'), req),
+          { q: 'test' },
+        );
       } catch (_) {}
     });
 
@@ -160,7 +173,10 @@ describe('SearchController', () => {
         user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
       };
       try {
-        await branchCtrl.searchStudents(req as any, 'john', 'active', 10, 5);
+        await branchCtrl.searchStudents(
+          Object.assign(new Request('http://localhost'), req),
+          { q: 'john', status: 'active', limit: 10, offset: 5 },
+        );
       } catch (_) {}
     });
 
@@ -170,11 +186,8 @@ describe('SearchController', () => {
       };
       try {
         await branchCtrl.searchStudents(
-          req as any,
-          'john',
-          undefined,
-          undefined,
-          undefined,
+          Object.assign(new Request('http://localhost'), req),
+          { q: 'john' },
         );
       } catch (_) {}
     });
@@ -183,11 +196,10 @@ describe('SearchController', () => {
       const req = { user: { sub: 'u1', tenant_id: null } };
       try {
         await branchCtrl.searchStudents(
-          req as any,
-          'john',
-          undefined,
-          10,
-          undefined,
+          Object.assign(new Request('http://localhost'), {
+            user: { sub: req.user.sub },
+          }),
+          { q: 'john', limit: 10 },
         );
       } catch (_) {}
     });

@@ -3,9 +3,9 @@
 > The single ordered procedure is [HOSTED_RUNBOOK.md](HOSTED_RUNBOOK.md). This
 > document retains source contracts, command details and historical findings;
 > its numbered sections are references, not a second bring-up order. In
-> particular, the current operator-session source is registered, while the v2
-> bootstrap and prerequisite integration remain incomplete. Use the runbook's
-> current boundaries.
+> particular, the current operator-session source is registered and v2 boot can
+> install its first signed baseline; prerequisite/provider HTTP proof remains
+> separate. Use the runbook's current boundaries.
 
 This is a deployment procedure, not a release approval or a claim that a hosted
 project has been exercised. No command here authorizes an agent to sign, deploy,
@@ -54,6 +54,11 @@ backend/. The owner uses an isolated deployment-administration process with the
 production DATABASE_URL and BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET injected by the
 deployment secret environment. No `.env` file is loaded by this CLI. Do not
 change NODE_ENV to development to reach a hosted database.
+
+Before creating ANY provider account or application principal, install the
+signed v2 baseline on the empty target (HOSTED_RUNBOOK steps 7–8). The bootstrap
+measures both populations empty and will refuse even disabled existing accounts.
+Once installed, restarts do not replace or re-enable that baseline.
 
 OWNER: create exactly the intended operator in the provider's administrative
 Auth Users console while public signups remain OFF. Set its password through the
@@ -150,6 +155,19 @@ and client_contracts. Those values come from the owner's custody ceremony and
 exact target, not guessed defaults. No private-key field exists. `verify` below
 rejects invalid policy/receipt/signature inputs; preparation alone approves
 nothing.
+
+For v2 explicitly set `boot_policy_schema` to
+`brightpath.release-boot-policy.v2` and supply
+`runtime_inputs.profile_contract`, `runtime_inputs.baseline_contract` and
+`runtime_inputs.baseline_profile_body`, each bound to the independently measured
+artifact. The policy pins both contracts and the baseline content digest.
+Protect and ship `profile-contract.json`, `baseline-contract.json` and the
+separately signed `baseline-profile.json` beside the five public files below.
+`show-profile BODY [PAYLOAD_OUT]` handles baseline and school/cohort bodies;
+`show-widen BODY [PAYLOAD_OUT]` handles root WIDEN receipts. Each prints exact
+signing bytes and their digest, optionally creates a payload file without
+overwriting, and never signs. See HOSTED_RUNBOOK step 11 for the owner-only
+signing continuation; generation alone enables nothing.
 
 `prepare` emits:
 

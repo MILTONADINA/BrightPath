@@ -72,8 +72,18 @@ export function fakePrisma(tables: Record<string, Row[]>) {
                 : arg,
             );
         if (table === '$queryRaw')
-          return () => {
+          return (sql: { text: string; values: unknown[] }) => {
             seen.push({ table, op: 'raw', where: undefined });
+            if (sql.text.includes('AS net_allocated')) {
+              return Promise.resolve(
+                (tables.invoices ?? [])
+                  .filter((row) => sql.values.includes(row.id))
+                  .map((row) => ({
+                    obligation_id: row.id,
+                    net_allocated: '0.00',
+                  })),
+              );
+            }
             return Promise.resolve(tables.$queryRaw ?? []);
           };
         if (table === '$executeRaw')

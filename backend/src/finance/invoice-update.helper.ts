@@ -10,6 +10,7 @@ import {
   paymentPlanOrganizationWhere,
 } from './finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 /** Extract the target status from a Prisma status update input (string or {set}). */
 function targetStatusOf(
@@ -71,7 +72,7 @@ export async function updateInvoice(
           tenant_id: tenantId,
           ...invoiceOrganizationWhere(actorScope, tenantId),
         },
-        select: { status: true, amount_paid: true },
+        select: { status: true, amount_paid: true, total_amount: true },
       });
       if (!current) {
         throw new DomainException(
@@ -79,10 +80,18 @@ export async function updateInvoice(
           'Invoice not found',
         );
       }
+      const projected = (
+        await projectInvoiceLedgerMoney(
+          tx,
+          tenantId,
+          [{ ...current, id }],
+          actorScope,
+        )
+      )[0];
       assertGenericInvoiceTransition(
-        current.status,
+        projected.status,
         targetStatusOf(data.status),
-        current.amount_paid,
+        projected.amount_paid,
       );
       const targetStatus = targetStatusOf(data.status);
       if (targetStatus === 'draft') {
@@ -126,7 +135,7 @@ export async function updateInvoice(
           'Invoice status or collected amount changed concurrently; reload before editing',
         );
       }
-      return tx.invoices.findFirst({
+      const row = await tx.invoices.findFirst({
         where: {
           id,
           tenant_id: tenantId,
@@ -136,6 +145,9 @@ export async function updateInvoice(
           invoiceItems: { where: { tenant_id: tenantId } },
         },
       });
+      return row
+        ? (await projectInvoiceLedgerMoney(tx, tenantId, [row], actorScope))[0]
+        : null;
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

@@ -21,6 +21,7 @@ import {
   readFinanceCohortSnapshot,
 } from './finance-relation-integrity-preflight.helper';
 import { financeForbidden } from './finance-refusal';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 /**
  * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
@@ -59,8 +60,8 @@ export class FinanceInvoiceOpsService {
         actorScope,
         invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      (tx) =>
-        tx.invoices.findFirst({
+      async (tx) => {
+        const row = await tx.invoices.findFirst({
           where: {
             id: invoiceId,
             tenant_id: t,
@@ -79,7 +80,11 @@ export class FinanceInvoiceOpsService {
               },
             },
           },
-        }),
+        });
+        return row
+          ? (await projectInvoiceLedgerMoney(tx, t, [row], actorScope))[0]
+          : null;
+      },
     );
   }
 
@@ -110,7 +115,12 @@ export class FinanceInvoiceOpsService {
             ${issue?.lte ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${issue.lte}` : Prisma.empty}
           `,
         });
-        return loadCompleteInvoiceExport(tx, where);
+        return projectInvoiceLedgerMoney(
+          tx,
+          t,
+          await loadCompleteInvoiceExport(tx, where),
+          actorScope,
+        );
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

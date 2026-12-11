@@ -5,6 +5,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
 import { writeProvisioningAggregate } from './tenant-provisioning-aggregate.helper';
 import {
+  consumeProvisioningElevation,
+  type ProvisioningElevationUse,
+} from './tenant-provisioning-elevation.helper';
+import {
   writeOwnerInvitation,
   type WrittenOwnerInvitation,
 } from './tenant-provisioning-owner-invitation.helper';
@@ -16,6 +20,7 @@ export interface ProvisioningCommitInput {
   operatorId: string;
   now: Date;
   config: IdentityCeremonyConfig;
+  elevation?: ProvisioningElevationUse;
 }
 
 export interface ProvisioningCommit {
@@ -40,6 +45,7 @@ export function commitProvisioning(
   input: ProvisioningCommitInput,
 ): Promise<ProvisioningCommit> {
   return prisma.$transaction(async (tx) => {
+    await consumeProvisioningElevation(tx, input.elevation, input.dto);
     const aggregate = await writeProvisioningAggregate(tx, {
       intentRowId: input.intentRowId,
       intentId: input.dto.intent_id,

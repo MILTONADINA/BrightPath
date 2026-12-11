@@ -10,6 +10,7 @@ function queryRawWithCleanRelationPreflights(): jest.Mock {
   const queuedRows: unknown[] = [];
   const queryRaw = jest.fn(async (query: { strings?: readonly string[] }) => {
     const sql = query.strings?.join('?') ?? '';
+    if (sql.includes('AS paid_delta')) return [];
     if (sql.includes('poisoned_invoice_relation')) {
       return [
         {
@@ -520,8 +521,11 @@ describe('FinanceAnalyticsService', () => {
       }
       // The settlement-timing average joins payments; it must be narrowed too,
       // or a NGN school's "days to pay" is averaged over KES settlements.
-      expect(rawSql(1).text).toContain('p.currency');
-      expect(rawSql(1).values).toContain('NGN');
+      const timing = dataRawCalls().find(([query]) =>
+        query.strings.join('?').includes(' AS days'),
+      )![0];
+      expect(timing.strings.join('?')).toContain('p.currency');
+      expect(timing.values).toContain('NGN');
     });
 
     it('FR-009: refuses when the tenant row has no currency instead of assuming KES', async () => {

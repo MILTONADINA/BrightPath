@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { client, errorCode } from './signin-practice.mjs';
+import { webSessionClient } from '../seed/web-session-client.mjs';
 
 function args(argv) {
   const out = {};
@@ -105,7 +106,8 @@ function cases(f, today) {
 async function main() {
   const a = args(process.argv.slice(2));
   const { request } = client(a.origin, readFileSync(a.ca));
-  const sessions = JSON.parse(readFileSync(a.sessions, 'utf8'));
+  const sessions = Object.fromEntries(Object.entries(JSON.parse(readFileSync(a.sessions, 'utf8')))
+    .map(([name, state]) => [name, webSessionClient(request, {}, state)]));
   const f = fixtures(a.fixtures);
   const today = a['session-date'] ?? new Date().toISOString().slice(0, 10);
   const prefixes = { setup: ['P', 'S3', 'S4'], served: ['P', 'S'], journeys: ['P', 'J'], reads: ['P', 'S1', 'S2', 'S6', 'O', 'A', 'J'] }[a.only ?? ''] ?? null;
@@ -122,7 +124,7 @@ async function main() {
     // Repeating one route back to back trips the per-route rate limit in development; space repeats out.
     if (path === previous) await new Promise((done) => setTimeout(done, Number(a['repeat-ms'] ?? 13_000)));
     previous = path;
-    const res = await request(c.method, path, { headers, body: c.body });
+    const res = await (session ? session.request : request)(c.method, path, { headers, body: c.body });
     if (c.keep && typeof res.json?.data?.id === 'string') kept[c.keep] = res.json.data.id;
     const route = path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, ':id').replace(/\?.*$/, '');
     console.log(`| ${a.label} | ${c.name} | ${c.account ?? 'none'} | ${c.method} ${route} | ${res.status} | ${errorCode(res) ?? '-'} |`);

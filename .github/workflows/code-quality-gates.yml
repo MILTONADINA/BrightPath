@@ -52,11 +52,20 @@ jobs:
         with: { deno-version: v2.9.0 }
       - name: Edge runner least-privilege contract
         run: node --test scripts/test-edge-functions.test.mjs
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          channel: 'stable'
-          flutter-version-file: apps/flutter/.fvmrc
-          cache: true
+      # subosito/flutter-action resolves a version from the published release
+      # manifest, and that manifest has no linux-arm64 archive: on the bp-local
+      # Linux ARM64 runners the action failed for every version ("Unable to
+      # determine Flutter version for channel: stable version: 3.50.1
+      # architecture: arm64"), and this required-check job may neither mask nor
+      # skip. The script below obtains the exact apps/flutter/.fvmrc tag from
+      # the official source repository (a tagged checkout builds its own
+      # toolchain on any architecture), caches it under the runner tool cache,
+      # verifies `flutter --version` reports exactly the pin, and puts it on
+      # PATH. The sibling flutter jobs (flutter-ci, android-build,
+      # flutter-release, ios-build) stay GitHub-hosted x64/macos, where the
+      # release manifest does carry their archives.
+      - name: Install the .fvmrc-pinned Flutter SDK
+        run: bash scripts/ci/setup-flutter.sh
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
       # The local gate invokes the graph dashboard's real browser test. The

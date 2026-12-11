@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Header,
   HttpCode,
@@ -35,6 +36,7 @@ import * as Dto from './dto/auth-ceremonies-mfa.dto';
 import * as S from './mfa-ceremony.controller.swagger';
 import { MfaCeremonyService } from './mfa-ceremony.service';
 import { elevationSessionOf } from './mfa-elevation.helper';
+import { hasValidatedBffPrincipal } from '../auth/bff-request-intake.guard';
 
 /** One provider factor as the sign-in step sees it: no secret, no URI, no type. */
 export class AuthCeremoniesMfaFactorDto {
@@ -101,10 +103,16 @@ export class MfaCeremonyController {
   @ApiOperation(S.CHALLENGE_OPERATION)
   @ApiOkResponse({ type: Dto.AuthCeremoniesMfaResultDto })
   @ApiUnauthorizedResponse(S.CHALLENGE_SESSION_EXPIRED)
+  @ApiForbiddenResponse({
+    description:
+      'Cookie-session callers must use the web-session MFA ceremony.',
+  })
   challenge(
     @Req() req: AuthenticatedRequest,
     @Body() body: Dto.AuthCeremoniesMfaChallengeDto,
   ) {
+    if (hasValidatedBffPrincipal(req))
+      throw new ForbiddenException('Use the web-session MFA ceremony');
     const subjectId = subject(req);
     const sessionId = elevationSessionOf(req, subjectId);
     return this.mfa.challenge(subjectId, body.factor_id, body.code, sessionId);

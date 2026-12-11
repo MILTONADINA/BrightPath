@@ -1,12 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard } from './roles.guard';
 import { Reflector } from '@nestjs/core';
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import { ForbiddenException } from '@nestjs/common';
+
 import { ROLES_KEY } from './roles.decorator';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SaasRenewalPlatformController } from '../subscriptions/lifecycle/saas-renewal-platform.controller';
@@ -814,7 +818,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const otherSchool = build([{ role: 'admin', organization_id: SCHOOL_B }]);
     await expect(
       otherSchool.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
   });
 });
 

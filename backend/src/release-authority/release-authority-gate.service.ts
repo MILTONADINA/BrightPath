@@ -21,7 +21,10 @@ import {
   type ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { decideAdmission } from './release-authority-decision.helper';
+import {
+  decideAdmission,
+  profileOpensOperation,
+} from './release-authority-decision.helper';
 import {
   resolveExecutionBoundary,
   type ResolvedExecution,
@@ -149,6 +152,17 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       this.deny('AUTHORITY_STORE_UNAVAILABLE');
     }
     if (current !== admission.generation) this.deny('FENCE_ADVANCED');
+  }
+
+  /** Amendment 4 point 10: admitted by more than the boot baseline (a development/test runtime gates nothing; else the ENABLED signed profile). */
+  admitsBeyondBaseline(id: string, context?: ExecutionContext) {
+    if (!isReleaseRestrictedRuntime(process.env)) return Promise.resolve(true);
+    const asked = context && {
+      handler: context.getHandler(),
+      request: context.switchToHttp().getRequest<GateRequest>(),
+    };
+    const deps = { boot: this.boot, store: this.store };
+    return profileOpensOperation(deps, id, asked);
   }
 
   isSafeMethod(request: GateRequest): boolean {

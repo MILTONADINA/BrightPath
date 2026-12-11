@@ -1,0 +1,181 @@
+{
+  "scope": "Local diagnostic regression evidence only; no canonical full-suite, staged, release or live closure.",
+  "base_head": "337a5c307d",
+  "finding": "Authorized uppercase organization and school-profile UUIDs were rejected after PostgreSQL returned canonical lowercase identifiers.",
+  "fix": "Canonicalize and deduplicate named ids and canonicalize returned ids in resolveNamedOrganizations; retain both tenant predicates, missing/ambiguous refusals and both downstream leaf-grant checks.",
+  "regression": {
+    "file": "backend/src/auth/authorization-snapshot.helper.spec.ts:310",
+    "cases": "Lower-, upper- and mixed-case organization and profile UUIDs, authorized and unauthorized callers through both guards, sibling/absent/foreign targets, repeated aliases, and a mixed covered/uncovered target list."
+  },
+  "red": {
+    "command": "cd backend && npx jest --runTestsByPath src/auth/authorization-snapshot.helper.spec.ts --maxWorkers=2",
+    "exit_code": 1,
+    "output_lines": [
+      "Tests:       4 failed, 20 passed, 24 total",
+      "REGRESSION_RED_EXIT=1"
+    ]
+  },
+  "mutation": {
+    "change": "Remove input lowercasing from canonicalNamed while retaining all security guards.",
+    "command": "cd backend && npx jest --runTestsByPath src/auth/authorization-snapshot.helper.spec.ts --maxWorkers=2",
+    "exit_code": 1,
+    "output_lines": [
+      "Tests:       6 failed, 18 passed, 24 total",
+      "CANONICALIZATION_MUTATION_EXIT=1"
+    ]
+  },
+  "restored": {
+    "command": "cd backend && npx jest --runTestsByPath src/auth/authorization-snapshot.helper.spec.ts src/auth/roles.guard.spec.ts src/auth/named-school-opacity.SEC-069.http.spec.ts src/auth/school-object-opacity.http.spec.ts src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "output_lines": [
+      "Test Suites: 6 passed, 6 total",
+      "Tests:       75 passed, 75 total",
+      "RESTORED_FOCUSED_SUITES_EXIT=0"
+    ]
+  },
+  "object_routes_exercised": [
+    "GET /grades/student/:studentId",
+    "GET /calendar/events/:id",
+    "POST /api/v1/security/sessions/:userId/delete",
+    "POST /api/v1/security/sessions/:userId/sign-out-all",
+    "DELETE /api/v1/security/login-attempts/:userId"
+  ],
+  "named_school_routes_exercised": [
+    "GET /academic/assessments",
+    "GET /academic/assessment-policies",
+    "GET /students",
+    "GET /classes",
+    "GET /grades/assessments/list",
+    "GET /access/grants/delegable"
+  ],
+  "sec_053": {
+    "state": "ALREADY-FIXED (administrative aliases only)",
+    "test": "backend/src/security/b60-review-session-alias-opacity.spec.ts:114",
+    "remainder": "OPEN; broad staged-route catalogue closure is not claimed."
+  },
+  "decisions_taken": [
+    "Retain CTO-authorized SEC-089 consent enum and reviewed exception from the task base, unchanged.",
+    "Extend the existing helper regression and explicitly register it in the existing INV-TENANCY-081 gate; no new test file, registry entry, baseline or floor change.",
+    "Clarify the existing INV-TENANCY-081 clause and SECURITY_SPEC acceptance row; no new clause identity.",
+    "Keep learner-number allocation semantics unchanged beyond inherited validation opacity."
+  ],
+  "same_shape_sweep": {
+    "callers": [
+      "backend/src/auth/authorization-snapshot.helper.ts:419",
+      "backend/src/auth/role-grants/school-capability-scope.helper.ts:63"
+    ],
+    "disposition": "Both callers share the corrected resolver and are exercised independently by each new casing case. No duplicate resolver found by the organizationIds.has/school.id equality sweep."
+  },
+  "checks": [
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "spec traceability: 461 clauses, 107 gates, 446 mechanical, 13 PROCESS, 0 UNENFORCED, 459 falsifiable / 0 not, 459 justified",
+        "PASS"
+      ]
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "tenancy invariants: 529 findings (TENANCY-001=522, TENANCY-002=7); 207 current / 207 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9315 tenant-scoped calls scanned"
+      ]
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS"
+      ]
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+      ]
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: all 107 gates parsed and 462 active gate sources scanned (370 JS, 42 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+      ]
+    },
+    {
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "\u2139 tests 48",
+        "\u2139 pass 48",
+        "\u2139 fail 0"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+      ]
+    },
+    {
+      "command": "cd backend && npx prettier --write src/auth/authorization-snapshot.helper.ts src/auth/authorization-snapshot.helper.spec.ts && npx eslint src/auth/authorization-snapshot.helper.ts src/auth/authorization-snapshot.helper.spec.ts --max-warnings=0",
+      "exit_code": 0,
+      "output_lines": [
+        "CHANGED_BACKEND_LINT_EXIT=0"
+      ]
+    },
+    {
+      "command": "nice -n 10 sh -c 'NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.build.json --noEmit > ../docs/evidence/sec-opacity-fix1-typecheck.log 2>&1; rc=$?; printf \"TYPECHECK_EXIT=%s\\n\" \"$rc\"; exit \"$rc\"'",
+      "exit_code": 0,
+      "output_lines": [
+        "TYPECHECK_EXIT=0"
+      ]
+    },
+    {
+      "command": "nice -n 10 sh -c 'node scripts/check-openapi-freshness.mjs > docs/evidence/sec-opacity-fix1-openapi-freshness.log 2>&1; rc=$?; printf \"OPENAPI_FRESHNESS_EXIT=%s\\n\" \"$rc\"; exit \"$rc\"'",
+      "exit_code": 0,
+      "output_lines": [
+        "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+        "OPENAPI_FRESHNESS_EXIT=0"
+      ]
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD\" --redact --no-banner",
+      "exit_code": 0,
+      "output_lines": [
+        "GITLEAKS_PRECOMMIT_EXIT=0"
+      ]
+    }
+  ],
+  "self_check": {
+    "own_diff_forbidden_additions": 0,
+    "inherited_branch_forbidden_lines": 48,
+    "inherited_disposition": "Explicitly outside this task per CTO; no additions in this commit.",
+    "api_contract_changes_against_task_base": 0,
+    "new_exception_identities": 0,
+    "platform_spec_diff_against_origin_dev": "Additions only; never formatted.",
+    "size_caps": "No changed service/controller/portal/Flutter source.",
+    "non_ts_lint": "ESLint reports Markdown and shell outside its base path; shell syntax checked with sh -n. No clean-lint claim for ignored files."
+  },
+  "not_run": [
+    "Full backend/portal/Flutter suites and canonical backend receipt (orchestrator).",
+    "Staged/live probes, production changes, deployments and migration applies.",
+    "Client regeneration checks: no DTO/controller/schema or generated client changes against task base."
+  ],
+  "source_hashes": {
+    "backend/src/auth/authorization-snapshot.helper.ts": "sha256:0a03eee01f3c96b6e2c871e17c3ce75a6856c1d3225e1fff0038f7cb2e503b5d",
+    "backend/src/auth/authorization-snapshot.helper.spec.ts": "sha256:0e176c2ecdd964ae4549a03454a039681993e3e7514c556251a898b1814fac04",
+    "scripts/ci-local-gates.sh": "sha256:92cd0115f2bf4a769a23605f65ae607364ba5dd2bf00937d46c77d0098e775eb",
+    "docs/architecture/specs/SECURITY_SPEC.md": "sha256:f18f3fdd552d6fe6ed84aa2211e3d5b5941faa005f6ab937e735b9b0fbcf1ded",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "sha256:ad8f1476064cfd8588553e6a3de9375137b23f0c29f403aafb0acf45df38776e"
+  }
+}

@@ -15,12 +15,8 @@ describe('FinancePdfService', () => {
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
       subscription_invoices: { findFirst: jest.fn() },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      // No poisoned relations and no ledger allocations in these fixtures.
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
       operation(prisma),

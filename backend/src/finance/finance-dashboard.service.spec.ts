@@ -27,12 +27,8 @@ describe('FinanceDashboardService', () => {
           .fn()
           .mockResolvedValue({ timezone: 'UTC', currency: 'KES' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      // No poisoned relations and no ledger allocations in these fixtures.
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
       operation(prisma),

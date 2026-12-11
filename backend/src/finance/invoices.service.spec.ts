@@ -166,7 +166,19 @@ describe('InvoicesService', () => {
     // clearAllMocks() only clears call history, not mockOnce queues.
     mockPrismaService.$queryRaw
       .mockReset()
-      .mockResolvedValue([{ id: 'stu-1', organization_id: 'school-1' }]);
+      .mockImplementation((query: Prisma.Sql) => {
+        if (query.text.includes('WITH ledger_list_cohort AS MATERIALIZED')) {
+          return Promise.resolve([
+            { id: 'inv-1', total: 1, valid_anchor: true },
+          ]);
+        }
+        return Promise.resolve(
+          query.text.includes('AS net_allocated') ||
+            query.text.includes('AS legacy_status')
+            ? []
+            : [{ id: 'stu-1', organization_id: 'school-1' }],
+        );
+      });
   });
 
   afterEach(() => {
@@ -1067,13 +1079,20 @@ describe('InvoicesService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: 'stu-1',
-            status: 'pending',
+            id: { in: ['inv-1'] },
           }),
         }),
       );
+      const statusQuery: Prisma.Sql =
+        mockPrismaService.$queryRaw.mock.calls.find(([query]) =>
+          query.text.includes('WITH ledger_list_cohort AS MATERIALIZED'),
+        )![0];
+      expect(statusQuery.values).toEqual(
+        expect.arrayContaining(['stu-1', 'pending']),
+      );
     });
 
-    // R24-01: a comma-joined status list must expand to a Prisma `IN (...)`
+    // R24-01: a comma-joined status list must expand to a SQL `IN (...)`
     // match. The old exact-match `where.status = 'pending,partial,overdue'`
     // could never equal a single-status row, silently returning [].
     it('expands a comma-joined status list to an IN match', async () => {
@@ -1087,10 +1106,18 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            status: { in: ['pending', 'partial', 'overdue'] },
+            id: { in: ['inv-1'] },
           }),
         }),
       );
+      const statusQuery: Prisma.Sql =
+        mockPrismaService.$queryRaw.mock.calls.find(([query]) =>
+          query.text.includes('WITH ledger_list_cohort AS MATERIALIZED'),
+        )![0];
+      expect(statusQuery.values).toEqual(
+        expect.arrayContaining(['pending', 'partial', 'overdue']),
+      );
+      expect(statusQuery.values).not.toContain('pending,partial,overdue');
     });
 
     // Export dialog passes start_date/end_date/term_id; these must translate to
@@ -1271,6 +1298,7 @@ describe('InvoicesService', () => {
         mockPrismaService.invoices.count.mockResolvedValue(4);
         mockPrismaService.$queryRaw
           .mockResolvedValueOnce([{ generation: 'a'.repeat(32) }])
+          .mockResolvedValueOnce([]) // invoice-ledger projection: no allocations
           .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }]);
 
         const first = await service.findAll(

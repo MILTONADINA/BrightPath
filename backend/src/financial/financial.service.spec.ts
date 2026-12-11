@@ -95,6 +95,9 @@ function cleanExactRelationQueryRaw(options?: {
         },
       ]);
     }
+    if (sql.includes('WITH ledger_list_cohort')) {
+      return Promise.resolve([{ id: null, total: 0, valid_anchor: true }]);
+    }
     return Promise.resolve([]);
   });
 }
@@ -597,6 +600,10 @@ describe('FinancialService', () => {
   });
 
   describe('findAllInvoices', () => {
+    const selectedLedgerCohorts = () =>
+      mockPrismaService.$queryRaw.mock.calls
+        .map(([query]: [Prisma.Sql]) => query)
+        .filter((query) => query.text.includes('WITH ledger_list_cohort'));
     it('should return invoices for a tenant with no filters', async () => {
       const invoices = [{ id: 'inv-1', total_amount: 100, amount_paid: 0 }];
       mockPrismaService.invoices.findMany.mockResolvedValue(invoices);
@@ -667,12 +674,16 @@ describe('FinancialService', () => {
           tenant_id: 't1',
           deleted_at: null,
           student_id: 'stu-1',
-          status: 'paid',
+          id: { in: [] },
         }),
         take: 101,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         include: expect.any(Object),
       });
+      expect(selectedLedgerCohorts()).toHaveLength(1);
+      expect(selectedLedgerCohorts()[0].values).toEqual(
+        expect.arrayContaining(['t1', 'stu-1', 'paid']),
+      );
     });
 
     it('expands the Flutter outstanding-status set into one database query', async () => {
@@ -688,12 +699,22 @@ describe('FinancialService', () => {
           tenant_id: 't1',
           deleted_at: null,
           student_id: 'stu-1',
-          status: { in: ['pending', 'partial', 'overdue'] },
+          id: { in: [] },
         }),
         take: 101,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         include: expect.any(Object),
       });
+      expect(selectedLedgerCohorts()).toHaveLength(1);
+      expect(selectedLedgerCohorts()[0].values).toEqual(
+        expect.arrayContaining([
+          't1',
+          'stu-1',
+          'pending',
+          'partial',
+          'overdue',
+        ]),
+      );
     });
 
     it('parent scope: restricts to the linked children when no studentId', async () => {

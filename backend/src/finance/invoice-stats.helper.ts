@@ -8,6 +8,10 @@ import { sameCurrencySql } from './finance-analytics-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import {
+  invoiceRecordedAndAllocatedPaidSql,
+  invoiceLedgerStatusSql,
+} from './invoice-ledger-projection.helper';
 
 export interface InvoiceStats {
   /**
@@ -128,17 +132,17 @@ export async function computeInvoiceStats(
       tx.$queryRaw<Row[]>(Prisma.sql`
         SELECT
           COALESCE(SUM(i.total_amount), 0) AS total_invoiced,
-          COALESCE(SUM(COALESCE(i.amount_paid, 0)), 0) AS total_collected,
+          COALESCE(SUM(${invoiceRecordedAndAllocatedPaidSql(Prisma.sql`i`)}), 0) AS total_collected,
           COUNT(*)::int AS total_invoices,
-          COUNT(*) FILTER (WHERE i.status = 'paid')::int AS paid_count,
+          COUNT(*) FILTER (WHERE ${invoiceLedgerStatusSql(Prisma.sql`i`)} = 'paid')::int AS paid_count,
           COUNT(*) FILTER (
-            WHERE i.status IN (${Prisma.join(
+            WHERE ${invoiceLedgerStatusSql(Prisma.sql`i`)} IN (${Prisma.join(
               OUTSTANDING_INVOICE_STATUSES.filter(
                 (status) => status !== 'overdue',
               ),
             )})
           )::int AS pending_count,
-          COUNT(*) FILTER (WHERE i.status = 'overdue')::int AS overdue_count
+          COUNT(*) FILTER (WHERE ${invoiceLedgerStatusSql(Prisma.sql`i`)} = 'overdue')::int AS overdue_count
         FROM invoices i
         WHERE i.tenant_id = ${tenantId}::uuid
           AND i.deleted_at IS NULL

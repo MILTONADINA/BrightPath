@@ -161,9 +161,7 @@ export async function assertStudentGradeAccessScoped(
     student.organization_id,
   );
   if (!effective.length) {
-    throw new ForbiddenException(
-      'No role row authorizes this student in their school',
-    );
+    throw new NotFoundException('Student not found');
   }
   const allowed = { organizationId: student.organization_id };
   if (includesAny(effective, LEADERSHIP_ROLES)) return allowed;

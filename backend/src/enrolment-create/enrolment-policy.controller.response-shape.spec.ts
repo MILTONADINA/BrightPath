@@ -3,6 +3,14 @@ import { routeResponseMismatches } from '../common/testing/response-shape.spec-h
 import { EnrolmentPolicyController } from './enrolment-policy.controller';
 import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { enrolmentShapeTx } from './enrolment-shape.spec-helper';
+const schoolCapabilityGrants = jest.fn(async () => [
+  { organizationId: '22222222-2222-4222-8222-222222222222' },
+]);
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';

@@ -16179,6 +16179,18 @@ variable redirecting the gate script), and gate `[66]`, which runs
 `scripts/masterpiece/test_convergence_decision.py` and pins that a non-CURRENT
 ci-local-gates receipt blocks Tier A.
 
+### INV-VERIFY-160 — A local gate run MUST check its preconditions before gate [1] and MUST stop there when one that a later gate needs is missing
+
+**Applies to:** `scripts/ci-local-gates.sh`, its `[preflight]` step, and `scripts/ci-local-gates-preflight.sh`.
+
+**Normative:** Before its first numbered gate, `scripts/ci-local-gates.sh` MUST run `scripts/ci-local-gates-preflight.sh --selftest` and then `scripts/ci-local-gates-preflight.sh`. The preflight MUST check every binary the gates call, the exact pinned versions that a gate compares (deno against `.deno-version`, dart against `scripts/mobile-dart-sdk.sh`, trivy against `scripts/check-container-iac-scan.mjs`), the installed dependency trees, the Docker daemon, a clean working tree and `node scripts/canonical-backend-verification.mjs check`. It MUST read each pin from the same file that the gate reads. It MUST print every missing item in one list, each item naming the gates it breaks, and MUST exit non-zero when the list is not empty. The gate script MUST then record the failure and stop with `GATES: FAILED` before gate [1], unless `CI_LOCAL_GATES_PREFLIGHT=report` is set, in which case it records the failure and runs every gate. An item MAY be required only when its absence makes a named later gate fail; a condition that lets a gate pass silently MUST be printed as a warning and MUST NOT stop the run. The preflight MUST NOT write files, start containers or call `canonical-backend-verification.mjs run`. The selftest MUST run the preflight with an empty tool PATH and MUST fail unless the preflight exits non-zero and names every required tool.
+
+**Falsified by:** a full local gate run that starts gate [1] with a required tool absent, a pinned tool at another version, a dirty tree or a backend receipt that `check` rejects, while `CI_LOCAL_GATES_PREFLIGHT` is unset; a preflight that exits 0 with an empty tool PATH, or whose output does not name a missing required tool; a preflight that stops the run on a condition under which every later gate would still pass; a preflight that writes to the tree or deletes the backend receipt.
+
+**Why:** A full local gate run found a missing tool, a wrong pin or a stale backend receipt only at the gate that first used it. A stale backend receipt surfaced at gate [28], after the portal shards of gate [21], and a missing Flutter or Trivy surfaced near the end, so a run that could never pass spent its whole duration before saying so.
+
+**Enforced by:** the `[preflight]` step of `scripts/ci-local-gates.sh`, which runs `scripts/ci-local-gates-preflight.sh --selftest` before `scripts/ci-local-gates-preflight.sh` (the selftest is the mutation proof: it removes every tool from PATH and requires each required tool to be named), and `scripts/check-gate-mutation-proofs.mjs`, which requires that selftest to run before the plain invocation.
+
 ### INV-VERIFY-090 — Every deployable HTTP route, scheduled job and Edge Function MUST appear in the generated operation catalogue, and a missing or stale catalogue MUST fail the gate
 
 **Applies to:** every `@Controller` class under `backend/src` and every `@Module` registration that lists it, the cron jobs in `backend/vercel.json`, the entrypoints `supabase/functions/<name>/index.ts`, the generated `backend/operation-catalogue.json`, and gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`.

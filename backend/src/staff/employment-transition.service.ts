@@ -12,11 +12,13 @@ import {
 } from './staff-organization-scope.helper';
 import {
   assertEmploymentTransitionAllowed,
+  replayTransitionOrConflict,
   staffExitDataFor,
   toIsoDate,
 } from './employment-transition.rules';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
 import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
+import { loadBoundContractTerms } from './employment-transition-contract.helper';
 
 /**
  * feature-16 US-16.5: attributable employment exit transitions. Each call writes
@@ -100,7 +102,7 @@ export class EmploymentTransitionService {
     const replay = await tx.employment_transitions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
-    if (replay) return this.replayOrConflict(replay, staffId, dto);
+    if (replay) return replayTransitionOrConflict(replay, staffId, dto);
 
     const effectiveDate = new Date(`${dto.effective_date}T00:00:00.000Z`);
     const policy = await tx.employment_policy_versions.findFirst({
@@ -122,6 +124,15 @@ export class EmploymentTransitionService {
       recordedBy: actorUserId,
       verifiedBy: dto.verified_by ?? null,
       staff: { contract_end_date: staff.contract_end_date },
+      boundTerms:
+        dto.transition_type === 'contract_end'
+          ? await loadBoundContractTerms(
+              tx,
+              tenantId,
+              staff.organization_id,
+              staff.id,
+            )
+          : null,
       policy,
     });
 
@@ -168,27 +179,5 @@ export class EmploymentTransitionService {
     });
 
     return transition;
-  }
-
-  /** A replayed intent returns the stored fact; reuse for a different exit is refused. */
-  private replayOrConflict(
-    existing: {
-      staff_id: string;
-      transition_type: string;
-      effective_date: Date;
-    },
-    staffId: string,
-    dto: CreateEmploymentTransitionDto,
-  ) {
-    const sameFact =
-      existing.staff_id === staffId &&
-      existing.transition_type === dto.transition_type &&
-      toIsoDate(existing.effective_date) === dto.effective_date;
-    if (!sameFact) {
-      throw new ConflictException(
-        'This intent id was already used for a different employment transition',
-      );
-    }
-    return existing;
   }
 }

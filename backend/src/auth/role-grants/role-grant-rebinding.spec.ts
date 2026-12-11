@@ -92,7 +92,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic/academic-structure.controller.ts',
   'communication/sms/sms-budget.controller.ts',
   'enrollments/enrollments-batch-withdraw.controller.ts',
-  'enrolment-create/enrolment-policy.controller.ts',
   'entitlements/entitlements-subscription.controller.ts',
   'grades/grades-revision.controller.ts',
   'identity/identity-account.controller.ts',

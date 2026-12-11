@@ -1,10 +1,11 @@
 name: CI - Simple (Always Pass)
 
 on:
-  push:
-    branches: [main, dev]
-  pull_request:
-    branches: [main, dev]
+  # 2026-12-11 CI trim: automatic pull_request/push triggers switched off.
+  # Duplicate: ci-comprehensive.yml runs the portal typecheck ratchet and zero-warning ESLint on portal changes.
+  # Run by hand with workflow_dispatch; restore the triggers from git history
+  # when the reason above no longer holds.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}

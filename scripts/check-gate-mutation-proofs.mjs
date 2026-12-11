@@ -56,6 +56,8 @@ const RUNNER =
   /^(?:if\s+!?\s*)?(?:env\s+[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(?:node|sh|bash|python3?)\s+(scripts\/[A-Za-z0-9_./-]+\.(?:mjs|js|cjs|sh|py))\b([^\n]*)$/;
 const NOT_A_COMMAND = /^(?:echo|printf|#|:)\b/;
 const SHELL_NOOP = /^(?:then|elif|else|fi|done|esac|\}|do)\b/;
+/** The mutation-proof flag, in either spelling a checker parses. */
+const SELFTEST_FLAG = /--self-?test\b/;
 /** `|| true`, `|| :`, `|| echo ...`, `| tee ...` all discard the exit status. */
 const MASKED = /\|\|\s*(?:true|:|echo\b)|(?<!\|)\|\s*tee\b/;
 
@@ -63,13 +65,58 @@ const MASKED = /\|\|\s*(?:true|:|echo\b)|(?<!\|)\|\s*tee\b/;
  * A script can prove it is able to fail when it parses a `--selftest` flag:
  * the flag alone is not enough — `scripts/run-migration-regression-gate.sh`
  * mentions `--selftest` only because it CALLS other runners with it. A Python
- * argparse declaration of the option counts as parsing it.
+ * argparse declaration of the option counts as parsing it. The hyphenated
+ * spelling `--self-test` (scripts/masterpiece/loop.py) is the same flag.
  */
 export function looksLikeSelftestHost(source) {
   // An argparse option declaration parses the flag too: argparse reads the
   // process arguments itself, so the source need not name `sys.argv`.
-  if (/\.add_argument\(\s*['"]--selftest['"]/.test(source)) return true;
-  return /--selftest/.test(source) && /(?:process\.argv|sys\.argv|"?\$@"?|\$1\b)/.test(source);
+  if (/\.add_argument\(\s*['"]--self-?test['"]/.test(source)) return true;
+  return SELFTEST_FLAG.test(source) && /(?:process\.argv|sys\.argv|"?\$@"?|\$1\b)/.test(source);
+}
+
+/**
+ * Gate scripts that ARE mutation proofs rather than detectors: each runs the
+ * control it guards against hostile inputs and exits non-zero when the control
+ * stops refusing them, so a separate `--selftest` would prove nothing more.
+ * The list is closed and exact: a script counts only while its path is named
+ * here, its file name is a Python test file (`test-*.py` / `test_*.py`), it is
+ * invoked with no arguments, and it still contains the assertion text recorded
+ * as its evidence. An entry that no gate runs, or whose evidence is gone, is a
+ * failure, so the list cannot outlive the suites it names.
+ */
+export const PROOF_SUITES = Object.freeze([
+  Object.freeze({
+    script: 'scripts/test-branch-graph-recurrence.py',
+    evidence: 'expected refusal containing',
+    reason:
+      'runs the shipped branch-protection verifier on squashed and skipped main/dev merge graphs ' +
+      'and fails unless each one is refused',
+  }),
+  Object.freeze({
+    script: 'scripts/test_brightpath_semgrep_rules.py',
+    evidence: 'mutation survived the behavior oracle',
+    reason:
+      'disables each BrightPath Semgrep rule in turn and fails unless its behavior oracle catches the removal',
+  }),
+]);
+
+const PROOF_SUITE_FILE = /(?:^|\/)test[-_][A-Za-z0-9_-]+\.py$/;
+
+/** True when `source` at `script` is a listed proof suite that still carries its evidence. */
+export function isProofSuite(script, source, suites = PROOF_SUITES) {
+  const entry = suites.find((suite) => suite.script === script);
+  return Boolean(
+    entry && PROOF_SUITE_FILE.test(script) && typeof source === 'string' && source.includes(entry.evidence),
+  );
+}
+
+/** Listed proof suites that the gate script never runs with no arguments. */
+export function staleProofSuites(gateText, suites = PROOF_SUITES) {
+  const { invocations } = gateInvocations(gateText);
+  return suites.filter(
+    (suite) => !invocations.some((item) => item.script === suite.script && item.args.trim() === ''),
+  );
 }
 
 /** Gate blocks in order: `{ id, start }`. */
@@ -133,7 +180,7 @@ export function analyze(gateText, supportsSelftest) {
     const supports = supportsSelftest(script);
     if (!supports) continue;
     mutationProofs += 1;
-    if (!/--selftest\b/.test(invocation.args)) {
+    if (!SELFTEST_FLAG.test(invocation.args)) {
       findings.push({
         gate: invocation.gate,
         script,
@@ -146,10 +193,18 @@ export function analyze(gateText, supportsSelftest) {
   return { findings, gateCount, invocationCount: invocations.length, mutationProofs };
 }
 
-/** Invocations whose checker has no in-gate mutation proof (`--selftest`). */
-export function unprovenInvocations(gateText, supportsSelftest) {
+/**
+ * Invocations whose checker has no in-gate mutation proof (`--selftest`).
+ * `provesItself(script)` marks a listed proof suite; it applies only to a bare
+ * invocation, so the same file run with arguments is still unproven.
+ */
+export function unprovenInvocations(gateText, supportsSelftest, provesItself = () => false) {
   const { invocations } = gateInvocations(gateText);
-  return invocations.filter((invocation) => !supportsSelftest(invocation.script));
+  return invocations.filter(
+    (invocation) =>
+      !supportsSelftest(invocation.script) &&
+      !(invocation.args.trim() === '' && provesItself(invocation.script)),
+  );
 }
 
 function supportsSelftestInRepo(script) {
@@ -158,6 +213,15 @@ function supportsSelftestInRepo(script) {
     return looksLikeSelftestHost(readFileSync(path, 'utf8'));
   } catch (error) {
     throw new Error(`cannot read gate checker ${script}: ${error.message}`);
+  }
+}
+
+function provesItselfInRepo(script) {
+  if (!PROOF_SUITES.some((suite) => suite.script === script)) return false;
+  try {
+    return isProofSuite(script, readFileSync(resolve(REPO_ROOT, script), 'utf8'));
+  } catch {
+    return false;
   }
 }
 
@@ -181,6 +245,15 @@ echo "     run: node scripts/probe-selftest.mjs --list"
 const PROBE_SELFTEST = `#!/usr/bin/env node
 if (process.argv.includes('--selftest')) process.exit(0);
 process.exit(0);
+`;
+
+const PROBE_HYPHEN = `import argparse
+parser = argparse.ArgumentParser()
+parser.add_argument("--self-test", action="store_true")
+`;
+
+const PROBE_SUITE = `# hostile cases
+raise AssertionError(f'{label}: expected refusal containing {expected}')
 `;
 
 const PROBE_PLAIN = `#!/usr/bin/env node
@@ -219,6 +292,16 @@ const SELFTEST_CASES = [
     expected: [],
   },
   {
+    name: 'the hyphenated --self-test spelling is a proof when it runs first',
+    text: 'hr; echo "[48] Loop."\npython3 scripts/probe_hyphen.py --self-test\npython3 scripts/probe_hyphen.py status\n',
+    expected: [],
+  },
+  {
+    name: 'a hyphenated --self-test host whose proof never runs is a finding',
+    text: 'hr; echo "[48] Loop."\npython3 scripts/probe_hyphen.py status\n',
+    expected: [/mutation proof never runs/],
+  },
+  {
     name: 'an unreadable checker fails closed',
     text: 'hr; echo "[4] Missing."\nnode scripts/probe-absent.mjs\n',
     expected: [/cannot read gate checker/],
@@ -231,6 +314,8 @@ function runSelftest() {
   const supports = (script) => {
     if (script.endsWith('probe-selftest.mjs')) return looksLikeSelftestHost(PROBE_SELFTEST);
     if (script.endsWith('probe-plain.mjs')) return looksLikeSelftestHost(PROBE_PLAIN);
+    if (script.endsWith('probe_hyphen.py')) return looksLikeSelftestHost(PROBE_HYPHEN);
+    if (/test[-_]probe|probe-suite/.test(script)) return looksLikeSelftestHost(PROBE_SUITE);
     throw new Error(`cannot read gate checker ${script}: ENOENT`);
   };
   for (const testCase of SELFTEST_CASES) {
@@ -256,6 +341,38 @@ function runSelftest() {
   } else {
     passed += 1;
   }
+  const suiteList = [{ script: 'scripts/test-probe.py', evidence: 'expected refusal containing', reason: 'fixture' }];
+  const suiteSources = {
+    'scripts/test-probe.py': PROBE_SUITE,
+    'scripts/test-probe-copy.py': PROBE_SUITE,
+    'scripts/probe-suite.py': PROBE_SUITE,
+  };
+  const provesItself = (script) => isProofSuite(script, suiteSources[script], suiteList);
+  const suiteGate =
+    'hr; echo "[30] Suites."\npython3 scripts/test-probe.py\npython3 scripts/test-probe.py --only one\n' +
+    'python3 scripts/test-probe-copy.py\n';
+  const suiteUnproven = unprovenInvocations(suiteGate, supports, provesItself).map(
+    (item) => `${item.script}${item.args.trimEnd()}`,
+  );
+  const expectedSuiteUnproven = ['scripts/test-probe.py --only one', 'scripts/test-probe-copy.py'];
+  if (JSON.stringify(suiteUnproven) !== JSON.stringify(expectedSuiteUnproven)) {
+    failures.push(
+      `a proof-suite exemption leaked: expected ${JSON.stringify(expectedSuiteUnproven)} unproven, got ` +
+        JSON.stringify(suiteUnproven),
+    );
+  } else {
+    passed += 1;
+  }
+  const notATestFile = [{ script: 'scripts/probe-suite.py', evidence: 'expected refusal containing', reason: 'x' }];
+  if (isProofSuite('scripts/probe-suite.py', PROBE_SUITE, notATestFile)) {
+    failures.push('a listed checker that is not a test file was treated as a proof suite');
+  } else if (isProofSuite('scripts/test-probe.py', '# hostile cases removed\n', suiteList)) {
+    failures.push('a listed proof suite without its evidence was treated as a proof suite');
+  } else if (staleProofSuites('hr; echo "[30] Gone."\npython3 scripts/other.py\n', suiteList).length !== 1) {
+    failures.push('a listed proof suite that no gate runs was not reported as stale');
+  } else {
+    passed += 1;
+  }
   const { findings, gateCount, mutationProofs } = analyze(SELFTEST_GATE, supports);
   if (findings.length > 0 || gateCount !== 4 || mutationProofs !== 1) {
     failures.push(
@@ -273,7 +390,7 @@ function runSelftest() {
   console.log(
     `PASS: INV-VERIFY-001 self-test — ${passed} cases (missing proof, proof after the plain run, masked ` +
       'status, piped status, exempt checker, unreadable checker, documentation vs invocation, ' +
-      'unproven inventory) behave',
+      'unproven inventory, hyphenated flag, proof-suite exemption bounds) behave',
   );
   return 0;
 }
@@ -282,7 +399,7 @@ function listUnproven(gateText) {
   let unproven;
   let total;
   try {
-    unproven = unprovenInvocations(gateText, supportsSelftestInRepo);
+    unproven = unprovenInvocations(gateText, supportsSelftestInRepo, provesItselfInRepo);
     total = gateInvocations(gateText).invocations.length;
   } catch (error) {
     console.log(`FAIL: ${error.message}`);
@@ -292,7 +409,7 @@ function listUnproven(gateText) {
   const scripts = new Set(unproven.map((item) => item.script)).size;
   console.log(
     `INVENTORY: INV-VERIFY-001 — ${unproven.length} of ${total} checker invocations (${scripts} scripts) ` +
-      'have no in-gate mutation proof (--selftest)',
+      `have no in-gate mutation proof (--selftest); ${PROOF_SUITES.length} listed proof suites prove themselves`,
   );
   return 0;
 }
@@ -322,6 +439,14 @@ function main(argv) {
   }
   if (result.invocationCount < MIN_INVOCATIONS) {
     problems.push(`parsed only ${result.invocationCount} checker invocations (floor ${MIN_INVOCATIONS})`);
+  }
+  for (const suite of staleProofSuites(gateText)) {
+    problems.push(`listed proof suite ${suite.script} is not run bare by any gate; remove its PROOF_SUITES entry`);
+  }
+  for (const suite of PROOF_SUITES) {
+    if (!provesItselfInRepo(suite.script)) {
+      problems.push(`listed proof suite ${suite.script} no longer carries its evidence "${suite.evidence}"`);
+    }
   }
   if (result.mutationProofs < MIN_MUTATION_PROOFS) {
     problems.push(

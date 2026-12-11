@@ -11579,9 +11579,16 @@ certifies"; all six now run the proof first. The checker's `--selftest` proves
 each shape is rejected and that a downstream gate reusing an already-proven
 checker, a checker with no mutation suite, and a documentation line naming a
 checker are not findings; its floors (80 gate blocks, 80 invocations, 30 mutation
-proofs) make a reflowed gate script fail instead of scanning nothing. Inline shell
-gates with no self-testable checker, and the human break/restore step for them,
-remain the process obligation of the VERIFY step.
+proofs) make a reflowed gate script fail instead of scanning nothing. The flag
+may be spelled `--selftest` or `--self-test` (argparse declarations of either
+count as parsing it). A gate script that IS a mutation proof (it runs the control
+it guards against hostile inputs and fails when the control stops refusing them)
+may stand in for `--selftest` only through the checker's closed `PROOF_SUITES`
+list: each entry names one exact `test-*.py`/`test_*.py` path, a stated reason and
+the assertion text it must still contain, and applies only to a bare invocation;
+an entry that no gate runs bare, or whose evidence text is gone, fails the gate.
+Inline shell gates with no self-testable checker, and the human break/restore
+step for them, remain the process obligation of the VERIFY step.
 
 ### INV-VERIFY-002 — A tree-walking check MUST assert it scanned something
 

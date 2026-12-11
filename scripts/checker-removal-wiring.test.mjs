@@ -19,7 +19,10 @@ import {
   analyze,
   gateBlocks,
   gateInvocations,
+  isProofSuite,
   looksLikeSelftestHost,
+  PROOF_SUITES,
+  staleProofSuites,
   unprovenInvocations,
 } from './check-gate-mutation-proofs.mjs';
 
@@ -368,4 +371,34 @@ test('an argparse --selftest option makes a Python checker a selftest host; a ba
   assert.equal(looksLikeSelftestHost(argparseHost), true);
   assert.equal(looksLikeSelftestHost(mentionOnly), false);
   assert.equal(supports('scripts/masterpiece/blueprint_reconciliation.py'), true);
+});
+
+test('loop.py --self-test is a hyphenated mutation proof that runs before loop.py status', () => {
+  assert.equal(supports('scripts/masterpiece/loop.py'), true);
+  const loop = gateInvocations(gateText).invocations.filter((item) => item.script === 'scripts/masterpiece/loop.py');
+  assert.deepEqual(
+    loop.map((item) => item.args.trim()),
+    ['--self-test', 'status >/dev/null'],
+    'the self-test must be the first loop.py invocation in the battery',
+  );
+  assert.deepEqual(
+    analyze(gateText, supports).findings.filter((item) => item.script === 'scripts/masterpiece/loop.py'),
+    [],
+  );
+});
+
+test('the listed proof suites prove themselves only as listed, bare and with their evidence', () => {
+  const provesItself = (script) => isProofSuite(script, readFileSync(script, 'utf8'));
+  for (const suite of PROOF_SUITES) {
+    assert.equal(provesItself(suite.script), true, `${suite.script} lost its evidence`);
+    assert.ok(suite.reason.length > 20, `${suite.script} needs a stated reason`);
+  }
+  assert.deepEqual(staleProofSuites(gateText), []);
+  const unproven = unprovenInvocations(gateText, supports, provesItself).map((item) => item.script);
+  for (const suite of PROOF_SUITES) assert.equal(unproven.includes(suite.script), false);
+  // An unlisted test file, or a listed one run with arguments, stays unproven.
+  const probe = 'hr; echo "[30] Probe."\npython3 scripts/test-security-workflow-guards.py\n' +
+    `python3 ${PROOF_SUITES[0].script} --extra\n`;
+  const plainSupports = () => false;
+  assert.equal(unprovenInvocations(probe, plainSupports, provesItself).length, 2);
 });

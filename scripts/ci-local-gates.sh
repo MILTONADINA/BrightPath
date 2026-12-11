@@ -2938,7 +2938,7 @@ echo "     only after the plain run, or masks its exit status has an enforcement
 echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
 echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
 echo "     \"selftests itself before it certifies\"."
-node_test_floor 'enforcement-removal ordering and inventory proof' scripts/checker-removal-wiring.test.mjs 46
+node_test_floor 'enforcement-removal ordering and inventory proof' scripts/checker-removal-wiring.test.mjs 48
 [ $? -ne 0 ] && fail=1
 node_test_floor 'agent tool configuration boundary proof' scripts/agent-tool-config.test.mjs 27
 [ $? -ne 0 ] && fail=1

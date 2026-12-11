@@ -1,0 +1,2210 @@
+{
+  "schema": "brightpath.preflight-assessment.v2",
+  "date": "2026-12-11",
+  "source_commit": "d34403d7246dea83229105add6e5f01914266eed",
+  "worktree_tracked_changes": [],
+  "generator": "docs/release/preflight_remeasure.py",
+  "rule": "* a BLOCKER probe reads a repository file (an owner decision record, a receipt\n  Status line, a ledger count). While its pattern still matches, the owner act,\n  signature or review it names has not been recorded, and the row cannot be MET.\n  When the owner records the act, the probe stops matching on the next run;\n* a NEEDS entry is an environment the row's own acceptance criterion requires\n  (staging stack, selected host, phone, browser, independent reviewer). It is\n  satisfied only by a retained evidence file that exists in the repository;\n* a CODE GAP is repository work an agent can do; it is open while its probe\n  matches;\n* a CHECK is a command executed by this run; its exit code and last output\n  line are recorded verbatim.\n\nMET iff no blocker holds, no need is unmet, no code gap is open, the row has at\nleast one check and every check exited 0. NOT MET iff a check the row marks\nrequired failed, or the row's subject probe (the approval that is the row's\nown content) still holds. Otherwise PARTIAL. NOT APPLICABLE only while the\nrecorded exclusion probe still matches.",
+  "counts": {
+    "MET": 0,
+    "PARTIAL": 38,
+    "NOT MET": 19,
+    "NOT APPLICABLE": 1
+  },
+  "rows": [
+    {
+      "id": "G0.1",
+      "checklist_line": 20,
+      "title": "Repository, worktree, branch, HEAD, staged/unstaged/untracked inputs and applicable instructions captured",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, candidate",
+      "evidence_file": "scripts/candidate-input-inventory.mjs:64",
+      "checks": [
+        {
+          "id": "candidate-inventory",
+          "exit_code": 0,
+          "last_line": "# tests 13, # pass 13, # fail 0"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Run `git ls-files -s | shasum -a 256` plus a hash of every AGENTS.md/CLAUDE.md/.cursorrules at the release-candidate commit and retain it in the candidate evidence packet (no candidate exists yet)."
+    },
+    {
+      "id": "G0.2",
+      "checklist_line": 22,
+      "title": "Artifact set, environment, tenant/cohort, release profile and host/provider boundary named",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, owner-signature",
+      "evidence_file": "docs/product/owner-decisions/LB-28-HOSTING.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        },
+        {
+          "probe": "topology-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md",
+          "meaning": "LB-04 first-school topology is OPEN"
+        },
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        },
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: the owner records host, topology and artifact set in LB-28, LB-04 and OWNER-ARTIFACT-001, then a worker reconciles the profile to them."
+    },
+    {
+      "id": "G0.3",
+      "checklist_line": 25,
+      "title": "Verified build, test, generation, migration and deployment commands recorded from configuration",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, staging",
+      "evidence_file": "backend/package.json:9",
+      "checks": [
+        {
+          "id": "backend-build",
+          "exit_code": 0,
+          "last_line": "Prisma schema loaded from prisma/schema.prisma."
+        },
+        {
+          "id": "openapi-freshness",
+          "exit_code": 0,
+          "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+        },
+        {
+          "id": "operation-catalogue",
+          "exit_code": 0,
+          "last_line": "# tests 23, # pass 23, # fail 0"
+        },
+        {
+          "id": "release-artifact-build",
+          "exit_code": 0,
+          "last_line": "# tests 6, # pass 6, # fail 0"
+        },
+        {
+          "id": "migration-order",
+          "exit_code": 0,
+          "last_line": "check-migration-order: PASS (725 migrations at HEAD, 0 added vs merge base, base newest 20261209110300)"
+        },
+        {
+          "id": "canonical-receipt",
+          "exit_code": 1,
+          "last_line": "FAIL: cannot read canonical backend receipt /home/user/brightpath/.git/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/home/user/brightpath/.git/brightpath-verification/backend.json'"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Run gates [17] (real PostgreSQL, needs the staging stack) and [28] canonical receipt; the owner host choice (G0.2) is needed before a deployment can be rehearsed."
+    },
+    {
+      "id": "G0.4",
+      "checklist_line": 27,
+      "title": "Existing engineer changes distinguished from this change",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, candidate",
+      "evidence_file": "scripts/candidate-input-inventory.mjs:101",
+      "checks": [
+        {
+          "id": "candidate-inventory",
+          "exit_code": 0,
+          "last_line": "# tests 13, # pass 13, # fail 0"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Retain the full candidate input inventory at the release candidate commit (see G0.1)."
+    },
+    {
+      "id": "G0.5",
+      "checklist_line": 28,
+      "title": "Facts, assumptions, risks, decisions and authority separated without fabricated approvals",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, candidate",
+      "evidence_file": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "The owner signs PROFILE-R2 (the owner makes the signing commit), then a worker builds the candidate evidence packet binding approvals, risks and owner actions."
+    },
+    {
+      "id": "G1.1",
+      "checklist_line": 34,
+      "title": "Approved actor/outcome, start, completion, measurable falsification and prohibited harm",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-signature, review",
+      "evidence_file": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        },
+        {
+          "probe": "profile-draft",
+          "kind": "owner-signature",
+          "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "release profile is DRAFT, unapproved"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: the owner signs PROFILE-R2 over the rebound profile and an independent reviewer returns a semantic review receipt of the outcome/AC packet."
+    },
+    {
+      "id": "G1.2",
+      "checklist_line": 37,
+      "title": "Independently atomic material requirements and ACs; no family release switches",
+      "status": "NOT MET",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature",
+      "evidence_file": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21",
+      "checks": [
+        {
+          "id": "reconcile",
+          "exit_code": 1,
+          "last_line": "CHECK DRIFT"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "per-AC activation/evidence validator with family-switch rejection"
+      ],
+      "bucket": "b",
+      "next_action": "Build a per-AC activation/evidence validator over the reconciled register and test family-switch rejection, then obtain the required approval."
+    },
+    {
+      "id": "G1.3",
+      "checklist_line": 39,
+      "title": "Complete requirement × profile × global-AC applicability, no omitted/PENDING rows",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision",
+      "evidence_file": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21",
+      "checks": [
+        {
+          "id": "reconcile",
+          "exit_code": 1,
+          "last_line": "CHECK DRIFT"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "pending-cells",
+          "kind": "owner-decision",
+          "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+          "meaning": "requirement x profile cells still PENDING"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: the owner dispositions the 126 PENDING cells (APPLIES or N/A with a signed receipt) so a re-run reports zero PENDING."
+    },
+    {
+      "id": "G1.4",
+      "checklist_line": 41,
+      "title": "Exhaustive Blueprint reconciliation and independent requirement evidence chains",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs review",
+      "evidence_file": "docs/architecture/BLUEPRINT_RECONCILIATION.md:5",
+      "checks": [
+        {
+          "id": "blueprint-structure",
+          "exit_code": 0,
+          "last_line": "PASS: blueprint reconciliation mode=structure status=COMPLETE manifest_id=de963b124dba354ed05018ec5fee211b58d77f1096a4190ebbe9283f7c9e04d8 segments=27 spans=1313 candidates=767 unclassified=0"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "blueprint-not-admitted",
+          "kind": "review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+          "meaning": "Blueprint reconciliation not admitted; independent_review null"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Arrange the independent span-bound calibrated reconciliation matrix and synthesis review, retaining graph-owned semantic receipts before admission checks."
+    },
+    {
+      "id": "G1.5",
+      "checklist_line": 44,
+      "title": "Stale/contradictory agent, API, security, UX, native and operational examples superseded",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, review",
+      "evidence_file": "docs/release/G1_5_SUPERSEDED_EXAMPLES.md:43",
+      "checks": [
+        {
+          "id": "stale-examples",
+          "exit_code": 0,
+          "last_line": "G1.5 unmarked stale examples: 0"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Reconcile agent/API/security/UX/native/ops examples against signed current decisions, extend stale-example fixtures and retain independent review."
+    },
+    {
+      "id": "G1.6",
+      "checklist_line": 46,
+      "title": "Current glossary, actor/capability/scope and separation-of-duty decisions",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, review",
+      "evidence_file": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        },
+        {
+          "probe": "delta-not-reviewed",
+          "kind": "review",
+          "path": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md",
+          "meaning": "reconciliation delta not independently reviewed"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": ["issuer-versus-approver separation-of-duty scenarios"],
+      "bucket": "b",
+      "next_action": "Add authoritative issuer-versus-approver separation-of-duty scenarios for the current capability/scope matrix, then obtain PROFILE-R2 approval."
+    },
+    {
+      "id": "G1.7",
+      "checklist_line": 48,
+      "title": "New evidence challenges specification before green code/tests",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs review",
+      "evidence_file": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "delta-not-reviewed",
+          "kind": "review",
+          "path": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md",
+          "meaning": "reconciliation delta not independently reviewed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "An independent reviewer reviews the BLUEPRINT_RECONCILIATION.json delta (erratum row says Not reviewed) and records it before candidate acceptance."
+    },
+    {
+      "id": "G2.1",
+      "checklist_line": 53,
+      "title": "Total stable operation-type and atomic requirement/AC mappings; separate identifier namespaces",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, review",
+      "evidence_file": "backend/operation-catalogue.json:4",
+      "checks": [
+        {
+          "id": "operation-catalogue",
+          "exit_code": 0,
+          "last_line": "# tests 23, # pass 23, # fail 0"
+        },
+        {
+          "id": "release-catalogue",
+          "exit_code": 0,
+          "last_line": "release-catalogue: entries=124 failures=0 catalogue_unmapped_binding_total=3110 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [
+        "operation catalogue still has unclassified operations: 1 matching line(s) in backend/operation-catalogue.json, first `\"unclassified_count\": 67,`"
+      ],
+      "bucket": "b",
+      "next_action": "Classify remaining effects and atomic AC mappings, preserve the existing unmapped-binding ratchet and obtain graph review; do not merely fail every already-denied route."
+    },
+    {
+      "id": "G2.2",
+      "checklist_line": 57,
+      "title": "Production build rejects missing/duplicate/orphan operations and emits hashed catalogue",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, candidate",
+      "evidence_file": "docs/evidence/preflight-g2-2-catalogue-build-receipt-20261203.md:50",
+      "checks": [
+        {
+          "id": "backend-build",
+          "exit_code": 0,
+          "last_line": "Prisma schema loaded from prisma/schema.prisma."
+        },
+        {
+          "id": "operation-catalogue",
+          "exit_code": 0,
+          "last_line": "# tests 23, # pass 23, # fail 0"
+        },
+        {
+          "id": "release-artifact-build",
+          "exit_code": 0,
+          "last_line": "# tests 6, # pass 6, # fail 0"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Wire clean-candidate production-build receipt retention into merge evidence and prove stale/dirty output rejection; retain catalogue and artifact digests."
+    },
+    {
+      "id": "G2.3",
+      "checklist_line": 59,
+      "title": "Approved ADR-007 signing/quorum/promotion/revocation owner choices",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature",
+      "evidence_file": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3",
+      "checks": [
+        {
+          "id": "release-authority",
+          "exit_code": 0,
+          "last_line": "PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): artifact_digest_missing(-), profile_missing(-), requirements_missing(-)"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "The owner performs the root/online key custody, promotion and revocation ceremonies and signs the status change of ADR-007; a worker then re-runs the hash comparison."
+    },
+    {
+      "id": "G2.4",
+      "checklist_line": 61,
+      "title": "Valid manifest binds artifacts, catalogue, scope, dependencies, evidence, compatibility and recovery",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-signature, candidate",
+      "evidence_file": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        },
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner acts (sign PROFILE-R2, key custody) then a worker builds the candidate manifest plus negative binding/compatibility tests."
+    },
+    {
+      "id": "G2.5",
+      "checklist_line": 64,
+      "title": "Explicit public/pre-auth and small mutation-proven TCB, no tenant effects",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature",
+      "evidence_file": "docs/evidence/preflight-g2-5-part4c-20261130.md:1",
+      "checks": [
+        {
+          "id": "release-catalogue",
+          "exit_code": 0,
+          "last_line": "release-catalogue: entries=124 failures=0 catalogue_unmapped_binding_total=3110 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "no-tenant-effect proofs for every public/pre-auth/meta-control operation"
+      ],
+      "bucket": "b",
+      "next_action": "Complete HTTP no-ordinary-tenant-effect proofs against the approved public/pre-auth/meta-control enumeration, including provider callbacks and token-bound acceptance."
+    },
+    {
+      "id": "G2.6",
+      "checklist_line": 67,
+      "title": "Suspension/revocation blocks new effects with separate least-privilege reconciliation",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, staging",
+      "evidence_file": "backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "adr007-proposed",
+          "kind": "owner-signature",
+          "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+          "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Run the fences against real concurrent multi-instance PostgreSQL and add the reconciliation-readability proof for committed outcomes under restriction."
+    },
+    {
+      "id": "G3.1",
+      "checklist_line": 73,
+      "title": "Same-origin BFF cookie/CSRF, no browser provider token; approved native path; mixed credentials denied",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging, browser",
+      "evidence_file": "apps/portal/src/integrations/supabase/client.ts:90",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        },
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [
+        "generated client still persists a browser session: 1 matching line(s) in apps/portal/src/integrations/supabase/client.ts, first `persistSession: true,`"
+      ],
+      "bucket": "b",
+      "next_action": "Run production-mode portal sign-in/refresh/logout/MFA plus cookie/CSRF/mixed-credential negatives against a running artifact (needs the staging stack) and remove browser token persistence."
+    },
+    {
+      "id": "G3.2",
+      "checklist_line": 76,
+      "title": "Provider-owned identity/MFA; no parallel password/TOTP/backup authority",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Retain enrolled-factor rehearsal receipts against the provider on the staging stack."
+    },
+    {
+      "id": "G3.3",
+      "checklist_line": 78,
+      "title": "Current server principal/capability and exact tenant/school/resource/relationship/purpose authorization",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs candidate",
+      "evidence_file": "docs/evidence/preflight-g3-3-revocation-a-20261202.md:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [
+        "revocation-between-requests scenarios for every enabled operation"
+      ],
+      "bucket": "b",
+      "next_action": "Extend authoritative positive/negative and revocation-between-requests scenarios to every enabled operation and retain the current candidate canonical receipt."
+    },
+    {
+      "id": "G3.4",
+      "checklist_line": 80,
+      "title": "Explicit service-role scope and independently reviewed non-tenant classes; independent RLS",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging, review",
+      "evidence_file": "docs/evidence/preflight-g3-4-real-postgres-20261208.md:164",
+      "checks": [
+        {
+          "id": "migration-rls",
+          "exit_code": 0,
+          "last_line": "PASS: migration RLS lint — 1464 public tables in 725 migrations, 122 control-plane exemptions, 0 baselined violations"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        },
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [
+        "service-role query-class census beyond the 200-table diagnostic"
+      ],
+      "bucket": "b",
+      "next_action": "Complete service-role query-class census/independent non-tenant review and extend real-PG non-bypass denial evidence outside the existing selected-table diagnostic."
+    },
+    {
+      "id": "G3.5",
+      "checklist_line": 85,
+      "title": "Durable operation-specific shared-NAT-safe abuse controls, safe storage uncertainty",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "docs/evidence/preflight-g3-5-shared-nat-20261202.md:293",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Run the existing LB-34 rush/stuffing harness against an authorized local release-restricted stack and prove real multi-connection budget refusal/storage uncertainty without changing ceilings."
+    },
+    {
+      "id": "G3.6",
+      "checklist_line": 87,
+      "title": "Context-specific validation, reviewed rich-text sanitizer, opaque provider bytes preserved",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs review",
+      "evidence_file": "backend/src/common/security-content/G3.6.rich-text-xss.spec.ts:12",
+      "checks": [
+        {
+          "id": "endpoint-dto-binding",
+          "exit_code": 0,
+          "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        }
+      ],
+      "code_gaps_open": [
+        "one reviewed rich-text sanitizer with parser-differential tests"
+      ],
+      "bucket": "b",
+      "next_action": "Replace the two hand-rolled sanitizers with a reviewed one (or record a review receipt and parser-differential tests) and decide V1 rich-text applicability."
+    },
+    {
+      "id": "G3.7",
+      "checklist_line": 89,
+      "title": "Real Vercel response security headers; approved HSTS ownership/lifecycle scope",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, host",
+      "evidence_file": "docs/product/owner-decisions/LB-28-HOSTING.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "After the owner selects the host, run `curl -sSI https://<portal-host>/ https://<portal-host>/api/health` and compare Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options and Referrer-Policy with apps/portal and backend header configuration; record the captures."
+    },
+    {
+      "id": "G3.8",
+      "checklist_line": 92,
+      "title": "Fail-closed TLS and approved optional mobile trust/privacy/recovery behavior",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, host",
+      "evidence_file": "docs/architecture/specs/SECURITY_SPEC.md:18",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "After the host is selected run `openssl s_client -connect <host>:443 -servername <host> -verify_return_error </dev/null` against a host with a wrong-name and an expired certificate (badssl.com equivalents on the staging domain) and `curl --fail https://<wrong-host>/` from the portal build, and record that each is refused."
+    },
+    {
+      "id": "G3.9",
+      "checklist_line": 95,
+      "title": "Jurisdiction, child/custody, retention/hold, rights, incident and subprocessor decisions",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs counsel",
+      "evidence_file": "docs/ops/LAUNCH_PACKET.md:55",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "counsel-open",
+          "kind": "counsel",
+          "path": "docs/ops/LAUNCH_PACKET.md",
+          "meaning": "counsel sign-off not recorded"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner and counsel: obtain the counsel-approved data-class/legal matrix, notices, retention/hold rules and provider agreements; a worker then wires them into the profile."
+    },
+    {
+      "id": "G4.1",
+      "checklist_line": 100,
+      "title": "Validated DTO/Swagger coverage and fresh OpenAPI/TypeScript/Dart clients",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "provable from code",
+      "evidence_file": "backend/src/common/controller-dto-swagger-coverage.exceptions.json:1",
+      "checks": [
+        {
+          "id": "openapi-freshness",
+          "exit_code": 0,
+          "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+        },
+        {
+          "id": "endpoint-dto-binding",
+          "exit_code": 0,
+          "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+        },
+        {
+          "id": "openapi-breaking",
+          "exit_code": 0,
+          "last_line": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+        },
+        {
+          "id": "openapi-responses",
+          "exit_code": 0,
+          "last_line": "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+        },
+        {
+          "id": "shared-ts-projection",
+          "exit_code": 0,
+          "last_line": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "DTO/Swagger DEBT entries remain: 291 matching line(s) in backend/src/common/controller-dto-swagger-coverage.exceptions.json, first `\"academic-terms.controller.ts AcademicTermsController.findAllTerms query[academi`"
+      ],
+      "bucket": "b",
+      "next_action": "Add an OpenAPI-generated TypeScript client check and burn down the 297-entry DEBT ledger in controller-dto-swagger-coverage.exceptions.json."
+    },
+    {
+      "id": "G4.2",
+      "checklist_line": 102,
+      "title": "Declared bounded list semantics and tied/mutable/concurrent/scope/tamper tests",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "docs/evidence/p1-audit-canonical-cursor.md:18",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": ["declared semantics census of every V1 list endpoint"],
+      "bucket": "b",
+      "next_action": "Census all V1 lists and extend declared semantics, tied/mutable/concurrent/scope/tamper and real-PG query-plan evidence beyond current finance/audit selections."
+    },
+    {
+      "id": "G4.3",
+      "checklist_line": 105,
+      "title": "Durable PostgreSQL idempotency preserves all outcomes across retries/concurrency/instances",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Run the shared Idempotency-Key interceptor and every domain intent table in multi-session real PostgreSQL and decide verbatim replay of rejected outcomes."
+    },
+    {
+      "id": "G4.4",
+      "checklist_line": 108,
+      "title": "Exact money, row currencies, conserved headroom and factual correlated reconciliation",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": ["reversal-lock and currency-refusal real-PG proofs"],
+      "bucket": "b",
+      "next_action": "Extend/run real-PG money proofs for reversal locking, currency refusals and ambiguous provider/merchant/tenant reconciliation; the headroom suite alone is not the full row."
+    },
+    {
+      "id": "G4.5",
+      "checklist_line": 111,
+      "title": "Reserve/transfer/confirm/quarantine/scan/USABLE/authorized-attach uploads; no client business SDK",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, staging",
+      "evidence_file": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "exclusions-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+          "meaning": "file exclusions receipt is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Have the owner sign the file exclusion and run live bucket/policy/public-URL probes (INV-STORAGE-003) on the staging stack."
+    },
+    {
+      "id": "G4.6",
+      "checklist_line": 115,
+      "title": "Separate public/private/generated/read policies and honest signed-URL exposure",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, staging",
+      "evidence_file": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "exclusions-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+          "meaning": "file exclusions receipt is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Have the owner sign the exclusions and run disabled read-path probes against the staging stack; any enabled signed URL needs an explicit exposure acceptance."
+    },
+    {
+      "id": "G4.7",
+      "checklist_line": 119,
+      "title": "Ordered append-only migrations with scope/RLS/compatibility/backfill/recovery and real PG evidence",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "scripts/check-migration-replay.sh:1",
+      "checks": [
+        {
+          "id": "migration-order",
+          "exit_code": 0,
+          "last_line": "check-migration-order: PASS (725 migrations at HEAD, 0 added vs merge base, base newest 20261209110300)"
+        },
+        {
+          "id": "migration-rls",
+          "exit_code": 0,
+          "last_line": "PASS: migration RLS lint — 1464 public tables in 725 migrations, 122 control-plane exemptions, 0 baselined violations"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Run `bash scripts/check-migration-replay.sh --selftest` (gate [60]) and gate [17] on a Docker-capable host and record real-PostgreSQL evidence per migration class."
+    },
+    {
+      "id": "G5.1",
+      "checklist_line": 125,
+      "title": "Complete interaction state matrix for every enabled screen",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-signature, browser",
+      "evidence_file": "apps/portal/src/routes/release-profile-routes.ts:19",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Derive the approved enabled-screen census, disposition every state with competent reasons/approvals and run independent production normal/adverse/recovery scenarios."
+    },
+    {
+      "id": "G5.2",
+      "checklist_line": 129,
+      "title": "Saved only with server receipt; honest local-only loss/RPO/revocation boundary",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs browser",
+      "evidence_file": "docs/evidence/p1-preflight-remeasure.md:97",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [
+        "lost-response and remount-loss cases on remaining enabled screens"
+      ],
+      "bucket": "b",
+      "next_action": "Close remaining enabled-screen acknowledgement/lost-response/remount-loss and revocation-boundary cases; do not redispatch the already-present grades/finance proof."
+    },
+    {
+      "id": "G5.3",
+      "checklist_line": 131,
+      "title": "Journey/surface-specific offline support; no generic queues/private-URL/provider replay",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs browser",
+      "evidence_file": "apps/portal/e2e/pwa-disabled.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Run current production-PWA browser purge/retirement/no-business-cache checks and retain per-journey offline evidence; the full portal suite is NOT RUN (orchestrator)."
+    },
+    {
+      "id": "G5.4",
+      "checklist_line": 134,
+      "title": "Unmarked configured attendance sessions, deliberate bulk, roster drift and append-only correction",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs device",
+      "evidence_file": "backend/src/attendance/G5.4.attendance-version-history.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "device",
+          "meaning": "a representative Android phone and network"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Obtain the approved attendance/bulk policy and measure the production 50-learner commit, roster drift and append-only history on representative Android hardware; history endpoint proof already exists."
+    },
+    {
+      "id": "G5.5",
+      "checklist_line": 137,
+      "title": "Current-capability/profile/resource navigation and deep links cannot publish candidates",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-signature, browser",
+      "evidence_file": "docs/evidence/preflight-g5-5-projection-revocation-20261203.md:67",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Resolve/catalogue the projection route per the approved contract and prove signed projection, runtime profile/grant revocation and installed old-client policy against a built artifact."
+    },
+    {
+      "id": "G5.6",
+      "checklist_line": 139,
+      "title": "WCAG 2.2 AA, targets/scaling/focus/assistive input/RTL/motion/alternatives in all states",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-signature, device",
+      "evidence_file": "apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx:1",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "r2-unsigned",
+          "kind": "owner-signature",
+          "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+          "meaning": "PROFILE-R2 is not signed"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "device",
+          "meaning": "a representative Android phone and network"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "A person runs screen reader (VoiceOver/TalkBack), 200% scaling/reflow, RTL, reduced-motion and keyboard passes on a real device for every enabled screen after the owner enumerates them (G5.1); record per screen."
+    },
+    {
+      "id": "G5.7",
+      "checklist_line": 142,
+      "title": "Measured profile device/network/time/error/data/memory/battery budgets",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, device",
+      "evidence_file": "docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md:62",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "device",
+          "meaning": "a representative Android phone and network"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "The owner approves thresholds, then a person runs the critical journeys (sign-in, 50-learner attendance) on the owner Android device and network with `lighthouse` or Chrome tracing and records device/OS/browser/network and the measured values."
+    },
+    {
+      "id": "G5.8",
+      "checklist_line": 145,
+      "title": "Logout/switch/revocation protected cache and unsynced-intent custody/recovery",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs browser",
+      "evidence_file": "apps/portal/src/lib/web-session/local-private-state.ts:153",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "browser",
+          "meaning": "a production-mode browser run against a built artifact"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Add unsaved-input loss disclosure on every enabled journey screen and a real-browser run; the owner decides APPROVED_CUSTODY_POLICY."
+    },
+    {
+      "id": "G6.1",
+      "checklist_line": 150,
+      "title": "Canonical exact-tree battery, types/lint/tests/scans/production builds pass",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs staging, candidate",
+      "evidence_file": "scripts/canonical-backend-verification.mjs:458",
+      "checks": [
+        {
+          "id": "canonical-receipt",
+          "exit_code": 1,
+          "last_line": "FAIL: cannot read canonical backend receipt /home/user/brightpath/.git/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/home/user/brightpath/.git/brightpath-verification/backend.json'"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        },
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Have the orchestrator retain the canonical Docker backend battery and applicable full-surface CI/build/security receipts, then check currency at the final candidate."
+    },
+    {
+      "id": "G6.2",
+      "checklist_line": 153,
+      "title": "Every controlling check authoritative and revert-fail/restore-pass proven",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "provable from code",
+      "evidence_file": "scripts/check-gate-mutation-proofs.mjs:1",
+      "checks": [
+        {
+          "id": "gate-mutation-proofs",
+          "exit_code": 0,
+          "last_line": "PASS: INV-VERIFY-001 — 105 gates, 180 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "source-bound revert proof for every authoritative control"
+      ],
+      "bucket": "b",
+      "next_action": "Complete a per-authoritative-control source-bound revert-fail/restore-pass inventory, including full orchestration rather than fixture acceptance boundaries alone."
+    },
+    {
+      "id": "G6.3",
+      "checklist_line": 155,
+      "title": "Two tenants/sibling schools, concurrency/retry/failures/migrations/old clients/recovery exercised",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs staging",
+      "evidence_file": "backend/src/common/tenancy/G6.3.two-tenant-service-paths.spec.ts:1",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Extend real service/transaction sibling-school proofs across remaining grade writes and concurrency/retry/migration/old-client/recovery axes."
+    },
+    {
+      "id": "G6.4",
+      "checklist_line": 158,
+      "title": "No hidden weak/skipped tests, suppressions, baseline growth, placeholders or debug credentials",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "provable from code",
+      "evidence_file": "docs/evidence/p1-preflight-remeasure.md:132",
+      "checks": [
+        {
+          "id": "orphan-tests",
+          "exit_code": 0,
+          "last_line": "PASS: 613 Flutter test files — 0 orphans"
+        },
+        {
+          "id": "assertion-free",
+          "exit_code": 0,
+          "last_line": "PASS"
+        },
+        {
+          "id": "backend-vacuity",
+          "exit_code": 0,
+          "last_line": "PASS"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "assertion-free spec blocks remain admitted: 1 matching line(s) in backend/.assertion-free-spec-baseline, first `2383`"
+      ],
+      "bucket": "b",
+      "next_action": "Replace admitted weak tests and independently verify skip/suppression/placeholder/debug-credential/baseline controls; the historical orphan imports are already repaired."
+    },
+    {
+      "id": "G6.5",
+      "checklist_line": 161,
+      "title": "Controlled dependencies/build inputs; retained required SBOM/provenance/artifact digests",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, candidate",
+      "evidence_file": "docs/evidence/p1-clean-build-retention.md:1",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "Retain required SBOM/provenance and immutable artifact digests at the clean selected candidate, verifying dependency/build-input bindings in promotion."
+    },
+    {
+      "id": "G6.6",
+      "checklist_line": 163,
+      "title": "Independent review of complete diff and untracked/deleted files",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, review, candidate",
+      "evidence_file": "docs/architecture/MASTERPIECE_WORKFLOW.md:137",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "review",
+          "meaning": "an independent reviewer who is not the author"
+        },
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "b",
+      "next_action": "After a candidate commit exists, an independent reviewer (not the author) records a receipt over the full diff and untracked/deleted inventory."
+    },
+    {
+      "id": "G7.1",
+      "checklist_line": 167,
+      "title": "Verified ADR-002 Vercel plan/function/cron limits and disposable-instance safety",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, host",
+      "evidence_file": "docs/product/owner-decisions/LB-28-HOSTING.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: select the host in LB-28, then a worker reconciles ADR-002 limits to it."
+    },
+    {
+      "id": "G7.2",
+      "checklist_line": 169,
+      "title": "Select exact tested applicable surface/native/migration artifacts, not aliases",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, candidate",
+      "evidence_file": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "artifact-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+          "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: select portal/backend/migration artifact identities in OWNER-ARTIFACT-001."
+    },
+    {
+      "id": "G7.3",
+      "checklist_line": 171,
+      "title": "Staging rehearsal of config/secrets/migrations/backup/restore/suspension/rollback/recovery",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs owner-decision, staging",
+      "evidence_file": "docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:1",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "staging",
+          "meaning": "the local release-restricted staging stack (Docker, real PostgreSQL, provider)"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "On a Docker host run `bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs` and `bash deploy/selfhost/tests/regression.sh`, then a real-artifact drill with `BP_DRILL_RECEIPT_OUT` and `node scripts/evaluate-recovery-rehearsal.mjs`."
+    },
+    {
+      "id": "G7.4",
+      "checklist_line": 173,
+      "title": "Approved critical SLO/capacity/signals/dashboards/alerts/owners/RTO/RPO/runbooks",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, host",
+      "evidence_file": "docs/product/owner-decisions/OWNER-OPS-001.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "ops-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-OPS-001.md",
+          "meaning": "OWNER-OPS-001 SLO/RTO/RPO/on-call is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: approve SLO/RTO/RPO and on-call in OWNER-OPS-001 and LB-26, then a worker measures capacity and alert delivery."
+    },
+    {
+      "id": "G7.5",
+      "checklist_line": 175,
+      "title": "Canary/abort thresholds and observed synthetic/user outcomes through risk window",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-decision, host",
+      "evidence_file": "docs/product/owner-decisions/OWNER-OPS-001.md:7",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "ops-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/OWNER-OPS-001.md",
+          "meaning": "OWNER-OPS-001 SLO/RTO/RPO/on-call is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner decision needed: approve a staged rollout and abort plan, then run an abort drill on the promoted deployment."
+    },
+    {
+      "id": "G7.6",
+      "checklist_line": 177,
+      "title": "Native signing/distribution/channel/update/stranded-intent recovery",
+      "status": "NOT APPLICABLE",
+      "prior_status_20261208": "NOT APPLICABLE",
+      "category": "not applicable",
+      "evidence_file": "docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md:47",
+      "checks": [],
+      "blockers_holding": [],
+      "needs_unmet": [],
+      "code_gaps_open": [],
+      "bucket": "a",
+      "next_action": "Closed as NOT APPLICABLE with the existing owner exclusion; reopen if native enters the profile. Portal offline/accessibility/custody obligations are not waived."
+    },
+    {
+      "id": "G7.7",
+      "checklist_line": 179,
+      "title": "Production completion only with promoted-deployment live evidence; external acts remain not-live",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-production-act, owner-decision, host",
+      "evidence_file": "scripts/masterpiece/state.json:1",
+      "checks": [],
+      "blockers_holding": [
+        {
+          "probe": "fixed-not-live",
+          "kind": "owner-production-act",
+          "path": "scripts/masterpiece/state.json",
+          "meaning": "known-open FIXED_NOT_LIVE items need the owner's production act"
+        },
+        {
+          "probe": "host-open",
+          "kind": "owner-decision",
+          "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+          "meaning": "LB-28 production host is OPEN"
+        }
+      ],
+      "needs_unmet": [
+        {
+          "kind": "host",
+          "meaning": "the owner-selected host, after LB-28"
+        }
+      ],
+      "code_gaps_open": [],
+      "bucket": "c",
+      "next_action": "Owner applies the two production migrations and a promoted deployment exists; then a worker records live journey/security/operational receipts."
+    },
+    {
+      "id": "G8.1",
+      "checklist_line": 185,
+      "title": "No unresolved finding/spec gap/unexplained limitation in mutable loop",
+      "status": "NOT MET",
+      "prior_status_20261208": "NOT MET",
+      "category": "needs owner-production-act",
+      "evidence_file": "scripts/masterpiece/state.json:1",
+      "checks": [
+        {
+          "id": "ledger-integrity",
+          "exit_code": 0,
+          "last_line": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)"
+        }
+      ],
+      "blockers_holding": [
+        {
+          "probe": "fixed-not-live",
+          "kind": "owner-production-act",
+          "path": "scripts/masterpiece/state.json",
+          "meaning": "known-open FIXED_NOT_LIVE items need the owner's production act"
+        }
+      ],
+      "needs_unmet": [],
+      "code_gaps_open": [
+        "ledger has open BINDING/HYPOTHESIS entries: 21 matching line(s) in scripts/masterpiece/state.json, first `\"status\": \"HYPOTHESIS\",`"
+      ],
+      "bucket": "b",
+      "next_action": "Adjudicate the current 10 BINDING and 11 HYPOTHESIS ledger entries through the governed loop; resolve limitations explicitly and leave production owner acts external."
+    },
+    {
+      "id": "G8.2",
+      "checklist_line": 187,
+      "title": "Exact-commit stopping condition, closed revert-proven tests and fresh Tier A",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs candidate",
+      "evidence_file": "docs/architecture/MASTERPIECE_WORKFLOW.md:295",
+      "checks": [
+        {
+          "id": "ledger-integrity",
+          "exit_code": 0,
+          "last_line": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": [
+        "ledger has open BINDING/HYPOTHESIS entries: 21 matching line(s) in scripts/masterpiece/state.json, first `\"status\": \"HYPOTHESIS\",`"
+      ],
+      "bucket": "b",
+      "next_action": "Produce a fresh Tier A / CODE-CONVERGED receipt and revert proofs for the CLOSED entries without one."
+    },
+    {
+      "id": "G8.3",
+      "checklist_line": 192,
+      "title": "Changed facts/source/control/evidence invalidate anchor and restart earliest affected phase",
+      "status": "PARTIAL",
+      "prior_status_20261208": "PARTIAL",
+      "category": "needs candidate",
+      "evidence_file": "scripts/masterpiece/test_anchor_invalidation.py:1",
+      "checks": [
+        {
+          "id": "anchor-invalidation",
+          "exit_code": 0,
+          "last_line": "OK"
+        }
+      ],
+      "blockers_holding": [],
+      "needs_unmet": [
+        {
+          "kind": "candidate",
+          "meaning": "a selected release-candidate commit (OWNER-ARTIFACT-001)"
+        }
+      ],
+      "code_gaps_open": ["invalidation bound to the ledger/receipt lifecycle"],
+      "bucket": "b",
+      "next_action": "Bind the invalidation tests to the ledger/receipt lifecycle so a changed control or evidence file restarts the earliest affected phase on a real candidate."
+    }
+  ],
+  "probes": {
+    "host-open": {
+      "kind": "owner-decision",
+      "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+      "holds": true,
+      "meaning": "LB-28 production host is OPEN"
+    },
+    "topology-open": {
+      "kind": "owner-decision",
+      "path": "docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md",
+      "holds": true,
+      "meaning": "LB-04 first-school topology is OPEN"
+    },
+    "artifact-open": {
+      "kind": "owner-decision",
+      "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "holds": true,
+      "meaning": "OWNER-ARTIFACT-001 candidate artifact set is OPEN (no release candidate)"
+    },
+    "ops-open": {
+      "kind": "owner-decision",
+      "path": "docs/product/owner-decisions/OWNER-OPS-001.md",
+      "holds": true,
+      "meaning": "OWNER-OPS-001 SLO/RTO/RPO/on-call is OPEN"
+    },
+    "r2-unsigned": {
+      "kind": "owner-signature",
+      "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+      "holds": true,
+      "meaning": "PROFILE-R2 is not signed"
+    },
+    "exclusions-unsigned": {
+      "kind": "owner-signature",
+      "path": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+      "holds": true,
+      "meaning": "file exclusions receipt is not signed"
+    },
+    "adr007-proposed": {
+      "kind": "owner-signature",
+      "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+      "holds": true,
+      "meaning": "ADR-007 is Proposed; INV-AUTHZ-028 keeps Gate 2 unclaimed"
+    },
+    "pending-cells": {
+      "kind": "owner-decision",
+      "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+      "holds": true,
+      "meaning": "requirement x profile cells still PENDING"
+    },
+    "blueprint-not-admitted": {
+      "kind": "review",
+      "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+      "holds": true,
+      "meaning": "Blueprint reconciliation not admitted; independent_review null"
+    },
+    "delta-not-reviewed": {
+      "kind": "review",
+      "path": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md",
+      "holds": true,
+      "meaning": "reconciliation delta not independently reviewed"
+    },
+    "profile-draft": {
+      "kind": "owner-signature",
+      "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
+      "holds": true,
+      "meaning": "release profile is DRAFT, unapproved"
+    },
+    "counsel-open": {
+      "kind": "counsel",
+      "path": "docs/ops/LAUNCH_PACKET.md",
+      "holds": true,
+      "meaning": "counsel sign-off not recorded"
+    },
+    "fixed-not-live": {
+      "kind": "owner-production-act",
+      "path": "scripts/masterpiece/state.json",
+      "holds": true,
+      "meaning": "known-open FIXED_NOT_LIVE items need the owner's production act"
+    },
+    "native-excluded": {
+      "kind": "exclusion",
+      "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md",
+      "holds": true,
+      "meaning": "OWNER-2026-11-07-A item 3 excludes native from v1"
+    },
+    "ledger-open": {
+      "kind": "code",
+      "path": "scripts/masterpiece/state.json",
+      "holds": true,
+      "meaning": "ledger has open BINDING/HYPOTHESIS entries"
+    },
+    "dto-swagger-debt": {
+      "kind": "code",
+      "path": "backend/src/common/controller-dto-swagger-coverage.exceptions.json",
+      "holds": true,
+      "meaning": "DTO/Swagger DEBT entries remain"
+    },
+    "unclassified-ops": {
+      "kind": "code",
+      "path": "backend/operation-catalogue.json",
+      "holds": true,
+      "meaning": "operation catalogue still has unclassified operations"
+    },
+    "browser-token-persisted": {
+      "kind": "code",
+      "path": "apps/portal/src/integrations/supabase/client.ts",
+      "holds": true,
+      "meaning": "generated client still persists a browser session"
+    },
+    "assertion-free-debt": {
+      "kind": "code",
+      "path": "backend/.assertion-free-spec-baseline",
+      "holds": true,
+      "meaning": "assertion-free spec blocks remain admitted"
+    }
+  },
+  "checks": {
+    "candidate-inventory": {
+      "command": "node --test scripts/candidate-input-inventory.test.mjs",
+      "exit_code": 0,
+      "last_line": "# tests 13, # pass 13, # fail 0",
+      "output_tail": [
+        "# pass 13",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 1044.430572"
+      ]
+    },
+    "reconcile": {
+      "command": "python3 -B docs/product/release-profiles/k14-tools/reconcile.py --check",
+      "exit_code": 1,
+      "last_line": "CHECK DRIFT",
+      "output_tail": ["CHECK DRIFT"]
+    },
+    "stale-examples": {
+      "command": "python3 -B docs/release/g1_5_stale_examples_check.py",
+      "exit_code": 0,
+      "last_line": "G1.5 unmarked stale examples: 0",
+      "output_tail": ["G1.5 unmarked stale examples: 0"]
+    },
+    "blueprint-structure": {
+      "command": "python3 -B scripts/masterpiece/blueprint_reconciliation.py --root . --structure",
+      "exit_code": 0,
+      "last_line": "PASS: blueprint reconciliation mode=structure status=COMPLETE manifest_id=de963b124dba354ed05018ec5fee211b58d77f1096a4190ebbe9283f7c9e04d8 segments=27 spans=1313 candidates=767 unclassified=0",
+      "output_tail": [
+        "PASS: blueprint reconciliation mode=structure status=COMPLETE manifest_id=de963b124dba354ed05018ec5fee211b58d77f1096a4190ebbe9283f7c9e04d8 segments=27 spans=1313 candidates=767 unclassified=0"
+      ]
+    },
+    "backend-build": {
+      "command": "cd backend && ./node_modules/.bin/prisma generate && npm run build",
+      "exit_code": 0,
+      "last_line": "Prisma schema loaded from prisma/schema.prisma.",
+      "output_tail": [
+        "> NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=6656\" nest build && node scripts/verify-build-artifact.js && node scripts/verify-build-catalogue.js",
+        "PASS: first-release no-Edge guard (7916 modules scanned)",
+        "PASS: backend build artifact is complete (7905 source modules, 7905 emitted modules, 28974 local edges)",
+        "PASS: operation catalogue matches the built artifact (sha256:584830a80165a27cbcfba7353307f7183db6b0a382d759aad9588a5f77152c87 count=3318 built_routes=2908 withheld=326); receipt dist/operation-catalogue.build.json",
+        "Loaded Prisma config from prisma.config.ts.",
+        "Prisma schema loaded from prisma/schema.prisma."
+      ]
+    },
+    "openapi-freshness": {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "output_tail": [
+        "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+      ]
+    },
+    "operation-catalogue": {
+      "command": "node --test scripts/operation-catalogue.test.mjs",
+      "exit_code": 0,
+      "last_line": "# tests 23, # pass 23, # fail 0",
+      "output_tail": [
+        "# pass 23",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 16338.009359"
+      ]
+    },
+    "release-catalogue": {
+      "command": "node scripts/check-release-catalogue.mjs --selftest && node scripts/check-release-catalogue.mjs",
+      "exit_code": 0,
+      "last_line": "release-catalogue: entries=124 failures=0 catalogue_unmapped_binding_total=3110 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "output_tail": [
+        "release-catalogue selftest: PASS (10 cases)",
+        "release-catalogue: entries=124 failures=0 catalogue_unmapped_binding_total=3110 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+      ]
+    },
+    "release-artifact-build": {
+      "command": "node --test scripts/release-artifact-build.test.mjs",
+      "exit_code": 0,
+      "last_line": "# tests 6, # pass 6, # fail 0",
+      "output_tail": [
+        "# pass 6",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 28449.693769"
+      ]
+    },
+    "release-authority": {
+      "command": "node scripts/check-release-authority-readiness.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): artifact_digest_missing(-), profile_missing(-), requirements_missing(-)",
+      "output_tail": [
+        "PASS: checked-in no-profile containment covers Nest source and 67 Edge entrypoints; deployment and runtime-envelope evidence remain OPEN.",
+        "PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): artifact_digest_missing(-), profile_missing(-), requirements_missing(-)"
+      ]
+    },
+    "endpoint-dto-binding": {
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "exit_code": 0,
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "output_tail": [
+        "INV-SEC-008 endpoint bindings: 1090 controllers, 3243 handlers, 2408 @Body/@Query bindings (2211 keyless), 3172 operations joined to 1673 spec write ops, 2 global pipe registration(s)",
+        "  verdicts: DTO=2211 COERCED_SCALAR=152 PIPED=45",
+        "OK: 0 unvalidated binding(s) (baseline 0)"
+      ]
+    },
+    "openapi-breaking": {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))",
+      "output_tail": [
+        "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+      ]
+    },
+    "openapi-responses": {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)",
+      "output_tail": [
+        "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+      ]
+    },
+    "shared-ts-projection": {
+      "command": "node scripts/shared-ts-projection.mjs --check",
+      "exit_code": 0,
+      "last_line": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+      "output_tail": [
+        "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json"
+      ]
+    },
+    "migration-order": {
+      "command": "node scripts/check-migration-order.mjs",
+      "exit_code": 0,
+      "last_line": "check-migration-order: PASS (725 migrations at HEAD, 0 added vs merge base, base newest 20261209110300)",
+      "output_tail": [
+        "check-migration-order: PASS (725 migrations at HEAD, 0 added vs merge base, base newest 20261209110300)"
+      ]
+    },
+    "migration-rls": {
+      "command": "node scripts/check-migration-rls.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: migration RLS lint — 1464 public tables in 725 migrations, 122 control-plane exemptions, 0 baselined violations",
+      "output_tail": [
+        "PASS: migration RLS lint — 1464 public tables in 725 migrations, 122 control-plane exemptions, 0 baselined violations"
+      ]
+    },
+    "orphan-tests": {
+      "command": "node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "exit_code": 0,
+      "last_line": "PASS: 613 Flutter test files — 0 orphans",
+      "output_tail": [
+        "PASS: 3297 portal test files — 0 orphans (23 assert against repository artifacts, the rest import product code)",
+        "PASS: 59 portal Playwright suites — 0 orphans",
+        "PASS: 10 marketing suites — 0 orphans",
+        "PASS: 6945 backend suites — 0 orphans",
+        "PASS: 613 Flutter test files — 0 orphans"
+      ]
+    },
+    "assertion-free": {
+      "command": "sh scripts/assertion-free-spec-ratchet.sh",
+      "exit_code": 0,
+      "last_line": "PASS",
+      "output_tail": [
+        "assertion-free spec blocks: 2383 (baseline 2383)",
+        "PASS"
+      ]
+    },
+    "backend-vacuity": {
+      "command": "SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh",
+      "exit_code": 0,
+      "last_line": "PASS",
+      "output_tail": [
+        "backend vacuous tests: 26 (baseline 26) over 56134 tests in 6864 files",
+        "PASS"
+      ]
+    },
+    "gate-mutation-proofs": {
+      "command": "node scripts/check-gate-mutation-proofs.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: INV-VERIFY-001 — 105 gates, 180 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status",
+      "output_tail": [
+        "PASS: INV-VERIFY-001 — 105 gates, 180 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status"
+      ]
+    },
+    "canonical-receipt": {
+      "command": "node scripts/canonical-backend-verification.mjs check",
+      "exit_code": 1,
+      "last_line": "FAIL: cannot read canonical backend receipt /home/user/brightpath/.git/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/home/user/brightpath/.git/brightpath-verification/backend.json'",
+      "output_tail": [
+        "FAIL: cannot read canonical backend receipt /home/user/brightpath/.git/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/home/user/brightpath/.git/brightpath-verification/backend.json'"
+      ]
+    },
+    "ledger-integrity": {
+      "command": "python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .",
+      "exit_code": 0,
+      "last_line": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)",
+      "output_tail": [
+        "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)"
+      ]
+    },
+    "anchor-invalidation": {
+      "command": "python3 -B -m unittest scripts/masterpiece/test_anchor_invalidation.py",
+      "exit_code": 0,
+      "last_line": "OK",
+      "output_tail": [
+        "....",
+        "----------------------------------------------------------------------",
+        "Ran 4 tests in 0.516s",
+        "OK"
+      ]
+    },
+    "totals-tests": {
+      "command": "python3 -B -m unittest docs/release/preflight_totals.py docs/release/preflight_remeasure.py",
+      "exit_code": 0,
+      "last_line": "OK",
+      "output_tail": [
+        ".......................",
+        "----------------------------------------------------------------------",
+        "Ran 23 tests in 0.009s",
+        "OK"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "path": "apps/portal/e2e/pwa-disabled.spec.ts",
+      "sha256": "sha256:7c9d2f1e1c1a4d55ccecb464160f58b16455fc7ba3366a597f4b6c5534765535"
+    },
+    {
+      "path": "apps/portal/src/integrations/supabase/client.ts",
+      "sha256": "sha256:bef2a49a21f33551aa75a5aefe5416a49bda8c3d0d87f57f9ed2b482aec8dc27"
+    },
+    {
+      "path": "apps/portal/src/lib/web-session/local-private-state.ts",
+      "sha256": "sha256:533b8b5bdcd0ffee81e4d1872bd63cb032c4b842f83c821bad68ac344f3818dd"
+    },
+    {
+      "path": "apps/portal/src/routes/release-profile-routes.ts",
+      "sha256": "sha256:dc2f0d6c12012d8d8c5672b4bd6aadaf0ea2e8e2eb57dd212e672139200245bd"
+    },
+    {
+      "path": "apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+      "sha256": "sha256:230f292497df4dc0172f480275d187d5218affc5717faf975056dad0389cff08"
+    },
+    {
+      "path": "backend/.assertion-free-spec-baseline",
+      "sha256": "sha256:39f799c07e029de868b0d98d5828a797d517f8fdab6cf88bd7dc3de58a9812dc"
+    },
+    {
+      "path": "backend/operation-catalogue.json",
+      "sha256": "sha256:de322e3d3687307746259a1e74a2e2e85add71132999d489b202e6004bca991a"
+    },
+    {
+      "path": "backend/package.json",
+      "sha256": "sha256:922107b8d37d5b9703bb0bf2a1d870cb9fab38411a74a0a33ee095726d95c9c4"
+    },
+    {
+      "path": "backend/src/attendance/G5.4.attendance-version-history.spec.ts",
+      "sha256": "sha256:1fe91bae4f9fbf4e7c467658e54667a13b914d058b78fc93f736b3d041b47cbf"
+    },
+    {
+      "path": "backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts",
+      "sha256": "sha256:fb74edb3edc8e6973ace199a3b1ed6319e658b2c33a93fa83fd7d3ac87650406"
+    },
+    {
+      "path": "backend/src/common/controller-dto-swagger-coverage.exceptions.json",
+      "sha256": "sha256:f7d3b2a19490cdfeb5cca18403948f05d20c255cd12e4592132776a908d14848"
+    },
+    {
+      "path": "backend/src/common/security-content/G3.6.rich-text-xss.spec.ts",
+      "sha256": "sha256:fb0aee8f4922c4ccce66b7cc9e4de99ffa919ea55f562d338c8bad3cd2ca0e02"
+    },
+    {
+      "path": "backend/src/common/tenancy/G6.3.two-tenant-service-paths.spec.ts",
+      "sha256": "sha256:0cef9d648d0bf8411ea961e2ad8ca974a52c349531ed2c4554ab07c8cc8ae323"
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "sha256": "sha256:4256bbeda57df7de40ed0fb2c8e14d378917b4911620f39d1b19d563aa484451"
+    },
+    {
+      "path": "backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts",
+      "sha256": "sha256:c67e18f53e136ba34e0c64185f7f623caf5efc5e5c1cf071fcdcca3dcac66b5c"
+    },
+    {
+      "path": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+      "sha256": "sha256:004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77"
+    },
+    {
+      "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md",
+      "sha256": "sha256:d0a290d6bddd84055dfb046b780c02e40eb93aee5e7832b20cf750d35847f287"
+    },
+    {
+      "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+      "sha256": "sha256:92ed6c3b9f8cfbaaea884f7f07611a4a3aa56078126b21e7e60610ac1b50a349"
+    },
+    {
+      "path": "docs/architecture/specs/SECURITY_SPEC.md",
+      "sha256": "sha256:7da5cfa023cef889f2a3f76e55eaa4a00f57fc299c6f83852fbae1a244c4c162"
+    },
+    {
+      "path": "docs/evidence/p1-audit-canonical-cursor.md",
+      "sha256": "sha256:5f12faf218742b36e63bdb1904d956665ac8cd4dc898bb7f2638c2f62528b5af"
+    },
+    {
+      "path": "docs/evidence/p1-clean-build-retention.md",
+      "sha256": "sha256:bdbf2b20ad9b0ba43484b6894707dc516f4d4fd30c596c13b08aecd3746e45fa"
+    },
+    {
+      "path": "docs/evidence/p1-preflight-remeasure.md",
+      "sha256": "sha256:30d8d62f94eb3bff591559a388e2387409a288fb97def21ddd94c4f9ffd626eb"
+    },
+    {
+      "path": "docs/evidence/preflight-g2-2-catalogue-build-receipt-20261203.md",
+      "sha256": "sha256:cc73a3b3c10c7d01386888b314567bb0eabb14a67e483453283e57e0c501aee6"
+    },
+    {
+      "path": "docs/evidence/preflight-g2-5-part4c-20261130.md",
+      "sha256": "sha256:844142dd30cf189a7ece4ded75460cd539e3a8eac4364e968a02e4151ed96181"
+    },
+    {
+      "path": "docs/evidence/preflight-g3-3-revocation-a-20261202.md",
+      "sha256": "sha256:4b48521bd63d9245be3c30de2b7fee2d21782ae593d4273e42c36e1f8cb98143"
+    },
+    {
+      "path": "docs/evidence/preflight-g3-4-real-postgres-20261208.md",
+      "sha256": "sha256:0bfbe463f13a4ff8922f6e83f9510cce109c94146ed71bb800d4d020f66a12a1"
+    },
+    {
+      "path": "docs/evidence/preflight-g3-5-shared-nat-20261202.md",
+      "sha256": "sha256:575a31900e742902c618719e255ecbe94cfacd6e0ba78c28e6af00b95fe923a0"
+    },
+    {
+      "path": "docs/evidence/preflight-g5-5-projection-revocation-20261203.md",
+      "sha256": "sha256:0773b4e8eaa80746d4e790c9ce87b4c8f09615448385c0202c01c958d13119b9"
+    },
+    {
+      "path": "docs/ops/LAUNCH_PACKET.md",
+      "sha256": "sha256:6fcb1077020b949184aa5ad5fd5ffa8c95bf7dee20cbe04603e7fdff607005cf"
+    },
+    {
+      "path": "docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json",
+      "sha256": "sha256:478350b2183b4193a78aed99f1b159df448aab36c357c339d81d99d0a4007a6c"
+    },
+    {
+      "path": "docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md",
+      "sha256": "sha256:56e175da6f999ad7ba11eb4b23908722503dd28ab49b82c8fc85981507243cfc"
+    },
+    {
+      "path": "docs/product/owner-decisions/LB-28-HOSTING.md",
+      "sha256": "sha256:22e096b1e6a647f953689866de7e62edd0ef5d238dfed8d8683391d1db0db8a0"
+    },
+    {
+      "path": "docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "sha256": "sha256:a8571b954f38bd1191b96ca80924cedaeb580b73d01515282620cf9e02673bf8"
+    },
+    {
+      "path": "docs/product/owner-decisions/OWNER-OPS-001.md",
+      "sha256": "sha256:4446830f5a40df2056e569e4115cc0e9da49e86c2c6544b875c1bbf93a1842ba"
+    },
+    {
+      "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md",
+      "sha256": "sha256:4b7d7a2da89d4f3ba87ac7f664fafd3c01e3f7f7e46ebc80a2bd4c9e80a57d53"
+    },
+    {
+      "path": "docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md",
+      "sha256": "sha256:2e8b00cad505ffd56b24969f741970da01bfd3597896228b713d4b328c63e8c6"
+    },
+    {
+      "path": "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md",
+      "sha256": "sha256:a4e954931414b4abc5a2c1203ac3639e3df517978725e4600838d09912ccace0"
+    },
+    {
+      "path": "docs/product/receipts/profile-r1/ERRATA-2026-11-25.md",
+      "sha256": "sha256:9a92d647c56db6b58c59a22a740462d48cdb02d5734a6422e7c2ed80d57debae"
+    },
+    {
+      "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
+      "sha256": "sha256:13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786"
+    },
+    {
+      "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+      "sha256": "sha256:09dd280be1470d15cb0b4e17e59b6358d95796815347f5eb745d904ff0c887e7"
+    },
+    {
+      "path": "docs/release/G1_5_SUPERSEDED_EXAMPLES.md",
+      "sha256": "sha256:3b779c9baf8c55c9390f5a3fce95bf911edb70efbf5021c68dcc22e262397228"
+    },
+    {
+      "path": "docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md",
+      "sha256": "sha256:ca2f8133f5b56feef510f570e325f003101d65f6504ec5ba771306afc58cae14"
+    },
+    {
+      "path": "scripts/candidate-input-inventory.mjs",
+      "sha256": "sha256:adebb916d81541dfb4a22da541587bd6c1d603dfb47a562e259c432d34f47e02"
+    },
+    {
+      "path": "scripts/canonical-backend-verification.mjs",
+      "sha256": "sha256:b376bfbbd4f721698b565afd243bd1449dd9916e9543b4d92a1ec6622f8b411d"
+    },
+    {
+      "path": "scripts/check-gate-mutation-proofs.mjs",
+      "sha256": "sha256:059a0268f502c6f629c1f8226ec0ee82dcd3a74fd42a1621df9a6a5be64c2154"
+    },
+    {
+      "path": "scripts/check-migration-replay.sh",
+      "sha256": "sha256:680bb8fa6c7f71438a4666885386ca8cd3573a790e172a6851b8c34e092b54c9"
+    },
+    {
+      "path": "scripts/masterpiece/state.json",
+      "sha256": "sha256:609830e126ce82464cad206b25a3f89103ae9ac7933caaef04ca04ea095b36ba"
+    },
+    {
+      "path": "scripts/masterpiece/test_anchor_invalidation.py",
+      "sha256": "sha256:554c880c75cd8f875015be17c96c0c18ceb75bdc22a42ef9983a5f348ea9c4aa"
+    }
+  ],
+  "previous": {
+    "path": "docs/evidence/preflight-v1-rows-20261208.json",
+    "counts": {
+      "MET": 0,
+      "PARTIAL": 39,
+      "NOT MET": 18,
+      "NOT APPLICABLE": 1
+    },
+    "source_commit": "388f37fceae1c7f06a4ad3f14dde3d887efc37bb"
+  },
+  "old_counts_20261129": {
+    "MET": 0,
+    "PARTIAL": 35,
+    "NOT_MET": 16,
+    "NEEDS_STAGING": 5,
+    "NEEDS_DEVICE": 2,
+    "N/A": 0
+  },
+  "closed_rows": [],
+  "execution_boundary": "Only the checks object holds commands run by this generator, with real exits. No Docker, staging stack, provider, device, browser or owner signature was used. A blocker probe reads a repository file; it is not an approval.",
+  "report": "docs/evidence/preflight-v1-rows-20261211.md"
+}

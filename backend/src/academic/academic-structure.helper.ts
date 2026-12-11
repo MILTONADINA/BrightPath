@@ -25,6 +25,8 @@ import type {
   AssessmentDefinitionVersionDto,
   AssessmentPolicyVersionDto,
 } from './dto/academic-structure.dto';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 /**
  * Shared authority, refusal and mapping helpers for BPA-ACADEMIC-STRUCTURE (feature 02).
@@ -182,15 +184,20 @@ export function requireAcademicIdempotencyKey(key?: string): string {
   return key;
 }
 
-/** Audit fact written on the same transaction client as the effect (BP-AUDIT-WRITE-001). Ids only. */
+/**
+ * Audit fact written on the same transaction client as the effect (BP-AUDIT-WRITE-001). Ids only.
+ * Beside the legacy row it appends the chained MUTATION fact for `operation` in the same
+ * transaction (feature 15 FR-002/FR-003), so a failed fact rolls the effect back.
+ */
 export async function writeAcademicAudit(
-  tx: Pick<Prisma.TransactionClient, 'audit_logs'>,
+  tx: Prisma.TransactionClient,
   tenantId: string,
   userId: string,
   action: string,
   resourceType: string,
   resourceId: string,
-  changes: Record<string, string | number | null>,
+  changes: { organization_id: string } & Record<string, string | number | null>,
+  operation: string,
 ): Promise<void> {
   await tx.audit_logs.create({
     data: {
@@ -203,6 +210,16 @@ export async function writeAcademicAudit(
       status: 'success',
     },
   });
+  await appendAuditFact(
+    tx,
+    userMutationFact({
+      tenantId,
+      organizationId: changes.organization_id,
+      operation,
+      actorId: userId,
+      targetRef: `${resourceType}:${resourceId}`,
+    }),
+  );
 }
 
 /**

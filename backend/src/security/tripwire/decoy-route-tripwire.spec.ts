@@ -271,6 +271,18 @@ describe('ADR-013 observer contract', () => {
     );
   });
 
+  it('a non-decoy path is passed on untouched with the default logger', () => {
+    const record = jest.fn();
+    const next = jest.fn();
+    decoyRouteTripwire(record)(
+      { path: '/api/v1/tripwire-fixture', method: 'GET' } as never,
+      {} as never,
+      next,
+    );
+    expect(record).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith();
+  });
+
   it('only the method class is recorded', () => {
     const record = jest.fn();
     run('/.env', 'DELETE', record);

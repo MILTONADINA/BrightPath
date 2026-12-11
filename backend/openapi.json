@@ -113528,7 +113528,7 @@
             "description": "Incident not found"
           },
           "422": {
-            "description": "Proposal refused (unexplained, unnamed or label source)"
+            "description": "Proposal refused (unexplained, unnamed, label or protected source)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -289420,6 +289420,40 @@
           "source_fields"
         ]
       },
+      "ConductDecisionSupportBiasEvaluationView": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "protected_source_screen"
+            ]
+          },
+          "screenedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedCategories": {
+            "description": "Protected or proxy attribute categories refused as sources",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "Always true on a built proposal"
+          }
+        },
+        "required": [
+          "method",
+          "screenedSources",
+          "excludedCategories",
+          "passed"
+        ]
+      },
       "ConductDecisionSupportProposalView": {
         "type": "object",
         "properties": {
@@ -289456,6 +289490,9 @@
             "enum": [
               "entitled_reviewers"
             ]
+          },
+          "biasEvaluation": {
+            "$ref": "#/components/schemas/ConductDecisionSupportBiasEvaluationView"
           }
         },
         "required": [
@@ -289465,7 +289502,8 @@
           "explanation",
           "sourceFields",
           "recommendedEffect",
-          "visibleTo"
+          "visibleTo",
+          "biasEvaluation"
         ]
       },
       "ConductAllegationPartitionView": {

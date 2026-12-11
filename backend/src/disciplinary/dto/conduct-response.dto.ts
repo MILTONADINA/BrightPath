@@ -228,6 +228,23 @@ export class ConductLegalHoldView {
   @ApiProperty({ type: Boolean }) replayed!: boolean;
 }
 
+/** `evaluateDecisionSupportBias`: the source screen run on a proposal's inputs. */
+export class ConductDecisionSupportBiasEvaluationView {
+  @ApiProperty({ type: String, enum: ['protected_source_screen'] })
+  method!: string;
+  @ApiProperty({ type: [String] }) screenedSources!: string[];
+  @ApiProperty({
+    type: [String],
+    description: 'Protected or proxy attribute categories refused as sources',
+  })
+  excludedCategories!: string[];
+  @ApiProperty({
+    type: Boolean,
+    description: 'Always true on a built proposal',
+  })
+  passed!: boolean;
+}
+
 /** `ConductDecisionSupportService.propose` (`buildDecisionSupportProposal`): nothing is persisted. */
 export class ConductDecisionSupportProposalView {
   @ApiProperty({ type: String, enum: ['decision_support'] }) kind!: string;
@@ -245,6 +262,8 @@ export class ConductDecisionSupportProposalView {
   recommendedEffect!: string | null;
   @ApiProperty({ type: String, enum: ['entitled_reviewers'] })
   visibleTo!: string;
+  @ApiProperty({ type: ConductDecisionSupportBiasEvaluationView })
+  biasEvaluation!: ConductDecisionSupportBiasEvaluationView;
 }
 
 /** One `suppressSmallCells` cell; a suppressed count is null. */

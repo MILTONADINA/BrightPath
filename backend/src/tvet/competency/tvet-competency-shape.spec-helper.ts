@@ -56,7 +56,10 @@ function matches(row: Row, where: Row = {}): boolean {
   });
 }
 
-type StoredModel = Exclude<keyof TvetCompetencyPrismaMock, '$transaction'>;
+type StoredModel = Exclude<
+  keyof TvetCompetencyPrismaMock,
+  '$transaction' | '$executeRaw' | 'audit_facts'
+>;
 
 export function tvetShapeWorld() {
   const prisma = makeTvetCompetencyPrisma();

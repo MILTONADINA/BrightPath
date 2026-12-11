@@ -108,6 +108,15 @@ describe('TvetCompetencyUnitsService with the capability granted', () => {
       school_id: 'org1',
       action: 'tvet.competency.unit_version.create',
     });
+    // Feature 15 FR-002: the chained audit fact lands in the same transaction.
+    const facts = (prisma as never as { audit_facts: { create: jest.Mock } })
+      .audit_facts.create.mock.calls;
+    expect(facts).toHaveLength(1);
+    expect(facts[0][0].data).toMatchObject({
+      tenant_id: 't1',
+      organization_id: 'org1',
+      catalogue_operation_id: 'tvet.competency.unit_version.create',
+    });
     expect(out).not.toHaveProperty('request_digest');
     expect(out.state).toBe('draft');
   });

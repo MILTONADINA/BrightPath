@@ -6,6 +6,7 @@ import {
   paymentOrganizationWhere,
 } from './finance-organization-scope.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 export function readInvoiceForPdf(
   prisma: PrismaService,
@@ -25,8 +26,8 @@ export function readInvoiceForPdf(
         ${studentId ? Prisma.sql`AND integrity_base_invoice.student_id = ${studentId}::uuid` : Prisma.empty}
       `,
     },
-    (tx) =>
-      tx.invoices.findFirst({
+    async (tx) => {
+      const row = await tx.invoices.findFirst({
         where: {
           id: invoiceId,
           tenant_id: tenantId,
@@ -44,7 +45,12 @@ export function readInvoiceForPdf(
             },
           },
         },
-      }),
+      });
+      if (!row) return null;
+      return (
+        await projectInvoiceLedgerMoney(tx, tenantId, [row], actorScope)
+      )[0];
+    },
   );
 }
 

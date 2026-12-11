@@ -4,7 +4,12 @@ jest.mock('./ceremony-context.helper', () => ({
 
 import { NotFoundException } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { BFF_PRIVATE_HEADERS } from '../bff-http-policy.helper';
+import { BFF_PRIVATE_HEADERS, BffHttpPolicy } from '../bff-http-policy.helper';
+import { BffSessionCrypto } from '../bff-session-crypto.helper';
+import {
+  recordMfaHandleRotation,
+  mfaSessionGeneration,
+} from './mfa-handle-rotation.helper';
 import { resolveCeremonyContext } from './ceremony-context.helper';
 import type { CeremonyContext } from './ceremony-context.helper';
 import { BffMfaChallengeController } from './bff-mfa-challenge.controller';
@@ -31,6 +36,7 @@ function setup(mfa: { factors?: jest.Mock; challenge?: jest.Mock } = {}) {
   const req: Request = Object.create(null);
   const res: Response = Object.assign(Object.create(null), {
     set: jest.fn(),
+    setHeader: jest.fn(),
   });
   return {
     runtime,
@@ -105,6 +111,43 @@ describe('BffMfaChallengeController', () => {
 
     await expect(ctl.challenge(dto, req, res)).rejects.toBe(refusal);
     expect(res.set).not.toHaveBeenCalled();
+  });
+
+  it('SEC-048 publishes a committed rotation only as the bounded HttpOnly cookie', async () => {
+    const crypto = new BffSessionCrypto('v1', [
+      {
+        id: 'v1',
+        handleKey: Buffer.alloc(32, 11),
+        encryptionKey: Buffer.alloc(32, 12),
+      },
+    ]);
+    const policy = new BffHttpPolicy(
+      'https://portal.example.test',
+      120,
+      crypto,
+    );
+    const handle = crypto.createHandle().handle;
+    const { runtime, req, res } = setup({
+      challenge: jest.fn(async () => {
+        recordMfaHandleRotation(ctx, {
+          handle,
+          generation: ctx.generation + 1,
+          expiresAt: new Date(Date.now() + 60000),
+        });
+        expect(mfaSessionGeneration(ctx)).toBe(ctx.generation + 1);
+      }),
+    });
+    const ctl = new BffMfaChallengeController({ ...runtime, policy });
+    await expect(
+      ctl.challenge({ factor_ref: 'f-1', code: '123456' }, req, res),
+    ).resolves.toEqual({ status: 'VERIFIED' });
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Set-Cookie',
+      expect.stringContaining(
+        `__Host-bp_session=${handle}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=`,
+      ),
+    );
+    expect(mfaSessionGeneration(ctx)).toBe(ctx.generation);
   });
 
   it('does not reach the factor list when the session context is refused', async () => {

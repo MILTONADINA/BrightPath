@@ -7,6 +7,7 @@ import {
 } from '../bff-session-crypto.helper';
 import type { CeremonyContext } from './ceremony-context.helper';
 import { consumeMfaCode } from './mfa-replay-receipt.helper';
+import { recordMfaHandleRotation } from './mfa-handle-rotation.helper';
 import {
   mfaVerificationFailed,
   ceremonyUnavailable,
@@ -74,20 +75,31 @@ export class BffMfaCustody {
     code: string,
     consumeProof?: (tx: Prisma.TransactionClient) => Promise<boolean>,
   ): Promise<void> {
-    const envelope = this.crypto.encrypt(credentials, this.binding(ctx));
-    await this.db.$transaction(async (tx) => {
+    const generation = ctx.generation + 1;
+    const envelope = this.crypto.encrypt(credentials, {
+      ...this.binding(ctx),
+      generation,
+    });
+    const { handle, digest } = this.crypto.createHandle();
+    const expiresAt = await this.db.$transaction(async (tx) => {
       const principal = await tx.$queryRaw<Array<{ epoch: number }>>(Prisma.sql`
         SELECT epoch FROM public.bff_session_principals WHERE user_id = ${ctx.userId}::uuid FOR UPDATE`);
       if (principal[0]?.epoch !== before.epoch) throw mfaVerificationFailed();
-      const current = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT id FROM public.bff_sessions WHERE id = ${ctx.sessionId}::uuid
+      const current = await tx.$queryRaw<
+        Array<{ id: string; absolute_expires_at: Date }>
+      >(Prisma.sql`
+        SELECT id, absolute_expires_at FROM public.bff_sessions WHERE id = ${ctx.sessionId}::uuid
           AND user_id = ${ctx.userId}::uuid AND principal_epoch = ${before.epoch}
           AND generation = ${ctx.generation} AND handle_hash = ${ctx.handleDigest}
           AND credential_envelope = ${before.envelope}
           AND tenant_id IS NOT DISTINCT FROM ${ctx.tenantId}::uuid
           AND state = 'ACTIVE' AND terminal_at IS NULL
           AND idle_expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() FOR UPDATE`);
-      if (current.length !== 1) throw mfaVerificationFailed();
+      if (
+        current.length !== 1 ||
+        !(current[0].absolute_expires_at instanceof Date)
+      )
+        throw mfaVerificationFailed();
       await consumeMfaCode(tx, this.receiptKeys, ctx.userId, factorId, code);
       if (consumeProof && !(await consumeProof(tx)))
         throw mfaVerificationFailed();
@@ -98,11 +110,16 @@ export class BffMfaCustody {
       await tx.$queryRaw(Prisma.sql`INSERT INTO public.auth_mfa_elevations
         (subject_user_id, provider_session_id, factor_id, principal_epoch, bff_session_id, bff_generation)
         VALUES (${ctx.userId}::uuid, ${providerSessionId}, ${factorId}, ${before.epoch},
-          ${ctx.sessionId}::uuid, ${ctx.generation})`);
-      await tx.$queryRaw(Prisma.sql`UPDATE public.bff_sessions SET credential_envelope = ${envelope}
+          ${ctx.sessionId}::uuid, ${generation})`);
+      // A stronger proof fences the old handle AND every old-generation proof.
+      await tx.$queryRaw(Prisma.sql`UPDATE public.bff_sessions SET credential_envelope = ${envelope}, handle_hash = ${digest}, generation = ${generation}
         WHERE id = ${ctx.sessionId}::uuid AND user_id = ${ctx.userId}::uuid`);
+      await tx.$queryRaw(Prisma.sql`INSERT INTO public.bff_session_handle_history (handle_hash, session_id)
+        VALUES (${digest}, ${ctx.sessionId}::uuid)`);
       await tx.$queryRaw(Prisma.sql`INSERT INTO public.auth_ceremony_events
         (ceremony_id, subject_user_id, kind) VALUES (NULL, ${ctx.userId}::uuid, 'mfa.verified.bff')`);
+      return current[0].absolute_expires_at;
     });
+    recordMfaHandleRotation(ctx, { handle, expiresAt, generation });
   }
 }

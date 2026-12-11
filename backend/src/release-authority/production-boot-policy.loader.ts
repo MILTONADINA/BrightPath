@@ -10,10 +10,13 @@ import {
   verifyBootInstallationReceipt,
   type BootInstallationCandidate,
 } from './boot-installation-receipt.helper';
+import type { BootObservation } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
 import {
-  verifyBootPolicy,
-  type BootObservation,
-} from './boot-policy-verifier.helper';
+  readBootRuntimeInputs,
+  type BootRuntimeInputs,
+} from './boot-runtime-inputs.helper';
 import { practiceStackFindings } from './practice-release-stack.helper';
 import type { BootInstallationRecorder } from './release-authority-boot-installation.service';
 import { isDigest, sha256Digest } from './release-authority-canonical.helper';
@@ -100,9 +103,9 @@ export function inspectProductionBoot(
  * replayed, D-AC12-8) in one serializable transaction. Before that record,
  * the probe's build identity (computed catalogue digest and admitted
  * artifact-manifest digest) must verify; a refusal records nothing. The
- * installed source then carries both, which still admits, stages and enables
- * nothing: every operation also needs an ENABLED profile manifest bound to
- * that artifact in the durable store (BR-17).
+ * installed source carries both. V1 admits, stages and enables nothing (BR-17).
+ * V2 additionally carries Amendment 4's pinned runtime inputs and installs its
+ * first baseline atomically with this receipt on a measured-empty target only.
  */
 export async function installProductionBoot(
   env: Env,
@@ -115,7 +118,31 @@ export async function installProductionBoot(
   if ('findings' in verified) return { source, findings: verified.findings };
   const identity = measuredBuildIdentity(probe, verified);
   if (!identity.ok) return { source, findings: identity.findings };
-  const recorded = await recorder.record(verified.candidate);
+  let runtime: BootRuntimeInputs | undefined;
+  if (verified.policy.schema === BOOT_POLICY_V2_SCHEMA) {
+    try {
+      runtime = readBootRuntimeInputs(
+        env,
+        verified.policy,
+        verified.anchor,
+        identity,
+        new Date(now()),
+      );
+    } catch (error) {
+      return {
+        source,
+        findings: [
+          error instanceof Error
+            ? error.message
+            : 'BOOT_RUNTIME_INPUTS_INVALID',
+        ],
+      };
+    }
+  }
+  const recorded = await recorder.record(
+    verified.candidate,
+    runtime?.bootstrap,
+  );
   if (!recorded.ok) return { source, findings: recorded.findings };
   return {
     source: {
@@ -125,6 +152,12 @@ export async function installProductionBoot(
       observation: verified.observation,
       catalogue: identity.catalogue,
       artifact_manifest_digest: identity.artifact_manifest_digest,
+      ...(runtime
+        ? {
+            observed_build: identity.observed_build,
+            profile_contract: runtime.profile_contract,
+          }
+        : {}),
     },
     findings: [],
   };
@@ -173,13 +206,13 @@ function verifyProductionBoot(
     return refused('BOOT_POLICY_ANCHOR_MISMATCH');
   if (!probe) return refused('PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE');
   let observation: BootObservation;
-  let verdict: ReturnType<typeof verifyBootPolicy>;
+  let verdict: ReturnType<typeof verifyInstalledBootPolicy>;
   try {
     observation = {
       ...probe.observe(),
       target: deploymentTargetFromEnvironment(env),
     };
-    verdict = verifyBootPolicy(bytes, anchor, observation);
+    verdict = verifyInstalledBootPolicy(bytes, anchor, observation);
   } catch (error) {
     if (error instanceof BootObservationRefused)
       return refused(...error.findings);

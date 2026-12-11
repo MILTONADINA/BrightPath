@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { setCsrfProof } from '@/lib/web-session/csrf-proof';
+import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import PlatformGrantsPage from './PlatformGrantsPage';
 import { platformGrantAdmission } from './platform-grants-api';
 
@@ -43,7 +44,10 @@ beforeEach(() => {
   vi.stubGlobal('fetch', mocks.fetch); setCsrfProof('a'.repeat(43));
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/mfa/factors') ? [{ factor_ref: factor }] :
-      { purpose: 'PLATFORM_ROLE_GRANT', expires_at: '2026-11-22T12:15:00Z' }), { status: 200 }));
+      // A step-up rotates the session handle, so the client re-reads the status for the new CSRF proof.
+      isStatusUrl(url) ? statusBodyOf({ userId: '44444444-4444-4444-8444-444444444444', tenantId: null,
+        role: 'platform_operator', mustChangePassword: false }, 'b'.repeat(43)) :
+        { purpose: 'PLATFORM_ROLE_GRANT', expires_at: '2026-11-22T12:15:00Z' }), { status: 200 }));
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setCsrfProof(null); });
 

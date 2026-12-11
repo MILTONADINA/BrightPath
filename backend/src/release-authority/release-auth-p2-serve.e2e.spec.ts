@@ -582,14 +582,20 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
       expect(boot.catalogue?.ids.has(CONTROL_EXECUTION_ID)).toBe(true);
     });
 
-    it('P5 absent: the control plane cannot admit or activate, so the STAGED row is a stand-in', async () => {
-      // No typed entry binds /release-authority/* (OPEN-7), so the build
-      // allowlist cannot name it and the route is not mounted at all.
+    it('P5 not admitted by this fixture: mapped controls remain excluded by its narrow allowlist and unresolved authority', async () => {
+      // Amendment 4 OD-RUNTIME-4 maps the controls, but this fixture's
+      // allowlist does not admit them. Mapping alone grants no authority.
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter((e) =>
           e.binding.includes('/release-authority/'),
-        ),
-      ).toEqual([]);
+        ).map((e) => e.catalogue_operation_id),
+      ).toEqual([
+        'release.authority.admit_artifact',
+        'release.authority.admit_profile',
+        'release.authority.transition',
+        'release.authority.recover',
+        'release.authority.lookup',
+      ]);
       const res = await request(app.getHttpServer())
         .post('/api/v1/release-authority/manifests/admit-artifact')
         .send({});

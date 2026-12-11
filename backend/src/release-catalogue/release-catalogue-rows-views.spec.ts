@@ -263,13 +263,27 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   );
 
   it.each(ROUTES)(
-    'row $row candidate $binding is a real route, unbound by any entry and undeclared by the registry',
+    'row $row candidate $binding is mounted but has no business execution-registry authority',
     ({ controller, handler, binding }) => {
       expect(handlerBindings(controller, handler)).toEqual([binding]);
       expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
-      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
-        false,
+      const entry = RELEASE_CATALOGUE_ENTRIES.find(
+        (e) => e.binding === binding,
       );
+      const prerequisite = [
+        'POST /api/v1/auth/web-session/mfa/verify',
+        'POST /api/v1/auth/web-session/mfa/challenge',
+        'POST /api/v1/auth/web-session/elevate',
+      ].includes(binding);
+      expect(entry !== undefined).toBe(prerequisite);
+      if (prerequisite) {
+        expect(entry).toMatchObject({
+          requirement_id: 'BP-RELEASE-TCB-001',
+          scope_kind: 'CONTROL_PLANE',
+          boot_rule: 'TCB_ONLY',
+          control_plane: { kind: 'PREREQUISITE' },
+        });
+      }
       expect(registry.definitions.has(handler)).toBe(false);
     },
   );

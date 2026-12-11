@@ -40,6 +40,48 @@ const VERSION = 'GET /api/v1/app/version-check';
 const VERSION_ID = 'meta.version_policy.check';
 
 describe('US-39.3 only individually declared operations can be executed', () => {
+  it.each(
+    RELEASE_CATALOGUE_ENTRIES.filter((e) => e.control_plane !== undefined),
+  )(
+    'P2 $catalogue_operation_id refuses a missing binding and a profile that does not enable it',
+    (entry) => {
+      expect(gate(entry.binding)).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'NOT_ADMITTED',
+      });
+      const remaining = RELEASE_CATALOGUE_ENTRIES.filter((e) => e !== entry);
+      expect(
+        gate(entry.binding, new Set([entry.catalogue_operation_id]), remaining),
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'UNLISTED_BINDING',
+      });
+    },
+  );
+
+  it('P2 retained feature-39 control entries are deny-only even if mistakenly admitted', () => {
+    const retained = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.deny_only === true,
+    );
+    expect(retained).toHaveLength(5);
+    for (const entry of retained) {
+      expect(
+        gate(entry.binding, new Set([entry.catalogue_operation_id])),
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
+    }
+    expect(
+      supportedOperationList(
+        retained,
+        new Set(retained.map((e) => e.catalogue_operation_id)),
+      ),
+    ).toEqual([]);
+  });
+
   it('US-39.3 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing', () => {
     // Listed and admitted: served.
     expect(gate(VERSION, new Set([VERSION_ID]))).toMatchObject({

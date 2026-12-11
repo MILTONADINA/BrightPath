@@ -5,23 +5,19 @@
 import { join as __join } from 'node:path';
 import { REPO as __REPO } from './repo.mjs';
 import { expect, it } from './jest-compat.mjs';
-const __dirname = __join(__REPO, "backend/src/auth/web-ceremonies");
+const __dirname = __join(__REPO, 'backend/src/auth/web-ceremonies');
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 it('BFF provider TOTP, PostgreSQL assurance and MFA guard compose with expiry and revocation fences', () => {
-  const output = execFileSync(
-    process.execPath,
-    [resolve(__dirname, 'bff-mfa.pglite-runner.cjs')],
-    {
-      cwd: resolve(__dirname, '../../..'),
-      env: {
-        PATH: process.env.PATH,
-        TS_NODE_COMPILER_OPTIONS: JSON.stringify({ module: 'commonjs' }),
-      },
-      timeout: 45000,
+  const output = execFileSync(process.execPath, [resolve(__dirname, 'bff-mfa.pglite-runner.cjs')], {
+    cwd: resolve(__dirname, '../../..'),
+    env: {
+      PATH: process.env.PATH,
+      TS_NODE_COMPILER_OPTIONS: JSON.stringify({ module: 'commonjs' }),
     },
-  );
+    timeout: 45000,
+  });
   const results = JSON.parse(output.toString());
-  expect(results).toHaveLength(17);
+  expect(results).toHaveLength(23);
 }, 50000);

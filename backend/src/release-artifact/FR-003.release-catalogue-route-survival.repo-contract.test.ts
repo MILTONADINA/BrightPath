@@ -114,9 +114,10 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     expect(admitted.length).toBeGreaterThan(50);
 
     // Without the BFF switch the only admitted bindings without a route are
-    // the four web-session routes of BffWebSessionController (INV-SEC-035,
-    // absent while BFF_WEB_SESSION_ENABLED is unset), in the release build
-    // and in the unrestricted build alike: not a family effect.
+    // the four BffWebSessionController routes and three ceremony routes
+    // (INV-SEC-035, absent while BFF_WEB_SESSION_ENABLED is unset; ceremonies
+    // additionally need BFF_CEREMONIES_ENABLED), in the release build and in
+    // the unrestricted build alike: not a family effect.
     const releaseNoBff = await buildUnder('production', false);
     const unrestrictedNoBff = await buildUnder('test', false);
     const webSession = [
@@ -124,6 +125,9 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'GET /api/v1/auth/web-session/status',
       'POST /api/v1/auth/web-session/refresh',
       'POST /api/v1/auth/web-session/logout',
+      'POST /api/v1/auth/web-session/elevate',
+      'POST /api/v1/auth/web-session/mfa/challenge',
+      'POST /api/v1/auth/web-session/mfa/verify',
     ];
     expect(admitted.filter((b) => !releaseNoBff.bindings.has(b))).toEqual(
       webSession,
@@ -134,9 +138,15 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
 
     const release = await buildUnder('production', true);
     const unrestricted = await buildUnder('test', true);
-    expect(webSession.map((b) => release.bindings.get(b))).toEqual(
-      webSession.map(() => expect.stringMatching(/^BffWebSessionController\./)),
-    );
+    expect(webSession.map((b) => release.bindings.get(b))).toEqual([
+      'BffWebSessionController.login',
+      'BffWebSessionController.status',
+      'BffWebSessionController.refresh',
+      'BffWebSessionController.logout',
+      'ElevationCeremonyController.elevate',
+      'BffMfaChallengeController.challenge',
+      'WebSessionMfaCeremonyController.verify',
+    ]);
     // The admitted list keeps every route in both runtimes.
     expect(admitted.filter((b) => !release.bindings.has(b))).toEqual([]);
     expect(admitted.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);

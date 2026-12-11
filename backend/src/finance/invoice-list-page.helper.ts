@@ -14,6 +14,8 @@ import {
   toGenerationBoundPage,
 } from './report-generation-cursor.helper';
 import { assertInvoiceListRelationIdentity } from './invoice-list-relation-identity.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
+import { readLedgerInvoiceListPage } from './invoice-ledger-list-page.helper';
 
 const EMPTY_INVOICE_GENERATION = '0'.repeat(32);
 
@@ -43,7 +45,11 @@ export async function findInvoiceListPage(
   }
 
   const tenantId = profile.tenant_id;
-  const where = buildInvoiceListWhere(tenantId, filters, actorScope);
+  const where = buildInvoiceListWhere(
+    tenantId,
+    { ...filters, status: undefined },
+    actorScope,
+  );
   const issueDate = invoiceCalendarDateRange(
     filters.startDate,
     filters.endDate,
@@ -70,9 +76,19 @@ export async function findInvoiceListPage(
         actorScope,
       });
       assertSameReportGeneration(cursor, generation);
+      const ledgerPage = filters.status
+        ? await readLedgerInvoiceListPage(
+            tx,
+            tenantId,
+            filters,
+            limit,
+            cursor?.id,
+            actorScope,
+          )
+        : undefined;
       const [rows, total] = await Promise.all([
         tx.invoices.findMany({
-          where,
+          where: ledgerPage ? { ...where, id: { in: ledgerPage.ids } } : where,
           ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
           take: limit + 1,
           include: {
@@ -96,9 +112,15 @@ export async function findInvoiceListPage(
           },
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
-        tx.invoices.count({ where }),
+        ledgerPage ? ledgerPage.total : tx.invoices.count({ where }),
       ]);
-      const safeRows = rows.map((row) => {
+      const projected = await projectInvoiceLedgerMoney(
+        tx,
+        tenantId,
+        rows,
+        actorScope,
+      );
+      const safeRows = projected.map((row) => {
         assertInvoiceListRelationIdentity(row);
         const { tenant_id: _studentTenantId, ...student } = row.students;
         const { tenant_id: _yearTenantId, ...academicYear } =
@@ -119,8 +141,14 @@ export async function findInvoiceListPage(
           subtotal: row.subtotal.toFixed(2),
           discount_amount: row.discount_amount?.toFixed(2) ?? null,
           total_amount: row.total_amount.toFixed(2),
-          amount_paid: row.amount_paid?.toFixed(2) ?? null,
-          balance: row.balance?.toFixed(2) ?? null,
+          amount_paid:
+            row.amount_paid == null
+              ? null
+              : new Prisma.Decimal(row.amount_paid).toFixed(2),
+          balance:
+            row.balance == null
+              ? null
+              : new Prisma.Decimal(row.balance).toFixed(2),
           students: student,
           terms: term,
           academic_years: academicYear,

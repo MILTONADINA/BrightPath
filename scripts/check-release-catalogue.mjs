@@ -44,12 +44,20 @@
 //     [--allowlist-file <json>] [--entries <ts>]
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { enumerateOperations } from './generate-operation-catalogue.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
@@ -102,7 +110,8 @@ export function loadCatalogueEntries(entriesPath, root = DEFAULT_ROOT) {
   };
   vm.runInNewContext(outputText, sandbox, { filename: entriesPath, timeout: 5_000 });
   const entries = module.exports.RELEASE_CATALOGUE_ENTRIES;
-  if (!Array.isArray(entries)) throw new Error('RELEASE_CATALOGUE_ENTRIES export missing or not an array');
+  if (!Array.isArray(entries))
+    throw new Error('RELEASE_CATALOGUE_ENTRIES export missing or not an array');
   return entries;
 }
 
@@ -113,19 +122,142 @@ export function loadInventoryBindings(inventoryPath) {
   }
   return new Set(
     doc.operations
-      .filter((op) => op.surface === 'backend-http' && typeof op.id === 'string' && op.id.startsWith('backend:'))
-      .map((op) => op.id.slice('backend:'.length)),
+      .filter(
+        (op) =>
+          op.surface === 'backend-http' && typeof op.id === 'string' && op.id.startsWith('backend:')
+      )
+      .map((op) => op.id.slice('backend:'.length))
   );
 }
 
 /** One binding per line, sorted. A missing file is an error, never an empty baseline. */
 export function loadUnmappedBaseline(path) {
   if (!existsSync(path)) throw new Error(`unmapped baseline is missing: ${path}`);
-  return new Set(readFileSync(path, 'utf8').split('\n').filter((line) => line.length > 0));
+  return new Set(
+    readFileSync(path, 'utf8')
+      .split('\n')
+      .filter((line) => line.length > 0)
+  );
 }
 
 function semanticsOf(e) {
   return JSON.stringify([e.semantic_digest, e.operation_class, e.scope_kind, e.effect_class]);
+}
+
+// Amendment 4 OD-RUNTIME-4: exact retained ids, never a prefix exemption.
+export const DENY_ONLY_CONTROL_IDS = [
+  'release.control.admit_manifest',
+  'release.control.activate_manifest',
+  'release.control.rollback_manifest',
+  'release.control.emergency_disable',
+  'release.control.list_receipts',
+];
+
+/** Read only the three literal declarations; never execute the boot verifier. */
+export function loadControlPlaneContract(root = DEFAULT_ROOT) {
+  const ts = loadTypeScript(root);
+  const path = join(root, 'backend/src/release-authority/boot-policy-v2.helper.ts');
+  const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const literal = (node) => {
+    if (ts.isAsExpression(node)) return literal(node.expression);
+    if (ts.isStringLiteral(node)) return node.text;
+    if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal);
+    if (ts.isObjectLiteralExpression(node))
+      return Object.fromEntries(
+        node.properties.map((p) => {
+          if (!ts.isPropertyAssignment(p) || !ts.isStringLiteral(p.name))
+            throw new Error('control binding keys must be literal');
+          return [p.name.text, literal(p.initializer)];
+        })
+      );
+    throw new Error('control-plane contract must be literal');
+  };
+  const declarations = new Map();
+  for (const statement of sf.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name))
+        declarations.set(declaration.name.text, declaration.initializer);
+    }
+  }
+  const names = [
+    'CONTROL_PLANE_V2_ROUTES',
+    'CONTROL_PLANE_PREREQUISITE_ROUTES',
+    'CONTROL_PLANE_PREREQUISITE_BINDINGS',
+  ];
+  const [routes, prerequisites, bindings] = names.map((name) => {
+    const node = declarations.get(name);
+    if (!node) throw new Error(`missing literal control-plane contract: ${name}`);
+    return literal(node);
+  });
+  if (routes.length !== 6 || prerequisites.length !== 3 || Object.keys(bindings).length !== 6)
+    throw new Error('control-plane contract is not the closed amendment-4 set');
+  return { routes, prerequisites, bindings };
+}
+
+/** Two-way equality against source-enumerated registered routes, not a baseline. */
+export function checkControlPlaneBindings(entries, mounted, contract) {
+  const failures = [];
+  const fail = (defect, subject) => failures.push({ defect, subject });
+  const pair = (operation) => {
+    const [purpose, extra_authority] = contract.bindings[operation] ?? [];
+    return { operation, purpose, extra_authority };
+  };
+  const expected = new Map([
+    ...contract.routes.map(([method, path, operation]) => [
+      `${method} ${path}`,
+      {
+        kind: operation === 'platform.tenant.provision' ? 'PROVISIONING' : 'AUTHORITY',
+        bindings: [pair(`control-plane:${operation}`)],
+      },
+    ]),
+    ...contract.prerequisites.map(([method, path]) => [
+      `${method} ${path}`,
+      { kind: 'PREREQUISITE', bindings: Object.keys(contract.bindings).map(pair) },
+    ]),
+  ]);
+  for (const binding of mounted) {
+    if (/^[A-Z]+ \/api\/v1\/release-authority\//.test(binding) && !expected.has(binding))
+      fail('CONTROL_ROUTE_UNBOUND', binding);
+  }
+  for (const [binding, metadata] of expected) {
+    if (!mounted.has(binding)) fail('CONTROL_ROUTE_NOT_MOUNTED', binding);
+    const matches = entries.filter((e) => e.binding === binding);
+    if (matches.length !== 1) {
+      fail('CONTROL_ROUTE_ENTRY_COUNT', binding);
+      continue;
+    }
+    const e = matches[0];
+    if (JSON.stringify(e.control_plane) !== JSON.stringify(metadata))
+      fail('CONTROL_AUTHORITY_BINDING_MISMATCH', binding);
+    for (const [key, value] of Object.entries({
+      operation_class: 'RELEASE_CONTROL',
+      scope_kind: 'CONTROL_PLANE',
+      authentication_class: 'CONTROL_PLANE',
+      idempotency: 'INTENT_ID',
+      effect_class: 'ZERO_OR_ONE',
+      boot_rule: 'TCB_ONLY',
+    })) {
+      if (e[key] !== value) fail('CONTROL_ENTRY_CONTRACT_MISMATCH', `${binding}:${key}`);
+    }
+  }
+  for (const e of entries) {
+    if (DENY_ONLY_CONTROL_IDS.includes(e.catalogue_operation_id)) {
+      if (e.deny_only !== true || e.control_plane !== undefined)
+        fail('LEGACY_CONTROL_NOT_DENY_ONLY', e.catalogue_operation_id);
+      continue;
+    }
+    if (
+      (e.operation_class === 'RELEASE_CONTROL' || e.control_plane !== undefined) &&
+      !expected.has(e.binding)
+    )
+      fail('CONTROL_ENTRY_NOT_MOUNTED', e.catalogue_operation_id);
+  }
+  for (const id of DENY_ONLY_CONTROL_IDS) {
+    if (entries.filter((e) => e.catalogue_operation_id === id).length !== 1)
+      fail('LEGACY_CONTROL_ENTRY_COUNT', id);
+  }
+  return failures;
 }
 
 /** Pure verdict over parsed inputs; exported for the script's tests. */
@@ -136,23 +268,30 @@ export function checkReleaseCatalogue(entries, inventory, unmappedBaseline = nul
   for (const e of entries) {
     const id = String(e?.catalogue_operation_id ?? '');
     const binding = String(e?.binding ?? '');
-    if (!inventory.has(binding)) failures.push({ defect: 'UNRECOGNIZED_BINDING', subject: `${id} -> ${binding}` });
+    if (!inventory.has(binding))
+      failures.push({ defect: 'UNRECOGNIZED_BINDING', subject: `${id} -> ${binding}` });
     if (bindings.has(binding)) failures.push({ defect: 'DUPLICATE_BINDING', subject: binding });
     bindings.add(binding);
     const prior = byId.get(id);
     if (prior && prior.binding === binding) failures.push({ defect: 'DUPLICATE_ID', subject: id });
-    else if (prior && semanticsOf(prior) !== semanticsOf(e)) failures.push({ defect: 'ALIAS_SEMANTICS_DIFFER', subject: id });
+    else if (prior && semanticsOf(prior) !== semanticsOf(e))
+      failures.push({ defect: 'ALIAS_SEMANTICS_DIFFER', subject: id });
     else if (!prior) byId.set(id, e);
     if (e?.artifact_member !== BACKEND_ARTIFACT_MEMBER) {
       failures.push({ defect: 'WRONG_ARTIFACT', subject: `${id} -> ${e?.artifact_member}` });
     }
-    if (FAMILY_MARKERS.some((m) => binding.includes(m)) || binding.endsWith('/') || !/^[A-Z]+ \//.test(binding)) {
+    if (
+      FAMILY_MARKERS.some((m) => binding.includes(m)) ||
+      binding.endsWith('/') ||
+      !/^[A-Z]+ \//.test(binding)
+    ) {
       failures.push({ defect: 'FAMILY_ONLY_BINDING', subject: `${id} -> ${binding}` });
     }
   }
   const presentKinds = new Set(entries.map((e) => e?.boot_route_kind).filter(Boolean));
   for (const kind of BOOT_ROUTE_KINDS) {
-    if (!presentKinds.has(kind)) failures.push({ defect: 'BOOT_ROUTE_UNCLASSED', subject: `boot-kind:${kind}` });
+    if (!presentKinds.has(kind))
+      failures.push({ defect: 'BOOT_ROUTE_UNCLASSED', subject: `boot-kind:${kind}` });
   }
   const unmapped = [...inventory].filter((b) => !bindings.has(b)).sort();
   let unmappedNew = 0;
@@ -164,7 +303,8 @@ export function checkReleaseCatalogue(entries, inventory, unmappedBaseline = nul
     }
     const unmappedSet = new Set(unmapped);
     for (const binding of [...unmappedBaseline].sort()) {
-      if (!unmappedSet.has(binding)) failures.push({ defect: 'STALE_UNMAPPED_BASELINE', subject: binding });
+      if (!unmappedSet.has(binding))
+        failures.push({ defect: 'STALE_UNMAPPED_BASELINE', subject: binding });
     }
   }
   return {
@@ -261,7 +401,7 @@ function checkReleaseArtifactObservation(args) {
     process.stdout.write(
       `release-build: findings=${observation.findings.length} ` +
         `registered_routes=${observation.registered_routes.length} ` +
-        `openapi_paths=${observation.openapi_paths.length}\n`,
+        `openapi_paths=${observation.openapi_paths.length}\n`
     );
     return emitter.status === 0 && observation.admitted === true ? 0 : 1;
   } finally {
@@ -283,7 +423,7 @@ function selftestCatalogue() {
     ...extra,
   });
   const entries = BOOT_ROUTE_KINDS.map((kind, i) =>
-    entry(`selftest.boot.${i}`, `GET /api/v1/selftest/boot/${i}`, { boot_route_kind: kind }),
+    entry(`selftest.boot.${i}`, `GET /api/v1/selftest/boot/${i}`, { boot_route_kind: kind })
   );
   entries.push(entry('selftest.read', 'GET /api/v1/selftest/read'));
   const inventory = new Set([...entries.map((e) => e.binding), 'POST /api/v1/selftest/unmapped']);
@@ -296,7 +436,9 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
   const clean = checkReleaseCatalogue(entries, inventory);
   let wrong = 0;
   if (!clean.ok || clean.unmapped_count !== 1 || clean.entry_count !== entries.length) {
-    write(`SELFTEST FAIL: a complete catalogue was not admitted with 1 unmapped route (${JSON.stringify(clean)})`);
+    write(
+      `SELFTEST FAIL: a complete catalogue was not admitted with 1 unmapped route (${JSON.stringify(clean)})`
+    );
     wrong += 1;
   }
   const withEntry = (extra) => [...entries, extra];
@@ -306,25 +448,43 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
     ['DUPLICATE_ID', withEntry(entry('selftest.read', 'GET /api/v1/selftest/read'))],
     [
       'ALIAS_SEMANTICS_DIFFER',
-      withEntry(entry('selftest.read', 'POST /api/v1/selftest/unmapped', { operation_class: 'WRITE' })),
+      withEntry(
+        entry('selftest.read', 'POST /api/v1/selftest/unmapped', { operation_class: 'WRITE' })
+      ),
     ],
-    ['WRONG_ARTIFACT', withEntry(entry('selftest.web', 'POST /api/v1/selftest/unmapped', { artifact_member: 'portal' }))],
+    [
+      'WRONG_ARTIFACT',
+      withEntry(
+        entry('selftest.web', 'POST /api/v1/selftest/unmapped', { artifact_member: 'portal' })
+      ),
+    ],
     ['FAMILY_ONLY_BINDING', withEntry(entry('selftest.family', 'GET /api/v1/selftest/*'))],
     ['BOOT_ROUTE_UNCLASSED', entries.filter((e) => e.boot_route_kind !== 'HEALTH')],
   ];
   const grown = new Set([...inventory, 'DELETE /api/v1/selftest/new-unmapped']);
-  const ratchet = checkReleaseCatalogue(entries, grown, new Set(['POST /api/v1/selftest/unmapped']));
+  const ratchet = checkReleaseCatalogue(
+    entries,
+    grown,
+    new Set(['POST /api/v1/selftest/unmapped'])
+  );
   if (ratchet.ok || !ratchet.failures.some((f) => f.defect === 'UNMAPPED_ROUTE')) {
     write('SELFTEST FAIL: UNMAPPED_ROUTE was not detected');
     wrong += 1;
   }
-  const stale = checkReleaseCatalogue(entries, inventory, new Set(['POST /api/v1/selftest/unmapped', 'GET /api/v1/selftest/read']));
+  const stale = checkReleaseCatalogue(
+    entries,
+    inventory,
+    new Set(['POST /api/v1/selftest/unmapped', 'GET /api/v1/selftest/read'])
+  );
   if (stale.ok || !stale.failures.some((f) => f.defect === 'STALE_UNMAPPED_BASELINE')) {
     write('SELFTEST FAIL: STALE_UNMAPPED_BASELINE was not detected');
     wrong += 1;
   }
   for (const [defect, hostile] of cases) {
-    const verdict = checkReleaseCatalogue(hostile, new Set([...inventory, 'GET /api/v1/selftest/*']));
+    const verdict = checkReleaseCatalogue(
+      hostile,
+      new Set([...inventory, 'GET /api/v1/selftest/*'])
+    );
     if (verdict.ok || !verdict.failures.some((f) => f.defect === defect)) {
       write(`SELFTEST FAIL: ${defect} was not detected`);
       wrong += 1;
@@ -333,7 +493,7 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
   write(
     wrong === 0
       ? `release-catalogue selftest: PASS (${cases.length + 3} cases)`
-      : `release-catalogue selftest: FAIL (${wrong} misclassified)`,
+      : `release-catalogue selftest: FAIL (${wrong} misclassified)`
   );
   return wrong;
 }
@@ -353,7 +513,9 @@ export function main(argv = process.argv.slice(2)) {
       transpileOnly: true,
       project: join(DEFAULT_ROOT, 'backend', 'tsconfig.json'),
     });
-    const { checkReleaseBuildFile } = req(join(DEFAULT_ROOT, 'backend/scripts/adr007-release-build.ts'));
+    const { checkReleaseBuildFile } = req(
+      join(DEFAULT_ROOT, 'backend/scripts/adr007-release-build.ts')
+    );
     const findings = checkReleaseBuildFile(resolve(args.observation));
     for (const finding of findings) process.stderr.write(`release-build: ${finding}\n`);
     process.stdout.write(`release-build: findings=${findings.length}\n`);
@@ -365,19 +527,33 @@ export function main(argv = process.argv.slice(2)) {
   const baseline = loadUnmappedBaseline(args.baseline);
   if (args.tighten) {
     const probe = checkReleaseCatalogue(entries, inventory, baseline);
-    if (probe.unmapped_new > 0) throw new Error(`--tighten refused: ${probe.unmapped_new} new unmapped route(s)`);
+    if (probe.unmapped_new > 0)
+      throw new Error(`--tighten refused: ${probe.unmapped_new} new unmapped route(s)`);
     writeFileSync(args.baseline, probe.unmapped.map((b) => `${b}\n`).join(''));
   }
-  const result = checkReleaseCatalogue(entries, inventory, args.tighten ? new Set(loadUnmappedBaseline(args.baseline)) : baseline);
+  const result = checkReleaseCatalogue(
+    entries,
+    inventory,
+    args.tighten ? new Set(loadUnmappedBaseline(args.baseline)) : baseline
+  );
+  const contract = loadControlPlaneContract(args.root);
+  const mounted = new Set(
+    enumerateOperations(args.root)
+      .filter((op) => op.surface === 'backend-http')
+      .map((op) => `${op.method} ${op.path}`)
+  );
+  result.failures.push(...checkControlPlaneBindings(entries, mounted, contract));
+  result.ok = result.failures.length === 0;
   delete result.unmapped;
   if (args.json) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
-    for (const f of result.failures) process.stderr.write(`release-catalogue: ${f.defect} ${f.subject}\n`);
+    for (const f of result.failures)
+      process.stderr.write(`release-catalogue: ${f.defect} ${f.subject}\n`);
     process.stdout.write(
       `release-catalogue: entries=${result.entry_count} failures=${result.failures.length} ` +
         `catalogue_unmapped_binding_total=${result.unmapped_count} unmapped_new=${result.unmapped_new} ` +
-        `(unmapped routes are denied in release-restricted runtimes; baseline ${UNMAPPED_BASELINE_RELATIVE_PATH})\n`,
+        `(unmapped routes are denied in release-restricted runtimes; baseline ${UNMAPPED_BASELINE_RELATIVE_PATH})\n`
     );
   }
   return result.ok ? 0 : 1;
@@ -387,7 +563,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     process.exitCode = main();
   } catch (error) {
-    process.stderr.write(`release-catalogue: ERROR ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      `release-catalogue: ERROR ${error instanceof Error ? error.message : String(error)}\n`
+    );
     process.exitCode = 1;
   }
 }

@@ -22,6 +22,8 @@ import {
   PROFILE_MANIFEST_SCHEMA_DIGEST,
 } from './manifest-admission.helper';
 import type { ProductionBuildIdentityProbe } from './production-boot-policy.loader';
+import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
+import { measureRuntimeBuild } from './runtime-build-measurement.helper';
 import {
   canonicalJson,
   sha256Digest,
@@ -38,6 +40,8 @@ export const TCB_MODULES: Readonly<
   Record<ReleaseAuthorityTcbComponent, readonly string[]>
 > = {
   MANIFEST_VERIFIER: [
+    'installed-boot-policy.helper',
+    'boot-policy-v2.helper',
     'boot-policy-verifier.helper',
     'manifest-admission.helper',
     'manifest-admission.helper-shape',
@@ -51,16 +55,20 @@ export const TCB_MODULES: Readonly<
     'profile-evidence-admission.helper',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
+    'boot-runtime-inputs.helper',
+    'release-control-acceptance.helper',
     'production-boot-policy.loader',
     'boot-installation-inputs.helper',
     'production-boot-probe.helper',
     'practice-release-stack.helper',
   ],
   ARTIFACT_CATALOGUE_IDENTITY_PROBE: [
+    'runtime-build-measurement.helper',
     'build-artifact-identity.helper',
     'artifact-build-observation.helper',
   ],
   ADMISSION_ACTIVATION_CAS_ENGINE: [
+    'boot-baseline-install.helper',
     'release-authority-admission.service',
     // Split out of the admission service (same code, same component): it must stay measured.
     'release-authority-admission-run.helper',
@@ -95,6 +103,7 @@ export const BUILD_CATALOGUE_PATH = resolve(
 export interface ProductionProbeOptions {
   cataloguePath?: string;
   moduleDir?: string;
+  artifactRoot?: string;
 }
 
 export async function createProductionBootProbe(
@@ -150,6 +159,14 @@ export async function createProductionBootProbe(
           ok: false,
           findings: ['PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE'],
         };
+      const observed_build =
+        policy.schema === BOOT_POLICY_V2_SCHEMA &&
+        observation.build_provenance_digest
+          ? measureRuntimeBuild(
+              options.artifactRoot ?? resolve(moduleDir, '..'),
+              observation.build_provenance_digest,
+            )
+          : undefined;
       const manifest = readAdmittedArtifactManifest(
         env.BRIGHTPATH_PRODUCTION_ARTIFACT_MANIFEST_FILE,
         {
@@ -157,10 +174,16 @@ export async function createProductionBootProbe(
           catalogue_digest: catalogue.digest,
           target: observation.target,
           build_provenance_digest: observation.build_provenance_digest,
+          observed_build,
         },
       );
       if (!manifest.ok) return manifest;
-      return { ok: true, catalogue, artifact_manifest_digest: manifest.digest };
+      return {
+        ok: true,
+        catalogue,
+        artifact_manifest_digest: manifest.digest,
+        observed_build,
+      };
     },
   };
 }

@@ -42,6 +42,10 @@ import {
 } from './dto/domain-persistence-lifecycle.dto';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';
+import {
+  TenantProvisioningStepUpGuard,
+  provisioningElevationUse,
+} from './tenant-provisioning-step-up.guard';
 import * as docs from './tenant-platform-lifecycle.swagger';
 
 /**
@@ -73,6 +77,7 @@ export class TenantPlatformLifecycleController {
   ) {}
 
   @Post('provision')
+  @UseGuards(TenantProvisioningStepUpGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(...rolesFor('tenant.provision'))
   @Throttle(PROVISION_THROTTLE)
@@ -87,6 +92,7 @@ export class TenantPlatformLifecycleController {
     return this.provisioning.provision(
       domainPersistenceOperator(req).actorId,
       dto,
+      provisioningElevationUse(req),
     );
   }
 

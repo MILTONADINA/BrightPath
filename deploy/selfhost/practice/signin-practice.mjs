@@ -13,6 +13,7 @@ import { createHmac } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import https from 'node:https';
 import { dirname, join, resolve } from 'node:path';
+import { webSessionClient } from '../seed/web-session-client.mjs';
 
 const COOKIE = '__Host-bp_session';
 
@@ -99,7 +100,8 @@ async function main() {
     const email = creds.get(`SYNTH_${key}_EMAIL`);
     const password = creds.get(`SYNTH_${key}_PASSWORD`);
     if (!email || !password) throw new Error(`credentials for ${key} missing from the seed file`);
-    const login = await request('POST', '/api/v1/auth/web-session/login', { body: { email, password } });
+    const session = webSessionClient(request);
+    const login = await session.request('POST', '/api/v1/auth/web-session/login', { body: { email, password } });
     const cookie = (login.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${COOKIE}=`))?.split(';')[0];
     const csrf = login.json?.data?.csrfToken;
     const steps = [`login ${login.status}`];
@@ -108,21 +110,21 @@ async function main() {
       process.exitCode = 1;
       continue;
     }
-    let roles = await request('GET', '/api/v1/auth/roles', { headers: { Cookie: cookie } });
+    let roles = await session.request('GET', '/api/v1/auth/roles');
     steps.push(`roles ${roles.status}`);
     if (roles.status === 403 && errorCode(roles) === 'MFA_REQUIRED') {
       const secret = creds.get(`SYNTH_${key}_TOTP_SECRET`);
       if (!secret) throw new Error(`MFA required for ${key} but no enrolled TOTP secret in the seed file`);
-      const factors = await request('GET', '/api/v1/auth/web-session/mfa/factors', { headers: { Cookie: cookie } });
+      const factors = await session.request('GET', '/api/v1/auth/web-session/mfa/factors');
       const list = factors.json?.data ?? factors.json;
       const refs = Array.isArray(list) ? list.map((f) => f?.factor_ref).filter((r) => typeof r === 'string') : [];
       if (refs.length !== 1) throw new Error(`expected exactly one enrolled factor for ${key}, found ${refs.length}`);
-      const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+      const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
         headers: { Cookie: cookie, 'x-bp-csrf': csrf },
         body: { factor_ref: refs[0], code: totp(base32(secret)) },
       });
       steps.push(`mfa-challenge ${challenge.status}`);
-      roles = await request('GET', '/api/v1/auth/roles', { headers: { Cookie: cookie } });
+      roles = await session.request('GET', '/api/v1/auth/roles');
       steps.push(`roles ${roles.status}`);
     }
     if (roles.status !== 200) {
@@ -130,7 +132,7 @@ async function main() {
       process.exitCode = 1;
       continue;
     }
-    sessions[name] = { cookie, csrf };
+    sessions[name] = { cookie: session.cookie, csrf: session.csrf };
     console.log(`PASS ${key} as ${name}: ${steps.join(', ')}`);
   }
   writeFileSync(a.out, JSON.stringify(sessions), { mode: 0o600, flag: 'w' });

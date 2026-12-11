@@ -164,6 +164,14 @@ function fakePrisma(tables: Record<string, Row[]>) {
                 .filter((p) => sql.values?.includes(p.id))
                 .map((p) => ({ email: p.email }));
             }
+            if (sql.sql?.includes('AS net_allocated')) {
+              return (tables.invoices ?? [])
+                .filter((row) => sql.values?.includes(row.id))
+                .map((row) => ({
+                  obligation_id: row.id,
+                  net_allocated: '0.00',
+                }));
+            }
             // The finance relation-integrity preflight: no poisoned relation.
             return [
               {

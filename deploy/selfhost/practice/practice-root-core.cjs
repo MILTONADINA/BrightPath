@@ -55,7 +55,6 @@ function envelope(b, body, signers) {
   });
 }
 
-
 /**
  * ADR-007 T5: the pre-principal response proof of the BUILT artifact, produced by
  * scripts/pre-principal-response-proof.mjs exactly as its own command line is used:
@@ -82,7 +81,8 @@ function responseProof(script, root, artifactBody) {
       encoding: 'utf8',
       timeout: 120_000,
     });
-    if (run.status !== 0) refuse(`Refusing: no response proof for this artifact: ${run.stderr.trim()}`);
+    if (run.status !== 0)
+      refuse(`Refusing: no response proof for this artifact: ${run.stderr.trim()}`);
     return JSON.parse(run.stdout);
   } finally {
     unlinkSync(file);
@@ -233,8 +233,8 @@ function buildPracticeRoot(args, b, output) {
     })),
     control_plane_operations: [...b.types.RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS],
   };
-  const policyBytes = JSON.stringify(policy);
-  const policyDigest = digest(policyBytes);
+  let policyBytes = JSON.stringify(policy);
+  let policyDigest = digest(policyBytes);
   const provenance = `practice build provenance for ${targetKey}; throwaway, never a release receipt\n`;
   const provenanceDigest = digest(provenance);
   const receiptBody = () => ({
@@ -249,9 +249,9 @@ function buildPracticeRoot(args, b, output) {
     anti_rollback_version: args.version,
     idempotency_key: `practice-boot-install-${randomBytes(6).toString('hex')}`,
   });
-  const receipt = envelope(b, receiptBody(), [root]);
+  let receipt = envelope(b, receiptBody(), [root]);
   // Signed by a different throwaway root that claims the installed root's key id.
-  const wrongRootReceipt = envelope(b, receiptBody(), [{ ...otherRoot, key_id: root.key_id }]);
+  let wrongRootReceipt = envelope(b, receiptBody(), [{ ...otherRoot, key_id: root.key_id }]);
   const proving = Boolean(args.artifactRoot && args.responseProofScript);
   if (Boolean(args.artifactRoot) !== Boolean(args.responseProofScript))
     refuse('Refusing: --artifact-root and --response-proof-script go together');
@@ -364,7 +364,101 @@ function buildPracticeRoot(args, b, output) {
         };
       })()
     : null;
+  const runtimeFiles = {};
+  if (args['boot-policy'] === 'v2') {
+    if (!baseline) refuse('Refusing: v2 needs the exact-artifact response proof');
+    const body = variants.good.body;
+    body.predecessor_digest = b.manifest.manifestDigest(baseline.body);
+    // Keep the practice signers alive through payload generation, but NEVER
+    // persist private material. These signatures carry practice authority only.
+    const profileContract = {
+      artifact_manifest_digest: artifactDigest,
+      catalogue_digest: catalogueRead.catalogue.digest,
+      scope: body.scope,
+      surface_channel: body.surface_channel,
+      operation_scope_kinds: Object.fromEntries(
+        body.enabled_operations.map((op) => [
+          op,
+          baseline.body.enabled_operations.includes(op) ? 'PUBLICATION' : 'SCHOOL',
+        ])
+      ),
+      operation_dependencies: baseline.contract.operation_dependencies,
+      credential_channels: body.credential_channels,
+      policy_limits: body.policy_limits,
+      bindings: body.evidence_bindings,
+      compatibility: body.compatibility,
+      evidence: { [evidence]: valid, ...baseline.contract.evidence },
+      pre_principal_response_proof: baseline.proof,
+    };
+    // The complete cohort includes the baseline's reviewed response bindings.
+    body.evidence_bindings = body.evidence_bindings
+      .filter(
+        (binding) => !baseline.body.enabled_operations.includes(binding.catalogue_operation_id)
+      )
+      .concat(baseline.body.evidence_bindings);
+    body.evidence_digests = [
+      ...new Set(body.evidence_bindings.map((binding) => binding.evidence_digest)),
+    ];
+    profileContract.bindings = body.evidence_bindings;
+    variants.good.bytes = envelope(b, body, [owner]);
+    runtimeFiles['profile-contract.json'] = JSON.stringify(profileContract);
+    runtimeFiles['baseline-contract.json'] = JSON.stringify(baseline.contract);
+    policy.schema = b.v2.BOOT_POLICY_V2_SCHEMA;
+    policy.control_plane_operations = [...b.v2.CONTROL_PLANE_V2_OPERATIONS];
+    policy.runtime = {
+      profile_contract_digest: digest(runtimeFiles['profile-contract.json']),
+      bootstrap_baseline_digest: b.manifest.manifestDigest(baseline.body),
+      bootstrap_contract_digest: digest(runtimeFiles['baseline-contract.json']),
+    };
+    policyBytes = JSON.stringify(policy);
+    policyDigest = digest(policyBytes);
+    receipt = envelope(b, receiptBody(), [root]);
+    wrongRootReceipt = envelope(b, receiptBody(), [{ ...otherRoot, key_id: root.key_id }]);
+    const widening = {
+      schema: b.ownerReceipt.OWNER_RECEIPT_SCHEMA,
+      action: 'WIDEN',
+      target_key: targetKey,
+      manifest_digest: b.manifest.manifestDigest(body),
+      from_state: 'DISABLED',
+      to_state: 'STAGED',
+      intent_id: `practice-stage-${args.instance}`,
+      issued_at: valid.effective_from,
+      expires_at: valid.effective_to,
+    };
+    for (const [name, value, signers] of [
+      ['baseline-profile', baseline.body, [owner]],
+      ['school-profile', body, [owner]],
+      ['school-widen', widening, [root]],
+      [
+        'baseline-widen-stage',
+        {
+          ...widening,
+          manifest_digest: b.manifest.manifestDigest(baseline.body),
+          intent_id: `practice-baseline-stage-${args.instance}`,
+        },
+        [root],
+      ],
+      [
+        'baseline-widen-enable',
+        {
+          ...widening,
+          manifest_digest: b.manifest.manifestDigest(baseline.body),
+          from_state: 'STAGED',
+          to_state: 'ENABLED',
+          intent_id: `practice-baseline-enable-${args.instance}`,
+        },
+        [root],
+      ],
+    ]) {
+      runtimeFiles[`${name}.body.json`] = JSON.stringify(value);
+      runtimeFiles[`${name}.payload`] = b.canonical
+        .signingPayload(value.schema, value)
+        .toString('utf8');
+      runtimeFiles[`${name}.signed.json`] = envelope(b, value, signers);
+    }
+  }
   const files = {
+    ...runtimeFiles,
     'boot-policy.json': policyBytes,
     'boot-policy-tampered.json': policyBytes.replace(
       '"max_clock_skew_ms":5000',

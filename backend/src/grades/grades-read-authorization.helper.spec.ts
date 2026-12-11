@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertStudentGradeAccess,
@@ -40,7 +40,7 @@ describe('grade read organization and relationship authorization', () => {
         STUDENT,
         { userId: 'admin-a', roles: ['admin'] },
       ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
   });
 

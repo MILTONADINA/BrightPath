@@ -455,6 +455,60 @@ describe('GdprErasureService', () => {
     expect(result.counts.consentsRevoked).toBe(3);
   });
 
+  it('SEC-089 binds every erasure consent read and write to the tenant and the exact consent category', async () => {
+    prisma.tenant_settings.findMany.mockResolvedValue([
+      {
+        id: 'consent-a',
+        setting_category: 'user_consent_u1_marketing',
+        settings: { granted: true },
+      },
+      {
+        id: 'consent-b',
+        setting_category: 'user_consent_u1_analytics',
+        settings: { granted: true },
+      },
+    ]);
+
+    await service.requestDataErasure(
+      'u1',
+      null,
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
+
+    expect(prisma.tenant_settings.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: {
+          tenant_id: tenantId,
+          setting_category: { startsWith: 'user_consent_u1_' },
+        },
+      }),
+    );
+    expect(prisma.tenant_settings.update).toHaveBeenCalledTimes(2);
+    expect(prisma.tenant_settings.update).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: {
+          id: 'consent-a',
+          tenant_id: tenantId,
+          setting_category: 'user_consent_u1_marketing',
+        },
+      }),
+    );
+    expect(prisma.tenant_settings.update).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: {
+          id: 'consent-b',
+          tenant_id: tenantId,
+          setting_category: 'user_consent_u1_analytics',
+        },
+      }),
+    );
+  });
+
   it('INV-TRUTH-004 exhausts consent pages before logging erasure complete', async () => {
     const consents = Array.from({ length: 1001 }, (_, index) => ({
       id: `consent-${String(index).padStart(4, '0')}`,

@@ -1,7 +1,7 @@
 /**
  * ADR-007 Amendment 4 points 6–8: validation of the separate v2 contract.
- * This is not an installer or a route exemption. The production loader still
- * accepts only v1; v2 requires its measured module closure, independently
+ * This is not an installer or a route exemption. The production loader
+ * dispatches v2 only with its measured module closure, independently
  * verified root receipt, protected inputs and atomic baseline installation
  * before it can supply runtime authority.
  */

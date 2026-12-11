@@ -73,9 +73,18 @@ assert.ok(
 // view, withdraw and the policy, exception and utilization reads). POST drafts/:id/validate and
 // PUT drafts/:id/entries stay unmapped: the save does not durably replay its intent.
 // With SEC-017 and reference dispatch acceptance: non-catalogued 2801 -> 2788, typed 100 -> 113.
-const NON_CATALOGUED_BINDINGS = 2788;
+// Batch 71 / Amendment 4 OD-RUNTIME-4: six existing compiled routes become typed:
+// POST /api/v1/release-authority/manifests/admit-artifact
+// POST /api/v1/release-authority/manifests/admit-profile
+// POST /api/v1/release-authority/manifests/transitions
+// POST /api/v1/release-authority/manifests/recover
+// GET /api/v1/release-authority/intents/:intentId
+// POST /api/v1/platform/tenants/provision
+// The three typed BFF ceremony bindings are not compiled in this BFF-disabled
+// artifact; they are exercised by G3.3's full-surface graph instead.
+const NON_CATALOGUED_BINDINGS = 2782;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 113;
+const TYPED_CATALOGUE_BINDINGS = 119;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

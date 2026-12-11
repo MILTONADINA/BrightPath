@@ -23,7 +23,7 @@
  * own read/write) are proven per route in G6.3 and the per-feature specs, not
  * here; this census does not claim them.
  */
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../errors/error-codes';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
@@ -261,6 +261,7 @@ async function decide(
     return (await guard.canActivate(routeContext(r, req))) ? 'ADMIT' : 'FALSE';
   } catch (error) {
     if (error instanceof ForbiddenException) return '403';
+    if (error instanceof NotFoundException) return '404';
     throw error;
   }
 }
@@ -388,7 +389,7 @@ describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real 
         });
         expect([r.binding, await decide(store, r, request(named))]).toEqual([
           r.binding,
-          '403',
+          '404',
         ]);
       }
     }

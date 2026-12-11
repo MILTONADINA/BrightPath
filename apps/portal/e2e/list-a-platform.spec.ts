@@ -197,6 +197,7 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
     test('BP-TENANT-PROVISION-001: the operator provisions a new school, the server answers it committed with its bootstrap owner invited and not yet accepted, and a status check returns the same tenant', async ({
       operatorPage: page,
     }) => {
+      test.setTimeout(STEP_UP_JOURNEY_TIMEOUT_MS);
       await openOperatorScreen(page, '/platform-admin/tenants/provisioning', /provisioning status/i);
       const form = page.getByRole('form', { name: 'New provisioning request' });
       // A fresh owner address per run: one live provisioning per owner contact.
@@ -205,13 +206,23 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       await form.getByLabel('Institution type').fill('secondary_school');
       await form.getByLabel('School name').fill(`E2E ${RUN} provisioning school`);
       await form.getByLabel('The owner has accepted the legal terms for this school.').check();
-      const answered = page.waitForResponse(
-        (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/platform/tenants/provision'),
-        { timeout: 60_000 }
-      );
+      const provisionAnswer = () =>
+        page.waitForResponse(
+          (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/platform/tenants/provision'),
+          { timeout: 60_000 }
+        );
+      const first = provisionAnswer();
       await form.getByRole('button', { name: 'Send request' }).click();
 
-      // The server's own answer: a committed tenant with a pending owner invitation, no principal, no secret.
+      // ADR-007 Amendment 4 point 7: the server refuses provisioning until a step-up bound to this exact request
+      // exists, so the first answer is the registered refusal and nothing was applied.
+      const refusedFirst = await first;
+      expect(refusedFirst.status()).toBe(403);
+      expect(((await refusedFirst.json()) as { error?: { code?: string } }).error?.code).toBe('AUTH.ELEVATION.REQUIRED');
+      const answered = provisionAnswer();
+      await completeStepUp(page, 'operator', LIFECYCLE_PURPOSE);
+
+      // The server's own answer to the one retry: a committed tenant with a pending owner invitation, no principal, no secret.
       const response = await answered;
       expect(response.status()).toBe(201);
       // Playwright reads the wire envelope; backendApi unwraps it only for the portal.
@@ -246,7 +257,7 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
 
       const recorded = restrictionPost(page);
       const dialog = await submitRestrictionDialog(page, 'restrict', RESTRICT_FROM, `E2E ${RUN} restriction`);
-      // No earlier journey in this worker asked for PLATFORM_TENANT_LIFECYCLE, so the server must ask now.
+      // The provisioning step-up above was bound to that one request and consumed with it, so the server must ask now.
       await completeStepUp(page, 'operator', LIFECYCLE_PURPOSE, { refuseFirst: true });
       const response = await recorded;
       // The API answers { success, data } (ResponseInterceptor); the recorded row is `data`.

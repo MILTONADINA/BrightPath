@@ -25,6 +25,7 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
+import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
 import {
   WebCeremonyMfaEnrolmentDto,
   WebCeremonyMfaEnrollDto,
@@ -135,6 +136,7 @@ export class WebSessionMfaCeremonyController {
     // A replacement revoked every session, this one included.
     if (result.sessionsRevoked)
       res.setHeader('Set-Cookie', runtime.policy.clearCookie());
+    else writeMfaHandleCookie(ctx, runtime.policy, res);
     return { status: result.status, sessions_revoked: result.sessionsRevoked };
   }
 }

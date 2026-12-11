@@ -3,7 +3,13 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { ATTACHABLE_STATE } from './files-use-states';
-import { FilesUseCaller, ScopedFileObject } from './files-use-scope.helper';
+import {
+  authorizeRecordCapability,
+  FilesUseCaller,
+  ScopedFileObject,
+} from './files-use-scope.helper';
+import { FilesUseGrantSource } from '../../common/capabilities/durable-process-files-use.capabilities';
+import { FileRecordResolver } from './files-use-policy';
 import {
   DurableProcessAttachFileDto,
   DurableProcessAttachmentResponseDto,
@@ -59,6 +65,10 @@ export async function findIntentReplay(
   object: Pick<ScopedFileObject, 'id' | 'tenant_id' | 'organization_id'>,
   caller: FilesUseCaller,
   dto: DurableProcessAttachFileDto,
+  authority: {
+    grants: FilesUseGrantSource;
+    resolvers: readonly FileRecordResolver[];
+  },
 ): Promise<AttachmentRow | null> {
   const prior: AttachmentRow | null = await prisma.file_attachments.findFirst({
     where: {
@@ -89,6 +99,17 @@ export async function findIntentReplay(
       'This intent id was already used for a different or revoked attachment',
     );
   }
+  // SEC-044: stored success is not authority, including the unique-race path.
+  await authorizeRecordCapability({
+    tx: prisma,
+    ...authority,
+    capability: 'file.attach',
+    caller,
+    organizationId: object.organization_id,
+    recordType: prior.record_type,
+    recordId: prior.record_id,
+    purpose: prior.purpose,
+  });
   return prior;
 }
 

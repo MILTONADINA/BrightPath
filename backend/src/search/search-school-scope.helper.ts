@@ -1,16 +1,7 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { BadRequestException } from '@nestjs/common';
+import { STUDENT_STATUSES } from '../students/dto/update-student-status.dto';
 import type { SearchResult, SearchService } from './search.service';
-
-/** Allow-listed student statuses accepted as a Meilisearch filter clause. */
-const STUDENT_STATUSES = new Set([
-  'active',
-  'enrolled',
-  'suspended',
-  'graduated',
-  'withdrawn',
-  'transferred',
-]);
 
 /** INV-AUTHZ-054: tenant + school scoping for Meilisearch filters and returned rows. */
 
@@ -79,7 +70,7 @@ export async function scopedStudentSearch(
 ): Promise<SearchResult> {
   const clauses = scopedFilterClauses(tenantId, scope);
   if (options?.status) {
-    if (!STUDENT_STATUSES.has(options.status)) {
+    if (!STUDENT_STATUSES.some((status) => status === options.status)) {
       throw new BadRequestException(`Invalid status: ${options.status}`);
     }
     clauses.push(`current_status = "${escapeFilterValue(options.status)}"`);

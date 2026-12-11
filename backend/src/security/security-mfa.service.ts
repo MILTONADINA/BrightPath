@@ -164,11 +164,11 @@ export class SecurityMfaService {
 
     if (!backupCode) return false;
 
-    await this.prisma.backup_codes.update({
-      where: { id: backupCode.id },
+    const claimed = await this.prisma.backup_codes.updateMany({
+      where: { id: backupCode.id, user_id: userId, is_used: false },
       data: { is_used: true },
     });
 
-    return true;
+    return claimed.count === 1;
   }
 }

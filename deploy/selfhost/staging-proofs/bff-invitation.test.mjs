@@ -31,6 +31,7 @@ import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { webSessionClient } from '../seed/web-session-client.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -236,15 +237,14 @@ async function login(email, password) {
 
 async function signInSession(email, password) {
   const first = await login(email, password);
-  const session = {
+  const session = webSessionClient(request, sameOrigin, {
     email,
     cookie: sessionCookie(first),
     csrf: first.json?.data?.csrfToken,
     factorRef: null,
     key: null,
-  };
+  });
   assert.equal(typeof session.csrf, 'string', 'login returned no CSRF value');
-  session.write = () => ({ ...sameOrigin, Cookie: session.cookie, 'x-bp-csrf': session.csrf });
   return session;
 }
 
@@ -254,7 +254,7 @@ async function signInSession(email, password) {
  */
 async function enrolAndChallenge(session, password) {
   const write = () => session.write();
-  const enrol = await request('POST', '/api/v1/auth/web-session/mfa/enroll', {
+  const enrol = await session.request('POST', '/api/v1/auth/web-session/mfa/enroll', {
     headers: write(),
     body: { intent_id: randomUUID() },
   });
@@ -266,7 +266,7 @@ async function enrolAndChallenge(session, password) {
   const key = base32(secret);
 
   const activateStep = currentStep();
-  const verify = await request('POST', '/api/v1/auth/web-session/mfa/verify', {
+  const verify = await session.request('POST', '/api/v1/auth/web-session/mfa/verify', {
     headers: write(),
     body: { factor_ref: factorRef, code: totp(key, activateStep) },
   });
@@ -279,7 +279,7 @@ async function enrolAndChallenge(session, password) {
   }
   // A code is accepted once per step, so the assurance challenge uses the next one.
   const challengeStep = await nextStep(activateStep);
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: write(),
     body: { factor_ref: factorRef, code: totp(key, challengeStep) },
   });
@@ -310,7 +310,7 @@ async function elevate(session, purpose, password) {
   // waits for a step after the last code this factor spent.
   const step = await nextStep(lastStepByKey.get(session.key) ?? currentStep() - 1);
   lastStepByKey.set(session.key, step);
-  const res = await request('POST', '/api/v1/auth/web-session/elevate', {
+  const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
     body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
   });
@@ -356,7 +356,7 @@ async function setupLink(token, contactEmail, password) {
 }
 
 async function acceptInvitation(session, token) {
-  return request('POST', '/api/v1/identity/invitations/accept', {
+  return session.request('POST', '/api/v1/identity/invitations/accept', {
     headers: session.write(),
     body: { intent_id: randomUUID(), token },
   });
@@ -390,7 +390,7 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
   // Delivery completes before the 201, so the sink is cleared before issuing.
   await clearMail();
-  const adminInvite = await request(
+  const adminInvite = await operator.request(
     'POST',
     `/api/v1/platform/tenants/${tenantId}/administrator-invitations`,
     {
@@ -413,7 +413,7 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   const invitee = `invitee-${randomUUID()}@example.org`;
   const newPassword = `Invited-${randomBytes(9).toString('base64url')}!9a`;
   await clearMail();
-  const issue = await request('POST', '/api/v1/identity/invitations', {
+  const issue = await adminFirst.request('POST', '/api/v1/identity/invitations', {
     headers: adminFirst.write(),
     body: {
       intent_id: randomUUID(),
@@ -439,7 +439,7 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   const inviteeSession = await signInWithMfa(invitee, newPassword);
   const accepted = await acceptInvitation(inviteeSession, token);
   assert.equal(accepted.status, 200, `invitee acceptance returned ${accepted.status} ${errorCode(accepted) ?? ''}`);
-  const verifyAccept = await request('GET', '/api/v1/auth/web-session/status', {
+  const verifyAccept = await inviteeSession.request('GET', '/api/v1/auth/web-session/status', {
     headers: { ...sameOrigin, Cookie: inviteeSession.cookie },
   });
   assert.equal(verifyAccept.status, 200, `status returned ${verifyAccept.status} for the invitee session`);
@@ -473,7 +473,7 @@ test('an invitation for an address that already has an account sets nothing and 
   const { leafSchoolId } = await tenantContextOf(admin.cookie);
   await elevate(admin, 'ROLE_GRANT', adminPassword);
   await clearMail();
-  const issue = await request('POST', '/api/v1/identity/invitations', {
+  const issue = await admin.request('POST', '/api/v1/identity/invitations', {
     headers: admin.write(),
     body: {
       intent_id: randomUUID(),

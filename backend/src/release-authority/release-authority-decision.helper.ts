@@ -3,7 +3,8 @@ import {
   selectProfile,
   type CohortContext,
 } from './profile-selector.helper';
-import { verifyBootPolicy } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { bootRuntimePins } from './boot-policy-v2.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
 import type {
   ReleaseAuthorityAdmission,
@@ -18,6 +19,7 @@ import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids
 import {
   executionProfiles,
   assertExecutionEnabled,
+  resolveExecutionBoundary,
   type ResolvedExecution,
 } from './release-authority-execution-boundary.helper';
 
@@ -55,9 +57,19 @@ export async function decideAdmission(
     target,
     artifact_manifest_digest,
   } = deps.boot;
-  const verdict = verifyBootPolicy(policy_bytes, anchor_digest, observation);
+  const verdict = verifyInstalledBootPolicy(
+    policy_bytes,
+    anchor_digest,
+    observation,
+  );
   if (!verdict.ok)
-    return deps.deny(verdict.findings[0] ?? 'BOOT_POLICY_INVALID');
+    return deps.deny(
+      // Amendment 4 §8: a failed bootstrap leaves all three unavailable as
+      // NOT_ENABLED. Keep detailed policy/receipt findings at installation.
+      operationId !== null && PRE_PRINCIPAL_EXECUTION_IDS.includes(operationId)
+        ? 'NOT_ENABLED'
+        : (verdict.findings[0] ?? 'BOOT_POLICY_INVALID'),
+    );
   if (!catalogue || !target || !artifact_manifest_digest)
     return deps.deny('DEPLOYMENT_IDENTITY_UNKNOWN');
   if (!operationId || !catalogue.ids.has(operationId))
@@ -129,6 +141,123 @@ export async function decideAdmission(
     operation_id: operationId,
     stream_bound: bound,
   };
+}
+
+/** What the point 10 question reads: never a deny callback, it only answers. */
+export type ProfileQuestionDeps = Pick<GateDecisionDeps, 'boot' | 'store'>;
+
+/** The request whose own admission decides, when the caller has one. */
+export interface ProfileQuestionRequest {
+  handler: Parameters<typeof resolveExecutionBoundary>[1];
+  request: Parameters<typeof resolveExecutionBoundary>[2];
+}
+
+/** Thrown and caught inside the question only: the gate's deny callback must not return. */
+class NotAdmitted extends Error {}
+
+/**
+ * The single ENABLED, cohort-free PUBLICATION manifest of the snapshot (the
+ * tier `selectProfile` calls ENABLED_BASELINE), when it is trusted, in window,
+ * lists the operation and is NOT the boot-installed bootstrap baseline.
+ */
+function enabledSignedProfile(
+  manifests: readonly SelectableManifest[],
+  operationId: string,
+  now: Date,
+  bootstrapBaseline: string | null,
+): SelectableManifest | null {
+  const publication = manifests.filter(
+    (m) =>
+      m.state === 'ENABLED' &&
+      m.cohort === null &&
+      m.scope_kind === 'PUBLICATION' &&
+      m.effective_from <= now &&
+      now < m.effective_to,
+  );
+  if (publication.length !== 1) return null;
+  const [profile] = publication;
+  return profile.manifest_digest !== bootstrapBaseline &&
+    profile.enabled_operations.includes(operationId)
+    ? profile
+    : null;
+}
+
+/**
+ * ADR-007 Amendment 4 point 10: is `operationId` opened by the ENABLED signed
+ * release profile, as opposed to the boot-installed bootstrap baseline?
+ *
+ * With `asked` (the guarded request) the gate's own decision answers: the
+ * same boot-policy verification, cohort, scope, surface, selection, fence and
+ * execution checks as `decideAdmission`, and the manifest it selects must be
+ * that ENABLED publication profile. Without a request (step-up issuance, where
+ * the provisioning request does not exist yet) only the publication tier is
+ * read; the guard and the commit still decide on the real request.
+ *
+ * It never throws and records no denial. An invalid boot policy, an unknown
+ * deployment identity, an unreadable store, an untrusted, STAGED, expired or
+ * superseded manifest, a cohort or school-scoped profile and an uncatalogued
+ * operation all answer false, which leaves the first-school rule in force.
+ */
+export async function profileOpensOperation(
+  deps: ProfileQuestionDeps,
+  operationId: string,
+  asked?: ProfileQuestionRequest,
+): Promise<boolean> {
+  try {
+    const {
+      policy_bytes,
+      anchor_digest,
+      observation,
+      catalogue,
+      target,
+      artifact_manifest_digest,
+    } = deps.boot;
+    const verdict = verifyInstalledBootPolicy(
+      policy_bytes,
+      anchor_digest,
+      observation,
+    );
+    if (!verdict.ok || !catalogue || !target || !artifact_manifest_digest)
+      return false;
+    if (!catalogue.ids.has(operationId)) return false;
+    const snapshot = await deps.store.snapshot(deploymentTargetKey(target));
+    const profile = enabledSignedProfile(
+      trustedSelectable(snapshot.manifests, {
+        policy: verdict.policy,
+        policy_digest: verdict.policy_digest,
+        artifact_manifest_digest,
+      }),
+      operationId,
+      snapshot.now,
+      bootRuntimePins(verdict.policy)?.bootstrap_baseline_digest ?? null,
+    );
+    if (!profile) return false;
+    if (!asked) return true;
+    const execution = await resolveExecutionBoundary(
+      deps.boot.execution,
+      asked.handler,
+      asked.request,
+    );
+    if (
+      execution.definition.kind !== 'HTTP' ||
+      execution.definition.operation_id !== operationId
+    )
+      return false;
+    const admission = await decideAdmission(
+      {
+        ...deps,
+        deny: () => {
+          throw new NotAdmitted();
+        },
+      },
+      operationId,
+      false,
+      execution,
+    );
+    return admission.manifest_digest === profile.manifest_digest;
+  } catch {
+    return false;
+  }
 }
 
 /**

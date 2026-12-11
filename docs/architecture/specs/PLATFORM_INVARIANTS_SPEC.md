@@ -8646,6 +8646,39 @@ retains the public-proxy overwrite proof. SECURITY_SPEC 1.2.2 and the deployment
 guide record unchanged application budgets, managed-provider settings and
 residuals.
 
+### INV-SEC-197 — A throttled session status read MUST NOT end or refuse a web session
+
+**Applies to:** portal/PWA web-session clients — the ADR-007 §7 stage-two
+`GET /api/v1/auth/web-session/status` read after BFF sign-in and refresh, and
+every later session status read (`apps/portal/src/lib/bff/web-session/client.ts`,
+`apps/portal/src/lib/web-session/`).
+
+**Normative:** A 429 answer to a session status read MUST be treated as "the
+session stands, retry later", never as signed out, a refused sign-in or a lost
+session. The client MUST retry the read a bounded number of times with jittered
+exponential backoff that is never shorter than any server-stated Retry-After;
+a stated wait longer than the inline cap MUST stop the retries rather than be
+cut short. When retries are exhausted the client MUST show a visible busy state,
+keep the local session and, after a sign-in or refresh whose POST succeeded,
+adopt the CSRF proof of the cookie that ceremony set. Only a 401 or another
+explicit invalid-session answer MAY sign the user out. Backend rate limits on
+the status route MUST NOT be loosened to satisfy this clause.
+
+**Falsified by:** a throttled status read that purges the session, reports a
+successful sign-in as throttled or refused, keeps the proof of a rotated-away
+cookie, retries without bound or sooner than Retry-After, or a 401 that no
+longer signs the user out.
+
+**Why:** the Dec 11 journey diagnosis traced "Sign-in refused" and failed
+refreshes to the status route's per-principal short limit answering the
+automatic stage-two read with 429 after the sign-in POST (which skips the
+limiter) had already set the session cookie. Handling decision delegated by
+the coordinator under the owner's product-decision delegation; it is not
+owner-signed.
+
+**Enforced by:** `apps/portal/src/lib/web-session/journey-429-stage-two-status.test.ts`
+(six cases fail on dev 53729fe36c, all seven pass with the fix).
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`

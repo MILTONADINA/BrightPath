@@ -21,6 +21,7 @@ export type WebSessionFailure =
   | 'denied' // 401: identity-opaque sign-in failure or no live session
   | 'throttled' // 429: generic budget answer
   | 'unavailable' // 503 / network: provider or BFF unavailable
+  | 'busy' // signed in, but the session check stayed rate-limited after retries (INV-SEC-197)
   | 'disabled' // 404: ceremony not enabled in this release profile
   | 'not-enabled' // signed in, but stage-two operations are not enabled (ADR-007 §7)
   | 'refused' // 400/403/409/422: generic refusal
@@ -31,6 +32,7 @@ export const WEB_SESSION_MESSAGES: Record<WebSessionFailure, string> = {
   denied: 'Unable to sign in with those details. Check them and try again.',
   throttled: 'Unable to sign in with those details. Check them and try again.',
   unavailable: 'Sign-in is temporarily unavailable. Please try again shortly.',
+  busy: 'The service is busy. Wait a moment, then try again.',
   disabled: 'This option is not available.',
   'not-enabled': 'This service is not enabled yet',
   refused: 'This request could not be completed. Please try again.',

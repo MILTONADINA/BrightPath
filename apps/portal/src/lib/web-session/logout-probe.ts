@@ -17,9 +17,13 @@ export function readLogoutProbe(probe: BffHttpResult): LogoutProbe {
   return { outcome: probe.releaseRefused === true ? "release-unavailable" : "unconfirmed" };
 }
 
-/** A status read that could not be answered: the registered ADR-007 release 503 is not-enabled, not an outage. */
+/**
+ * A status read that could not be answered: the registered ADR-007 release 503 is not-enabled, not an outage;
+ * a 429 that outlasted the bounded retries is busy (INV-SEC-197), never a lost session.
+ */
 export function statusUnavailableState(result: BffHttpResult): BffSessionState | null {
   if (result.releaseRefused === true) return { kind: "operations_not_enabled" };
+  if (result.status === 429) return { kind: "unavailable", reason: "busy" };
   const reason = unavailableReasonFor(result.status);
   return reason ? { kind: "unavailable", reason } : null;
 }

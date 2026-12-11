@@ -14,6 +14,7 @@ export type SessionNoticeKind =
   | "disabled"
   | "notEnabled"
   | "degraded"
+  | "busy"
   | "offline"
   | "reauth"
   | "oauthDisabled"
@@ -23,6 +24,7 @@ const TITLES: Record<SessionNoticeKind, string> = {
   disabled: "Sign-in unavailable",
   notEnabled: "Not enabled yet",
   degraded: "Sign-in unavailable",
+  busy: "Busy, retrying",
   offline: "You are offline",
   reauth: "Session ended",
   oauthDisabled: "Social sign-in is off",

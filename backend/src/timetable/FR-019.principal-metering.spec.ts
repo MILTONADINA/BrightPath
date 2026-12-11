@@ -17,9 +17,12 @@ import { TimetableVersionWithdrawController } from './timetable-version-withdraw
  * the real publish, withdraw and exception handlers with a principal that the
  * real BFF intake validated. It shows the medium tier is what the
  * shared storage is charged with, keyed on the verified principal (not the
- * address). The row also says "and tenant": the tracker carries no tenant
- * component (app-throttler.guard.ts getTracker), so that part is NOT_PROVEN
- * and the title says so. It is a recorded finding, not changed here.
+ * address). The row is per verified principal (delegated decision
+ * 2026-12-11, not owner-signed): one counter per principal covers every tenant
+ * that principal acts in, so it is at least as strict as a counter per
+ * principal and tenant. The same principal acting in a second tenant (tenant
+ * header, resolved tenant and authenticated tenant all differ) must therefore
+ * share the counter.
  */
 
 const ORIGIN = 'https://portal.brightpath.example';
@@ -82,7 +85,11 @@ function contextFor(
   );
 }
 
-async function staffRequest(staff: string, ip: string): Promise<object> {
+async function staffRequest(
+  staff: string,
+  ip: string,
+  tenant: string,
+): Promise<object> {
   const handle = crypto.createHandle().handle;
   const headers: Record<string, string> = {
     cookie: `${BFF_COOKIE}=${handle}`,
@@ -91,22 +98,27 @@ async function staffRequest(staff: string, ip: string): Promise<object> {
     'sec-fetch-mode': 'cors',
     'sec-fetch-dest': 'empty',
     'x-bp-csrf': policy.csrfToken(handle),
+    'x-tenant-id': tenant,
   };
   const req = {
     method: 'POST',
     ip,
+    tenantId: tenant,
+    query: { tenant_id: tenant },
     headers,
     rawHeaders: Object.entries(headers).flat(),
   };
   const intake = new BffRequestIntakeGuard(policy, {
-    authenticate: jest.fn().mockResolvedValue({ sub: staff, userId: staff }),
+    authenticate: jest
+      .fn()
+      .mockResolvedValue({ sub: staff, userId: staff, tenantId: tenant }),
   });
   await intake.canActivate(contextFor(req, HANDLERS[0][0], HANDLERS[0][1]));
   return req;
 }
 
-describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (tenant component): metering through the real guard', () => {
-  it('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (tenant component): publish, withdraw and exception recording charge the shared storage on the medium tier, keyed per verified principal and not per address', async () => {
+describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019: metering per verified principal through the real guard', () => {
+  it('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019: publish, withdraw and exception recording charge the shared storage on the medium tier, keyed per verified principal, so one counter spans all tenants of that principal and is not split by address or tenant', async () => {
     for (const [controller, handler] of HANDLERS) {
       const storage = new RecordingStorage();
       const guard = new AppThrottlerGuard(
@@ -116,10 +128,14 @@ describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (
       );
       guard.onModuleInit();
 
-      const run = async (staff: string, ip: string) => {
+      const run = async (staff: string, ip: string, tenant = 'tenant-1') => {
         const before = storage.charges.length;
         await guard.canActivate(
-          contextFor(await staffRequest(staff, ip), controller, handler),
+          contextFor(
+            await staffRequest(staff, ip, tenant),
+            controller,
+            handler,
+          ),
         );
         return storage.charges
           .slice(before)
@@ -127,10 +143,12 @@ describe('BP-TIMETABLE-PUBLISH-001 BP-TIMETABLE-WITHDRAW-001 FR-019 NOT_PROVEN (
       };
       const aFirst = await run('staff-a', '198.51.100.20');
       const aOtherAddress = await run('staff-a', '198.51.100.99');
+      const aSecondTenant = await run('staff-a', '198.51.100.20', 'tenant-2');
       const bSameAddress = await run('staff-b', '198.51.100.20');
 
       expect(aFirst?.limit).toBe(TIMETABLE_MUTATION_THROTTLE.medium.limit);
       expect(aOtherAddress?.key).toBe(aFirst?.key);
+      expect(aSecondTenant?.key).toBe(aFirst?.key);
       expect(bSameAddress?.key).not.toBe(aFirst?.key);
     }
   });

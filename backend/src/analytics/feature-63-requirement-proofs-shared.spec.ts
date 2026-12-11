@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -284,6 +285,7 @@ describe('feature 63 shared requirements', () => {
     const cueTx = {
       support_cues: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       support_cue_reviews: { create: audit() },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const cuePrisma = {
@@ -335,6 +337,7 @@ describe('feature 63 shared requirements', () => {
         create: audit(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const contestStore = new ParticipationContestPrismaStore({
@@ -366,6 +369,7 @@ describe('feature 63 shared requirements', () => {
     const awardTx = {
       recognition_awards: { create: audit() },
       recognition_audience_history: { create: audit() },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     await new RecognitionPrismaStore({
@@ -399,6 +403,7 @@ describe('feature 63 shared requirements', () => {
         create: audit(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const defStore = new RecognitionDefinitionPrismaStore({

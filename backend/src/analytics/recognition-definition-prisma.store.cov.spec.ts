@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
 
 const scope = { tenantId: 't1', organizationId: 'o1' } as never;
@@ -5,6 +6,7 @@ const scope = { tenantId: 't1', organizationId: 'o1' } as never;
 function build() {
   const tx = {
     recognition_definitions: { create: jest.fn(), updateMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { SupportCuesPrismaStore } from './support-cues-prisma.store';
 
@@ -174,6 +175,7 @@ describe('SupportCuesPrismaStore', () => {
     const tx = {
       support_cues: { updateMany },
       support_cue_reviews: { create: reviewsCreate },
+      ...auditFactsFake(),
       audit_logs: { create: auditCreate },
     };
     const $transaction = jest.fn(async (fn: (t: typeof tx) => unknown) =>

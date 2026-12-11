@@ -3538,6 +3538,111 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  // Scheduled triggers (docs/product/owner-decisions/
+  // CTO_DELEGATED_DECISIONS_2026-12-11-SCHEDULER.md, delegated decisions 1,
+  // 5 and 6; delegated, not owner-signed). Host cron calls each route over
+  // HTTP with the cron secret. Listing is not enabling: these ids run only
+  // once a signed manifest names them and an execution definition for the
+  // scheduler caller is installed, neither of which exists yet. The ids are
+  // proposed here and frozen when this entry merges.
+  {
+    catalogue_operation_id: 'job.queue.drain',
+    operation_class: 'SCHEDULED_JOB',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/internal/jobs/drain',
+    client_versions: [],
+    requirement_id: 'BP-DURABLE-JOB-EFFECT-001',
+    acceptance_ids: ['BP-DURABLE-JOB-EFFECT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'MACHINE',
+    dependencies: [],
+    data_class: 'OPERATIONAL_META_NO_TENANT_DATA',
+    effect_class: 'BOUNDED_GRAPH',
+    // The job_schedule_policies max_work CHECK (1..10000). With no policy row
+    // and no JOB_DRAIN_MAX_WORK the drain is bounded by time only
+    // (job-drain.service.ts maxWork fallback), so a deployment that admits
+    // this id must set one of the two.
+    effect_bound: 10000,
+    idempotency: 'INTENT_ID',
+    gates: ['cron-secret', 'cron-operation-admission', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'leases expire and the reaper reclaims them; each job resumes under its own intent and effect id',
+    purpose:
+      'drain the durable job queue; each job still runs only if the operation that enqueued it is enabled (delegated decision 2)',
+    resource_scope:
+      'leased job rows; each job acts only within its own operation and tenant',
+    duty_separation:
+      "scheduler trigger only; grants no tenant power beyond each job's own operation",
+    projection: 'processed, failed, blocked and remaining counts only',
+    effect_time_revalidation: ['PROFILE'],
+    semantic_digest: 'sem.v1:job.queue.drain',
+  },
+  {
+    catalogue_operation_id: 'communication.outbox.drain',
+    operation_class: 'SCHEDULED_JOB',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/internal/cron/comm-outbox',
+    client_versions: [],
+    requirement_id: 'BP-COMMS-PROVIDER-CHANNEL-001',
+    acceptance_ids: ['BP-COMMS-PROVIDER-CHANNEL-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'MACHINE',
+    dependencies: [],
+    data_class: 'TENANT_COMMUNICATION_RECORD',
+    effect_class: 'BOUNDED_GRAPH',
+    // CommOutboxDrainController calls worker.drain(50).
+    effect_bound: 50,
+    idempotency: 'INTENT_ID',
+    gates: ['cron-secret', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'claimed rows return on lease expiry; provider sends reuse the outbox row id',
+    purpose:
+      'dispatch accepted outbox messages; claims nothing when no provider is configured',
+    resource_scope: 'at most 50 leased outbox rows per call',
+    duty_separation: 'scheduler trigger only; accepts no tenant or row input',
+    projection: 'per-outcome counts and whether a provider is configured',
+    effect_time_revalidation: ['PROVIDER_GATE', 'PROFILE'],
+    semantic_digest: 'sem.v1:communication.outbox.drain',
+  },
+  {
+    catalogue_operation_id: 'audit.integrity.run_pass',
+    operation_class: 'SCHEDULED_JOB',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/internal/cron/audit-integrity',
+    client_versions: [],
+    requirement_id: 'BP-AUDIT-INTEGRITY-001',
+    acceptance_ids: [
+      'BP-AUDIT-EXPORT-AC-001',
+      'BP-BLUEPRINT-0068-R02-AC-001',
+      'BP-BLUEPRINT-0140-R02-AC-001',
+    ],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'MACHINE',
+    dependencies: [],
+    data_class: 'OPERATIONAL_META_NO_TENANT_DATA',
+    effect_class: 'BOUNDED_GRAPH',
+    // The platform chain plus at most 49 tenant chains per call
+    // (audit-integrity-pass.helper scopesPerInvocation).
+    effect_bound: 50,
+    idempotency: 'INTENT_ID',
+    gates: ['cron-secret', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'a lease prevents a double run; the next pass resumes sealing and verification; it never repairs',
+    purpose:
+      'seal pending audit facts, checkpoint on cadence and verify each chain',
+    resource_scope: 'the platform chain and at most 49 tenant chains per call',
+    duty_separation:
+      'scheduler trigger only; records and pages breaks, never repairs',
+    projection: 'per-pass summary counts only',
+    effect_time_revalidation: ['PROFILE'],
+    semantic_digest: 'sem.v1:audit.integrity.run_pass',
+  },
 ];
 
 /**

@@ -16,8 +16,11 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
  * enabling) to its live Nest handler and the request arguments it reads.
  * The committed OpenAPI document names the operation; the handler is then
  * accepted only when its live verb and path metadata equal the binding, so a
- * stale or pinned operationId cannot select the wrong handler. Pure
- * reflection: no request, no database, no tenant data.
+ * stale or pinned operationId cannot select the wrong handler. A binding with
+ * no OpenAPI operation (a machine route such as a scheduled trigger) resolves
+ * only to a controller excluded from OpenAPI by `@ApiExcludeController()`, and
+ * only when exactly one such handler matches. Pure reflection: no request, no
+ * database, no tenant data.
  */
 export const SRC_ROOT = resolve(__dirname, '..', '..');
 const OPENAPI_PATH = resolve(SRC_ROOT, '..', 'openapi.json');
@@ -94,6 +97,15 @@ function candidateFiles(operationId: string): string[] {
     ...(sourceIndex.get(`op:${operationId}`) ?? []),
     ...(sourceIndex.get(`class:${className}`) ?? []),
   ];
+}
+
+/** Controllers excluded from OpenAPI, the only home of an undocumented route. */
+let excludedFiles: string[] | undefined;
+function openApiExcludedFiles(): string[] {
+  excludedFiles ??= controllerFiles(SRC_ROOT).filter((file) =>
+    readFileSync(file, 'utf8').includes('@ApiExcludeController()'),
+  );
+  return excludedFiles;
 }
 
 function joinPath(...parts: unknown[]): string {
@@ -196,6 +208,21 @@ export async function resolveCatalogueBindings(): Promise<{
       if (found) {
         file = candidate;
         break;
+      }
+    }
+    if (!operationId) {
+      const matches: { candidate: string; hit: FoundHandler }[] = [];
+      for (const candidate of openApiExcludedFiles()) {
+        const hit = findHandler(
+          (await import(candidate)) as Record<string, unknown>,
+          verb,
+          route,
+        );
+        if (hit) matches.push({ candidate, hit });
+      }
+      if (matches.length === 1) {
+        found = matches[0].hit;
+        file = matches[0].candidate;
       }
     }
     if (!found) {

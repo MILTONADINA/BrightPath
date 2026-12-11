@@ -16600,7 +16600,7 @@ acceptance is ONLY the receipt file
 `backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
 the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
 writes (naming the amendment's SHA-256
-`sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`), with a
+`sha256:a9d009869c8652fc7564379c001ed7ab1f3a2679bcdc8d8827b286bac69bc2ee`), with a
 detached SSHSIG (`.sig`) over those bytes in namespace
 `brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
 fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's

@@ -454,10 +454,13 @@ the next batch; the two do not overlap.)
    fixture tool must create a further school over HTTP with a bound step-up.
 
 **Known limit, stated so it is not signed by inference.** Today the gate's
-execution registry declares no control-plane class operation, so in a
-release-restricted runtime the gate refuses this route before the guard and
-item 3 cannot yet be observed end to end there. That is recorded as rehearsal
-gap P10 and is fixed and rehearsed separately; nothing in this section opens
+execution registry declares no control-plane class operation. In a
+release-restricted runtime the gate therefore refuses this route: at the
+ingress when no manifest lists it, and when admission is completed even if a
+profile does. Item 3 cannot yet be observed end to end there, and neither can
+a first school under the boot baseline. This was already so before this
+section (reproduced on the integration branch and on this change; rehearsal
+gap P10) and is fixed and rehearsed separately. Nothing in this section opens
 the route in a restricted runtime by itself.
 
 ## What the owner signs, and when

@@ -462,6 +462,18 @@ first case; removing `FOR UPDATE SKIP LOCKED` from the claim fails the third
 (duplicate claims). The `communication.dispatch.accept` operation stays disabled
 under O-09-1; this is row evidence, not live-provider or release evidence.
 
+
+### FR-022 and FR-024 sweep 2026-12-11
+
+Both rows stay `NOT_PROVEN`. The sweep in
+`docs/evidence/comm-fr022-fr024-findings-20261211.md` lists, with file and line,
+the paths that block them: no per-channel capability for in-app, push, email or
+WhatsApp and notification delivery sending every caller-named channel (FR-022);
+announcement and message-version authority keyed by role labels, approval and
+preview routes gated only by role lists, and the relationship-only appeal filing
+and emergency acknowledgement that the row's text does not name (FR-024). Each
+needs a CTO decision and a contract change, not a small fix.
+
 ## Testing Strategy & Quality Gates
 
 Test pyramid for this feature. Every acceptance criterion has at least one executable anchor (see Test Coverage Map and `features/anchors/BPA-COMMUNICATION-MODERATION.json`); an anchor is re-pointed to an existing test only when that test is shown to prove the criterion.

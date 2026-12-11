@@ -2703,6 +2703,50 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:academic.assignment.end',
   },
   {
+    catalogue_operation_id: 'enrolment.prerequisite.authorize',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrolment-prerequisites',
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: [
+      'BP-ENROLMENT-CREATE-AC-001',
+      'BP-BLUEPRINT-0051-R01-AC-001',
+      'BP-BLUEPRINT-0204-R01-AC-001',
+      'BP-BLUEPRINT-0205-R01-AC-001',
+      'BP-BLUEPRINT-0215-R02-AC-001',
+      'BP-BLUEPRINT-0470-R04-AC-001',
+      'BP-BLUEPRINT-0471-R01-AC-001',
+      'BP-BLUEPRINT-0545-R04-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same record; an intent reused with different content is a typed conflict',
+    purpose:
+      'authorize one prerequisite record for one learner at one school, against the school published prerequisite policy (delegated decision 2026-12-11, not owner-signed)',
+    resource_scope:
+      'one record at the body organization_id, covered by the caller school grant inside the session tenant; the learner is re-read at that school',
+    duty_separation:
+      'the prerequisite policy is a separate operation; the membership consumes this record exactly once',
+    projection: 'the prerequisite record view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.prerequisite.authorize',
+  },
+  {
     catalogue_operation_id: 'enrolment.membership.create',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
@@ -2803,12 +2847,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // caller's current role grants (resolveGrantedAttendanceCohort); the row 23
   // policy routes the caller's school (attendanceSchoolScope). So each entry
   // is TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL). Row 23
-  // BP-ATTENDANCE-POLICY-001 has two entries: draft, then publish. Rows
-  // without an entry (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md):
-  // - row 25 BP-ATTENDANCE-CAPTURE-001: no configured-session capture route
-  //   exists; marks travel only inside the row 26 commit body.
-  // - row 28 BP-ATTENDANCE-PROJECTION-001: two projection reads, both
-  //   role-label gated and held by no role (OWNER-GRANT-001); no single route.
+  // BP-ATTENDANCE-POLICY-001 has two writes (draft, then publish) and two
+  // reads (list, current). Under the delegated decision of 2026-12-11
+  // (docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md, delegated and NOT
+  // owner-signed) the read entries after the correction are also listed:
+  // - row 27 BP-ATTENDANCE-CORRECT-001: the committed-register read.
+  // - row 28 BP-ATTENDANCE-PROJECTION-001: the three configured-session reads
+  //   (list, one session, roster). The two record-boundaries projection reads
+  //   stay out: they are role-label gated (OWNER-GRANT-001).
+  // - row 25 BP-ATTENDANCE-CAPTURE-001 has no entry by decision: capture is
+  //   part of the row 26 commit (marks travel only inside its body).
   // Listing is not enabling: each binding is served only when the active
   // manifest admits its exact operation id.
   {
@@ -3020,6 +3068,249 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the appended correction version only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.mark.correct',
+  },
+  {
+    catalogue_operation_id: 'attendance.policy.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/policies',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the attendance policy versions of one school, newest first, at most 100 per page',
+    resource_scope:
+      'policy versions inside the caller tenant, at the one school the caller is scoped to',
+    duty_separation:
+      'read-only; drafting and publishing are separate operations',
+    projection: 'policy version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.list',
+  },
+  {
+    catalogue_operation_id: 'attendance.policy.current',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/policies/current',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'read the published attendance policy of one school; no published policy is a typed refusal, never a default',
+    resource_scope:
+      'the published policy inside the caller tenant, at the one school the caller is scoped to',
+    duty_separation: 'read-only',
+    projection: 'the published policy view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.current',
+  },
+  {
+    catalogue_operation_id: 'attendance.commit.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/configured-sessions/:id/commit',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-CORRECT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-CORRECT-AC-001',
+      'BP-BLUEPRINT-0054-R02-AC-001',
+      'BP-BLUEPRINT-0366-R04-AC-001',
+      'BP-BLUEPRINT-0473-R05-AC-001',
+      'BP-BLUEPRINT-0518-R06-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['attendance.session.commit'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'read the committed register of one session (commit id and each learner current version) so a correction names its base version',
+    resource_scope:
+      'one session (path id) inside the caller tenant and the session school, re-checked against the caller grant at that cohort',
+    duty_separation: 'read-only; a correction is a separate operation',
+    projection: 'commit id and a cursor page of mark versions only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.commit.read',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/configured-sessions',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-PROJECTION-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-PROJECTION-AC-001',
+      'BP-BLUEPRINT-0054-R03-AC-001',
+      'BP-BLUEPRINT-0186-R03-AC-001',
+      'BP-BLUEPRINT-0518-R07-AC-001',
+      'BP-BLUEPRINT-0529-R02-AC-001',
+      'BP-BLUEPRINT-0534-R01-AC-001',
+      'BP-BLUEPRINT-0535-AC-001',
+      'BP-BLUEPRINT-0536-AC-001',
+      'BP-BLUEPRINT-0537-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['attendance.session.open'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the configured attendance sessions of one cohort, at most 100 per page',
+    resource_scope:
+      'sessions of one cohort inside the caller tenant, at the cohort school, re-checked against the caller grant',
+    duty_separation: 'read-only',
+    projection: 'session summaries only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.list',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/configured-sessions/:id',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-PROJECTION-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-PROJECTION-AC-001',
+      'BP-BLUEPRINT-0054-R03-AC-001',
+      'BP-BLUEPRINT-0186-R03-AC-001',
+      'BP-BLUEPRINT-0518-R07-AC-001',
+      'BP-BLUEPRINT-0529-R02-AC-001',
+      'BP-BLUEPRINT-0534-R01-AC-001',
+      'BP-BLUEPRINT-0535-AC-001',
+      'BP-BLUEPRINT-0536-AC-001',
+      'BP-BLUEPRINT-0537-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['attendance.session.open'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'read one configured attendance session',
+    resource_scope:
+      'one session (path id) inside the caller tenant and the session school; another school answers not found',
+    duty_separation: 'read-only',
+    projection: 'the session view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.read',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.roster',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/attendance/configured-sessions/:id/roster',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-PROJECTION-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-PROJECTION-AC-001',
+      'BP-BLUEPRINT-0054-R03-AC-001',
+      'BP-BLUEPRINT-0186-R03-AC-001',
+      'BP-BLUEPRINT-0518-R07-AC-001',
+      'BP-BLUEPRINT-0529-R02-AC-001',
+      'BP-BLUEPRINT-0534-R01-AC-001',
+      'BP-BLUEPRINT-0535-AC-001',
+      'BP-BLUEPRINT-0536-AC-001',
+      'BP-BLUEPRINT-0537-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['attendance.session.open'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'read the learner roster of one configured attendance session',
+    resource_scope:
+      'one session (path id) inside the caller tenant and the session school; another school answers not found',
+    duty_separation: 'read-only',
+    projection: 'roster learner ids and display names only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.roster',
   },
 
   // ------------- GRADES (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35)

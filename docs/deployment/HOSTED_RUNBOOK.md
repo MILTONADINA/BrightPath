@@ -618,19 +618,29 @@ a service role, a bearer token or a database connection, and writes no file
 ```sh
 node deploy/selfhost/practice/first-school-smoke.mjs \
   --origin "https://$HOST:$PORT" --ca "$RUN/ca.pem" --organization "<leaf organization id from step 12>" \
-  --login "$RUN/first-admin.local.env" \
-  [--schema-variant "<admitted schema variant id>"] [--level-code G1] [--date YYYY-MM-DD]
+  --login "$RUN/first-admin.local.env" --teacher-login "$RUN/first-teacher.local.env" \
+  [--schema-variant "<admitted schema variant id>"] [--level-code G1] [--date YYYY-MM-DD] \
+  [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] [--supersedes-calendar "<published calendar id>"]
 ```
 
 `--login` names a mode 600 file outside the tree holding `EMAIL=` and
-`PASSWORD=` of the step 13 administrator. A seed-phase practice run may pass
+`PASSWORD=` of the step 13 administrator; it signs in with a password only. An
+account under MFA, or a seed-phase practice run, passes
 `--sessions <sessions.json> --account <name>` from `signin-practice.mjs`
-instead. Each step prints one line: `PASS`, `REFUSED` (status and registered
-code), `FAILED`, `SKIPPED` (the earlier value it needed) or `GIVEN`; the last
-line is `STEP14 ... first_school=WORKING|NOT REACHED`. Exit 0 only when every
-step passes.
+instead. S13 to S16 run on a teacher session (`--teacher-login` for a teacher
+the step 13 administrator invited, or `--teacher-account <name>` with
+`--sessions`), because opening a session needs `BP-ATTENDANCE-SESSION-001`,
+which a school administrator does not hold; with neither flag they go out on the
+administrator session and are refused. The term dates must fall inside the
+academic year, and a year that already has a published calendar needs
+`--supersedes-calendar`. A refused line also prints the registered sub-codes
+from `error.details.errors` (codes only, never values). Each step prints one
+line: `PASS`, `REFUSED` (status and registered code), `FAILED`, `SKIPPED` (the
+earlier value it needed) or `GIVEN`; the last line is
+`STEP14 ... first_school=WORKING|NOT REACHED`. Exit 0 only when every step
+passes.
 
-| Step       | Request (administrator BFF session, CSRF on writes)                                                          | Pass means                                        |
+| Step       | Request (admin BFF session, teacher S13+, CSRF)                                                              | Pass means                                        |
 | ---------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
 | S01 to S03 | `GET /api/v1/health`, `GET /api/v1/health/detailed`, `GET /api/v1/auth/web-session/status`                   | 200; healthy; an authenticated principal          |
 | S04        | `POST /api/v1/academic/years` (or `--academic-year <id>`, printed `GIVEN`)                                   | a real academic year id                           |
@@ -651,25 +661,46 @@ print `SKIPPED`. `--allow-uncatalogued` requests it anyway and labels the line
 an ambiguous write with a fresh intent, do not SQL-seed a missing id and do not
 substitute operator or seed credentials for the step 13 administrator.
 
-On dev `53729fe36` the walk cannot pass, by reading of the code (not yet
-observed on a served stack):
+Observed on a local served stack, backend built from dev `53729fe36`
+(`docker-compose.yml` plus `docker-compose.staging.yml`, seeded synthetic
+school, driver at the commit that added this text). Last run, with
+`--allow-uncatalogued`, `--academic-year` of the seeded year, the term dates,
+`--supersedes-calendar` and a seeded teacher:
 
-- S04: no catalogued route creates an academic year, and the calendar draft
-  needs one (`academic-calendar-publish.helper.ts` `calendarYearBounds`).
-  `POST /api/v1/academic/years` is role-label gated and tenant-wide only.
-- S08: cohort publish requires an active `grade_levels` row with the level code
-  (`academic-cohort-version.helper.ts`); the catalogued level structure writes
-  `academic_level_structures`, and only uncatalogued routes write
-  `grade_levels`.
+```text
+GIVEN   S04 POST /api/v1/academic/years [uncatalogued] (supplied by the operator, not created by a released route) academic year
+SKIPPED S05 POST /api/v1/academic/level-structures [academic.level_structure.create] (needs schemaVariantId) level structure (row 16)
+PASS    S06 ... S12 (calendar draft and publish, cohort publish, onboarding validate and commit, policy draft and publish)
+REFUSED S13 POST /api/v1/attendance/configured-sessions [attendance.session.open] as=teacher status=403 code=FORBIDDEN attendance session open (row 24)
+STEP14 pass=10 given=1 skipped=4 refused=1 first_school=NOT REACHED
+```
+
+What stands between the released routes and a working first school:
+
+- S04: no catalogued route creates an academic year. Requested anyway as the
+  school administrator it answers `403 OPERATION.NOT_PERMITTED`; the route needs
+  tenant-wide scope.
+- S05: no `institution_schema_variants` row exists on a fresh stack and no
+  released route creates one, so the level structure cannot be written.
+- S08 passed only because the seed holds a `grade_levels` row for `G7`; cohort
+  publish needs one (`academic-cohort-version.helper.ts`) and only uncatalogued
+  routes write `grade_levels`.
 - S09, S10, S14, S16: no catalogue entry yet (rows 50, 28 and the row 27 read).
-- S13: session open resolves `cohort_id` in `classes` and builds the roster from
-  `student_enrollments` (`attendance-grant-cohort.helper.ts`,
-  `attendance-configured-session.helper.ts` `loadConfiguredRoster`). The
-  catalogued cohort, onboarding and membership routes write
-  `academic_cohort_versions`, `students` and `enrolment_memberships`, and no
-  catalogued route writes `classes`, `class_sections` or `student_enrollments`.
-  Released routes therefore cannot yet produce a cohort that attendance can
-  open.
+  S09 and S10 answered 200 when requested.
+- S13: as the administrator it is refused (`authz.grant.denied`,
+  `BP-ATTENDANCE-SESSION-001`). As a teacher it is refused with "Attendance
+  class scope cannot be resolved": session open resolves `cohort_id` in
+  `classes`, grants a teacher only through a class assignment, and builds the
+  roster from `student_enrollments` (`attendance-grant-cohort.helper.ts`,
+  `attendance-configured-session.helper.ts`). Released routes write
+  `academic_cohort_versions`, `students` and `enrolment_memberships` and never
+  `classes` or `student_enrollments`, so they cannot yet produce a cohort that
+  attendance can open.
+
+On that staging overlay the BFF sign-in itself first failed (401 for every
+account) because the backend's default `AUTH_JWKS_VALIDATION=enforce` rejects
+the HS256 tokens the staging GoTrue issues; the run above used a local,
+uncommitted override to `dual`. That setting is never used on the hosted path.
 
 Until the driver prints `first_school=WORKING` on this run, first school is NOT
 REACHED.

@@ -167,6 +167,79 @@ test('a 503 with a registered code is a refusal; a 500 or a transport error is a
   assert.match(r.S05.detail, /transport: socket hang up/);
 });
 
+test('the attendance steps go out on the teacher session when one is given, and the rest on the admin session', async () => {
+  const admin = workingSchool();
+  const teacherCalls = [];
+  const teacher = async (method, path, body) => {
+    teacherCalls.push(path);
+    return admin.send(method, path, body);
+  };
+  const results = await runSmoke({
+    send: admin.send,
+    catalogue: allCatalogued(),
+    context: context(),
+    sendAs: { teacher },
+  });
+  assert.equal(exitCode(results), 0);
+  const r = byId(results);
+  for (const id of ['S13', 'S14', 'S15', 'S16']) assert.equal(r[id].actor, 'teacher', id);
+  assert.equal(r.S12.actor, undefined);
+  assert.equal(teacherCalls.length, 4);
+  assert.ok(teacherCalls.every((p) => p.startsWith('/api/v1/attendance/configured-sessions')));
+  assert.match(line(r.S13), / as=teacher /);
+  // Without a teacher session the same steps fall back to the admin session.
+  const alone = byId(
+    await runSmoke({ send: workingSchool().send, catalogue: allCatalogued(), context: context() })
+  );
+  assert.equal(alone.S13.outcome, 'pass');
+});
+
+test('a refusal carries its registered sub-codes, never their values, and a supersede id reaches the publish body', async () => {
+  const PRIOR = '30000000-0000-4000-8000-0000000000ee';
+  const { send, calls } = workingSchool({
+    'POST /api/v1/academic/calendars': () => ({
+      status: 422,
+      json: {
+        error: {
+          code: 'ACADEMIC_CALENDAR_DRAFT_INVALID',
+          details: {
+            errors: [
+              { code: 'TERM_OUTSIDE_YEAR', value: 'secret-ish' },
+              { code: 'TERM_OUTSIDE_YEAR' },
+              { code: 'not a code; drop it' },
+            ],
+          },
+        },
+      },
+    }),
+  });
+  const r = byId(
+    await runSmoke({
+      send,
+      catalogue: allCatalogued(),
+      context: { ...context(), supersedesCalendarId: PRIOR },
+    })
+  );
+  assert.equal(r.S06.outcome, 'refused');
+  assert.equal(r.S06.detail, 'TERM_OUTSIDE_YEAR');
+  assert.doesNotMatch(line(r.S06), /secret-ish|drop it/);
+  const ok2 = workingSchool();
+  await runSmoke({
+    send: ok2.send,
+    catalogue: allCatalogued(),
+    context: { ...context(), supersedesCalendarId: PRIOR },
+  });
+  const publish = ok2.calls.find(
+    (c) => c.path.endsWith('/publish') && c.path.includes('calendars')
+  );
+  assert.equal(publish.body.supersedes_version_id, PRIOR);
+  const plain = workingSchool();
+  await runSmoke({ send: plain.send, catalogue: allCatalogued(), context: context() });
+  const p2 = plain.calls.find((c) => c.path.endsWith('/publish') && c.path.includes('calendars'));
+  assert.equal('supersedes_version_id' in p2.body, false);
+  assert.ok(calls.length > 0);
+});
+
 test('an expected status with the wrong readback fails the step', async () => {
   const { send } = workingSchool({
     [`GET /api/v1/attendance/configured-sessions/${IDS.session}/roster?limit=100`]: () =>

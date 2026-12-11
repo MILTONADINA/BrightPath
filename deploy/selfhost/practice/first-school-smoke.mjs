@@ -15,7 +15,13 @@
 //   node first-school-smoke.mjs --origin https://<practice host>:<port> --ca <ca.pem> --organization <leaf uuid> \
 //     (--sessions <sessions.json> --account <name> | --login <file with EMAIL= and PASSWORD=>) \
 //     [--date YYYY-MM-DD] [--academic-year <uuid>] [--schema-variant <uuid>] [--level-code G1] \
-//     [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] [--catalogue <entries.ts>] [--allow-uncatalogued]
+//     [--teacher-account <name> | --teacher-login <file>] [--term-start YYYY-MM-DD --term-end YYYY-MM-DD] \
+//     [--supersedes-calendar <published calendar id>] [--catalogue <entries.ts>] [--allow-uncatalogued]
+//
+// S13-S16 (session open, roster, commit, read-back) run as the teacher session when one is given: opening a
+// session is a teacher capability (BP-ATTENDANCE-SESSION-001), which the school administrator does not hold.
+// --sessions (from signin-practice.mjs) is the way in for an account whose role the MFA policy covers; --login
+// does a password sign-in only.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -140,7 +146,10 @@ export function steps() {
       path: (c) => `/api/v1/academic/calendars/${c.calendarDraftId}/publish`,
       expect: [201],
       needs: ['calendarDraftId'],
-      body: () => ({ intent_id: randomUUID() }),
+      body: (c) => ({
+        intent_id: randomUUID(),
+        ...(c.supersedesCalendarId ? { supersedes_version_id: c.supersedesCalendarId } : {}),
+      }),
       check: (d) => (d?.status === 'published' ? null : `calendar status ${d?.status}`),
       keep: (d, c) => {
         c.calendarVersionId = d?.id;
@@ -235,6 +244,7 @@ export function steps() {
     {
       // The cohort the school published is the only cohort a released route gives it.
       id: 'S13',
+      actor: 'teacher',
       title: 'attendance session open (row 24)',
       binding: `POST ${S}`,
       path: () => S,
@@ -253,6 +263,7 @@ export function steps() {
     },
     {
       id: 'S14',
+      actor: 'teacher',
       title: 'attendance roster read (row 28)',
       binding: `GET ${S}/:id/roster`,
       path: (c) => `${S}/${c.sessionId}/roster?limit=100`,
@@ -265,6 +276,7 @@ export function steps() {
     },
     {
       id: 'S15',
+      actor: 'teacher',
       title: 'attendance commit (rows 25, 26)',
       binding: `POST ${S}/:id/commits`,
       path: (c) => `${S}/${c.sessionId}/commits`,
@@ -283,6 +295,7 @@ export function steps() {
     },
     {
       id: 'S16',
+      actor: 'teacher',
       title: 'attendance commit read back (row 27)',
       binding: `GET ${S}/:id/commit`,
       path: (c) => `${S}/${c.sessionId}/commit?limit=100`,
@@ -304,13 +317,21 @@ export async function runSmoke({
   context,
   allowUncatalogued = false,
   plan = steps(),
+  sendAs = {},
 }) {
   const c = { ...context };
   const results = [];
   for (const step of plan) {
     const [method] = step.binding.split(' ');
     const op = catalogue.get(step.binding) ?? null;
-    const base = { id: step.id, title: step.title, method, binding: step.binding, op };
+    const base = {
+      id: step.id,
+      title: step.title,
+      method,
+      binding: step.binding,
+      op,
+      ...(step.actor ? { actor: step.actor } : {}),
+    };
     if (step.given && c[step.given]) {
       results.push({
         ...base,
@@ -338,7 +359,8 @@ export async function runSmoke({
     }
     let res;
     try {
-      res = await send(method, step.path(c), step.body ? step.body(c) : undefined);
+      const as = (step.actor && sendAs[step.actor]) || send;
+      res = await as(method, step.path(c), step.body ? step.body(c) : undefined);
     } catch (error) {
       results.push({ ...base, outcome: 'failed', detail: `transport: ${error.message}` });
       continue;
@@ -349,7 +371,8 @@ export async function runSmoke({
         (res.status >= 400 && res.status < 500) || (res.status === 503 && code)
           ? 'refused'
           : 'failed';
-      results.push({ ...base, outcome, status: res.status, code });
+      const sub = refusalCodes(res);
+      results.push({ ...base, outcome, status: res.status, code, ...(sub ? { detail: sub } : {}) });
       continue;
     }
     const d = data(res);
@@ -364,8 +387,19 @@ export async function runSmoke({
   return results;
 }
 
+/** Registered sub-codes in error.details.errors (codes only, never values). */
+export function refusalCodes(res) {
+  const errors = res?.json?.error?.details?.errors;
+  if (!Array.isArray(errors)) return null;
+  const codes = errors
+    .map((e) => e?.code)
+    .filter((code) => typeof code === 'string' && /^[A-Z0-9_.]{1,64}$/.test(code));
+  return codes.length > 0 ? [...new Set(codes)].join(',') : null;
+}
+
 export function line(r) {
   const parts = [r.outcome.toUpperCase().padEnd(7), r.id, r.binding, `[${r.op ?? 'uncatalogued'}]`];
+  if (r.actor) parts.push(`as=${r.actor}`);
   if (r.status !== undefined) parts.push(`status=${r.status ?? '-'}`);
   if (r.code) parts.push(`code=${r.code}`);
   if (r.detail) parts.push(`(${r.detail})`);
@@ -398,13 +432,13 @@ const envFile = (path) =>
       .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])
   );
 
-async function session(a, request) {
+async function session(a, request, account = a.account, loginFile = a.login) {
   if (a.sessions) {
-    const kept = JSON.parse(readFileSync(a.sessions, 'utf8'))[a.account];
-    if (!kept?.cookie || !kept?.csrf) throw new Error(`no kept session for ${a.account}`);
+    const kept = JSON.parse(readFileSync(a.sessions, 'utf8'))[account];
+    if (!kept?.cookie || !kept?.csrf) throw new Error(`no kept session for ${account}`);
     return kept;
   }
-  const creds = envFile(a.login);
+  const creds = envFile(loginFile);
   const login = await request('POST', '/api/v1/auth/web-session/login', {
     body: { email: creds.get('EMAIL'), password: creds.get('PASSWORD') },
   });
@@ -413,21 +447,26 @@ async function session(a, request) {
     ?.split(';')[0];
   const csrf = login.json?.data?.csrfToken;
   if (login.status !== 200 || !cookie || !csrf)
-    throw new Error(
-      `administrator sign-in refused: status=${login.status} code=${errorCode(login) ?? '-'}`
-    );
+    throw new Error(`sign-in refused: status=${login.status} code=${errorCode(login) ?? '-'}`);
   return { cookie, csrf };
 }
 
 async function main() {
   const a = args(process.argv.slice(2));
   const { request } = client(a.origin, readFileSync(a.ca));
-  const { cookie, csrf } = await session(a, request);
-  const send = (method, path, body) =>
-    request(method, path, {
-      headers: { Cookie: cookie, ...(method === 'GET' ? {} : { 'x-bp-csrf': csrf }) },
-      body,
-    });
+  const sender =
+    ({ cookie, csrf }) =>
+    (method, path, body) =>
+      request(method, path, {
+        headers: { Cookie: cookie, ...(method === 'GET' ? {} : { 'x-bp-csrf': csrf }) },
+        body,
+      });
+  const send = sender(await session(a, request));
+  // Attendance session steps are a teacher's capability (BP-ATTENDANCE-SESSION-001), not the administrator's.
+  const teacher =
+    a['teacher-account'] || a['teacher-login']
+      ? sender(await session(a, request, a['teacher-account'], a['teacher-login']))
+      : undefined;
   const date = a.date ?? new Date().toISOString().slice(0, 10);
   const year = date.slice(0, 4);
   const context = {
@@ -440,6 +479,7 @@ async function main() {
     levelCode: a['level-code'] ?? 'G1',
     academicYearId: a['academic-year'],
     schemaVariantId: a['schema-variant'],
+    supersedesCalendarId: a['supersedes-calendar'],
   };
   const catalogue = await loadCatalogue(a.catalogue ?? DEFAULT_CATALOGUE);
   const results = await runSmoke({
@@ -447,6 +487,7 @@ async function main() {
     catalogue,
     context,
     allowUncatalogued: a['allow-uncatalogued'] === true,
+    sendAs: teacher ? { teacher } : {},
   });
   for (const r of results) console.log(line(r));
   const counts = Object.groupBy(results, (r) => r.outcome);

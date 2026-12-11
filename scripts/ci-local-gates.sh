@@ -2402,7 +2402,7 @@ node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/sel
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'hosted runbook step 14 first-school smoke driver (INV-VERIFY-161)' deploy/selfhost/tests/first-school-smoke.test.mjs 11
+node_test_floor 'hosted runbook step 14 first-school smoke driver (INV-VERIFY-161)' deploy/selfhost/tests/first-school-smoke.test.mjs 13
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1

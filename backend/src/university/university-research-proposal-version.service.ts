@@ -26,6 +26,7 @@ import {
   type ProposalVersionRow,
   type ProposalVersionView,
 } from './university-research-proposal-version.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -129,7 +130,7 @@ export class UniversityResearchProposalVersionService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

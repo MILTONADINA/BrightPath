@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
@@ -87,6 +88,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       updateMany: jest.fn(),
       findFirstOrThrow: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -100,6 +102,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       findFirstOrThrow: jest.fn(),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -65,6 +66,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
       count: jest.fn(),
     },
     supervisor_conflict_declarations: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 

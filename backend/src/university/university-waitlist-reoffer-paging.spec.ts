@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { reofferReleasedSeat } from './university-waitlist-response.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { matches, type Row } from './university-tertiary-prisma.spec-helper';
@@ -120,10 +121,14 @@ function harness(world: World) {
     }),
   });
   const cache = new Map<string, ReturnType<typeof delegate>>();
+  const facts = auditFactsFake();
   const tx = new Proxy(
     {},
     {
       get: (_t, name: string) => {
+        // The chained audit fact (feature 15 FR-003): lock and append.
+        if (name === '$executeRaw') return facts.$executeRaw;
+        if (name === 'audit_facts') return facts.audit_facts;
         if (!cache.has(name)) cache.set(name, delegate(name));
         return cache.get(name);
       },

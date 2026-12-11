@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { UniversityResearchSubmissionService } from './university-research-submission.service';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
@@ -52,9 +53,11 @@ function setup() {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    ...auditFactsFake(),
     audit_logs: tx.audit_logs,
     research_thesis_submissions: {
       findFirst: jest.fn().mockResolvedValue(null),

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchReviewReceiptService } from './university-research-review-receipt.service';
@@ -67,6 +68,7 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
   const mockTx = {
     $queryRaw: jest.fn(),
     research_review_receipts: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const mockPrisma = {
@@ -75,6 +77,7 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
     examiner_appointments: { findFirst: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },
     research_review_receipts: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

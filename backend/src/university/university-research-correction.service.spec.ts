@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchCorrectionService } from './university-research-correction.service';
@@ -70,6 +71,7 @@ describe('FR-015 / US-77.8 corrections (UniversityResearchCorrectionService)', (
     $queryRaw: jest.fn(),
     research_thesis_submissions: { findFirst: jest.fn() },
     research_correction_cycles: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -77,6 +79,7 @@ describe('FR-015 / US-77.8 corrections (UniversityResearchCorrectionService)', (
     research_projects: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     research_correction_cycles: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

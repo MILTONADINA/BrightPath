@@ -11,16 +11,23 @@
 // every `scripts/` directory from the build tree, so a guard kept there would
 // replace exit 128 with a module-not-found failure.
 //
-// Decision rule — presence of `.git` at THIS package root, nothing softer:
-//   - no `.git` entry here  -> not a checkout; report the skip and exit 0. This
+// Decision rule, from the tree's own shape at THIS package root, nothing softer:
+//   - no `.git` entry here -> not a checkout; report the skip and exit 0. This
 //     also keeps an exported copy nested inside some other repository from
 //     rewriting that outer repository's hook path.
-//   - `.git` entry here     -> a checkout (directory, or the gitfile of a linked
+//   - `.git` is a directory with no `HEAD` file -> not a checkout either. Every
+//     Git directory has `HEAD`; Vercel deletes the FILES that `.vercelignore`
+//     matches but leaves `.git/` and its subdirectories behind, so the export it
+//     installs from has exactly this emptied shape (seen on deployment
+//     dpl_Cqy8RMbU5Vi1jKo9iieT6R9iV73C, where an existence check alone still
+//     ran `git config` and failed). Git is never asked, so discovery can never
+//     climb into an outer repository.
+//   - otherwise -> a checkout (a Git directory, or the gitfile of a linked
 //     worktree/submodule). The hook path MUST be set: a missing `git` binary, a
 //     failed write, or a read-back mismatch exits non-zero so an install can
 //     never report success with the staged-secret hook unbound.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,8 +44,13 @@ function fail(message, result) {
   process.exit(1);
 }
 
-if (!existsSync(join(root, '.git'))) {
+const dotGit = join(root, '.git');
+if (!existsSync(dotGit)) {
   console.log(`git hooks: skipped, ${root} has no .git entry (not a checkout)`);
+  process.exit(0);
+}
+if (statSync(dotGit).isDirectory() && !existsSync(join(dotGit, 'HEAD'))) {
+  console.log(`git hooks: skipped, ${dotGit} has no HEAD (an emptied export, not a checkout)`);
   process.exit(0);
 }
 

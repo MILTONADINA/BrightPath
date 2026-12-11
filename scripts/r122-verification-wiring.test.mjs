@@ -269,6 +269,25 @@ test('prepare is a successful no-op in an exported tree with no .git', () => {
   assert.equal(existsSync(join(root, '.git')), false);
 });
 
+// Vercel deletes the files `.vercelignore` matches but keeps the directories, so
+// its build tree has a `.git/` folder with no HEAD, config or objects. An
+// existence check alone treated that as a checkout (deployment
+// dpl_Cqy8RMbU5Vi1jKo9iieT6R9iV73C failed in `git config`). The export here is
+// nested in a real repository so any Git call that climbs would be caught too.
+test('prepare is a successful no-op in a deployment export with an emptied .git folder', () => {
+  const outer = mkdtempSync(join(realpathSync(tmpdir()), 'brightpath-outer-'));
+  assert.equal(fixtureGit(outer, 'init', '-q').status, 0);
+  const root = hookFixture(outer);
+  for (const dir of ['.git/refs/heads', '.git/objects/info', '.git/hooks']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped, .*\.git has no HEAD/);
+  assert.equal(existsSync(join(root, '.git/HEAD')), false);
+  assert.notEqual(hooksPath(outer).status, 0, 'outer repository hook path must stay unset');
+});
+
 test('prepare binds a real checkout to the tracked .husky hook path', () => {
   const root = hookFixture();
   assert.equal(fixtureGit(root, 'init', '-q').status, 0);

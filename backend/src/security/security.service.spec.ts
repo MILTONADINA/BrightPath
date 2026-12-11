@@ -237,22 +237,63 @@ describe('SecurityService', () => {
   });
 
   describe('verifyBackupCode', () => {
+    it('SEC-041 concurrent legacy attempts consume one unused code exactly once', async () => {
+      const row = { id: 'bc-race', user_id: 'u1', is_used: false };
+      let reads = 0;
+      let release: () => void = () => undefined;
+      const bothRead = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      prisma.backup_codes.findFirst.mockImplementation(async () => {
+        const snapshot = { ...row };
+        if (++reads === 2) release();
+        await bothRead;
+        return snapshot;
+      });
+      prisma.backup_codes.update.mockImplementation(async () => {
+        row.is_used = true;
+        return { ...row };
+      });
+      prisma.backup_codes.updateMany.mockImplementation(
+        async ({
+          where,
+        }: {
+          where: { id: string; user_id: string; is_used?: boolean };
+        }) => {
+          if (
+            where.id !== row.id ||
+            where.user_id !== row.user_id ||
+            (where.is_used !== undefined && where.is_used !== row.is_used)
+          )
+            return { count: 0 };
+          row.is_used = true;
+          return { count: 1 };
+        },
+      );
+
+      const results = await Promise.all([
+        service.verifyBackupCode('u1', 'test-code'),
+        service.verifyBackupCode('u1', 'test-code'),
+      ]);
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect(results.filter((result) => !result)).toHaveLength(1);
+      expect(row.is_used).toBe(true);
+    });
+
     it('should return true for valid unused code', async () => {
       prisma.backup_codes.findFirst.mockResolvedValue({
         id: 'bc1',
         is_used: false,
       });
-      prisma.backup_codes.update.mockResolvedValue({
-        id: 'bc1',
-        is_used: true,
-      });
+      prisma.backup_codes.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyBackupCode('u1', 'test-code');
 
       expect(result).toBe(true);
-      expect(prisma.backup_codes.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { is_used: true } }),
-      );
+      expect(prisma.backup_codes.updateMany).toHaveBeenCalledWith({
+        where: { id: 'bc1', user_id: 'u1', is_used: false },
+        data: { is_used: true },
+      });
     });
 
     it('should return false for invalid code', async () => {

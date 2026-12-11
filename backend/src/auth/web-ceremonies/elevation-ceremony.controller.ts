@@ -25,6 +25,7 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
+import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
 import {
   WebCeremonyElevateDto,
   WebCeremonyElevationDto,
@@ -87,6 +88,7 @@ export class ElevationCeremonyController {
           },
     );
     res.set(BFF_PRIVATE_HEADERS);
+    writeMfaHandleCookie(ctx, this.runtime.policy, res);
     return {
       purpose: dto.purpose,
       expires_at: granted.expiresAt.toISOString(),

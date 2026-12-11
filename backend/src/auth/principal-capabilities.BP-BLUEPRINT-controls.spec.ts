@@ -202,18 +202,19 @@ describe('BP-BLUEPRINT-0128-001 FR-002 high-rank labels without exact grants den
     );
   });
 
-  it('BP-BLUEPRINT-0128-001 FR-002: an owner-labelled actor derives an empty delegable set and cannot issue', async () => {
+  it('BP-BLUEPRINT-0128-001 FR-002: an owner-labelled actor cannot discover a school or issue without authority', async () => {
     const store = new MemoryGrantStore([]);
     const { service, issue } = issueHarness(store);
-    const set = await service.delegableSet(
-      actor({ principalId: ADMIN }),
-      'SCHOOL',
-      SCHOOL_A,
-      store,
-    );
-    expect(set).toMatchObject({ canIssue: false, operations: [] });
+    await expect(
+      service.delegableSet(
+        actor({ principalId: ADMIN }),
+        'SCHOOL',
+        SCHOOL_A,
+        store,
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     await expect(issue()).rejects.toMatchObject({
-      code: 'ACCESS.GRANT.CEILING_EXCEEDED',
+      code: 'ACCESS.GRANT.NOT_FOUND',
     });
     expect(store.grants).toHaveLength(0);
   });

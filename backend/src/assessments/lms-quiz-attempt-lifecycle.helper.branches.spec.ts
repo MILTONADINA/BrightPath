@@ -12,6 +12,7 @@
 import type { lms_quiz_attempts } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { asPrisma, asTx } from '../common/testing/prisma-double.spec-helper';
 import type { LearnerScope } from './lms-quiz-attempt.helper';
 import type { QuizTx } from './lms-quiz-model.helper';
 import {
@@ -30,12 +31,22 @@ const learner: LearnerScope = {
 const now = new Date('2026-05-02T00:00:00.000Z');
 const attempt: lms_quiz_attempts = {
   id: 'att-1',
-  status: 'IN_PROGRESS',
-  row_version: 2,
+  tenant_id: 't-1',
+  organization_id: 'org-1',
+  quiz_id: 'quiz-1',
   quiz_version_id: 'ver-1',
   student_id: 'stu-1',
+  attempt_no: 1,
+  learner_relationship_version: 1,
+  status: 'IN_PROGRESS',
+  row_version: 2,
+  intent_id: 'int-1',
+  started_at: new Date('2026-05-01T00:00:00.000Z'),
   deadline_at: new Date('2026-05-01T00:00:00.000Z'),
-} as never;
+  monotonic_start_ms: 0n,
+  created_at: new Date('2026-05-01T00:00:00.000Z'),
+  updated_at: new Date('2026-05-01T00:00:00.000Z'),
+};
 
 const mkTx = () => ({
   lms_quiz_attempts: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
@@ -69,7 +80,7 @@ describe('lms-quiz-attempt-lifecycle race and deadline branches', () => {
     'a lost compare-and-set refuses the %s move with the stored status',
     async (_to, run) => {
       const tx = mkTx();
-      const error = await refusal(run(tx as never, learner, attempt, now));
+      const error = await refusal(run(asTx(tx), learner, attempt, now));
       expect(error?.code).toBe(ErrorCode.ATTEMPT_NOT_ACTIVE);
       expect(error?.getStatus()).toBe(409);
       expect(error?.details).toEqual({
@@ -99,14 +110,14 @@ describe('lms-quiz-attempt-lifecycle race and deadline branches', () => {
     const open = {
       ...attempt,
       deadline_at: new Date('2026-05-03T00:00:00.000Z'),
-    } as never;
+    };
     const prisma = {
       lms_quiz_versions: { findFirst: jest.fn() },
       lms_quiz_policy_versions: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
     await expect(
-      finalizeAtDeadline(prisma as never, learner, open, now),
+      finalizeAtDeadline(asPrisma(prisma), learner, open, now),
     ).resolves.toBe(open);
     expect(prisma.lms_quiz_versions.findFirst).not.toHaveBeenCalled();
     expect(prisma.lms_quiz_policy_versions.findFirst).not.toHaveBeenCalled();
@@ -129,7 +140,7 @@ describe('lms-quiz-attempt-lifecycle race and deadline branches', () => {
       ),
     };
     await expect(
-      finalizeAtDeadline(prisma as never, learner, attempt, now),
+      finalizeAtDeadline(asPrisma(prisma), learner, attempt, now),
     ).resolves.toBe(attempt);
     expect(prisma.lms_quiz_versions.findFirst).toHaveBeenCalledWith({
       where: { tenant_id: 't-1', organization_id: 'org-1', id: 'ver-1' },

@@ -68,6 +68,22 @@ Acceptance criteria:
 - `SEC-HTTP-AC-003`: mutation tests prove a removed no-store, proxy-boundary,
   CORS or applicable browser-header control is detected by the release gate.
 
+### 1.1a School existence opacity
+
+`INV-TENANCY-081` binds the following feature acceptance rows. An authenticated
+actor's route admission does not authorize discovery of sibling-school objects.
+Compare each route's status and complete error body for sibling-school, absent
+and foreign-tenant identifiers; preserve authorized in-school controls. These
+are local regression requirements, not claims of staged closure or release.
+
+| Feature boundary | Acceptance row | Executable proof |
+| --- | --- | --- |
+| Feature 82 FR-009 / Feature 90 grade reads | SEC-068: one not-found for an uncovered learner | `backend/src/auth/school-object-opacity.http.spec.ts` |
+| Feature 02 / Feature 30 / student and class reads | SEC-069: named-school guards and delegable-set reads hide uncovered schools; lower-, upper- and mixed-case UUIDs retain the same leaf authority | `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts`, `backend/src/auth/authorization-snapshot.helper.spec.ts` |
+| Feature 96 FR-004 no-effect validation | SEC-070: sibling, foreign and absent learner numbers have identical pending findings; existing commit refusals remain | `backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts` |
+| Calendar event reads | SEC-093: an uncovered event has the same not-found as an absent event | `backend/src/auth/school-object-opacity.http.spec.ts` |
+| Feature 82 administrative aliases | SEC-053: retain the concrete alias regression; do not infer closure for unidentified staged routes | `backend/src/security/b60-review-session-alias-opacity.spec.ts` |
+
 ### 1.2 Rate Limiting
 
 Rate and abuse controls are layered by operation and trustworthy identity, not
@@ -458,6 +474,13 @@ Acceptance criteria:
 - `SEC-AUTH-AC-003`: every operation requiring step-up rejects absent, stale,
   insufficient or wrong-principal assurance and records a redacted denial;
   local biometric success alone cannot change the outcome.
+- `SEC-AUTH-AC-004` (INV-SEC-217): concurrent consumption of a retained legacy
+  backup code has exactly one winner. Browser enrolment verification, MFA
+  challenge and purpose step-up rotate the session handle and generation with
+  assurance and audit atomically; replaying the prior handle fails, the new
+  cookie works, and prior-generation purpose proofs cannot be reused. Native
+  challenge routes refuse cookie-session callers rather than elevate without
+  rotation. Legacy hardening does not approve a new backup-code ceremony.
 
 ---
 

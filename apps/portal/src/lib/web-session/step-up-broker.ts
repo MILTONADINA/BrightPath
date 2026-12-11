@@ -17,7 +17,7 @@
  *
  * In legacy or unavailable mode this is a plain pass-through.
  */
-import type { BffElevationPurpose } from "./bff-elevation";
+import type { BffElevationBinding, BffElevationPurpose } from "./bff-elevation";
 import { isBffSessionMode } from "./session-mode";
 
 export const ELEVATION_REQUIRED_CODE = "AUTH.ELEVATION.REQUIRED";
@@ -39,8 +39,8 @@ export function isElevationRequired(error: unknown): boolean {
   return candidates.some((c) => codeOf(c) === ELEVATION_REQUIRED_CODE);
 }
 
-/** Resolves true only after the server granted elevation for `purpose`. */
-export type StepUpHandler = (purpose: BffElevationPurpose) => Promise<boolean>;
+/** Resolves true only after the server granted elevation for `purpose` (and `binding`, when one is given). */
+export type StepUpHandler = (purpose: BffElevationPurpose, binding?: BffElevationBinding) => Promise<boolean>;
 
 let activeHandler: StepUpHandler | null = null;
 
@@ -52,12 +52,17 @@ export function registerStepUpHandler(handler: StepUpHandler): () => void {
   };
 }
 
-export async function withStepUp<T>(purpose: BffElevationPurpose, run: () => Promise<T>): Promise<T> {
+export async function withStepUp<T>(
+  purpose: BffElevationPurpose,
+  run: () => Promise<T>,
+  /** The one operation the step-up authorizes, for a purpose that binds one. */
+  binding?: BffElevationBinding,
+): Promise<T> {
   try {
     return await run();
   } catch (error) {
     if (!isBffSessionMode() || !isElevationRequired(error) || activeHandler === null) throw error;
-    const granted = await activeHandler(purpose);
+    const granted = await activeHandler(purpose, binding);
     if (!granted) throw error;
     return run();
   }

@@ -2,7 +2,15 @@ jest.mock('./mfa-elevation.helper', () => ({
   elevationSessionOf: jest.fn().mockReturnValue('sess-1'),
 }));
 
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { BffRequestIntakeGuard } from '../auth/bff-request-intake.guard';
+import { BffHttpPolicy, BFF_COOKIE } from '../auth/bff-http-policy.helper';
+import { BffSessionCrypto } from '../auth/bff-session-crypto.helper';
 import { MfaCeremonyController } from './mfa-ceremony.controller';
 import { elevationSessionOf } from './mfa-elevation.helper';
 
@@ -53,5 +61,57 @@ describe('MfaCeremonyController', () => {
       ctl.challenge({ user: { sub: '' } } as never, {} as never),
     ).toThrow(UnauthorizedException);
     expect(mfa.challenge).toHaveBeenCalledTimes(1);
+  });
+
+  it('SEC-048 refuses the native-only challenge after a real BFF intake', async () => {
+    const crypto = new BffSessionCrypto('v1', [
+      {
+        id: 'v1',
+        handleKey: Buffer.alloc(32, 11),
+        encryptionKey: Buffer.alloc(32, 12),
+      },
+    ]);
+    const policy = new BffHttpPolicy(
+      'https://portal.example.test',
+      120,
+      crypto,
+    );
+    const handle = crypto.createHandle().handle;
+    const headers = {
+      cookie: `${BFF_COOKIE}=${handle}`,
+      origin: 'https://portal.example.test',
+      'sec-fetch-site': 'same-origin',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-dest': 'empty',
+      'x-bp-csrf': policy.csrfToken(handle),
+    };
+    const browser: AuthenticatedRequest = Object.assign(Object.create(null), {
+      method: 'POST',
+      headers,
+      rawHeaders: Object.entries(headers).flat(),
+    });
+    const context: ExecutionContext = Object.assign(Object.create(null), {
+      switchToHttp: () => ({
+        getRequest: () => browser,
+        getResponse: () => ({ set: jest.fn() }),
+      }),
+    });
+    await new BffRequestIntakeGuard(policy, {
+      authenticate: async () =>
+        Object.assign(Object.create(null), {
+          userId: 'u-1',
+          sub: 'u-1',
+          tenant_id: null,
+        }),
+    }).canActivate(context);
+    const callsBefore = mfa.challenge.mock.calls.length;
+    expect(() =>
+      ctl.challenge(browser, {
+        factor_id: 'f1',
+        code: '123456',
+        intent_id: 'fixture-intent',
+      }),
+    ).toThrow(ForbiddenException);
+    expect(mfa.challenge).toHaveBeenCalledTimes(callsBefore);
   });
 });

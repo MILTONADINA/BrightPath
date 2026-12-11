@@ -6,7 +6,11 @@
  */
 import type { BootObservation } from './boot-policy-verifier.helper';
 import type { SelectionContext } from './profile-selector.helper';
-import type { DeploymentTarget } from './release-authority.types';
+import type {
+  ArtifactBuildObservation,
+  DeploymentTarget,
+  ProfileAdmissionContract,
+} from './release-authority.types';
 import type { ExecutionBoundaryRegistry } from './release-authority-execution-boundary.helper';
 
 export const RELEASE_AUTHORITY_GATE = Symbol('RELEASE_AUTHORITY_GATE');
@@ -58,6 +62,8 @@ export function usesRawResponse(
  * owner-controlled boot path (never a request, never a manifest).
  */
 export interface ReleaseAuthorityBootSource {
+  observed_build?: ArtifactBuildObservation;
+  profile_contract?: ProfileAdmissionContract;
   execution?: ExecutionBoundaryRegistry;
   policy_bytes: string | null;
   anchor_digest: string | null;

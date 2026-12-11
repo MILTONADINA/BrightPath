@@ -14,7 +14,10 @@ export interface ReleaseAuthorityDb {
 }
 
 export async function startReleaseAuthorityDb(
-  profile: 'release-authority' | 'release-control' = 'release-authority',
+  profile:
+    | 'release-authority'
+    | 'release-control'
+    | 'boot-sign-in' = 'release-authority',
 ): Promise<ReleaseAuthorityDb> {
   const child = spawn(
     process.execPath,

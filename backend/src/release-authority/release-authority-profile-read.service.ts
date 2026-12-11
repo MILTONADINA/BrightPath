@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { verifyBootPolicy } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
 import { resolveCohort, selectProfile } from './profile-selector.helper';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -78,7 +78,11 @@ export class ReleaseAuthorityProfileReader {
     const { policy_bytes, anchor_digest, observation, catalogue, target } =
       this.boot;
     const artifact = this.boot.artifact_manifest_digest;
-    const verdict = verifyBootPolicy(policy_bytes, anchor_digest, observation);
+    const verdict = verifyInstalledBootPolicy(
+      policy_bytes,
+      anchor_digest,
+      observation,
+    );
     if (!verdict.ok)
       return this.refuse(verdict.findings[0] ?? 'BOOT_POLICY_INVALID');
     if (!catalogue || !target || !artifact)

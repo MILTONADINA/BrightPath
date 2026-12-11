@@ -84,6 +84,7 @@ export async function buildPersistentRead() {
       (where.consumed_at === undefined || reservation.consumed_at !== null) &&
       (expiry === undefined ||
         (typeof expiry === 'object' &&
+          !(expiry instanceof Date) &&
           expiry.gt instanceof Date &&
           reservation.expires_at > expiry.gt)) &&
       (where.OR === undefined || where.OR.some(reservationMatches))

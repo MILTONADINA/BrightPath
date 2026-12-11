@@ -12,12 +12,15 @@
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RECORD_BOUNDARY_OPERATIONS as OPS } from '../../common/capabilities/record-boundaries.capabilities';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import { asTx } from '../../common/testing/prisma-double.spec-helper';
 import { recordIntentDigest } from '../record-boundary-common.helper';
 import { receiptView } from './statement-receipt-write.helper';
 import {
   deliverReceipt,
   retrieveDeliveredReceipt,
 } from './statement-receipt-delivery.helper';
+import type { RecordBoundaryReceiptDeliverDto } from './dto/statement-receipt.dto';
 
 jest.mock('./statement-receipt-write.helper', () => ({
   ...jest.requireActual('./statement-receipt-write.helper'),
@@ -26,12 +29,15 @@ jest.mock('./statement-receipt-write.helper', () => ({
 
 const T = 't';
 const O = 'org-1';
-const scope = { tenantWide: false, organizationIds: [O] } as never;
-const dto = {
+const scope: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [O],
+};
+const dto: RecordBoundaryReceiptDeliverDto = {
   recipient_guardian_id: 'g',
-  channel: 'email',
+  channel: 'portal',
   intent_id: 'i3',
-} as never;
+};
 
 const receiptRow = (over: Record<string, unknown> = {}) => ({
   id: 'r1',
@@ -92,7 +98,7 @@ describe('statement-receipt-delivery branch proofs', () => {
       guardians: { user_id: 'guardian-user' },
     });
     const error = await refusal(
-      deliverReceipt(tx as never, 'u', T, scope, 'r1', dto),
+      deliverReceipt(asTx(tx), 'u', T, scope, 'r1', dto),
     );
     expect(error?.code).toBe(
       ErrorCode.STATEMENT_RECEIPT_RECIPIENT_NOT_AUTHORIZED,
@@ -123,7 +129,7 @@ describe('statement-receipt-delivery branch proofs', () => {
     tx.statement_receipt_deliveries.findFirst.mockResolvedValue(
       deliveryRow({ request_digest: digest }),
     );
-    const out = await deliverReceipt(tx as never, 'u', T, scope, 'r1', dto);
+    const out = await deliverReceipt(asTx(tx), 'u', T, scope, 'r1', dto);
     expect(out).toMatchObject({
       id: 'd1',
       receipt_id: 'r1',
@@ -145,7 +151,7 @@ describe('statement-receipt-delivery branch proofs', () => {
       .mockResolvedValueOnce(receiptRow())
       .mockResolvedValue({ id: 'newer' });
     const error = await refusal(
-      deliverReceipt(tx as never, 'u', T, scope, 'r1', dto),
+      deliverReceipt(asTx(tx), 'u', T, scope, 'r1', dto),
     );
     expect(error?.code).toBe(ErrorCode.STATEMENT_RECEIPT_NOT_CURRENT);
     expect(error?.getStatus()).toBe(409);
@@ -165,7 +171,7 @@ describe('statement-receipt-delivery branch proofs', () => {
       guardians: { user_id: 'other-user' },
     });
     const error = await refusal(
-      retrieveDeliveredReceipt(tx as never, 'u', T, 'd1'),
+      retrieveDeliveredReceipt(asTx(tx), 'u', T, 'd1'),
     );
     expect(error?.code).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
     expect(error?.getStatus()).toBe(404);

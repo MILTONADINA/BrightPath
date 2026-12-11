@@ -90,7 +90,7 @@ describe('feature 82 user-story row proofs', () => {
       await expect(
         guard.canActivate(adminContext(SCHOOL_A)),
       ).rejects.toMatchObject({
-        status: 403,
+        status: 404,
       });
       // NestJS predicates the live tenant explicitly on the role read.
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
@@ -229,7 +229,7 @@ describe('feature 82 user-story row proofs', () => {
     await expect(
       otherSchool.guard.canActivate(adminContext(SCHOOL_A)),
     ).rejects.toMatchObject({
-      status: 403,
+      status: 404,
     });
     // Each call re-reads durable role rows (no cross-request cache).
     expect(revoked.prisma.user_roles.findMany).toHaveBeenCalled();

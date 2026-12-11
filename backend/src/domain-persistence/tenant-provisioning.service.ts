@@ -45,17 +45,13 @@ import {
 import { assertProvisioningOperator } from './tenant-provisioning-operator.helper';
 import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
 import { assertProvisioningInput } from './tenant-provisioning-input.helper';
-
-/**
- * BP-TENANT-PROVISION-001 (feature 14 FR-013; CTO decision 2026-11-28 under
- * OWNER-INVITE-001): one idempotent transition creates the standalone tenant
- * aggregate, ONE pending bootstrap-owner invitation and the audit fact in one
- * transaction. No provider subject is taken from the request and no principal
- * or grant exists until the invitation is accepted, where the subject is
- * verified and bound. Operator-only (catalogue + live PLATFORM grant).
- * FR-011: a replay against a since-archived tenant is refused. FR-003: an
- * intent is disclosed only to a principal holding the PROVISIONING class.
- */
+import {
+  assertProvisioningElevation,
+  consumeRecoveryElevation,
+  type ProvisioningElevationUse,
+} from './tenant-provisioning-elevation.helper';
+import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
+/** BP-TENANT-PROVISION-001: atomic first-school aggregate, invitation and step-up spend. */
 @Injectable()
 export class TenantProvisioningService {
   constructor(
@@ -68,8 +64,8 @@ export class TenantProvisioningService {
   async provision(
     operatorId: string,
     dto: DomainPersistenceProvisionTenantDto,
+    elevation?: ProvisioningElevationUse,
   ): Promise<DomainPersistenceProvisionResultView> {
-    // 0467-R01 / 0105-R01: privilege injection and invalid profile, before any read or write.
     assertProvisioningInput(dto);
     if (!SUPPORTED_PROVISIONING_TOPOLOGIES.includes(dto.topology)) {
       throw new DomainException(
@@ -79,7 +75,8 @@ export class TenantProvisioningService {
     }
     const now = new Date();
     await assertProvisioningOperator(this.prisma, operatorId, now);
-    // Validated ceremony config (expiry) and a known country, before any write.
+    if (elevation?.userId !== operatorId) throw elevationRequired();
+    await assertProvisioningElevation(this.prisma, elevation, dto);
     const config = requireIdentityCeremonyConfig();
     const preset = await requireCountryPreset(this.prisma, dto.country_code);
     const subjectHash = bootstrapOwnerHash(dto.owner_contact_email);
@@ -110,7 +107,7 @@ export class TenantProvisioningService {
           kind: 'session',
         });
       }
-      // A replay returns the first result and issues no second invitation.
+      await consumeRecoveryElevation(this.prisma, elevation, dto);
       return this.view(existing, dto.intent_id, now);
     }
     if (
@@ -131,6 +128,7 @@ export class TenantProvisioningService {
         now,
       }));
     if (intent.state === 'COMMITTED') {
+      await consumeRecoveryElevation(this.prisma, elevation, dto);
       return this.view(intent, dto.intent_id, now);
     }
     let commit: Awaited<ReturnType<typeof commitProvisioning>>;
@@ -142,10 +140,14 @@ export class TenantProvisioningService {
         operatorId,
         now,
         config,
+        elevation,
       });
     } catch (error) {
-      // A concurrent duplicate of the same intent that already committed
-      // (slug/intent uniqueness) answers the one committed outcome.
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.AUTH_ELEVATION_REQUIRED
+      )
+        throw error;
       const settled = await findProvisioningIntent(this.prisma, dto.intent_id);
       if (settled?.state === 'COMMITTED') {
         return this.view(settled, dto.intent_id, now);

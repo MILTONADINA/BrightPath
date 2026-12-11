@@ -10,6 +10,7 @@ import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 export interface ReconciliationPageRequest {
   limit: number;
@@ -126,8 +127,8 @@ export async function findUnpaidInvoiceCandidates(
         ...createdAtCursorArgs(decodeCreatedAtCursor(request?.after)),
       });
       return {
-        rows,
         total: request ? await tx.invoices.count({ where }) : 0,
+        rows: await projectInvoiceLedgerMoney(tx, tenantId, rows, actorScope),
       };
     },
   );

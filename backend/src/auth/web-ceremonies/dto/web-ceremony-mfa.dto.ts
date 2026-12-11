@@ -103,15 +103,14 @@ export class WebCeremonyElevateDto {
   code!: string;
 
   /**
-   * ADR-007 Amendment 4 ruling R1: PLATFORM_RELEASE_CONTROL only, and then
-   * required. The idempotency key of the ONE control operation this step-up
-   * authorizes; the elevation is consumed by that operation only.
+   * Amendment 4 R1 / point 7: required for release control, also accepted for
+   * first-school lifecycle only. Consumed by the one bound operation.
    */
   @ApiProperty({
     required: false,
     pattern: '^sha256:[0-9a-f]{64}$',
     description:
-      'PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes.',
+      'Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation.',
   })
   @ValidateIf(
     (o: WebCeremonyElevateDto) =>
@@ -127,7 +126,7 @@ export class WebCeremonyElevateDto {
     required: false,
     pattern: '^sha256:[0-9a-f]{64}$',
     description:
-      'PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes.',
+      'Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation.',
   })
   @ValidateIf(
     (o: WebCeremonyElevateDto) =>

@@ -142,7 +142,7 @@ describe('feature 30 grant issue and revoke rows', () => {
     ).rejects.toMatchObject({ code: 'ACCESS.GRANT.DUTY_CONFLICT' });
     await expect(
       issue({ organization_id: SCHOOL_B, operations: ['access.grant.read'] }),
-    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     await expect(
       issue({
         organization_id: '20000000-0000-4000-8000-0000000000ff',
@@ -164,7 +164,7 @@ describe('feature 30 grant issue and revoke rows', () => {
       code: 'ACCESS.GRANT.SELF_ESCALATION',
     });
     await expect(issue({ organization_id: SCHOOL_B })).rejects.toMatchObject({
-      code: 'ACCESS.GRANT.CEILING_EXCEEDED',
+      code: 'ACCESS.GRANT.NOT_FOUND',
     });
     await expect(
       issue({}, { ...actor(), impersonated: true }),
@@ -229,7 +229,7 @@ describe('feature 30 grant issue and revoke rows', () => {
     expect((await recheckDelayedWork(store, work(OTHER), NOW)).outcome).toBe(
       'DENY',
     );
-    const stale = await issueHarness(
+    const stale = issueHarness(
       new MemoryGrantStore([expired]),
     ).service.delegableSet(
       actor({ principalId: TEACHER }),
@@ -237,7 +237,9 @@ describe('feature 30 grant issue and revoke rows', () => {
       SCHOOL_A,
       new MemoryGrantStore([expired]),
     );
-    expect(stale.operations).toEqual([]);
+    await expect(stale).rejects.toMatchObject({
+      code: 'ACCESS.GRANT.NOT_FOUND',
+    });
   });
 
   it('BP-GRANT-ISSUE-001 FR-011: a lost acknowledgement and a lost unique-index race each leave exactly one grant carrying provenance', async () => {

@@ -60,10 +60,13 @@ describe('INV-CONTRACT-023 access grant responses match their published DTOs', (
     const delegable = await service.delegableSet(actor(), 'SCHOOL', SCHOOL_A);
     const none = await service.delegableSet(
       actor({ principalId: TEACHER }),
-      'SCHOOL',
-      SCHOOL_A,
+      'TENANT',
+      null,
     );
     expect([delegable.canIssue, none.canIssue]).toEqual([true, false]);
+    await expect(
+      service.delegableSet(actor({ principalId: TEACHER }), 'SCHOOL', SCHOOL_A),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     const dto = issueDto({
       grantor_authority_stamp: delegable.authorityStamp,
     });

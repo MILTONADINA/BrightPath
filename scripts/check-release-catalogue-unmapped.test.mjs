@@ -20,9 +20,86 @@ import {
   main,
   ENTRIES_RELATIVE_PATH,
   INVENTORY_RELATIVE_PATH,
+  checkControlPlaneBindings,
+  loadControlPlaneContract,
 } from './check-release-catalogue.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+
+test('P2 two-way control binding check rejects missing, orphaned, duplicate and incorrectly authorized entries', () => {
+  const real = loadCatalogueEntries(resolve(ROOT, ENTRIES_RELATIVE_PATH), ROOT);
+  const mounted = loadInventoryBindings(resolve(ROOT, INVENTORY_RELATIVE_PATH));
+  const contract = loadControlPlaneContract(ROOT);
+  assert.deepEqual(checkControlPlaneBindings(real, mounted, contract), []);
+  const controls = real.filter((e) => e.control_plane !== undefined);
+  assert.equal(controls.length, 9);
+  for (const control of controls) {
+    assert.ok(
+      checkControlPlaneBindings(
+        real.filter((e) => e !== control),
+        mounted,
+        contract
+      ).some((f) => f.defect === 'CONTROL_ROUTE_ENTRY_COUNT')
+    );
+    assert.ok(
+      checkControlPlaneBindings([...real, control], mounted, contract).some(
+        (f) => f.defect === 'CONTROL_ROUTE_ENTRY_COUNT'
+      )
+    );
+    const absent = new Set([...mounted].filter((b) => b !== control.binding));
+    assert.ok(
+      checkControlPlaneBindings(real, absent, contract).some(
+        (f) => f.defect === 'CONTROL_ROUTE_NOT_MOUNTED'
+      )
+    );
+    const wrong = real.map((e) =>
+      e === control ? { ...e, control_plane: { ...e.control_plane, bindings: [] } } : e
+    );
+    assert.ok(
+      checkControlPlaneBindings(wrong, mounted, contract).some(
+        (f) => f.defect === 'CONTROL_AUTHORITY_BINDING_MISMATCH'
+      )
+    );
+  }
+  const orphan = { ...controls[0], binding: 'POST /api/v1/release-authority/not-mounted' };
+  assert.ok(
+    checkControlPlaneBindings([...real, orphan], mounted, contract).some(
+      (f) => f.defect === 'CONTROL_ENTRY_NOT_MOUNTED'
+    )
+  );
+  assert.ok(
+    checkControlPlaneBindings(real, new Set([...mounted, orphan.binding]), contract).some(
+      (f) => f.defect === 'CONTROL_ROUTE_UNBOUND'
+    )
+  );
+  const widened = real.map((e) =>
+    e.catalogue_operation_id === 'release.control.admit_manifest' ? { ...e, deny_only: false } : e
+  );
+  assert.ok(
+    checkControlPlaneBindings(widened, mounted, contract).some(
+      (f) => f.defect === 'LEGACY_CONTROL_NOT_DENY_ONLY'
+    )
+  );
+  const scratch = mkdtempSync(join(tmpdir(), 'p2-catalogue-gate-'));
+  try {
+    const entriesPath = join(scratch, 'entries.ts');
+    const source = readFileSync(resolve(ROOT, ENTRIES_RELATIVE_PATH), 'utf8');
+    writeFileSync(
+      entriesPath,
+      source.replace(
+        "extra_authority: 'LIVE_RELEASE_OWNER'",
+        "extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT'"
+      )
+    );
+    assert.equal(
+      main(['--entries', entriesPath]),
+      1,
+      'the existing CLI gate enforces the authority pair'
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
 
 function entry(id, binding, extra = {}) {
   return {
@@ -37,7 +114,16 @@ function entry(id, binding, extra = {}) {
   };
 }
 
-const KINDS = ['BOOTSTRAP', 'HEALTH', 'VERSION_POLICY', 'LEAD', 'AUTHENTICATION', 'CALLBACK', 'RECONCILIATION', 'EMERGENCY_DISABLE'];
+const KINDS = [
+  'BOOTSTRAP',
+  'HEALTH',
+  'VERSION_POLICY',
+  'LEAD',
+  'AUTHENTICATION',
+  'CALLBACK',
+  'RECONCILIATION',
+  'EMERGENCY_DISABLE',
+];
 const entries = [
   ...KINDS.map((kind, i) => entry(`boot.${i}`, `GET /api/v1/boot/${i}`, { boot_route_kind: kind })),
   entry('read', 'GET /api/v1/read'),
@@ -55,14 +141,20 @@ test('G2.1 an unmapped route listed in the baseline is admitted', () => {
 test('G2.1 a NEW unmapped route outside the baseline fails the check', () => {
   const grown = new Set([...inventory, 'DELETE /api/v1/brand-new']);
   const verdict = checkReleaseCatalogue(entries, grown, baseline);
-  assert.deepEqual(verdict.failures, [{ defect: 'UNMAPPED_ROUTE', subject: 'DELETE /api/v1/brand-new' }]);
+  assert.deepEqual(verdict.failures, [
+    { defect: 'UNMAPPED_ROUTE', subject: 'DELETE /api/v1/brand-new' },
+  ]);
 });
 
 test('G2.1 a baseline row that is now mapped or gone fails so the baseline only shrinks', () => {
   const mapped = [...entries, entry('known', 'POST /api/v1/known-unmapped')];
-  assert.deepEqual(defects(checkReleaseCatalogue(mapped, inventory, baseline)), ['STALE_UNMAPPED_BASELINE']);
+  assert.deepEqual(defects(checkReleaseCatalogue(mapped, inventory, baseline)), [
+    'STALE_UNMAPPED_BASELINE',
+  ]);
   const gone = new Set(entries.map((e) => e.binding));
-  assert.deepEqual(defects(checkReleaseCatalogue(entries, gone, baseline)), ['STALE_UNMAPPED_BASELINE']);
+  assert.deepEqual(defects(checkReleaseCatalogue(entries, gone, baseline)), [
+    'STALE_UNMAPPED_BASELINE',
+  ]);
 });
 
 test('G2.1 without a baseline the old report-only behaviour is unchanged (unit callers)', () => {
@@ -70,7 +162,10 @@ test('G2.1 without a baseline the old report-only behaviour is unchanged (unit c
 });
 
 test('G2.1 a missing baseline file is an error, never an empty baseline', () => {
-  assert.throws(() => loadUnmappedBaseline(resolve(ROOT, 'backend/does-not-exist.baseline')), /unmapped baseline/);
+  assert.throws(
+    () => loadUnmappedBaseline(resolve(ROOT, 'backend/does-not-exist.baseline')),
+    /unmapped baseline/
+  );
 });
 
 test('G2.1 the committed baseline equals the real unmapped route set exactly', () => {
@@ -80,7 +175,9 @@ test('G2.1 the committed baseline equals the real unmapped route set exactly', (
   const verdict = checkReleaseCatalogue(real, bindings, committed);
   assert.deepEqual(verdict.failures, []);
   assert.equal(verdict.unmapped_count, committed.size);
-  const lines = readFileSync(resolve(ROOT, UNMAPPED_BASELINE_RELATIVE_PATH), 'utf8').trimEnd().split('\n');
+  const lines = readFileSync(resolve(ROOT, UNMAPPED_BASELINE_RELATIVE_PATH), 'utf8')
+    .trimEnd()
+    .split('\n');
   assert.deepEqual(lines, [...lines].sort(), 'baseline is sorted');
   assert.equal(new Set(lines).size, lines.length, 'baseline has no duplicate row');
 });
@@ -106,6 +203,9 @@ test('G2.1 --tighten refuses to grow the baseline and still shrinks it', () => {
   try {
     mkdirSync(join(root, 'backend'));
     symlinkSync(resolve(ROOT, 'backend/node_modules'), join(root, 'backend/node_modules'));
+    symlinkSync(resolve(ROOT, 'backend/src'), join(root, 'backend/src'));
+    mkdirSync(join(root, 'supabase'));
+    symlinkSync(resolve(ROOT, 'supabase/functions'), join(root, 'supabase/functions'));
     const baselinePath = join(root, UNMAPPED_BASELINE_RELATIVE_PATH);
     // Hermetic: the baseline is the tree's own unmapped set, so the test proves
     // refusal-on-growth whatever the committed baseline currently holds.
@@ -120,16 +220,27 @@ test('G2.1 --tighten refuses to grow the baseline and still shrinks it', () => {
       writeFileSync(path, JSON.stringify({ ...doc, operations }));
       return path;
     };
-    const tighten = (inventory) => main([
-      '--root', root, '--entries', resolve(ROOT, ENTRIES_RELATIVE_PATH),
-      '--inventory', inventory, '--tighten', '--json',
-    ]);
+    const tighten = (inventory) =>
+      main([
+        '--root',
+        root,
+        '--entries',
+        resolve(ROOT, ENTRIES_RELATIVE_PATH),
+        '--inventory',
+        inventory,
+        '--tighten',
+        '--json',
+      ]);
     const grown = withInventory([
       ...doc.operations,
       { id: 'backend:DELETE /api/v1/brand-new-unmapped', surface: 'backend-http' },
     ]);
     assert.throws(() => tighten(grown), /--tighten refused: 1 new unmapped route/);
-    assert.equal(readFileSync(baselinePath, 'utf8'), before, 'a refused --tighten leaves the baseline untouched');
+    assert.equal(
+      readFileSync(baselinePath, 'utf8'),
+      before,
+      'a refused --tighten leaves the baseline untouched'
+    );
 
     const first = before.split('\n')[0];
     assert.ok(first, 'the committed baseline has a row to shrink');

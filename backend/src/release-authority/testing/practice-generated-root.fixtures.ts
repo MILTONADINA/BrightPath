@@ -15,6 +15,8 @@ import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.c
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import * as receipt from '../boot-installation-receipt.helper';
 import * as verifier from '../boot-policy-verifier.helper';
+import * as v2 from '../boot-policy-v2.helper';
+import * as ownerReceipt from '../owner-receipt.helper';
 import * as identity from '../build-artifact-identity.helper';
 import * as manifest from '../manifest-admission.helper';
 import * as baseline from '../practice-baseline-manifest.helper';
@@ -90,6 +92,7 @@ const asSigner = (key: PracticeKey): TestSigner => ({
 });
 
 export interface GeneratedPractice {
+  artifact_root: string;
   dir: string;
   env: Record<string, string>;
   policy: BootPolicy;
@@ -115,6 +118,7 @@ export interface GeneratedPractice {
 export function generatePractice(
   instance = 'practice-staging-1129',
   environment = 'practice-local-staging',
+  bootPolicyV2 = false,
 ): GeneratedPractice {
   const fixture = spawnSync(
     process.execPath,
@@ -136,6 +140,7 @@ console.log(fixtureArtifact({}).root);`,
       tenant: TENANT,
       school: SCHOOL,
       version: 1,
+      ...(bootPolicyV2 ? { 'boot-policy': 'v2' } : {}),
       omit: ['publication.grade.history.read'],
       artifactRoot: fixture.stdout.trim(),
       responseProofScript: join(SCRIPTS, 'pre-principal-response-proof.mjs'),
@@ -144,6 +149,8 @@ console.log(fixtureArtifact({}).root);`,
       canonical,
       manifest,
       verifier,
+      v2,
+      ownerReceipt,
       receipt,
       probe,
       identity,
@@ -170,6 +177,7 @@ console.log(fixtureArtifact({}).root);`,
       ]),
   );
   return {
+    artifact_root: fixture.stdout.trim(),
     dir,
     env: {
       NODE_ENV: 'production',

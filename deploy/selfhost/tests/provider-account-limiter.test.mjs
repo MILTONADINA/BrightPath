@@ -7,6 +7,19 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { test } from 'node:test';
+import { generateKeyPairSync as generateKeyPairSyncForKeys, randomUUID as randomUUIDForKeys } from 'node:crypto';
+
+/**
+ * The self-host auth service now requires a signing key set (generate-secrets.sh): one throwaway ES256 signing
+ * key plus the legacy HMAC verifier, generated here for this disposable stack only and never written to disk.
+ */
+function throwawayJwtKeys(secret) {
+  const { privateKey } = generateKeyPairSyncForKeys('ec', { namedCurve: 'prime256v1' });
+  const signing = { ...privateKey.export({ format: 'jwk' }), kid: randomUUIDForKeys(), alg: 'ES256', use: 'sig', key_ops: ['sign', 'verify'] };
+  const legacy = { kty: 'oct', alg: 'HS256', use: 'sig', key_ops: ['verify'], k: Buffer.from(secret).toString('base64url') };
+  return JSON.stringify([signing, legacy]);
+}
+
 
 const backendRequire = createRequire(resolve('backend/package.json'));
 const docker = (...args) =>
@@ -97,6 +110,7 @@ test(
               GOTRUE_SITE_URL: 'https://portal.example.test',
               GOTRUE_DB_DATABASE_URL: `postgres://supabase_auth_admin:${password}@db:5432/postgres`,
               GOTRUE_JWT_SECRET: secret,
+              GOTRUE_JWT_KEYS: throwawayJwtKeys(secret),
               GOTRUE_JWT_ISSUER: 'https://portal.example.test/auth/v1',
             },
           },

@@ -1,17 +1,19 @@
-// Exercises scripts/sign-owner-receipt.py without ever producing a signature:
+// Spec clause: INV-VERIFY-050. Real signatures use throwaway repositories and keys only.
+// Exercises scripts/sign-owner-receipt.py:
 // every pinned digest against the tree, `list` and `show` end to end for every
 // item, and every refusal that precedes key inspection (already signed, mode not
 // offered, missing --allowed-signers, PROFILE-R2 stale pins or open section 8,
-// wrong digest, dirty tree, existing receipt, existing branch, no TTY). No terminal is ever given, so no
-// key, signing configuration or ssh-keygen is touched.
+// wrong digest, dirty tree, existing receipt, unrelated branch, no TTY).
+// Only isolated signing fixtures receive a terminal or inspect a throwaway key.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chicagoBranch, receiptBranchCases, signingFixture } from './owner-signing-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = 'scripts/sign-owner-receipt.py';
@@ -19,6 +21,31 @@ const A4 = 'scripts/sign-adr007-amendment-4.py';
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
 const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6'];
 const SIGNED = /^Already signed by the owner: /m;
+const A5 = 'docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md';
+
+test('signed receipt uses the dated feature namespace, never the current owner branch', () => {
+  const s = signingFixture();
+  s.git('switch', '-c', 'owner/signature-receipts');
+  const out = s.sign(SCRIPT, ['A5', 'ACCEPT'], 'ACCEPT ADR-007 AMENDMENT 5');
+  s.signedCommit(out, chicagoBranch(), [A5]);
+  assert.equal(s.git('rev-parse', 'owner/signature-receipts'), s.base);
+});
+
+receiptBranchCases(SCRIPT, ['A5', 'ACCEPT'], 'ACCEPT ADR-007 AMENDMENT 5', [A5]);
+
+function privateClone() {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-owner-clone-'));
+  const wt = join(dir, 'clone');
+  execFileSync('git', ['clone', '-q', '--shared', root, wt], { env });
+  const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
+  const commit = (msg) =>
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
+      'commit', '-q', '--allow-empty', '-m', msg);
+  for (const file of [SCRIPT, A4]) cpSync(join(root, file), join(wt, file));
+  git('add', '-A');
+  commit('test copy: working scripts');
+  return { wt, git, commit };
+}
 
 function run(cwd, args) {
   return spawnSync('python3', [join(cwd, SCRIPT), ...args], { cwd, env, encoding: 'utf8', input: '' });
@@ -71,33 +98,26 @@ test('list and show run end to end for every item and change nothing', () => {
 });
 
 test('refusals before any key is read: signed items, invalid mode, blocked PROFILE-R2', () => {
+  const { wt } = privateClone();
   for (const key of ITEMS) {
-    const show = run(root, [key, 'show']);
+    const show = run(wt, [key, 'show']);
     if (!SIGNED.test(show.stdout)) continue;
     for (const mode of ['ACCEPT', 'REJECT']) {
-      const again = run(root, [key, mode, '--allowed-signers', '/nonexistent']);
+      const again = run(wt, [key, mode, '--allowed-signers', '/nonexistent']);
       assert.equal(again.status, 2);
       assert.match(again.stderr, new RegExp(`REFUSING: ${key} is already signed by the owner`));
     }
   }
-  assert.match(run(root, ['A5', 'ACCEPT']).stderr, /REFUSING: signing requires --allowed-signers/);
-  const show = run(root, ['PROFILE-R2', 'show']);
-  const sign = run(root, ['PROFILE-R2', 'ACCEPT', '--allowed-signers', '/nonexistent']);
+  assert.match(run(wt, ['A5', 'ACCEPT']).stderr, /REFUSING: signing requires --allowed-signers/);
+  const show = run(wt, ['PROFILE-R2', 'show']);
+  const sign = run(wt, ['PROFILE-R2', 'ACCEPT', '--allowed-signers', '/nonexistent']);
   assert.equal(sign.status, 2);
   assert.match(show.stdout, /^Signable now: NO:/m); // section 8 lists open work in the reviewed receipt
   assert.match(sign.stderr, /REFUSING: PROFILE-R2 is not signable: .*section 8 still lists \d+ open items/);
 });
 
 test('refusals in a private clone: wrong digest, dirty tree, existing receipt or branch, no TTY', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-owner-clone-'));
-  const wt = join(dir, 'clone');
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, wt], { env });
-  const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
-  const commit = (msg) =>
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
-      'commit', '-q', '--allow-empty', '-m', msg);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
-  for (const file of [SCRIPT, A4]) cpSync(join(root, file), join(wt, file));
+  const { wt, git, commit } = privateClone();
   const A3 = 'docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md';
   const signedA3 = git('log', '-1', '--format=%H', '-S', 'Status: REJECTED BY THE OWNER', '--', A3).trim();
   if (signedA3) writeFileSync(join(wt, A3), git('show', `${signedA3}^:${A3}`));
@@ -111,7 +131,6 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
   const args = ['ADR012-O1-O6', 'ACCEPT', '--allowed-signers', '/nonexistent'];
 
   // An edit-kind item whose first status line is signed reports signed and refuses.
-  const A5 = 'docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md';
   const a5 = readFileSync(join(wt, A5), 'utf8');
   writeFileSync(join(wt, A5), a5.replace('Status: DRAFT — NOT ACCEPTED, NOT SIGNED.', 'Status: ACCEPTED BY THE OWNER x — SIGNED.'));
   git('add', '-A');
@@ -141,11 +160,14 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
 
   writeFileSync(join(wt, 'untracked.txt'), 'x');
   assert.match(run(wt, args).stderr, /REFUSING: tree\/index must be entirely clean/);
-  git('clean', '-qf');
+  unlinkSync(join(wt, 'untracked.txt'));
 
-  git('branch', 'owner/signature-receipts');
-  assert.match(run(wt, args).stderr, /REFUSING: local branch owner\/signature-receipts already exists/);
-  git('branch', '-D', '-q', 'owner/signature-receipts');
+  const branch = chicagoBranch();
+  const unrelated = git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+    'commit-tree', 'HEAD^{tree}', '-m', 'unrelated fixture history').trim();
+  git('branch', branch, unrelated);
+  assert.match(run(wt, args).stderr, /REFUSING: local branch feature\/owner-signature-receipts-\d{8} exists and is not an ancestor of HEAD/);
+  git('branch', '-D', '-q', branch);
 
   writeFileSync(join(wt, 'docs/product/owner-decisions/ADR012_O1_O6_RECEIPT.md'), 'x');
   git('add', '-A');

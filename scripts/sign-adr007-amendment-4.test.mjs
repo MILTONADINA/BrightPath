@@ -1,23 +1,38 @@
-// Spec clause: INV-AUTHZ-110 (ADR-007 Amendment 4 acceptance receipt).
-// Exercises scripts/sign-adr007-amendment-4.py without ever producing a
-// signature: its pure functions, `show` end to end, and every SIGN refusal that
+// Spec clauses: INV-AUTHZ-110 and INV-VERIFY-050. Real signatures use throwaway keys only.
+// Exercises scripts/sign-adr007-amendment-4.py:
+// its pure functions, `show` end to end, and every SIGN refusal that
 // precedes key inspection (missing --allowed-signers, wrong amendment digest,
-// dirty tree, existing receipt, existing branch, no TTY). SIGN is never given
-// a terminal here, so no key, signing configuration or ssh-keygen is touched.
+// dirty tree, existing receipt, unrelated branch, no TTY). Only isolated
+// signing fixtures receive a terminal or inspect a throwaway key.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chicagoBranch, receiptBranchCases, signingFixture } from './owner-signing-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = 'scripts/sign-adr007-amendment-4.py';
 const AMENDMENT = 'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md';
 const HELPER = 'backend/src/release-authority/release-control-acceptance.helper.ts';
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
+const RECEIPT_PATHS = [
+  'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt',
+  'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt.sig',
+];
+
+test('signed receipt uses the dated feature namespace, never the current owner branch', () => {
+  const s = signingFixture();
+  s.git('switch', '-c', 'owner/legacy-receipts');
+  const out = s.sign(SCRIPT, ['SIGN'], 'ACCEPT ADR-007 AMENDMENT 4');
+  s.signedCommit(out, chicagoBranch(), RECEIPT_PATHS);
+  assert.equal(s.git('rev-parse', 'owner/legacy-receipts'), s.base);
+});
+
+receiptBranchCases(SCRIPT, ['SIGN'], 'ACCEPT ADR-007 AMENDMENT 4', RECEIPT_PATHS);
 
 function py(code) {
   return execFileSync('python3', ['-c', code], { cwd: root, env, encoding: 'utf8' });
@@ -73,9 +88,10 @@ print(json.dumps({'digest':m.AMENDMENT_SHA256,'receipt':m.RECEIPT,'sig':m.SIGNAT
 });
 
 test('argument parsing: only show and SIGN; SIGN needs --allowed-signers', () => {
-  const bad = run(root, ['sign']);
+  const s = sandbox();
+  const bad = run(s.dir, ['sign']);
   assert.equal(bad.status, 2);
-  const noSigners = run(root, ['SIGN']);
+  const noSigners = run(s.dir, ['SIGN']);
   assert.equal(noSigners.status, 2);
   assert.match(noSigners.stderr, /REFUSING: SIGN requires --allowed-signers/);
 });
@@ -105,7 +121,7 @@ test('SIGN refusals in this repository: wrong digest, dirty tree, existing recei
   // whether the owner has already signed (a receipt at HEAD is removed first).
   const dir = mkdtempSync(join(tmpdir(), 'bp-sign-a4-clone-'));
   const wt = join(dir, 'clone');
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, wt], { env });
+  execFileSync('git', ['clone', '-q', '--shared', root, wt], { env });
   const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
   const commit = (msg) =>
     git(
@@ -121,12 +137,6 @@ test('SIGN refusals in this repository: wrong digest, dirty tree, existing recei
       '-m',
       msg
     );
-  git(
-    'checkout',
-    '-q',
-    '--detach',
-    execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
-  );
   // The script and amendment under test are the working copies.
   cpSync(join(root, SCRIPT), join(wt, SCRIPT));
   cpSync(join(root, AMENDMENT), join(wt, AMENDMENT));
@@ -142,12 +152,15 @@ test('SIGN refusals in this repository: wrong digest, dirty tree, existing recei
   writeFileSync(join(wt, 'untracked.txt'), 'x');
   const dirty = run(wt, args);
   assert.match(dirty.stderr, /REFUSING: tree\/index must be entirely clean/);
-  git('clean', '-qf');
+  unlinkSync(join(wt, 'untracked.txt'));
 
-  git('branch', 'owner/adr007-amendment-4-receipt');
+  const dated = chicagoBranch();
+  const unrelated = git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+    'commit-tree', 'HEAD^{tree}', '-m', 'unrelated fixture history').trim();
+  git('branch', dated, unrelated);
   const branch = run(wt, args);
-  assert.match(branch.stderr, /REFUSING: target local branch already exists/);
-  git('branch', '-D', '-q', 'owner/adr007-amendment-4-receipt');
+  assert.match(branch.stderr, /REFUSING: local branch feature\/owner-signature-receipts-\d{8} exists and is not an ancestor of HEAD/);
+  git('branch', '-D', '-q', dated);
 
   mkdirSync(join(wt, 'backend/release-control-acceptance'), { recursive: true });
   writeFileSync(join(wt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt'), 'x');

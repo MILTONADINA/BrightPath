@@ -16,8 +16,10 @@ owner's TRUST-R2 and TRUST-R4 receipt commits, owner name and email,
 gpg.format=ssh, commit.gpgsign=true, a public .pub signing key), ask the owner
 to type the item's phrase, write the change and record it in ONE owner-signed
 local commit, then verify that commit. The commit goes on the current
-`owner/...` branch, otherwise on a new local branch `owner/signature-receipts`
-(never reused). Nothing is pushed.
+`feature/owner-signature-receipts-*` branch, otherwise on
+`feature/owner-signature-receipts-<YYYYMMDD>` (America/Chicago date) at HEAD.
+An existing dated branch may be reused only if it is an ancestor of HEAD.
+Nothing is pushed.
 """
 from __future__ import annotations
 
@@ -39,7 +41,7 @@ A4 = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(A4)
 require, git, git_run = A4.require, A4.git, A4.git_run
 
-BRANCH = "owner/signature-receipts"
+BRANCH = A4.BRANCH
 A3 = "docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md"
 PROFILE_R2 = "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md"
 OD_MD = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md"
@@ -241,18 +243,13 @@ def preview(key: str, item: dict, blocked: list[str]) -> None:
             print("replaces: " + spec["old"] + "with:\n" + spec["new"](date), end="")
         else:
             print(new_bytes(spec, date, head).decode(), end="")
-    print("A signature is ONE owner-signed local commit on " + BRANCH + " (or the current owner/ branch); "
+    print("A signature is ONE owner-signed local commit on " + A4.receipt_branch()
+          + " (or the current " + BRANCH + "* branch); "
           "no push, merge or pull request. " + NOTHING)
 
 
 def target_branch() -> tuple[str, bool]:
-    current = git_run("symbolic-ref", "--quiet", "--short", "HEAD")
-    name = current.stdout.strip() if current.returncode == 0 else ""
-    if name.startswith("owner/"):
-        return name, False
-    require(git_run("show-ref", "--verify", "--quiet", "refs/heads/" + BRANCH).returncode == 1,
-            "local branch " + BRANCH + " already exists; switch to it to add this receipt")
-    return BRANCH, True
+    return A4.target_branch()
 
 
 def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
@@ -304,7 +301,7 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     require(git("diff", "--cached", "--name-only").splitlines() == [spec["path"]],
             "unexpected staged file; stop and inspect")
     if create:
-        git("switch", "-c", branch)
+        A4.select_branch(branch)
     message = ("docs(owner): " + key + " " + mode + " receipt (signed by the owner)\n\n"
                + item["title"] + ": " + mode + " by the owner, typed phrase '" + spec["phrase"] + "'.\n"
                + "".join("Reviewed " + p + " sha256 " + d + ".\n" for p, d in item["pins"].items())

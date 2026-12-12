@@ -15,17 +15,21 @@ the registered fingerprint, and that file must verify the historical TRUST-R2
 receipt commit before anything is signed. SIGN writes the receipt and its
 detached SSH signature (`ssh-keygen -Y sign`, namespace below) at the fixed
 paths the backend reads, verifies the signature with `ssh-keygen -Y verify`,
-and records both files in one owner-signed local commit.
+and records both files in one owner-signed local commit on the current
+`feature/owner-signature-receipts-*` branch, otherwise on
+`feature/owner-signature-receipts-<YYYYMMDD>` (America/Chicago date) at HEAD.
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+from zoneinfo import ZoneInfo
 
 sys.dont_write_bytecode = True
 
@@ -47,7 +51,7 @@ OWNER_PRINCIPAL = "owner"
 OWNER_FINGERPRINT = "SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ"
 TRUST_R2 = "ad4df21bdafd9add104067bff70efc936832d2dd"
 TRUST_R4 = "e66bf478190f6d722a7c077a9589ba638a8a7271"
-BRANCH = "owner/adr007-amendment-4-receipt"
+BRANCH = "feature/owner-signature-receipts-"
 TITLE = "docs(owner): ADR-007 Amendment 4 acceptance receipt (signed by the owner)"
 # No inherited GIT_* variable (GIT_DIR, GIT_INDEX_FILE, GIT_CONFIG_*, GIT_AUTHOR_*, ...) may redirect what
 # is read, committed or verified.
@@ -73,6 +77,40 @@ def git(*args: str, input: str | None = None) -> str:
     result = git_run(*args, input=input)
     require(result.returncode == 0, "git " + " ".join(args) + ": " + result.stderr.strip())
     return result.stdout.strip()
+
+
+def receipt_branch() -> str:
+    return BRANCH + datetime.datetime.now(ZoneInfo("America/Chicago")).strftime("%Y%m%d")
+
+
+def target_branch() -> tuple[str, bool]:
+    current = git_run("symbolic-ref", "--quiet", "--short", "HEAD")
+    name = current.stdout.strip() if current.returncode == 0 else ""
+    if name.startswith(BRANCH):
+        return name, False
+    branch = receipt_branch()
+    existing = git_run("show-ref", "--verify", "--quiet", "refs/heads/" + branch)
+    require(existing.returncode in (0, 1), "cannot inspect local branch " + branch)
+    require(existing.returncode == 1 or git_run("merge-base", "--is-ancestor", branch, "HEAD").returncode == 0,
+            "local branch " + branch + " exists and is not an ancestor of HEAD; refusing to reuse it")
+    return branch, True
+
+
+def select_branch(branch: str) -> None:
+    """Attach at HEAD without moving back to an older receipt branch's tree."""
+    ref = "refs/heads/" + branch
+    existing = git_run("show-ref", "--verify", "--quiet", ref)
+    require(existing.returncode in (0, 1), "cannot inspect local branch " + branch)
+    if existing.returncode == 1:
+        git("switch", "-c", branch)
+        return
+    previous = git("rev-parse", ref)
+    require(git_run("merge-base", "--is-ancestor", previous, "HEAD").returncode == 0,
+            "local branch " + branch + " exists and is not an ancestor of HEAD; refusing to reuse it")
+    require(not git("for-each-ref", "--format=%(worktreepath)", ref),
+            "local branch " + branch + " is checked out in another worktree; refusing to reuse it")
+    git("update-ref", ref, "HEAD", previous)
+    git("symbolic-ref", "HEAD", ref)
 
 
 def receipt_bytes() -> bytes:
@@ -112,7 +150,8 @@ def preview():
     print("with the sha256 above. It lets a non-practice runtime install the release-control")
     print("authority; it signs no manifest, boot policy or key, admits and enables nothing,")
     print("and does not replace the boot-installation receipt or any WIDEN receipt.")
-    print("SIGN creates local branch " + BRANCH + " at HEAD with one owner-signed commit:")
+    print("SIGN uses local branch " + receipt_branch() + " at HEAD (or the current " + BRANCH
+          + "* branch) with one owner-signed commit:")
     print("  " + TITLE)
     print("No push or pull request is performed by this script.")
     print("Owner signing configuration: NOT INSPECTED in show; verified only by owner-run SIGN.")
@@ -171,8 +210,7 @@ def sign(allowed_arg):
             "tree/index must be entirely clean, including untracked files")
     require(not (ROOT / RECEIPT).exists() and not (ROOT / SIGNATURE).exists(),
             "a receipt already exists at the fixed path; refusing to overwrite it")
-    require(git_run("show-ref", "--verify", "--quiet", "refs/heads/" + BRANCH).returncode == 1,
-            "target local branch already exists; refusing to reuse it")
+    branch, create = target_branch()
     require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
             "SIGN requires the owner's interactive Terminal (stdin, stdout and stderr)")
     require(config("user.name") == OWNER and config("user.email") == EMAIL,
@@ -204,7 +242,8 @@ def sign(allowed_arg):
     checked_amendment()
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
     base = git("rev-parse", "HEAD")
-    git("switch", "-c", BRANCH)
+    if create:
+        select_branch(branch)
     receipt_path = ROOT / RECEIPT
     receipt_path.parent.mkdir(exist_ok=True)
     receipt_path.write_bytes(receipt_bytes())

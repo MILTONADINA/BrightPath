@@ -1,6 +1,14 @@
 import { Prisma } from '@prisma/client';
-import { appendAuditFact } from './audit-fact-writer.helper';
+import { appendAuditFact, type AuditFactTx } from './audit-fact-writer.helper';
 import { userMutationFact } from './user-mutation-fact.helper';
+
+/** The legacy audit row write needs only `audit_logs.create`. */
+export type AuditLogTx = {
+  audit_logs: Pick<Prisma.TransactionClient['audit_logs'], 'create'>;
+};
+
+/** The legacy row plus the chained fact, on one transaction client. */
+export type AuditLogWithFactTx = AuditLogTx & AuditFactTx;
 
 /**
  * The legacy audit_logs row of a signed-in user's successful change, plus the
@@ -14,7 +22,7 @@ import { userMutationFact } from './user-mutation-fact.helper';
  * operation and `resource_type:resource_id` as the target. Never `changes`.
  */
 export async function writeAuditWithFact(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogWithFactTx,
   args: {
     data: Prisma.audit_logsUncheckedCreateInput & {
       tenant_id: string;

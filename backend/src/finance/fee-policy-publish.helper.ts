@@ -1,3 +1,4 @@
+import type { AuditLogTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { Prisma, type fee_policy_versions } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { DomainException } from '../common/errors/domain.exception';
@@ -102,7 +103,7 @@ export type FeePolicyAuditAction =
  * name or personal data.
  */
 export function writeFeePolicyAudit(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogTx,
   fact: {
     tenantId: string;
     actorId: string;

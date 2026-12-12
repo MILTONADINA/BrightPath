@@ -28,16 +28,24 @@ jest.mock(
   },
 );
 
+import { Test } from '@nestjs/testing';
 import { ReleaseActivationService } from './release-activation.service';
+import { DurableProcessActivationTransitionDto } from './dto/release-activation.dto';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   RELEASE_ACTIVATION_STATES,
+  type ReleaseActivationState,
   allowedNextReleaseActivationStates,
   isReleaseActivationState,
 } from './release-activation-states';
-import type {
-  ReleaseAuthorityVerifier,
-  ReleaseReadinessEvaluator,
-  ReleaseRevalidationEvaluator,
+import {
+  RELEASE_AUTHORITY_VERIFIER,
+  RELEASE_READINESS_EVALUATOR,
+  RELEASE_REVALIDATION_EVALUATOR,
+  type ReleaseAuthorityVerifier,
+  type ReleaseReadinessEvaluator,
+  type ReleaseRevalidationCheck,
+  type ReleaseRevalidationEvaluator,
 } from './release-activation-ports';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -159,7 +167,7 @@ function verifier(sequence: bigint, ops = ['attendance.mark']) {
             operations: ops,
             rollbackAuthorized: false,
           }
-        : ({ ok: false, reason: 'INVALID_SIGNATURE' } as never),
+        : { ok: false, reason: 'SIGNATURE_INVALID' },
   };
   return { port, state };
 }
@@ -169,11 +177,13 @@ const readiness = (ready: boolean): ReleaseReadinessEvaluator => ({
     ready ? { ready: true, notReady: [] } : { ready: false, notReady: ['r1'] },
 });
 
-const revalidation = (passed: string[]): ReleaseRevalidationEvaluator => ({
-  revalidate: async () => ({ passed }) as never,
+const revalidation = (
+  passed: ReleaseRevalidationCheck[],
+): ReleaseRevalidationEvaluator => ({
+  revalidate: async () => ({ passed }),
 });
 
-const ALL_FIVE = [
+const ALL_FIVE: ReleaseRevalidationCheck[] = [
   'DEPENDENCY',
   'AUTHORITY',
   'CONFIGURATION',
@@ -182,13 +192,13 @@ const ALL_FIVE = [
 ];
 
 let n = 0;
-const move = (to_state: string, manifest_digest = V7) =>
-  ({
+const move = (to_state: ReleaseActivationState, manifest_digest = V7) =>
+  Object.assign(new DurableProcessActivationTransitionDto(), {
     to_state,
     manifest_digest,
     receipt_ref: 'envelope-1',
     intent_id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
-  }) as never;
+  });
 
 describe('feature 15 release activation row (US-15.6)', () => {
   it('feature 15 BP-RELEASE-ACTIVATION-001 FR-015: per-profile activation is an audited state machine over one manifest version: only the listed edges move, terminal states stay terminal, a failed transition keeps the last committed state with a typed receipt, ENABLED needs RELEASE-READY, re-enabling needs fresh validation, history survives, and failing authority exposes no operation', async () => {
@@ -213,13 +223,23 @@ describe('feature 15 release activation row (US-15.6)', () => {
     const s = store();
     const auth = verifier(7n);
     let ready = false;
-    let passed: string[] = [];
-    const svc = new ReleaseActivationService(
-      s.db as never,
-      auth.port,
-      { evaluate: (p, d) => readiness(ready).evaluate(p, d) },
-      { revalidate: (p, d) => revalidation(passed).revalidate(p, d) },
-    );
+    let passed: ReleaseRevalidationCheck[] = [];
+    const readinessPort: ReleaseReadinessEvaluator = {
+      evaluate: (p, d) => readiness(ready).evaluate(p, d),
+    };
+    const revalidationPort: ReleaseRevalidationEvaluator = {
+      revalidate: (p, d) => revalidation(passed).revalidate(p, d),
+    };
+    const mod = await Test.createTestingModule({
+      providers: [
+        ReleaseActivationService,
+        { provide: PrismaService, useValue: s.db },
+        { provide: RELEASE_AUTHORITY_VERIFIER, useValue: auth.port },
+        { provide: RELEASE_READINESS_EVALUATOR, useValue: readinessPort },
+        { provide: RELEASE_REVALIDATION_EVALUATOR, useValue: revalidationPort },
+      ],
+    }).compile();
+    const svc = mod.get(ReleaseActivationService);
     const profile = () => svc.getProfile(PROFILE, ACTOR);
     const stateOf = () =>
       s.activations().find((a) => a.manifest_digest === V7)?.state;
@@ -296,7 +316,13 @@ describe('feature 15 release activation row (US-15.6)', () => {
     // Revoke: terminal for this manifest version; nothing leaves it.
     const historyBefore = s.receipts().map((r) => r.receipt_id);
     await svc.transition(PROFILE, move('REVOKED'), ACTOR);
-    for (const to of ['STAGED', 'ENABLED', 'DISABLED', 'SUSPENDED']) {
+    const reopen: ReleaseActivationState[] = [
+      'STAGED',
+      'ENABLED',
+      'DISABLED',
+      'SUSPENDED',
+    ];
+    for (const to of reopen) {
       await expect(
         svc.transition(PROFILE, move(to), ACTOR),
       ).rejects.toMatchObject({

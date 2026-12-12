@@ -83,6 +83,7 @@ function world(
         (e) => e.tenant_id === where.tenant_id && e.asset_id === where.asset_id,
       )
       .sort((a, b) => b.version_no - a.version_no)[0] ?? null;
+  const chained = auditFactsFake();
   const db: any = {
     assets: {
       findFirst: jest.fn(({ where }: any) =>
@@ -160,7 +161,7 @@ function world(
         Promise.resolve({ id: 'acq-1', created_at: new Date(), ...data }),
       ),
     },
-    ...auditFactsFake(),
+    ...chained,
     audit_logs: {
       create: jest.fn(({ data }: any) => {
         audits.push(data);
@@ -169,7 +170,13 @@ function world(
     },
   };
   db.$transaction = jest.fn((fn: (tx: any) => unknown) => fn(db));
-  return { db: db as PrismaService, events, audits, assetUpdates };
+  return {
+    db: db as PrismaService,
+    events,
+    audits,
+    assetUpdates,
+    chained,
+  };
 }
 
 describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () => {
@@ -200,7 +207,7 @@ describe('FR-004 BP-BLUEPRINT-0751-001: versioned condition and location', () =>
     expect(w.audits[0].changes.event).toBe('asset.condition.appended');
     expect((w.db as any).$transaction).toHaveBeenCalledTimes(1);
     // Feature 15 FR-002: the chained audit fact lands in the same transaction.
-    const facts = (w.db as any).audit_facts.create.mock.calls;
+    const facts = w.chained.audit_facts.create.mock.calls;
     expect(facts).toHaveLength(1);
     expect(facts[0][0].data).toMatchObject({
       tenant_id: TENANT,

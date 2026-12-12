@@ -1,5 +1,5 @@
+import type { AuditLogWithFactTx } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { appendAuditFact } from '../../audit/integrity/audit-fact-writer.helper';
 import { userMutationFact } from '../../audit/integrity/user-mutation-fact.helper';
@@ -19,7 +19,7 @@ export type FinanceCollectionAuditResource =
  * settled (batch item issue/refuse, batch completion) pass no chain.
  */
 export async function writeFinanceCollectionAudit(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogWithFactTx,
   fact: {
     tenantId: string;
     actorId: string;

@@ -1,3 +1,4 @@
+import type { AuditLogWithFactTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { ConflictException, HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
@@ -229,7 +230,7 @@ export function assertWithinHeadroom(
  * transaction (feature 15 FR-002/FR-003), so a failed fact fails the effect.
  */
 export async function writeAdjustmentAudit(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogWithFactTx,
   fact: {
     tenantId: string;
     organizationId: string;

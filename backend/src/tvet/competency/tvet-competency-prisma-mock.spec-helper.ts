@@ -64,10 +64,8 @@ const METHODS = [
 
 /** The double: a PrismaService whose every listed model method is a jest.fn. */
 export type TvetPrismaDouble = PrismaService &
-  Record<
-    (typeof MODELS)[number],
-    Record<(typeof METHODS)[number], jest.Mock>
-  > & {
+  Record<(typeof MODELS)[number], Record<(typeof METHODS)[number], jest.Mock>> &
+  ReturnType<typeof auditFactsFake> & {
     $transaction: jest.Mock;
   };
 

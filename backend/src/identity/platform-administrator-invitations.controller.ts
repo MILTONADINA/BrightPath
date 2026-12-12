@@ -4,7 +4,6 @@ import {
   Optional,
   CanActivate,
   Controller,
-  Header,
   HttpCode,
   HttpStatus,
   Injectable,
@@ -33,6 +32,7 @@ import {
   type ReleaseAdmissionSet,
 } from '../release-authority/staging-boot-policy.loader';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import { OneTimeLinkResponse } from './one-time-link-response.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
 import { IdentityInvitationIssuedWithLinkDto } from './dto/identity-invitation.dto';
@@ -68,7 +68,7 @@ export class PlatformAdministratorInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Header('Cache-Control', 'no-store') // INV-SEC-218
+  @OneTimeLinkResponse() // INV-SEC-218: no-store, never idempotency-cached
   @UseGuards(PlatformInvitationGate, RecentReauthGuard)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @RequireMfaProof()

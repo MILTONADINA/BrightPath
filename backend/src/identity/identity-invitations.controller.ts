@@ -4,7 +4,6 @@ import {
   Optional,
   Controller,
   ForbiddenException,
-  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -42,6 +41,7 @@ import {
   InvitationRevokeGate,
 } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import { OneTimeLinkResponse } from './one-time-link-response.decorator';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { authorizeGuardianInvitationIssue } from './identity-guardian-invitation-gate.helper';
 import { invitationIssuerContext } from './identity-invitation-issuer-context.helper';
@@ -84,7 +84,7 @@ export class IdentityInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Header('Cache-Control', 'no-store') // INV-SEC-218: the body carries a one-time link.
+  @OneTimeLinkResponse() // INV-SEC-218: one-time link; no-store, never idempotency-cached.
   @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
   @SchoolCapability('BP-INVITATION-ISSUE-001')
   @UseGuards(InvitationIssueGate, SchoolCapabilityGuard, RecentReauthGuard)

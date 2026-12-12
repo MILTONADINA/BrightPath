@@ -8,7 +8,14 @@
  * written from intake fails the test rather than going unnoticed.
  */
 import { ConflictException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { EmploymentComplaintService } from './employment-complaint.service';
+import {
+  CreateEmploymentComplaintDto,
+  ListEmploymentComplaintsQueryDto,
+} from './dto/employment-complaint.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 type Row = Record<string, unknown>;
 
@@ -87,6 +94,8 @@ function store() {
     get(target, prop) {
       if (typeof prop === 'symbol' || prop in target)
         return target[prop as string];
+      // Nest probes a provider value for thenables; a double is not one.
+      if (prop === 'then') return undefined;
       throw new Error(`intake touched an unexpected model: ${String(prop)}`);
     },
   });
@@ -96,12 +105,22 @@ function store() {
 describe('feature 16 complaint intake row (US-16.1)', () => {
   it('feature 16 BP-EMPLOYMENT-COMPLAINT-INTAKE-001 FR-003: a protected complaint is one case per intake intent, duplicate intake keeps one case identity, submission writes no finding, sanction or external report, and an ordinary supervisor sees only the permitted minimum in scope', async () => {
     const s = store();
-    const svc = new EmploymentComplaintService(s.prisma as never);
-    const dto = {
+    const mod = await Test.createTestingModule({
+      providers: [
+        EmploymentComplaintService,
+        { provide: PrismaService, useValue: s.prisma },
+      ],
+    }).compile();
+    const svc = mod.get(EmploymentComplaintService);
+    const dto = Object.assign(new CreateEmploymentComplaintDto(), {
       intent_id: INTENT,
       category: 'conduct_concern',
       allegation_ref: 'evidence/allegation-7',
-    } as never;
+    });
+    const scopeOf = (id: string): ActorOrganizationScope => ({
+      tenantWide: false,
+      organizationIds: [id],
+    });
 
     const first = (await svc.submit(TENANT, dto, E1_USER)) as Row;
     const again = (await svc.submit(TENANT, dto, E1_USER)) as Row;
@@ -133,16 +152,16 @@ describe('feature 16 complaint intake row (US-16.1)', () => {
     // An ordinary supervisor in school A sees the minimum only; school B none.
     const inScope = await svc.listForSupervisor(
       TENANT,
-      { tenantWide: false, organizationIds: [SCHOOL_A] } as never,
-      {} as never,
+      scopeOf(SCHOOL_A),
+      new ListEmploymentComplaintsQueryDto(),
     );
     expect(inScope.items).toEqual([
       { id: first.id, received_on: '2026-12-11', status: 'RECEIVED' },
     ]);
     const outOfScope = await svc.listForSupervisor(
       TENANT,
-      { tenantWide: false, organizationIds: [SCHOOL_B] } as never,
-      {} as never,
+      scopeOf(SCHOOL_B),
+      new ListEmploymentComplaintsQueryDto(),
     );
     expect(outOfScope.items).toEqual([]);
   });

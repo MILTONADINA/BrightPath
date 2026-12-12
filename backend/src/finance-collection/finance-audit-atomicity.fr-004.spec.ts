@@ -34,6 +34,7 @@ import { itemIntentId } from './obligations/finance-obligation-capture.helper';
 import { bulkGenerateInvoices } from '../finance/bulk-invoice-generation.helper';
 import { publishedFeeVersions } from '../finance/fee-policy-version.spec-helper';
 import { updateFinanceFeeStructureSerialized } from '../finance/fee-structure-update.helper';
+import type { AuditLogWithFactTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 import {
   auditFactsFake,
   auditFactsTableFake,
@@ -202,7 +203,7 @@ const FORBIDDEN =
 function recordingTx() {
   const create = jest.fn().mockResolvedValue({});
   return {
-    tx: { audit_logs: { create }, ...auditFactsFake() } as never,
+    tx: { audit_logs: { create }, ...auditFactsFake() },
     create,
   };
 }
@@ -276,7 +277,7 @@ describe('FR-004 every protected mutation audits on its own transaction client',
 
 describe('FR-004 audit metadata is opaque', () => {
   it('every finance audit writer emits identifiers only', async () => {
-    const writers: Array<(tx: never) => unknown> = [
+    const writers: Array<(tx: AuditLogWithFactTx) => unknown> = [
       (tx) =>
         writeFinanceLegacyAudit(tx, {
           tenantId: TENANT,

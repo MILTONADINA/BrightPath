@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { readFileSync } from 'fs';
+import { isDeepStrictEqual } from 'util';
 import { join } from 'path';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
@@ -49,6 +50,72 @@ function recordedArgs(...clients: Record<string, any>[]) {
   return out;
 }
 
+type RecordedCall = ReturnType<typeof recordedArgs>[number];
+
+/**
+ * The only audit_facts read exempt from the school-leaf assertion: the chain
+ * head read, which is per tenant by design (feature 15 FR-002). It must be a
+ * findFirst whose predicate is exactly the tenant, ordered by sequence desc and
+ * selecting sequence and hash. Any other audit_facts read stays under the
+ * school assertion.
+ */
+function isChainHeadRead({ model, method, arg }: RecordedCall): boolean {
+  return (
+    model === 'audit_facts' &&
+    method === 'findFirst' &&
+    isDeepStrictEqual(arg, {
+      where: { tenant_id: TENANT },
+      orderBy: { sequence: 'desc' },
+      select: { sequence: true, hash: true },
+    })
+  );
+}
+
+describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (chain head exemption stays narrow): only the exact audit chain head read skips the school leaf assertion', () => {
+  const head = {
+    model: 'audit_facts',
+    method: 'findFirst',
+    arg: {
+      where: { tenant_id: TENANT },
+      orderBy: { sequence: 'desc' },
+      select: { sequence: true, hash: true },
+    },
+  };
+  it('exempts the exact chain head read', () => {
+    expect(isChainHeadRead(head)).toBe(true);
+  });
+  it.each([
+    [
+      'a corrected-fact lookup without the school predicate',
+      {
+        ...head,
+        arg: {
+          where: { tenant_id: TENANT, audit_event_id: 'event-1' },
+          select: { audit_event_id: true },
+        },
+      },
+    ],
+    [
+      'a head-shaped read with an extra predicate',
+      {
+        ...head,
+        arg: {
+          ...head.arg,
+          where: { tenant_id: TENANT, fact_class: 'MUTATION' },
+        },
+      },
+    ],
+    ['a findMany read', { ...head, method: 'findMany' }],
+    [
+      'a head-shaped read ordered ascending',
+      { ...head, arg: { ...head.arg, orderBy: { sequence: 'asc' } } },
+    ],
+    ['another model with the head shape', { ...head, model: 'audit_logs' }],
+  ])('does not exempt %s', (_label, call) => {
+    expect(isChainHeadRead(call)).toBe(false);
+  });
+});
+
 describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): configured attendance commit carries tenant and school leaf on every query and write', () => {
   const h = commitHarness();
   beforeEach(() => {
@@ -64,7 +131,10 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
     );
     // 1 session lookup + policy + roster + intent replay + (tx) writes
     expect(calls.length).toBeGreaterThanOrEqual(6);
-    for (const { model, arg } of calls) {
+    // Exactly one chain head read, and it is the exempt shape.
+    expect(calls.filter(isChainHeadRead)).toHaveLength(1);
+    for (const call of calls) {
+      const { model, arg } = call;
       const scope = arg.where ?? arg.data;
       const rows = Array.isArray(scope) ? scope : [scope];
       for (const row of rows) {
@@ -78,9 +148,9 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
             row.id === SESSION &&
             !row.organization_id
           ) &&
-          // The audit chain head read is per tenant by design (feature 15
-          // FR-002); the appended fact itself carries the school leaf.
-          !(model === 'audit_facts' && arg.where)
+          // Only the exact chain head read is per tenant by design (feature
+          // 15 FR-002); the appended fact itself carries the school leaf.
+          !isChainHeadRead(call)
         ) {
           // student_enrollments has no leaf column: the G5.4 roster-drift read
           // carries the school leaf through the enrolled student itself.
@@ -192,17 +262,17 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
     );
     const calls = recordedArgs(prisma);
     expect(calls.length).toBeGreaterThanOrEqual(6);
-    for (const { model, arg } of calls) {
+    expect(calls.filter(isChainHeadRead)).toHaveLength(1);
+    for (const call of calls) {
+      const { model, arg } = call;
       const row = arg.where ?? arg.data;
       expect({ model, tenant: row.tenant_id }).toEqual({
         model,
         tenant: TENANT,
       });
-      // The audit chain head read is per tenant by design (feature 15 FR-002).
-      if (
-        model !== 'attendance_commits' &&
-        !(model === 'audit_facts' && arg.where)
-      ) {
+      // Only the exact chain head read is per tenant by design (feature 15
+      // FR-002).
+      if (model !== 'attendance_commits' && !isChainHeadRead(call)) {
         expect({
           model,
           org: model === 'audit_logs' ? row.school_id : row.organization_id,

@@ -8,8 +8,17 @@
  * appeal path has no business touching (user_roles writes, payroll, sessions)
  * throws, so a silently recreated grant or a payroll write fails the test.
  */
+import { Test } from '@nestjs/testing';
 import { EmploymentAppealService } from './employment-appeal.service';
 import { EmploymentRestorationRemedyService } from './employment-restoration-remedy.service';
+import {
+  CreateEmploymentAppealDto,
+  CreateEmploymentRestorationDto,
+  ResolveEmploymentAppealDto,
+} from './dto/employment-appeal.dto';
+import { EmploymentRestorationRemedyReconcileDto } from './dto/employment-restoration-remedy.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 type Row = Record<string, unknown>;
 
@@ -19,7 +28,10 @@ const E2 = '00000000-0000-4000-8000-0000000000e2';
 const D = '00000000-0000-4000-8000-0000000000d1';
 const R = '00000000-0000-4000-8000-0000000000d2';
 const H = '00000000-0000-4000-8000-0000000000d3';
-const SCOPE = { tenantWide: true, organizationIds: [] } as never;
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: true,
+  organizationIds: [],
+};
 
 let n = 0;
 const intent = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -122,6 +134,8 @@ function world() {
         return target[prop as string];
       if (prop === '$transaction')
         return async (fn: (tx: unknown) => Promise<unknown>) => fn(proxy);
+      // Nest probes a provider value for thenables; a double is not one.
+      if (prop === 'then') return undefined;
       throw new Error(
         `appeal path touched an unexpected model: ${String(prop)}`,
       );
@@ -130,22 +144,41 @@ function world() {
   return { prisma: proxy, t, writes };
 }
 
+async function providersOver(prisma: unknown) {
+  const mod = await Test.createTestingModule({
+    providers: [
+      EmploymentAppealService,
+      EmploymentRestorationRemedyService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return {
+    appeals: mod.get(EmploymentAppealService),
+    remedies: mod.get(EmploymentRestorationRemedyService),
+  };
+}
+
+const openDto = () =>
+  Object.assign(new CreateEmploymentAppealDto(), {
+    intent_id: intent(),
+    appealed_transition_id: 'transition-1',
+  });
+const resolveDto = (extra: Row = {}) =>
+  Object.assign(new ResolveEmploymentAppealDto(), {
+    intent_id: intent(),
+    outcome: 'upheld',
+    ...extra,
+  });
+const restoreDto = (remedies: string[]) =>
+  Object.assign(new CreateEmploymentRestorationDto(), {
+    intent_id: intent(),
+    remedies,
+  });
+
 async function upheldAppeal(w: ReturnType<typeof world>) {
-  const appeals = new EmploymentAppealService(w.prisma as never);
-  const appeal = (await appeals.open(
-    E2,
-    TENANT,
-    SCOPE,
-    { intent_id: intent(), appealed_transition_id: 'transition-1' } as never,
-    H,
-  )) as Row;
-  await appeals.resolve(
-    appeal.id as string,
-    TENANT,
-    SCOPE,
-    { intent_id: intent(), outcome: 'upheld' } as never,
-    R,
-  );
+  const { appeals } = await providersOver(w.prisma);
+  const appeal = (await appeals.open(E2, TENANT, SCOPE, openDto(), H)) as Row;
+  await appeals.resolve(appeal.id as string, TENANT, SCOPE, resolveDto(), R);
   return { appeals, appeal };
 }
 
@@ -161,7 +194,7 @@ describe('feature 16 appeal and restoration rows (US-16.4)', () => {
         appeal.id as string,
         TENANT,
         SCOPE,
-        { intent_id: intent(), remedies: ['employment'] } as never,
+        restoreDto(['employment']),
         D,
       ),
     ).rejects.toMatchObject({
@@ -172,10 +205,7 @@ describe('feature 16 appeal and restoration rows (US-16.4)', () => {
       appeal.id as string,
       TENANT,
       SCOPE,
-      {
-        intent_id: intent(),
-        remedies: ['employment', 'access', 'custody', 'payroll'],
-      } as never,
+      restoreDto(['employment', 'access', 'custody', 'payroll']),
       H,
     )) as { id: string; appeal_id: string; remedies: Row[] };
 
@@ -210,14 +240,17 @@ describe('feature 16 appeal and restoration rows (US-16.4)', () => {
     ).toEqual([]);
 
     // Each remedy is reconciled separately; the others stay pending.
-    const remedies = new EmploymentRestorationRemedyService(w.prisma as never);
+    const { remedies } = await providersOver(w.prisma);
     const access = restoration.remedies.find((r) => r.kind === 'access')!;
     await remedies.reconcile(
       restoration.id,
       access.id as string,
       TENANT,
       SCOPE,
-      { intent_id: intent(), reason: 'reason/grant-reviewed' } as never,
+      Object.assign(new EmploymentRestorationRemedyReconcileDto(), {
+        intent_id: intent(),
+        reason: 'reason/grant-reviewed',
+      }),
       H,
     );
     expect(
@@ -232,48 +265,25 @@ describe('feature 16 appeal and restoration rows (US-16.4)', () => {
 
   it('feature 16 BP-EMPLOYMENT-APPEAL-001 FR-002 NOT_PROVEN (the deciding actor cannot open or review the appeal and the appealed transition is versioned, but neither the appeal nor its resolution records the employee permitted response or the reviewer reasons: ResolveEmploymentAppealDto carries only intent_id and outcome)', async () => {
     const w = world();
-    const appeals = new EmploymentAppealService(w.prisma as never);
+    const { appeals } = await providersOver(w.prisma);
 
     await expect(
-      appeals.open(
-        E2,
-        TENANT,
-        SCOPE,
-        {
-          intent_id: intent(),
-          appealed_transition_id: 'transition-1',
-        } as never,
-        D,
-      ),
+      appeals.open(E2, TENANT, SCOPE, openDto(), D),
     ).rejects.toMatchObject({ response: { code: 'APPEAL_DECIDING_ACTOR' } });
 
-    const appeal = (await appeals.open(
-      E2,
-      TENANT,
-      SCOPE,
-      { intent_id: intent(), appealed_transition_id: 'transition-1' } as never,
-      H,
-    )) as Row;
+    const appeal = (await appeals.open(E2, TENANT, SCOPE, openDto(), H)) as Row;
     await expect(
-      appeals.resolve(
-        appeal.id as string,
-        TENANT,
-        SCOPE,
-        { intent_id: intent(), outcome: 'upheld' } as never,
-        D,
-      ),
+      appeals.resolve(appeal.id as string, TENANT, SCOPE, resolveDto(), D),
     ).rejects.toMatchObject({ response: { code: 'APPEAL_REVIEWER_CONFLICT' } });
 
     await appeals.resolve(
       appeal.id as string,
       TENANT,
       SCOPE,
-      {
-        intent_id: intent(),
-        outcome: 'upheld',
+      resolveDto({
         reasons: 'reason/notice-defective',
         employee_response: 'response/e2-statement',
-      } as never,
+      }),
       R,
     );
     // The gap: the versioned history keeps the transition and outcome only.

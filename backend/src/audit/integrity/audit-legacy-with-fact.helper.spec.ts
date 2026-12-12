@@ -26,7 +26,7 @@ function tx() {
 describe('writeAuditWithFact', () => {
   it('writes the legacy row unchanged and one chained MUTATION fact with ids only', async () => {
     const t = tx();
-    await expect(writeAuditWithFact(t as never, { data })).resolves.toEqual({
+    await expect(writeAuditWithFact(t, { data })).resolves.toEqual({
       id: 'log-1',
     });
     expect(t.audit_logs.create).toHaveBeenCalledWith({ data });
@@ -52,8 +52,8 @@ describe('writeAuditWithFact', () => {
   it('fails closed with AUDIT_WRITE_FAILED when the fact cannot be appended', async () => {
     const t = tx();
     t.audit_facts.create.mockRejectedValueOnce(new Error('fact down'));
-    await expect(
-      writeAuditWithFact(t as never, { data }),
-    ).rejects.toMatchObject({ code: 'AUDIT.WRITE.FAILED' });
+    await expect(writeAuditWithFact(t, { data })).rejects.toMatchObject({
+      code: 'AUDIT.WRITE.FAILED',
+    });
   });
 });

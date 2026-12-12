@@ -7,6 +7,11 @@
  * EmploymentTransferService over one stateful store whose unknown models
  * throw, so a staff, salary or payroll write from a transfer fails the test.
  */
+import { Test } from '@nestjs/testing';
+import { UpdateStaffDto } from './dto/update-staff.dto';
+import { EmploymentTransferRecordDto } from './dto/employment-transfer.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 import { buildStaffUpdateData } from './staff-update.helper';
 import { EmploymentTransferService } from './employment-transfer.service';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -78,6 +83,8 @@ function world() {
         return target[prop as string];
       if (prop === '$transaction')
         return async (fn: (tx: unknown) => Promise<unknown>) => fn(proxy);
+      // Nest probes a provider value for thenables; a double is not one.
+      if (prop === 'then') return undefined;
       throw new Error(`transfer touched an unexpected model: ${String(prop)}`);
     },
   });
@@ -85,14 +92,19 @@ function world() {
 }
 
 const dto = (extra: Row = {}) =>
-  ({
+  Object.assign(new EmploymentTransferRecordDto(), {
     intent_id: intent(),
     destination_organization_id: DEST,
     jurisdiction: 'KE',
     effective_date: '2027-01-04',
     effective_terms_ref: 'terms/dest-v2',
     ...extra,
-  }) as never;
+  });
+
+const TENANT_SCOPE: ActorOrganizationScope = {
+  tenantWide: true,
+  organizationIds: [],
+};
 
 describe('feature 16 transfer row (US-16.5)', () => {
   it('feature 16 BP-EMPLOYMENT-TRANSFER-001 FR-018: changing a department identifier moves no terms, compensation or employing school, and a transfer is its own record that needs current source and destination authority, consent or a legal requirement and both published policies, keeping prior history linked', async () => {
@@ -105,7 +117,7 @@ describe('feature 16 transfer row (US-16.5)', () => {
     ]) {
       let refused: unknown;
       try {
-        buildStaffUpdateData(edit as never);
+        buildStaffUpdateData(Object.assign(new UpdateStaffDto(), edit));
       } catch (error) {
         refused = error;
       }
@@ -115,18 +127,18 @@ describe('feature 16 transfer row (US-16.5)', () => {
     }
 
     const w = world();
-    const svc = new EmploymentTransferService(w.prisma as never);
+    const mod = await Test.createTestingModule({
+      providers: [
+        EmploymentTransferService,
+        { provide: PrismaService, useValue: w.prisma },
+      ],
+    }).compile();
+    const svc = mod.get(EmploymentTransferService);
 
     // Authority only at the source, no consent, no policies: every unmet gate
     // is listed and nothing is written.
     await expect(
-      svc.record(
-        STAFF,
-        TENANT,
-        { tenantWide: true, organizationIds: [] } as never,
-        dto(),
-        HR,
-      ),
+      svc.record(STAFF, TENANT, TENANT_SCOPE, dto(), HR),
     ).rejects.toMatchObject({
       code: ErrorCode.EMPLOYMENT_TRANSFER_GATES_MISSING,
       details: {
@@ -152,7 +164,7 @@ describe('feature 16 transfer row (US-16.5)', () => {
       svc.record(
         STAFF,
         TENANT,
-        { tenantWide: true, organizationIds: [] } as never,
+        TENANT_SCOPE,
         dto({ consent_ref: 'consent/e1' }),
         HR,
       ),
@@ -160,7 +172,7 @@ describe('feature 16 transfer row (US-16.5)', () => {
       details: { missing_gates: ['consent_or_legal_requirement'] },
     });
 
-    const scope = { tenantWide: true, organizationIds: [] } as never;
+    const scope = TENANT_SCOPE;
     const first = (await svc.record(
       STAFF,
       TENANT,

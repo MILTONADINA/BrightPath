@@ -15,11 +15,18 @@ import {
   type AuditFactRow,
 } from './audit-fact.types';
 
-/** The transaction surface an audit append needs (a Prisma tx client). */
-export type AuditFactTx = Pick<
-  Prisma.TransactionClient,
-  'audit_facts' | '$executeRaw'
->;
+/**
+ * The transaction surface an audit append needs: the advisory lock, the chain
+ * head and corrected-fact reads, and the append. A Prisma tx client satisfies
+ * it; a unit fake only has to supply these members.
+ */
+export type AuditFactTx = {
+  $executeRaw: Prisma.TransactionClient['$executeRaw'];
+  audit_facts: Pick<
+    Prisma.TransactionClient['audit_facts'],
+    'findFirst' | 'create'
+  >;
+};
 
 /**
  * Seams a mutation-proof case may replace (FR-004). Production always uses

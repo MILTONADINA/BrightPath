@@ -8,6 +8,9 @@
 // tenant_config_versions fails the test. TENANT_CONFIG_KEY_REGISTRY is empty in
 // production (which keys exist is an open feature 14 question), so the proof
 // registers one fixture school.calendar key for its duration only.
+import { Test } from '@nestjs/testing';
+import { AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { ARCHIVE_ALLOWED_FROM } from '../common/graph-domain-persistence-policy-helper';
 import { SchoolCalendarReader } from './school-calendar-read.helper';
 import {
@@ -191,11 +194,16 @@ describe('feature 14 tenant configuration and archive rows (US-14.3, US-14.4)', 
   it('feature 14 BP-TENANT-CONFIG-VERSION-001 FR-012: a tenant override is a new scoped version that leaves the platform catalogue unchanged, missing tenant scope selects no override, and the historical school calendar keeps its effective version', async () => {
     const s = store();
     const before = JSON.stringify(s.catalogue);
-    const service = new TenantConfigVersionService(
-      s.db as never,
-      s.audit as never,
-    );
-    const reader = new SchoolCalendarReader(s.db as never);
+    const mod = await Test.createTestingModule({
+      providers: [
+        TenantConfigVersionService,
+        SchoolCalendarReader,
+        { provide: PrismaService, useValue: s.db },
+        { provide: AuditService, useValue: s.audit },
+      ],
+    }).compile();
+    const service = mod.get(TenantConfigVersionService);
+    const reader = mod.get(SchoolCalendarReader);
 
     // Version 1 on 5 Jan 2026 (Nairobi), then the override is updated on
     // 4 May 2026: each write appends one scoped row and one audit fact.

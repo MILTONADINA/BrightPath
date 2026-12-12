@@ -109,8 +109,7 @@ describe('TvetCompetencyUnitsService with the capability granted', () => {
       action: 'tvet.competency.unit_version.create',
     });
     // Feature 15 FR-002: the chained audit fact lands in the same transaction.
-    const facts = (prisma as never as { audit_facts: { create: jest.Mock } })
-      .audit_facts.create.mock.calls;
+    const facts = prisma.audit_facts.create.mock.calls;
     expect(facts).toHaveLength(1);
     expect(facts[0][0].data).toMatchObject({
       tenant_id: 't1',

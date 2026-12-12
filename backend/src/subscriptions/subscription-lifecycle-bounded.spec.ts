@@ -1,4 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 import {
@@ -15,6 +18,153 @@ interface Row {
   cancel_at_period_end?: boolean;
 }
 const job = SCHEDULED_CONTROL_PLANE_JOBS[2];
+
+it.each(['trial', 'trialing', 'cancelled'])(
+  'bounds 1500 overdue %s expiries within the declared invocation ceiling',
+  async (status) => {
+    const rows = Array.from({ length: 1500 }, (_, index) => ({
+      tenant_id: `expiry-${String(index).padStart(4, '0')}`,
+      status,
+      trial_ends_at: new Date('2020-01-01'),
+      current_period_end: new Date('2020-01-01'),
+      cancel_at_period_end: true,
+    }));
+    const f = await fixture(rows);
+    try {
+      const progress: ScheduledRunProgress = {};
+      await f.run(progress);
+      expect(f.writes.length + f.visited.length + 100).toBeLessThanOrEqual(
+        job.bound,
+      );
+      expect(f.writes.length).toBeGreaterThan(0);
+      expect(
+        rows.filter((row) => row.status === status).length,
+      ).toBeGreaterThan(0);
+      expect(progress.indeterminate).toBe(true);
+    } finally {
+      await f.module.close();
+    }
+  },
+);
+
+it.each([1, 137, 499])(
+  'shares the remaining dunning budget after %i expiries, including a partial final page',
+  async (expiries) => {
+    const rows = [
+      ...Array.from({ length: expiries }, (_, index) => ({
+        tenant_id: `expiry-${index}`,
+        status: 'trial',
+        trial_ends_at: new Date('2020-01-01'),
+        current_period_end: new Date('2020-01-01'),
+      })),
+      ...Array.from({ length: 2001 }, (_, index) => ({
+        tenant_id: `past-due-${String(index).padStart(4, '0')}`,
+        status: 'past_due',
+        current_period_end: new Date('2020-01-01'),
+      })),
+    ];
+    const f = await fixture(rows);
+    try {
+      let cursor: string | null | undefined;
+      for (let run = 0; run < 3; run++) {
+        const before = f.visited.length;
+        const written = f.writes.length;
+        const progress: ScheduledRunProgress = { dunning_cursor: cursor };
+        await f.run(progress);
+        expect(
+          f.visited.length - before + f.writes.length - written + 100,
+        ).toBeLessThanOrEqual(job.bound);
+        if (run === 0) {
+          expect(f.writes).toHaveLength(expiries);
+          expect(f.visited).toHaveLength(1000 - expiries);
+          expect(progress.indeterminate).toBe(true);
+        }
+        cursor = progress.dunning_cursor;
+      }
+      expect(cursor).toBeNull();
+      expect(f.visited).toHaveLength(2001);
+      expect(new Set(f.visited).size).toBe(2001);
+    } finally {
+      await f.module.close();
+    }
+  },
+);
+
+it('executes oversized expiry and dunning through real Prisma and PGlite without exceeding 1100 items', () => {
+  const output = execFileSync(
+    process.execPath,
+    [
+      '-e',
+      `
+    require('ts-node/register/transpile-only');
+    const assert = require('node:assert/strict');
+    const { PGlite } = require('@electric-sql/pglite');
+    const { Pool } = require('pg');
+    const { PrismaPg } = require('@prisma/adapter-pg');
+    const { PrismaClient } = require('@prisma/client');
+    const { SubscriptionLifecycleService } = require('./src/subscriptions/subscription-lifecycle.service');
+    const { withinScheduledRun } = require('./src/release-authority/scheduled-run-context.helper');
+    const { SCHEDULED_CONTROL_PLANE_JOBS } = require('./src/release-authority/scheduled-control-plane.catalogue');
+    (async () => {
+      const db = new PGlite();
+      const pool = new Pool();
+      pool.query = async (config) => {
+        const result = await db.query(config.text, config.values);
+        return { fields: result.fields, rowCount: result.affectedRows,
+          rows: result.rows.map(row => result.fields.map(field => {
+            const value = row[field.name];
+            return value instanceof Date ? value.toISOString() : value;
+          })) };
+      };
+      const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+      let visited = 0;
+      const service = new SubscriptionLifecycleService(prisma, {},
+        { invalidateSubscriptionCaches: async () => {} },
+        { getSettingsForCron: async () => { visited++; return { enabled: false }; } });
+      try {
+        await db.exec(\`CREATE TABLE tenant_subscription (
+          tenant_id uuid PRIMARY KEY, status text, trial_ends_at timestamptz,
+          current_period_end timestamptz, cancel_at_period_end boolean, updated_at timestamptz,
+          id uuid NOT NULL DEFAULT gen_random_uuid());
+          CREATE TABLE tenants (id uuid PRIMARY KEY, timezone text);
+          CREATE TABLE principal_transfer_requests (id uuid, tenant_id uuid, from_principal_id uuid,
+            to_principal_id uuid, reason text, effective_date date, status text);
+          INSERT INTO tenant_subscription
+          SELECT ('10000000-0000-4000-8000-' || lpad(i::text,12,'0'))::uuid,
+            CASE WHEN i <= 1500 THEN (ARRAY['trial','trialing','cancelled'])[1 + i % 3] ELSE 'past_due' END,
+            '2020-01-01', '2020-01-01', true, now() FROM generate_series(1,3000) i;
+          INSERT INTO tenant_subscription VALUES
+            ('20000000-0000-4000-8000-000000000001', 'trial', '2100-01-01', '2100-01-01', true, now()),
+            ('20000000-0000-4000-8000-000000000002', 'cancelled', '2020-01-01', '2020-01-01', false, now());\`);
+        let cursor;
+        for (let run = 1; run <= 3; run++) {
+          const progress = { dunning_cursor: cursor };
+          const before = visited;
+          const old = await prisma.tenant_subscription.count({ where: { status: 'expired' } });
+          await withinScheduledRun(SCHEDULED_CONTROL_PLANE_JOBS[2], () => service.handleExpiration(), progress);
+          const expired = await prisma.tenant_subscription.count({ where: { status: 'expired' } });
+          assert.equal(expired - old, 500);
+          assert.equal(visited - before, 500);
+          assert.ok(expired - old + visited - before + 100 <= 1100);
+          assert.equal(progress.indeterminate, true);
+          cursor = progress.dunning_cursor;
+        }
+        assert.equal(await prisma.tenant_subscription.count({ where: { status: 'expired' } }), 1500);
+        assert.equal(await prisma.tenant_subscription.count({ where: { status: 'trial' } }), 1);
+        assert.equal(await prisma.tenant_subscription.count({ where: { status: 'cancelled' } }), 1);
+        assert.equal(visited, 1500);
+        console.log('REAL_PRISMA_PGLITE expiry=1500 dunning=1500 runs=3 max_items=1100 future_and_nonrenewal_preserved=true');
+      } finally { await prisma.$disconnect(); await pool.end(); await db.close(); }
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+  `,
+    ],
+    { cwd: join(__dirname, '../..'), encoding: 'utf8', timeout: 120000 },
+  );
+  expect(output).toContain(
+    'REAL_PRISMA_PGLITE expiry=1500 dunning=1500 runs=3 max_items=1100 future_and_nonrenewal_preserved=true',
+  );
+  process.stdout.write(output);
+}, 130000);
 
 async function fixture(rows: Row[]) {
   const writes: string[] = [];
@@ -65,7 +215,31 @@ async function fixture(rows: Row[]) {
         },
       ),
     },
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    $queryRaw: jest.fn((query: Prisma.Sql) => {
+      if (!query.text.includes('WITH due AS')) return Promise.resolve([]);
+      const now = query.values[0];
+      const limit = query.values[2];
+      if (!(now instanceof Date) || typeof limit !== 'number') {
+        throw new Error('expiry query requires a clock and finite limit');
+      }
+      const due = rows
+        .filter(
+          (row) =>
+            (['trial', 'trialing'].includes(row.status) &&
+              row.trial_ends_at &&
+              row.trial_ends_at < now) ||
+            (row.status === 'cancelled' &&
+              row.cancel_at_period_end &&
+              row.current_period_end < now),
+        )
+        .sort((a, b) => a.tenant_id.localeCompare(b.tenant_id))
+        .slice(0, limit);
+      for (const row of due) {
+        row.status = 'expired';
+        writes.push(row.tenant_id);
+      }
+      return Promise.resolve([{ count: due.length }]);
+    }),
   };
   const module = await Test.createTestingModule({
     providers: [
@@ -120,7 +294,7 @@ it('INV-AUTHZ-155 bounds reviewed dunning pages and resumes every untouched tena
       dunning_cursor: 'tenant-1999',
       indeterminate: true,
     });
-    expect(f.prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(f.prisma.$queryRaw).toHaveBeenCalledTimes(4);
     const third: ScheduledRunProgress = {
       dunning_cursor: second.dunning_cursor,
     };
@@ -146,7 +320,7 @@ it('INV-AUTHZ-155 bounds reviewed dunning pages and resumes every untouched tena
   }
 });
 
-it('INV-AUTHZ-155 reuses both atomic conditional expiry statements without repeating expired items', async () => {
+it('INV-AUTHZ-155 bounds both expiry predicates atomically without repeating expired items', async () => {
   const f = await fixture([
     {
       tenant_id: 'tenant-1',
@@ -171,25 +345,13 @@ it('INV-AUTHZ-155 reuses both atomic conditional expiry statements without repea
     await f.run();
     await f.run();
     expect(f.writes).toEqual(['tenant-1', 'tenant-2']);
-    expect(f.prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(4);
+    expect(f.prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(0);
     expect(f.prisma.tenant_subscription.findMany).toHaveBeenCalledTimes(2);
-    expect(f.prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          status: { in: ['trial', 'trialing'] },
-          trial_ends_at: { lt: expect.any(Date) },
-        },
-        data: expect.objectContaining({ status: 'expired' }),
-      }),
+    expect(f.prisma.$queryRaw.mock.calls[0][0].text).toContain(
+      "status IN ('trial', 'trialing') AND trial_ends_at <",
     );
-    expect(f.prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          status: 'cancelled',
-          cancel_at_period_end: true,
-          current_period_end: { lt: expect.any(Date) },
-        },
-      }),
+    expect(f.prisma.$queryRaw.mock.calls[0][0].text).toContain(
+      "status = 'cancelled' AND cancel_at_period_end = true",
     );
   } finally {
     await f.module.close();

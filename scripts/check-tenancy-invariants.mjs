@@ -756,8 +756,9 @@ export const TRIAGE_SIZE = 298;
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
 // SEC-045/046: two finance import additions move citations only; all 298 rows retain their identity, class and rationale.
-// P4 scheduler R3: lifecycle citations move only; the same 298 identities, classes and rationales remain.
-export const TRIAGE_SHA256 = 'b26ea7c8beac6c4a2ba050dc0d50944209562ab5369d2eeec28d018f3b9f73d7';
+// P4 scheduler R3 expiry fix: lifecycle citations move and distinguish the legacy
+// path from admitted bounded expiry; the same 298 identities/classes remain.
+export const TRIAGE_SHA256 = '9e8c99c719b057cb196ce7dbc1b82771bf5669104da47a922148c5c26a3c4186';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

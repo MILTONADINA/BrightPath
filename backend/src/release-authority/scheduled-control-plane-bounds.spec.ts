@@ -167,10 +167,11 @@ it('subscription-lifecycle combines two reviewed dunning pages and the existing 
       );
       const take = data.tenant_subscription.findMany.mock.calls[0][0].take;
       expect(take).toBe(500);
-      expect(data.tenant_subscription.updateMany).toHaveBeenCalledTimes(2);
-      expect(data.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
+      expect(data.tenant_subscription.updateMany).toHaveBeenCalledTimes(0);
+      expect(data.$queryRaw.mock.calls[1][0].strings.join('')).toContain(
         'LIMIT 100',
       );
+      expect(data.$queryRaw.mock.calls[0][0].values).toContain(500);
       capacity('subscription-lifecycle', take * 2 + 100);
     },
   );

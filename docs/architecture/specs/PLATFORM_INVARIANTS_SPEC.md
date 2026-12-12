@@ -17223,10 +17223,14 @@ These are deterministic local checks, not owner approval or release admission.
 
 **Applies to:** admitted subscription-lifecycle scheduled runs.
 
-**Normative:** Scheduled lifecycle execution MUST reuse the reviewed in-place
-trial/cancelled status updates and cursor-paginated past-due query; it MUST NOT
+**Normative:** Scheduled lifecycle execution MUST bound the in-place
+trial/cancelled status updates and reuse the cursor-paginated past-due query; it MUST NOT
 introduce another cross-tenant subscription enumerator. Dunning MUST process at
-most 1000 tenants per run using the existing 500-row pages. A run reaching that
+most 1000 tenants per run using the existing 500-row pages. Expiry MUST use a
+single atomic, locked in-place batch of at most 500 trial/trialing/cancelled
+subscriptions, sharing the 1000-item budget with dunning and reserving the
+existing 100-transfer ceiling within the declared 1100-item invocation bound.
+An expiry batch reaching its cap MUST record INDETERMINATE. A run reaching the dunning
 cap MUST record INDETERMINATE, not SUCCEEDED, and durably record the last tenant
 cursor in its control-plane terminal receipt. The next invocation MUST resume
 from the latest terminal receipt for the same installed target and operation,
@@ -17240,6 +17244,11 @@ and stored policy request more work.
 a capped lifecycle run reported as SUCCEEDED, another target's cursor being
 used, repeated effects on replay, or an oversized stored policy bypassing the
 absolute drain bound.
+
+**Why:** unbounded expiry updates can exceed the declared invocation budget
+before dunning starts; reserving a dunning page prevents expiry backlog from
+starving reminder progress, while durable cursors prevent later tenants from
+being skipped across bounded runs and process restarts.
 
 **Enforced by:** `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts`,
 `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,

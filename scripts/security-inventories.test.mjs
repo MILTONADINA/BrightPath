@@ -325,6 +325,16 @@ describe('INV-SEC-230 crypto scanner resolution', () => {
     );
   });
 
+  it('a scanned file with only an aliased verify call gets a signature row', () => {
+    const src =
+      "import { verify as verifyBytes } from 'node:crypto';\nexport const ok = (b, k, s) => verifyBytes(null, b, k, s);\n";
+    const { row } = scanCryptoSource('backend/src/x.ts', src);
+    assert.deepEqual(
+      row?.uses.map((u) => `${u.category}:${u.operation}`),
+      ['signature:node-sign-verify']
+    );
+  });
+
   it('a file whose only weak shape is a signature comparison still yields a finding', () => {
     const only = 'export const ok = (signature, expected) => signature === expected;\n';
     const { row, findings } = scanCryptoSource('backend/src/x.ts', only);

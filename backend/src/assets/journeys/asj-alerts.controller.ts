@@ -1,0 +1,47 @@
+import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { AssetJourneyAdmissionGuard } from './asj-admission.guard';
+import { AssetJourneyRead } from './asj-decorators';
+import { AssetJourneyAlertsService } from './asj-alerts.service';
+import {
+  AssetJourneyAlertsPageDto,
+  AssetJourneyAlertsQueryDto,
+} from './dto/asj-alerts.dto';
+
+/** FR-016 advisory stock and expiry alerts for the school administrator. */
+@ApiTags('Asset journeys')
+@ApiBearerAuth('supabase-jwt')
+@Controller('assets')
+@UseGuards(SupabaseGuard, AssetJourneyAdmissionGuard)
+export class AssetJourneyAlertsController {
+  constructor(private readonly alerts: AssetJourneyAlertsService) {}
+
+  @Get('stores/alerts')
+  @AssetJourneyRead('asset.alert.list')
+  @ApiOperation({
+    summary:
+      'Low-stock and 30-day expiry alerts (advisory, no ordering effect)',
+  })
+  @ApiResponse({ status: 200, type: AssetJourneyAlertsPageDto })
+  @ApiResponse({
+    status: 403,
+    description: 'Caller is not a school administrator',
+  })
+  list(
+    @Query() query: AssetJourneyAlertsQueryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.alerts.list(
+      req.user.sub,
+      query.organizationId,
+      query.page,
+      query.limit,
+    );
+  }
+}

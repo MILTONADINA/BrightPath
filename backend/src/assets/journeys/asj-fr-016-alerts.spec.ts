@@ -1,0 +1,383 @@
+import 'reflect-metadata';
+import { Reflector } from '@nestjs/core';
+import type { ExecutionContext } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { Prisma } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import {
+  ASSET_JOURNEY_ADMITTED_OPERATIONS,
+  ASSET_JOURNEY_OPERATION_KEY,
+  AssetJourneyAdmissionGuard,
+  RELEASE_OPERATION_DISABLED,
+} from './asj-admission.guard';
+import { AssetJourneyAlertsController } from './asj-alerts.controller';
+import { AssetJourneyAlertsService } from './asj-alerts.service';
+import {
+  addDays,
+  expiryWarningDays,
+  isLowStock,
+  type AlertRow,
+} from './asj-alerts.helper';
+import { AssetJourneyAlertsQueryDto } from './dto/asj-alerts.dto';
+
+const ROW = 'BP-BLUEPRINT-0761-001 FR-016';
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
+const SCHOOL = '22222222-2222-4222-8222-222222222222';
+const OTHER_SCHOOL = '33333333-3333-4333-8333-333333333333';
+const ADMIN = '44444444-4444-4444-8444-444444444444';
+const NOW = new Date('2026-12-12T12:00:00Z');
+const TODAY = '2026-12-12';
+
+interface Lot {
+  tenant_id: string;
+  organization_id: string;
+  item_id: string;
+  item_name: string;
+  unit: string | null;
+  lot: string | null;
+  expiry: string;
+  quantity: string;
+}
+interface Item {
+  id: string;
+  tenant_id: string;
+  organization_id: string;
+  is_active: boolean;
+  item_name: string;
+  unit: string | null;
+  quantity: number | null;
+  reorder_level: Prisma.Decimal | null;
+}
+type Roles = Array<{ role: string; organization_id: string | null }>;
+
+/**
+ * A read-only database fake that APPLIES the predicates the service sends, so
+ * an omitted tenant or school predicate leaks rows into the result. It has no
+ * write method at all: an alert that tried to order, pay or change stock would
+ * throw.
+ */
+function makeDb(opts: {
+  lots?: Lot[];
+  items?: Item[];
+  roles?: Roles;
+  timezone?: string;
+  tenant?: string | null;
+}) {
+  const sqlTexts: string[] = [];
+  const tenant = opts.tenant === undefined ? TENANT : opts.tenant;
+  const db = {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: tenant }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          opts.roles ?? [{ role: 'admin', organization_id: SCHOOL }],
+        ),
+    },
+    tenants: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ timezone: opts.timezone ?? 'UTC' }),
+    },
+    inventory_items: {
+      findMany: jest.fn(
+        (args: {
+          where: {
+            tenant_id: string;
+            organization_id: string;
+            is_active: boolean;
+          };
+        }) =>
+          Promise.resolve(
+            (opts.items ?? []).filter(
+              (i) =>
+                i.tenant_id === args.where.tenant_id &&
+                i.organization_id === args.where.organization_id &&
+                i.is_active === args.where.is_active,
+            ),
+          ),
+      ),
+    },
+    $queryRaw: jest.fn((sql: Prisma.Sql) => {
+      sqlTexts.push(sql.strings.join('?'));
+      const [tenantId, orgId, from, to] = sql.values as string[];
+      return Promise.resolve(
+        (opts.lots ?? []).filter(
+          (l) =>
+            l.tenant_id === tenantId &&
+            l.organization_id === orgId &&
+            l.expiry >= from &&
+            l.expiry <= to,
+        ),
+      );
+    }),
+  };
+  return { db, sqlTexts, service: new AssetJourneyAlertsService(db as never) };
+}
+
+function lot(expiry: string, over: Partial<Lot> = {}): Lot {
+  return {
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    item_id: '55555555-5555-4555-8555-555555555555',
+    item_name: 'Paracetamol',
+    unit: 'box',
+    lot: 'L1',
+    expiry,
+    quantity: '12.500000',
+    ...over,
+  };
+}
+
+function item(over: Partial<Item> = {}): Item {
+  return {
+    id: '66666666-6666-4666-8666-666666666666',
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    is_active: true,
+    item_name: 'Chalk',
+    unit: 'box',
+    quantity: 5,
+    reorder_level: null,
+    ...over,
+  };
+}
+
+async function alerts(
+  fake: ReturnType<typeof makeDb>,
+  org = SCHOOL,
+  page = 1,
+  limit = 100,
+): Promise<AlertRow[]> {
+  const out = await fake.service.list(ADMIN, org, page, limit, NOW);
+  return out.data;
+}
+
+describe('FR-016 stock and expiry alerts for the school administrator', () => {
+  it(`${ROW}: a lot expiring in exactly 30 days alerts, 31 days does not`, async () => {
+    const fake = makeDb({
+      lots: [
+        lot(addDays(TODAY, 30), { lot: 'D30' }),
+        lot(addDays(TODAY, 31), { lot: 'D31' }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.lot)).toEqual(['D30']);
+    expect(rows[0]).toMatchObject({
+      kind: 'EXPIRING_SOON',
+      expiry: '2027-01-11',
+      days_to_expiry: 30,
+      quantity: '12.500000',
+    });
+    expect(expiryWarningDays('2027-01-11', TODAY)).toBe(30);
+    expect(expiryWarningDays('2027-01-12', TODAY)).toBeNull();
+  });
+
+  it(`${ROW}: a lot expiring today alerts and an already expired lot is not an expiry warning`, async () => {
+    const fake = makeDb({
+      lots: [
+        lot(TODAY, { lot: 'TODAY' }),
+        lot(addDays(TODAY, -1), { lot: 'EXPIRED' }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.lot)).toEqual(['TODAY']);
+    expect(expiryWarningDays(addDays(TODAY, -1), TODAY)).toBeNull();
+    // The window the query sends starts today, so expired lots are not read.
+    const [, , from, to] = (fake.db.$queryRaw.mock.calls[0][0] as Prisma.Sql)
+      .values;
+    expect([from, to]).toEqual([TODAY, '2027-01-11']);
+  });
+
+  it(`${ROW}: the 30-day window uses the tenant calendar day, not the UTC day`, async () => {
+    // 12:00Z on 12 Dec is already 13 Dec in UTC+14, so 12 Dec is expired there.
+    const fake = makeDb({
+      timezone: 'Pacific/Kiritimati',
+      lots: [
+        lot('2026-12-12', { lot: 'GONE' }),
+        lot('2026-12-13', { lot: 'T' }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => [r.lot, r.days_to_expiry])).toEqual([['T', 0]]);
+  });
+
+  it(`${ROW}: quantity equal to the reorder level alerts, one above does not`, async () => {
+    const fake = makeDb({
+      items: [
+        item({
+          id: 'a',
+          quantity: 5,
+          reorder_level: new Prisma.Decimal('5.00'),
+        }),
+        item({
+          id: 'b',
+          quantity: 6,
+          reorder_level: new Prisma.Decimal('5.00'),
+        }),
+        item({
+          id: 'c',
+          quantity: 4,
+          reorder_level: new Prisma.Decimal('5.50'),
+        }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.item_id)).toEqual(['a', 'c']);
+    expect(rows[0]).toMatchObject({
+      kind: 'LOW_STOCK',
+      quantity: '5',
+      reorder_level: '5',
+    });
+    expect(rows[1].reorder_level).toBe('5.5');
+    expect(isLowStock(5, '5.00')).toBe(true);
+    expect(isLowStock(6, '5.00')).toBe(false);
+  });
+
+  it(`${ROW}: an unset reorder level defaults to 10`, async () => {
+    const fake = makeDb({
+      items: [
+        item({ id: 'a', quantity: 10, reorder_level: null }),
+        item({ id: 'b', quantity: 11, reorder_level: null }),
+        item({ id: 'c', quantity: 0, reorder_level: null }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.item_id)).toEqual(['a', 'c']);
+    expect(rows.every((r) => r.reorder_level === '10')).toBe(true);
+  });
+
+  it(`${ROW}: a negative or missing quantity never alerts and never throws`, async () => {
+    const fake = makeDb({
+      items: [
+        item({ id: 'neg', quantity: -3, reorder_level: null }),
+        item({ id: 'nul', quantity: null, reorder_level: null }),
+      ],
+    });
+    await expect(alerts(fake)).resolves.toEqual([]);
+    expect(isLowStock(Number.NaN, 10)).toBe(false);
+    expect(isLowStock('abc', 10)).toBe(false);
+    expect(isLowStock(-0.01, 10)).toBe(false);
+    expect(isLowStock(undefined, 10)).toBe(false);
+  });
+
+  it(`${ROW}: another school's and another tenant's items never appear`, async () => {
+    const fake = makeDb({
+      items: [
+        item({ id: 'mine' }),
+        item({ id: 'other-school', organization_id: OTHER_SCHOOL }),
+        item({ id: 'other-tenant', tenant_id: OTHER_TENANT }),
+        item({ id: 'inactive', is_active: false }),
+      ],
+      lots: [
+        lot(addDays(TODAY, 5), { item_id: 'lot-mine' }),
+        lot(addDays(TODAY, 5), {
+          item_id: 'lot-other-school',
+          organization_id: OTHER_SCHOOL,
+        }),
+        lot(addDays(TODAY, 5), {
+          item_id: 'lot-other-tenant',
+          tenant_id: OTHER_TENANT,
+        }),
+      ],
+    });
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.item_id).sort()).toEqual(['lot-mine', 'mine']);
+    const text = fake.sqlTexts[0];
+    expect(text).toContain('m.tenant_id =');
+    expect(text).toContain('m.organization_id =');
+    expect(text).toContain('i.tenant_id = m.tenant_id');
+  });
+
+  it(`${ROW}: only a school administrator of that school receives alerts`, async () => {
+    const teacher = makeDb({
+      roles: [{ role: 'teacher', organization_id: SCHOOL }],
+    });
+    await expect(alerts(teacher)).rejects.toMatchObject({ status: 403 });
+    const bursar = makeDb({
+      roles: [{ role: 'parent', organization_id: SCHOOL }],
+    });
+    await expect(alerts(bursar)).rejects.toMatchObject({ status: 403 });
+    const wrongSchool = makeDb({
+      roles: [{ role: 'admin', organization_id: OTHER_SCHOOL }],
+    });
+    await expect(alerts(wrongSchool)).rejects.toMatchObject({ status: 404 });
+    const noTenant = makeDb({ tenant: null });
+    await expect(alerts(noTenant)).rejects.toMatchObject({ status: 403 });
+    for (const f of [teacher, bursar, wrongSchool, noTenant]) {
+      expect(f.db.inventory_items.findMany).not.toHaveBeenCalled();
+      expect(f.db.$queryRaw).not.toHaveBeenCalled();
+    }
+  });
+
+  it(`${ROW}: an alert is advisory only and reads without any write`, async () => {
+    const fake = makeDb({
+      items: [item()],
+      lots: [lot(addDays(TODAY, 1))],
+    });
+    expect(await alerts(fake)).toHaveLength(2);
+    expect(Object.keys(fake.db.inventory_items)).toEqual(['findMany']);
+    expect(fake.sqlTexts).toHaveLength(1);
+    expect(fake.sqlTexts[0].trimStart().startsWith('SELECT')).toBe(true);
+    expect(fake.sqlTexts[0]).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    expect(fake.sqlTexts[0]).toContain("m.bucket = 'ON_HAND'");
+    expect(fake.sqlTexts[0]).toContain('HAVING SUM(m.quantity) > 0');
+  });
+
+  it(`${ROW}: the alert list is paginated at 100 and reports truncation honestly`, async () => {
+    const items = Array.from({ length: 130 }, (_, n) =>
+      item({ id: `i${String(n).padStart(3, '0')}`, quantity: 1 }),
+    );
+    const fake = makeDb({ items });
+    const first = await fake.service.list(ADMIN, SCHOOL, 1, 1000, NOW);
+    expect(first.data).toHaveLength(100);
+    expect(first.meta).toMatchObject({
+      page: 1,
+      limit: 100,
+      total: 130,
+      hasMore: true,
+      truncated: false,
+    });
+    const second = await fake.service.list(ADMIN, SCHOOL, 2, 1000, NOW);
+    expect(second.data).toHaveLength(30);
+    expect(second.meta.hasMore).toBe(false);
+
+    const dto = plainToInstance(AssetJourneyAlertsQueryDto, {
+      organizationId: 'not-a-uuid',
+      limit: '101',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'limit',
+      'organizationId',
+    ]);
+  });
+
+  it(`${ROW}: the alert read is denied until a signed profile lists it`, () => {
+    const handler = AssetJourneyAlertsController.prototype.list;
+    expect(Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, handler)).toBe(
+      'asset.alert.list',
+    );
+    expect(ASSET_JOURNEY_ADMITTED_OPERATIONS.has('asset.alert.list')).toBe(
+      false,
+    );
+    const guards: unknown[] =
+      Reflect.getMetadata(GUARDS_METADATA, AssetJourneyAlertsController) ?? [];
+    expect(guards).toContain(AssetJourneyAdmissionGuard);
+    const guard = new AssetJourneyAdmissionGuard(new Reflector());
+    const ctx = {
+      getHandler: () => handler,
+      getClass: () => AssetJourneyAlertsController,
+    } as unknown as ExecutionContext;
+    expect(() => guard.canActivate(ctx)).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: RELEASE_OPERATION_DISABLED }),
+      }),
+    );
+    expect(Reflect.getMetadata('THROTTLER:LIMITlong', handler)).toBe(10);
+  });
+});

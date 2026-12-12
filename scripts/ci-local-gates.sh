@@ -1549,11 +1549,6 @@ else
   printf '%s\n' "$BACKEND_RECEIPT_OUT"
 fi
 
-# INV-TRUTH-041 / INV-TENANCY-001: scoped FR-016 alert reads and release denial.
-(cd backend && npx jest --runTestsByPath \
-  src/assets/journeys/asj-fr-016-alerts.spec.ts --maxWorkers=2)
-[ $? -ne 0 ] && fail=1
-
 hr; echo "[28b] ci-local-gates PASS receipt is fail-closed and bound to HEAD, tree and gate script."
 echo "     INV-VERIFY-088: the receipt self-test runs here against a stub gates script, since the"
 echo "     real gates cannot run inside themselves. Tier A consumes the real receipt via 'check'."

@@ -823,9 +823,13 @@ subscription tier is granted by this runbook.
 ## 13. First-school administrator invitation, setup, acceptance and sign-in
 
 Use the existing provisioning invitation, not a second seed/operator SQL grant.
-The email must arrive through the admitted production delivery path; record only
-delivery outcome/time. Open `/accept#t=...&purpose=setup` in the intended
-browser without exporting the fragment. Complete the BFF setup/password
+Email is off at launch (owner ruling O10): the operator issues the invitation
+and the one-time link is returned once in the issuing response, over the
+authenticated operator session (INV-SEC-218). Hand it to the administrator in
+person or over an approved private channel; record only that it was handed over
+and when, never the link. A replay of the same intent returns no link; revoke and
+issue a new invitation to get a new one. Open `/accept#t=...&purpose=setup` in the
+intended browser without exporting the fragment. Complete the BFF setup/password
 ceremony, then accept the single-use invitation and sign in. Exact operation
 boundaries:
 
@@ -843,12 +847,12 @@ session-bound CSRF. Refresh/logout remain same-origin; browser JavaScript gets
 no provider bearer. Enroll administrator MFA if the approved profile requires it
 through its separately admitted ceremony, not the platform prerequisite class.
 
-Current `invitationSetupDeliveryBinding` returns the unconfigured delivery port
-for ALL release-restricted runtimes, including PRACTICE. Expect non-delivery/
-`INVITATION_UNUSABLE`, not an active administrator (P3). Setup/accept also need
-separate signed-profile admission; Amendment 4 does not exempt them. Changing
-SMTP/origin or signing the amendment will not remove that branch. Stop and
-record these gaps; do not enable development mail capture or public signup.
+Delivery is the in-app port (INV-SEC-219): it needs `BFF_PORTAL_ORIGIN` set to
+the exact https portal origin, otherwise issue withdraws the invitation. Setup
+and accept completion still need separate signed-profile admission (ADR-007
+Amendment 5, not yet accepted); until then production setup completion answers
+404 `RELEASE.OPERATION.DISABLED`. Stop and record that gap; do not enable
+development capture or public signup.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 

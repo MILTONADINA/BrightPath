@@ -3588,7 +3588,7 @@ Purpose step-up MUST persist its purpose-bound grant and applicable control-plan
 
 **Why:** owner ruling O10 (2026-12-11): the first release ships with email off, so staff hand over invitation links in-app. The Docker capture file and the mail sink are not production paths.
 
-**Enforced by:** `backend/src/identity/identity-invitation-in-app-issue.spec.ts` (first-issue link, replay without link, no origin without link, canary token absent from audit and row data, `Cache-Control` metadata on both routes, DTO projection onto the link-bearing response); `backend/src/identity/identity-invitation-issue.helper.cov.spec.ts`. The link builder is the already inventoried INVITATION site of `common/emailed-link-inventory.ts` (INV-SEC-185).
+**Enforced by:** `backend/src/identity/identity-invitation-in-app-issue.spec.ts` (first-issue link, replay without link, no origin without link, canary token absent from audit and row data, `Cache-Control` metadata on both routes, DTO projection onto the link-bearing response); `backend/src/identity/identity-invitation-issue.helper.cov.spec.ts`. The link builder is the already inventoried INVITATION site (INV-SEC-185).
 
 ### INV-SEC-219 — In-app invitation delivery MUST be a distinct, effect-free port and the only one a restricted runtime may bind
 

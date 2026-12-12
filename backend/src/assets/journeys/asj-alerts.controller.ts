@@ -35,11 +35,12 @@ export class AssetJourneyAlertsController {
   })
   list(
     @Query() query: AssetJourneyAlertsQueryDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: { user: { sub: string; tenant_id?: string | null } },
   ) {
     return this.alerts.list(
       req.user.sub,
       query.organizationId,
+      req.user.tenant_id,
       query.page,
       query.limit,
     );

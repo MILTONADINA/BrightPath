@@ -53,15 +53,24 @@ export class AssetJourneyAlertsService {
   async list(
     actorId: string,
     organizationId: string,
+    tenantId: string | null | undefined,
     page = 1,
     limit?: number,
     now: Date = new Date(),
   ) {
-    const tenantId = await this.authorize(actorId, organizationId);
-    const today = await resolveTenantLocalDate(this.prisma, tenantId, now);
+    const authorizedTenantId = await this.authorize(
+      actorId,
+      organizationId,
+      tenantId,
+    );
+    const today = await resolveTenantLocalDate(
+      this.prisma,
+      authorizedTenantId,
+      now,
+    );
     const [low, expiring] = await Promise.all([
-      this.lowStock(tenantId, organizationId),
-      this.expiring(tenantId, organizationId, today),
+      this.lowStock(authorizedTenantId, organizationId),
+      this.expiring(authorizedTenantId, organizationId, today),
     ]);
     const all = [...expiring.rows, ...low.rows];
     const take = clampJourneyLimit(limit);
@@ -79,9 +88,16 @@ export class AssetJourneyAlertsService {
   }
 
   /** Administrator of this school (or tenant-wide admin); foreign school 404. */
-  private async authorize(actorId: string, organizationId: string) {
+  private async authorize(
+    actorId: string,
+    organizationId: string,
+    tenantId: string | null | undefined,
+  ): Promise<string> {
+    if (!actorId || !tenantId) {
+      throw new ForbiddenException('The caller has no tenant');
+    }
     const profile = await this.prisma.profiles.findUnique({
-      where: { id: actorId },
+      where: { id: actorId, tenant_id: tenantId },
       select: { tenant_id: true },
     });
     if (!profile?.tenant_id) {

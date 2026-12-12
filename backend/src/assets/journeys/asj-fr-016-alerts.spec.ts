@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
-import type { ExecutionContext } from '@nestjs/common';
+import type { ValueProvider } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Test } from '@nestjs/testing';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
@@ -13,6 +15,7 @@ import {
 } from './asj-admission.guard';
 import { AssetJourneyAlertsController } from './asj-alerts.controller';
 import { AssetJourneyAlertsService } from './asj-alerts.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   addDays,
   expiryWarningDays,
@@ -58,7 +61,7 @@ type Roles = Array<{ role: string; organization_id: string | null }>;
  * write method at all: an alert that tried to order, pay or change stock would
  * throw.
  */
-function makeDb(opts: {
+async function makeDb(opts: {
   lots?: Lot[];
   items?: Item[];
   roles?: Roles;
@@ -69,7 +72,16 @@ function makeDb(opts: {
   const tenant = opts.tenant === undefined ? TENANT : opts.tenant;
   const db = {
     profiles: {
-      findUnique: jest.fn().mockResolvedValue({ tenant_id: tenant }),
+      findUnique: jest.fn(
+        (args: { where: { id: string; tenant_id?: string } }) =>
+          Promise.resolve(
+            args.where.id === ADMIN &&
+              (args.where.tenant_id === undefined ||
+                args.where.tenant_id === tenant)
+              ? { tenant_id: tenant }
+              : null,
+          ),
+      ),
     },
     user_roles: {
       findMany: jest
@@ -127,7 +139,18 @@ function makeDb(opts: {
       );
     }),
   };
-  return { db, sqlTexts, service: new AssetJourneyAlertsService(db as never) };
+  const provider: ValueProvider<typeof db> = {
+    provide: PrismaService,
+    useValue: db,
+  };
+  const module = await Test.createTestingModule({
+    providers: [AssetJourneyAlertsService, provider],
+  }).compile();
+  return {
+    db,
+    sqlTexts,
+    service: module.get<AssetJourneyAlertsService>(AssetJourneyAlertsService),
+  };
 }
 
 function lot(expiry: string, over: Partial<Lot> = {}): Lot {
@@ -159,18 +182,76 @@ function item(over: Partial<Item> = {}): Item {
 }
 
 async function alerts(
-  fake: ReturnType<typeof makeDb>,
+  fake: Awaited<ReturnType<typeof makeDb>>,
   org = SCHOOL,
   page = 1,
   limit = 100,
 ): Promise<AlertRow[]> {
-  const out = await fake.service.list(ADMIN, org, page, limit, NOW);
+  const out = await fake.service.list(ADMIN, org, TENANT, page, limit, NOW);
   return out.data;
 }
 
 describe('FR-016 stock and expiry alerts for the school administrator', () => {
+  it(`${ROW}: the controller uses only the authenticated principal tenant`, async () => {
+    const fake = await makeDb({ items: [item()] });
+    const controller = new AssetJourneyAlertsController(fake.service);
+    const query = plainToInstance(AssetJourneyAlertsQueryDto, {
+      organizationId: SCHOOL,
+      tenant_id: OTHER_TENANT,
+      page: 1,
+      limit: 25,
+    });
+    const result = await controller.list(query, {
+      user: { sub: ADMIN, tenant_id: TENANT },
+    });
+    expect(result.data.map((row) => row.item_id)).toEqual([item().id]);
+    expect(fake.db.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: ADMIN, tenant_id: TENANT },
+      select: { tenant_id: true },
+    });
+    expect(fake.db.user_roles.findMany).toHaveBeenCalledWith({
+      where: { user_id: ADMIN, tenant_id: TENANT },
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
+    });
+    await expect(
+      controller.list(query, { user: { sub: ADMIN } }),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(fake.db.profiles.findUnique).toHaveBeenCalledTimes(1);
+    expect(fake.db.$queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it(`${ROW}: a profile outside the authenticated tenant reads no roles or stock`, async () => {
+    const fake = await makeDb({ items: [item()], tenant: OTHER_TENANT });
+    await expect(
+      fake.service.list(ADMIN, SCHOOL, TENANT),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(fake.db.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: ADMIN, tenant_id: TENANT },
+      select: { tenant_id: true },
+    });
+    expect(fake.db.user_roles.findMany).not.toHaveBeenCalled();
+    expect(fake.db.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it(`${ROW}: an absent authenticated tenant reads no profile or stock`, async () => {
+    const fake = await makeDb({ items: [item()] });
+    await expect(
+      fake.service.list(ADMIN, SCHOOL, undefined),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(fake.db.profiles.findUnique).not.toHaveBeenCalled();
+    expect(fake.db.user_roles.findMany).not.toHaveBeenCalled();
+    expect(fake.db.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it(`${ROW}: a lot expiring in exactly 30 days alerts, 31 days does not`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       lots: [
         lot(addDays(TODAY, 30), { lot: 'D30' }),
         lot(addDays(TODAY, 31), { lot: 'D31' }),
@@ -189,7 +270,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: a lot expiring today alerts and an already expired lot is not an expiry warning`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       lots: [
         lot(TODAY, { lot: 'TODAY' }),
         lot(addDays(TODAY, -1), { lot: 'EXPIRED' }),
@@ -206,7 +287,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
 
   it(`${ROW}: the 30-day window uses the tenant calendar day, not the UTC day`, async () => {
     // 12:00Z on 12 Dec is already 13 Dec in UTC+14, so 12 Dec is expired there.
-    const fake = makeDb({
+    const fake = await makeDb({
       timezone: 'Pacific/Kiritimati',
       lots: [
         lot('2026-12-12', { lot: 'GONE' }),
@@ -218,7 +299,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: quantity equal to the reorder level alerts, one above does not`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       items: [
         item({
           id: 'a',
@@ -250,7 +331,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: an unset reorder level defaults to 10`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       items: [
         item({ id: 'a', quantity: 10, reorder_level: null }),
         item({ id: 'b', quantity: 11, reorder_level: null }),
@@ -263,7 +344,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: a negative or missing quantity never alerts and never throws`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       items: [
         item({ id: 'neg', quantity: -3, reorder_level: null }),
         item({ id: 'nul', quantity: null, reorder_level: null }),
@@ -277,7 +358,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: another school's and another tenant's items never appear`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       items: [
         item({ id: 'mine' }),
         item({ id: 'other-school', organization_id: OTHER_SCHOOL }),
@@ -305,19 +386,19 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: only a school administrator of that school receives alerts`, async () => {
-    const teacher = makeDb({
+    const teacher = await makeDb({
       roles: [{ role: 'teacher', organization_id: SCHOOL }],
     });
     await expect(alerts(teacher)).rejects.toMatchObject({ status: 403 });
-    const bursar = makeDb({
+    const bursar = await makeDb({
       roles: [{ role: 'parent', organization_id: SCHOOL }],
     });
     await expect(alerts(bursar)).rejects.toMatchObject({ status: 403 });
-    const wrongSchool = makeDb({
+    const wrongSchool = await makeDb({
       roles: [{ role: 'admin', organization_id: OTHER_SCHOOL }],
     });
     await expect(alerts(wrongSchool)).rejects.toMatchObject({ status: 404 });
-    const noTenant = makeDb({ tenant: null });
+    const noTenant = await makeDb({ tenant: null });
     await expect(alerts(noTenant)).rejects.toMatchObject({ status: 403 });
     for (const f of [teacher, bursar, wrongSchool, noTenant]) {
       expect(f.db.inventory_items.findMany).not.toHaveBeenCalled();
@@ -326,7 +407,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
   });
 
   it(`${ROW}: an alert is advisory only and reads without any write`, async () => {
-    const fake = makeDb({
+    const fake = await makeDb({
       items: [item()],
       lots: [lot(addDays(TODAY, 1))],
     });
@@ -350,8 +431,8 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
     const items = Array.from({ length: 130 }, (_, n) =>
       item({ id: `i${String(n).padStart(3, '0')}`, quantity: 1 }),
     );
-    const fake = makeDb({ items });
-    const first = await fake.service.list(ADMIN, SCHOOL, 1, 1000, NOW);
+    const fake = await makeDb({ items });
+    const first = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 1000, NOW);
     expect(first.data).toHaveLength(100);
     expect(first.meta).toMatchObject({
       page: 1,
@@ -360,7 +441,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
       hasMore: true,
       truncated: false,
     });
-    const second = await fake.service.list(ADMIN, SCHOOL, 2, 1000, NOW);
+    const second = await fake.service.list(ADMIN, SCHOOL, TENANT, 2, 1000, NOW);
     expect(second.data).toHaveLength(30);
     expect(second.meta.hasMore).toBe(false);
 
@@ -387,10 +468,11 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
       Reflect.getMetadata(GUARDS_METADATA, AssetJourneyAlertsController) ?? [];
     expect(guards).toContain(AssetJourneyAdmissionGuard);
     const guard = new AssetJourneyAdmissionGuard(new Reflector());
-    const ctx = {
-      getHandler: () => handler,
-      getClass: () => AssetJourneyAlertsController,
-    } as unknown as ExecutionContext;
+    const ctx = new ExecutionContextHost(
+      [],
+      AssetJourneyAlertsController,
+      handler,
+    );
     expect(() => guard.canActivate(ctx)).toThrow(
       expect.objectContaining({
         response: expect.objectContaining({ code: RELEASE_OPERATION_DISABLED }),

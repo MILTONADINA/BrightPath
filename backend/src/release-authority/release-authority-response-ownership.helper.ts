@@ -120,6 +120,21 @@ export function assertDeclaredBound(
   return bound;
 }
 
+/**
+ * A passthrough handler stages headers (BFF login/refresh stage the session
+ * cookie in issueSession()) before the fence encodes and bounds the body. When
+ * the fence or the handler then refuses, the staged Set-Cookie must not ride
+ * out on the error response: a refused login or refresh delivers no session.
+ * No-op once the header block is on the wire (nothing can be withdrawn then).
+ */
+export function discardStagedCookies(response: unknown): void {
+  if (typeof response !== 'object' || response === null) return;
+  if (responseStarted(response)) return;
+  const r = response as { removeHeader?: unknown };
+  if (typeof r.removeHeader === 'function')
+    (r.removeHeader as (name: string) => void).call(response, 'Set-Cookie');
+}
+
 /** True when any status line, header block or body byte has already been emitted. */
 export function responseStarted(response: unknown): boolean {
   if (typeof response !== 'object' || response === null) return false;

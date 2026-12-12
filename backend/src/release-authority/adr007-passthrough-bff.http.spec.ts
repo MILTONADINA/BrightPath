@@ -211,6 +211,33 @@ describe('INV-AUTHZ-043 production-mode real BFF passthrough HTTP', () => {
       'release_authority_denied_total{reason=RESPONSE_BOUND_EXCEEDED}',
     );
     expect(res.text).not.toContain(subjectReference.of(principal.userId));
+    // #909 review P2: issueSession() stages the session cookie before the
+    // body is encoded; a refused response must not deliver that session.
+    expect(lifecycle.passwordLogin).toHaveBeenCalledTimes(1);
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('a refused refresh delivers neither the rotated session cookie nor a body', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/web-session/login')
+      .set(browser)
+      .send({ email: 'staff@example.org', password: 'TEST-password' })
+      .expect(200);
+    const handle = cookies(login)[0]
+      .split(';')[0]
+      .slice(`${BFF_COOKIE}=`.length);
+    authority.setBound(8);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/web-session/refresh')
+      .set({
+        ...browser,
+        Cookie: `${BFF_COOKIE}=${handle}`,
+        'X-BP-CSRF': policy.csrfToken(handle),
+      })
+      .expect(503);
+    expect(lifecycle.refresh).toHaveBeenCalledTimes(1);
+    expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
   it('refuses undeclared passthrough response bounds before lifecycle effects', async () => {

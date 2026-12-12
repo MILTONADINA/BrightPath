@@ -22,7 +22,10 @@ import {
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { responseOwnership } from './release-authority-response-ownership.helper';
+import {
+  discardStagedCookies,
+  responseOwnership,
+} from './release-authority-response-ownership.helper';
 import { passthroughAuthority } from './testing/passthrough-http.fixtures';
 
 let handled = 0;
@@ -198,5 +201,23 @@ describe('INV-AUTHZ-043 raw and passthrough attacks over real HTTP gate/fence', 
     expect(
       responseOwnership(NextController, NextController.prototype.next),
     ).toBe('HANDLER_OWNED');
+  });
+});
+
+describe('#909 review P2: discardStagedCookies', () => {
+  it('removes a staged Set-Cookie only while the header block is unsent', () => {
+    const removeHeader = jest.fn();
+    discardStagedCookies({ headersSent: false, removeHeader });
+    expect(removeHeader).toHaveBeenCalledWith('Set-Cookie');
+    removeHeader.mockClear();
+    discardStagedCookies({ headersSent: true, removeHeader });
+    discardStagedCookies({ writableEnded: true, removeHeader });
+    expect(removeHeader).not.toHaveBeenCalled();
+  });
+
+  it('ignores values that are not a response', () => {
+    expect(() => discardStagedCookies(undefined)).not.toThrow();
+    expect(() => discardStagedCookies('response')).not.toThrow();
+    expect(() => discardStagedCookies({ headersSent: false })).not.toThrow();
   });
 });

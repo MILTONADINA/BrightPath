@@ -19,6 +19,7 @@ import {
 } from './release-authority-gate.helper';
 import {
   assertDeclaredBound,
+  discardStagedCookies,
   guardPassthroughResponse,
   responseOwnership,
   responseStarted,
@@ -96,6 +97,10 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
         }),
         catchError((error: unknown) => {
           lift();
+          // #909 review P2: a refused passthrough response (bound, fence
+          // recheck or handler error) never delivers the staged session cookie.
+          if (guard)
+            discardStagedCookies(context.switchToHttp().getResponse<unknown>());
           return handlerStarted
             ? this.recheckThenRethrow(request, error)
             : throwError(() => error);

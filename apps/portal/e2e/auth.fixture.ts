@@ -91,7 +91,7 @@ export const authRequirements = Object.fromEntries(
  * injection would skip that lifecycle and the AuthContext would render
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
-export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal) {
+export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal, beforeSubmit?: () => void) {
   const pair = credentialsOf(principal);
 
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
@@ -105,6 +105,7 @@ export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal)
   await emailInput.waitFor({ timeout: 30_000 });
   await emailInput.fill(pair.email);
   await passwordInput.fill(pair.password);
+  beforeSubmit?.();
   await submitBtn.click();
 }
 
@@ -197,7 +198,7 @@ async function loginViaUI(page: Page, principal: AuthPrincipal) {
   const diagnostic = observeSignIn(page, principal);
   try {
     diagnostic.stage('form-loading');
-    await submitPasswordSignIn(page, principal);
+    await submitPasswordSignIn(page, principal, diagnostic.begin);
     diagnostic.stage('password-submitted');
     const landing = await landingAfterThrottle(page, diagnostic);
     diagnostic.stage(landing);

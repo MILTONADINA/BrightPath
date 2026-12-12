@@ -30,10 +30,10 @@ export interface EmailedLinkEntry {
 export const EMAILED_LINK_INVENTORY: readonly EmailedLinkEntry[] = [
   {
     file: 'auth/web-ceremonies/recovery-ceremony.helper.ts',
-    site: '${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}',
+    site: '${this.deps.origin}${LINK_PATHS[purpose]}#token=${token}',
     class: 'CEREMONY_LINK',
     reason:
-      'Recovery and setup link: token from CeremonyLinkStore.issue (digest stored, consumed_at single use, expires_at, user-bound), carried in the fragment and mailed to the provider address of that user.',
+      'Recovery and setup link: token from CeremonyLinkStore.issue or issueStaff (digest stored, consumed_at single use, expires_at, user-bound), carried in the fragment and mailed to the provider address of that user, or, for a staff-issued reset (INV-SEC-220, email off), returned once to the authenticated administrator and never mailed.',
   },
   {
     file: 'auth/web-ceremonies/gotrue-ceremony-provider.helper.ts',

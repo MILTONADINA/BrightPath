@@ -104,6 +104,7 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals/:id/decision'],
   ['BP-INVITATION-ISSUE-001', 'POST /api/v1/identity/invitations'],
   ['BP-INVITATION-REVOKE-001', 'POST /api/v1/identity/invitations/:id/revoke'],
+  ['BP-INVITATION-REVOKE-001', 'POST /api/v1/identity/invitations/:id/reissue'],
   ['BP-GRANT-ISSUE-001', 'POST /api/v1/access/role-grants'],
   ['BP-GRANT-REVOKE-001', 'POST /api/v1/access/role-grants/:id/revocations'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars'],

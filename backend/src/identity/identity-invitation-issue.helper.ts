@@ -219,20 +219,31 @@ export function invitationIssueDigest(
 export async function writePendingInvitation(
   tx: Pick<Prisma.TransactionClient, 'identity_invitations' | 'audit_logs'>,
   ctx: Pick<InvitationIssueContext, 'tenantId' | 'actorUserId'>,
-  body: IdentityInvitationIssueDto,
+  body: Omit<IdentityInvitationIssueDto, 'contact_email'> &
+    Partial<Pick<IdentityInvitationIssueDto, 'contact_email'>>,
   secret: {
     token: string;
     expiresAt: Date;
     digest: string;
     relationshipId: string | null;
+    /** Reissue copies the revoked row's digest; no plaintext address exists then. */
+    contactDigest?: string;
   },
 ): Promise<{ id: string; state: string; expires_at: Date; version: number }> {
+  const contactDigest =
+    secret.contactDigest ??
+    (body.contact_email === undefined
+      ? null
+      : digestInvitationContact(body.contact_email));
+  if (contactDigest === null) {
+    throw new Error('A pending invitation needs a contact or a contact digest');
+  }
   const row = await tx.identity_invitations.create({
     data: {
       tenant_id: ctx.tenantId,
       organization_id: body.organization_id,
       token_hash: hashInvitationToken(secret.token),
-      intended_contact_digest: digestInvitationContact(body.contact_email),
+      intended_contact_digest: contactDigest,
       capability_ceiling_ref: body.capability_ceiling_ref,
       purpose: body.purpose ?? 'staff',
       relationship_id: secret.relationshipId,

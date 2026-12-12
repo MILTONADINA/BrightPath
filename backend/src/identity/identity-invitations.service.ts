@@ -20,13 +20,18 @@ import {
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import { reissueIdentityInvitation } from './identity-invitation-reissue.helper';
 import { withInvitationDenialAudit } from './identity-invitation-denial-audit.helper';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
-import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
+import {
+  authorizeGuardianInvitationIssue,
+  guardianInvitationAdmitted,
+} from './identity-guardian-invitation-gate.helper';
 import type {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationReissueDto,
   IdentityInvitationRevokeDto,
 } from './dto/identity-invitation.dto';
 
@@ -108,6 +113,33 @@ export class IdentityInvitationsService {
         invitationId,
         body,
         this.ports,
+      ),
+    );
+  }
+
+  /**
+   * INV-SEC-221: revoke a pending invitation and issue its replacement in one
+   * transaction; the one-time link is returned once. `roles` feeds the
+   * guardian capability re-check for a guardian invitation.
+   */
+  reissue(
+    ctx: InvitationIssueContext,
+    invitationId: string,
+    body: IdentityInvitationReissueDto,
+    roles: readonly string[],
+  ) {
+    return withInvitationDenialAudit(this.prisma, ctx, 'reissue', () =>
+      reissueIdentityInvitation(
+        {
+          prisma: this.prisma,
+          ports: this.ports,
+          linkOrigin: this.linkOrigin(),
+          authorizeGuardian: () =>
+            authorizeGuardianInvitationIssue(this.relationships, roles),
+        },
+        ctx,
+        invitationId,
+        body,
       ),
     );
   }

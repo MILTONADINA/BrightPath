@@ -137,3 +137,10 @@ export class IdentityInvitationAcceptedDto {
   })
   grant_id!: string;
 }
+
+/**
+ * Body of POST /identity/invitations/:id/reissue (INV-SEC-221): the same
+ * compare-and-set as a revoke. One `intent_id` names both the revoke of the
+ * pending row and the issue of its replacement.
+ */
+export class IdentityInvitationReissueDto extends IdentityInvitationRevokeDto {}

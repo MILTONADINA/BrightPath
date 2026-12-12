@@ -3,7 +3,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
 
 const logger = new Logger('InvitationDenialAudit');
-type InvitationOperation = 'issue' | 'revoke';
+type InvitationOperation = 'issue' | 'revoke' | 'reissue';
 
 /**
  * Catalogue denial-audited-no-payload (BP-INVITATION-ISSUE/REVOKE-001).

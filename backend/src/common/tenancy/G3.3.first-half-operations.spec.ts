@@ -650,7 +650,10 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     ).not.toContain('MISSING');
     // Amendment 4 adds nine decided controls/prerequisites and shifts the
     // finance boundary; none is added to the NOT_PROVEN exception set.
-    expect(GUARD_IDS.length).toBe(51);
+    // Owner ruling O10 added two catalogue entries (reissue, staff recovery
+    // link): the first half is the first floor(N/2), so one more id falls in it
+    // and is guard-decided (never added to NOT_PROVEN).
+    expect(GUARD_IDS.length).toBe(52);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

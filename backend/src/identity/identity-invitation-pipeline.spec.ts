@@ -22,6 +22,7 @@ import {
 } from './platform-administrator-invitations.controller';
 import { InvitationIssueGate } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import { idempotencyStore } from './identity-invitation-pipeline.spec-helper';
 
 /**
  * INV-SEC-218 through the real request pipeline: the global response,
@@ -57,58 +58,6 @@ const ROUTES = [
     body: PLATFORM_BODY,
   },
 ];
-
-function idempotencyStore() {
-  const rows = new Map<
-    string,
-    { response: unknown } & Record<string, unknown>
-  >();
-  const same = (a: unknown, b: unknown) =>
-    JSON.stringify(a) === JSON.stringify(b);
-  const collision = Object.assign(new Error('unique'), { code: 'P2002' });
-  return {
-    rows,
-    prisma: {
-      idempotency_keys: {
-        create: ({
-          data,
-        }: {
-          data: { key: string } & Record<string, unknown>;
-        }) => {
-          if (rows.has(data.key)) return Promise.reject(collision);
-          rows.set(data.key, { response: null, ...data });
-          return Promise.resolve({});
-        },
-        findFirst: ({ where }: { where: { key: string } }) =>
-          Promise.resolve(rows.get(where.key) ?? null),
-        update: ({ where, data }: { where: { key: string }; data: object }) => {
-          const row = rows.get(where.key);
-          if (!row) return Promise.reject(new Error('missing row'));
-          rows.set(where.key, { ...row, ...data });
-          return Promise.resolve({});
-        },
-        updateMany: ({
-          where,
-          data,
-        }: {
-          where: { key: string; response?: { equals: unknown } };
-          data: object;
-        }) => {
-          const row = rows.get(where.key);
-          if (
-            !row ||
-            (where.response && !same(row.response, where.response.equals))
-          )
-            return Promise.resolve({ count: 0 });
-          rows.set(where.key, { ...row, ...data });
-          return Promise.resolve({ count: 1 });
-        },
-        deleteMany: ({ where }: { where: { key: string } }) =>
-          Promise.resolve({ count: rows.delete(where.key) ? 1 : 0 }),
-      },
-    },
-  };
-}
 
 describe('INV-SEC-218 invitation link through the real request pipeline', () => {
   let app: INestApplication;

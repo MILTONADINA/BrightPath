@@ -147,10 +147,35 @@ disk_free_kb() {
   echo "$kb"
 }
 
+# Epoch seconds for a docker RFC3339 timestamp (GNU date, then BSD date). Fails
+# (non-zero) on anything it cannot parse, so callers keep the container.
+ts_epoch() {
+  local ts="${1%%.*}"
+  ts="${ts%Z}"
+  date -u -d "${ts}Z" +%s 2>/dev/null || date -j -u -f '%Y-%m-%dT%H:%M:%S' "$ts" +%s 2>/dev/null
+}
+
+# Remove exited containers that FINISHED more than 10 minutes ago. `container prune
+# --filter until=` compares CREATION time, so it would remove a long-lived service
+# container of a running job seconds after it exited; State.FinishedAt is the clock
+# that matters. Running/created containers are never listed; anything unparseable is kept.
+prune_old_exited_containers() {
+  local ids id fin cutoff old=()
+  ids="$(docker ps -a --filter status=exited --format '{{.ID}}' 2>/dev/null)" || return 1
+  cutoff=$(($(date +%s) - 600))
+  for id in $ids; do
+    fin="$(docker inspect -f '{{.State.FinishedAt}}' "$id" 2>/dev/null)" || continue
+    fin="$(ts_epoch "$fin")" || continue
+    [[ "$fin" =~ ^[0-9]+$ ]] || continue
+    if [ "$fin" -le "$cutoff" ]; then old+=("$id"); fi
+  done
+  if [ "${#old[@]}" -gt 0 ]; then docker rm "${old[@]}" >/dev/null 2>&1 || return 1; fi
+}
+
 # Reclaim space through the VM daemon only. Never volumes, never `system prune`,
 # never `image prune -a`, never a running container or the runner image.
 reclaim_vm_disk() {
-  docker container prune -f --filter until=10m >/dev/null 2>&1 || echo "reclaim: container prune failed" >&2
+  prune_old_exited_containers || echo "reclaim: container prune failed" >&2
   docker image prune -f >/dev/null 2>&1 || echo "reclaim: image prune failed" >&2
   docker builder prune -f --max-used-space 3GB >/dev/null 2>&1 || echo "reclaim: build cache trim failed" >&2
 }
@@ -185,11 +210,15 @@ supervise() {
   }
   trap on_term TERM INT
   while [ "$stopping" = 0 ]; do
+    # The guard can run for minutes and bash defers the TERM trap until it returns:
+    # re-check `stopping` before any sleep or token mint.
     if ! disk_guard "$slot"; then
+      if [ "$stopping" = 1 ]; then break; fi
       sleep "$backoff" & wait $! || true
       backoff="$(next_backoff "$backoff")"
       continue
     fi
+    if [ "$stopping" = 1 ]; then break; fi
     jobdir="${BASE}/${slot}/$(uuidgen | tr '[:upper:]' '[:lower:]')"
     if ! vm_mkdir "$jobdir"; then
       echo "slot ${slot}: could not create ${jobdir} in the VM; retry in ${backoff}s" >&2
@@ -311,7 +340,7 @@ if [ "${BASH_SOURCE[0]}" != "$0" ]; then return 0; fi
 cmd="${1:-}"
 case "$cmd" in
   start|supervise)
-    [[ "$MIN_FREE_GB" =~ ^[1-9][0-9]*$ ]] || { echo "BP_RUNNER_MIN_FREE_GB must be a positive integer (got '${MIN_FREE_GB}')" >&2; exit 2; } ;;
+    [[ "$MIN_FREE_GB" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "BP_RUNNER_MIN_FREE_GB must be a positive integer of at most 6 digits (got '${MIN_FREE_GB}')" >&2; exit 2; } ;;
 esac
 case "$cmd" in
   start)

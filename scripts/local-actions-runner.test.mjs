@@ -434,7 +434,8 @@ test('disk guard: low disk that reclaim cannot fix mints no token, starts nothin
   const err = await superviseUntil(sb, /holding/, 'the hold message');
   assert.match(err, /slot 1: VM disk 10 GB free < 25 GB; holding/);
   const log = readLog(sb, '.all');
-  assert.match(log, /^container prune -f --filter until=10m$/m);
+  assert.match(log, /^ps -a --filter status=exited --format/m);
+  assert.doesNotMatch(log, /container prune/);
   assert.match(log, /^image prune -f$/m);
   assert.match(log, /^builder prune -f --max-used-space 3GB$/m);
   assert.doesNotMatch(log, /volume prune|system prune|image prune .*-a|--all/);
@@ -478,10 +479,11 @@ test('disk guard: unmeasurable free space holds (fails closed) with no token', a
 });
 
 test('disk guard: an invalid BP_RUNNER_MIN_FREE_GB is rejected at startup, a valid one is honoured', async () => {
-  for (const bad of ['abc', '0', '-5', '2.5', '25GB']) {
+  for (const bad of ['abc', '0', '-5', '2.5', '25GB', '99999999999999999999', '1000000']) {
     const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
     sb.env.BP_RUNNER_MIN_FREE_GB = bad;
-    const r = spawnSync('bash', [SCRIPT, 'supervise', '1'], { env: sb.env, encoding: 'utf8' });
+    // timeout: a regressed validator would otherwise start a real supervise loop and hang.
+    const r = spawnSync('bash', [SCRIPT, 'supervise', '1'], { env: sb.env, encoding: 'utf8', timeout: 5000, killSignal: 'SIGKILL' });
     assert.equal(r.status, 2, bad);
     assert.match(r.stderr, /BP_RUNNER_MIN_FREE_GB must be a positive integer/, bad);
     assert.equal(readLog(sb, '.gh.all'), '', bad);
@@ -496,4 +498,64 @@ test('disk guard: an invalid BP_RUNNER_MIN_FREE_GB is rejected at startup, a val
   child.kill('SIGTERM');
   await waitExit(child);
   assert.doesNotMatch(readLog(sb, '.all'), /prune/);
+});
+
+// Fail fast: a regressed guard must fail by assertion, never hang CI.
+const GUARD_TIMEOUT = { timeout: 60000 };
+
+test('disk guard: only containers that FINISHED over 10 minutes ago are removed', GUARD_TIMEOUT, async () => {
+  const stub =
+    'case "$1" in\n' +
+    'ps) printf "oldfin\\nnewfin\\nbadts\\n"; exit 0;;\n' +
+    'inspect) case "$4" in oldfin) echo 2020-01-01T00:00:00.123456789Z;; newfin) date -u +%Y-%m-%dT%H:%M:%S.000000000Z;; *) echo garbage;; esac; exit 0;;\n' +
+    'esac\nexit 0';
+  const sb = sandbox({ docker: stub.replace(/\\n/g, '\n'), gh: 'echo tok' });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  await superviseUntil(sb, /holding/, 'the hold message');
+  const log = readLog(sb, '.all');
+  assert.match(log, /^rm oldfin$/m);
+  assert.doesNotMatch(log, /rm .*(newfin|badts)/);
+  assert.doesNotMatch(log, /container prune|rm -f/);
+});
+
+test('disk guard: a held slot backs off 5s then 10s, never busy-loops', GUARD_TIMEOUT, async () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  const sleepLog = join(sb.dir, 'sleep.log');
+  const shim = join(sb.dir, 'bin', 'sleep');
+  writeFileSync(shim, `#!/bin/bash\necho "$1" >>"${sleepLog}"\nexec /bin/sleep 0.05\n`);
+  chmodSync(shim, 0o755);
+  await superviseUntil(sb, /holding[\s\S]*holding[\s\S]*holding/, 'three hold messages');
+  const sleeps = readFileSync(sleepLog, 'utf8').trim().split('\n');
+  assert.deepEqual(sleeps.slice(0, 3), ['5', '10', '20']);
+});
+
+test('disk guard: TERM while the guard reclaims stops promptly, no backoff sleep, no token (hold path)', GUARD_TIMEOUT, async () => {
+  const sb = sandbox({
+    docker: 'case "$1 $2" in "builder prune") touch "$DOCKER_LOG.reclaiming"; /bin/sleep 2;; esac; exit 0',
+    gh: 'echo tok',
+  });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.reclaiming`), 'the reclaim to start');
+  const t0 = Date.now();
+  child.kill('SIGTERM');
+  await waitExit(child);
+  assert.ok(Date.now() - t0 < 4000, `exit took ${Date.now() - t0}ms (a 5s backoff sleep ran)`);
+  assert.equal(readLog(sb, '.gh.all'), '');
+});
+
+test('disk guard: TERM while the guard reclaims never mints a token (pass path)', GUARD_TIMEOUT, async () => {
+  const sb = sandbox({
+    docker: 'case "$1 $2" in "builder prune") touch "$DOCKER_LOG.reclaiming"; /bin/sleep 1;; esac; exit 0',
+    gh: 'echo tok',
+  });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  sb.env.BP_TEST_DF_AFTER_KB = HIGH_KB;
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.reclaiming`), 'the reclaim to start');
+  child.kill('SIGTERM');
+  await waitExit(child);
+  assert.equal(readLog(sb, '.gh.all'), '', 'no token for a slot that is shutting down');
+  noRunnerStarted(readLog(sb, '.all'));
 });

@@ -100,17 +100,19 @@ store, volumes and build cache. On 2026-12-11 it filled and jobs died with
 `No space left on device`. Before a slot creates a workdir or mints a
 registration token it measures free space on the VM filesystem holding
 `BP_RUNNER_BASE` (`df -Pk` in a throwaway container on the VM's own disk). If
-free space is below `BP_RUNNER_MIN_FREE_GB` (default 25, a positive integer;
+free space is below `BP_RUNNER_MIN_FREE_GB` (default 25, a positive integer of at most 6 digits;
 anything else makes `start`/`supervise` exit 2) it reclaims, through the VM
 daemon only:
 
-- `docker container prune -f --filter until=10m` (stopped containers older than 10 minutes)
+- `docker rm` of exited containers whose `State.FinishedAt` is more than 10 minutes ago
+  (not `container prune --filter until=`, which compares creation time and would take a
+  long-lived service container seconds after it exited; unparseable timestamps are kept)
 - `docker image prune -f` (dangling images only)
 - `docker builder prune -f --max-used-space 3GB` (keep about 3 GB of build cache)
 
 It then measures again. If it is still below the threshold, it logs
 `slot N: VM disk X GB free < Y GB; holding` and backs off (5s doubling to 300s)
-without minting a token. If free space cannot be measured or parsed it holds the
+without minting a token; a TERM during the guard stops the slot at once. If free space cannot be measured or parsed it holds the
 same way (fail closed). A healthy disk runs no prune at all.
 
 It never prunes volumes, never runs `docker system prune` or `docker image prune -a`,

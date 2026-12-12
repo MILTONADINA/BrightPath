@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:8c255bcf77d48f628609c6bbf562f551803d425424c8c804f29e0001c86b2179",
-  "count": 3318,
+  "digest": "sha256:6fda9da75254fb0723fa1ad1819195c95008929e0b32219a95808c9bd72e4d76",
+  "count": 3320,
   "unclassified_count": 67,
   "operations": [
     {
@@ -33816,6 +33816,24 @@
       "source": "backend/src/identity/identity-invitations.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/identity/invitations/:id/reissue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/invitations/:id/reissue",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InvitationIssueGate",
+        "InvitationReissueCapabilityGuard",
+        "RecentReauthGuard",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/identity-invitation-reissue.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/identity/invitations/:id/revoke",
       "surface": "backend-http",
       "method": "POST",
@@ -33873,6 +33891,23 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/users/:userId/recovery-link",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecentReauthGuard",
+        "RecoveryAssistGate",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/identity-recovery-assist.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/immunizations",

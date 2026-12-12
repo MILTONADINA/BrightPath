@@ -7090,6 +7090,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/identity/contact-changes/{id}/operator-evidence',
     tags: ['Identity'],
   },
+  IdentityInvitationReissueController_reissue: {
+    method: 'POST',
+    path: '/api/v1/identity/invitations/{id}/reissue',
+    tags: ['Identity'],
+  },
   IdentityInvitationsController_accept: {
     method: 'POST',
     path: '/api/v1/identity/invitations/accept',
@@ -7119,6 +7124,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/identities/unlink',
     tags: ['Auth ceremonies'],
+  },
+  IdentityRecoveryAssistController_issue: {
+    method: 'POST',
+    path: '/api/v1/identity/users/{userId}/recovery-link',
+    tags: ['Identity'],
   },
   ImmunizationsController_coverage: {
     method: 'GET',

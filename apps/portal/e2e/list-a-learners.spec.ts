@@ -27,8 +27,8 @@ import {
  * Row 51 creates learner records only; no seeded class is required. Both an
  * empty class slot and a synthetic, unresolved class hint are exercised. A
  * supplied class is advisory and is not saved. This is not proof of row 21
- * BP-ENROLMENT-CREATE-001: authorized prerequisite + placement and membership
- * read-back remain NOT_PROVEN, separate from this creation-only journey.
+ * BP-ENROLMENT-CREATE-001: list-a-enrolment.ts separately authorizes a prerequisite,
+ * places a fresh learner and reads the membership back through durable intent replay.
  *
  * The portal has no navigation into the withdraw screen; it is reached by its
  * route with the enrolment id, exactly as a deep link would.

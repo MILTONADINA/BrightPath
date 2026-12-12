@@ -236,6 +236,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.utilization.read',
+  // asset.alert.list is an advisory-only read, with no second-actor duty.
+  'asset.alert.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

@@ -50,10 +50,11 @@ import {
 // dispatch plus 13 existing timetable routes add 14 typed catalogue bindings.
 // Verified by this suite against the full AppModule graph after both picks.
 // Item 20 adds its reissue/recovery-link binding (3235); FR-016 adds
-// GET /api/v1/assets/stores/alerts (non-catalogued, deny-only).
+// GET /api/v1/assets/stores/alerts (asset.alert.list, catalogued but unadmitted).
 const COMPILED_BINDINGS = 3236;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 128;
+// asset.alert.list adds one typed read binding, not a compiled route or admission.
+const TYPED_CATALOGUE_BINDINGS = 129;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

@@ -653,7 +653,8 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Owner ruling O10 added two catalogue entries (reissue, staff recovery
     // link): the first half is the first floor(N/2), so one more id falls in it
     // and is guard-decided (never added to NOT_PROVEN).
-    expect(GUARD_IDS.length).toBe(52);
+    // asset.alert.list makes N=136; finance.provider.reconcile enters the first half.
+    expect(GUARD_IDS.length).toBe(53);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

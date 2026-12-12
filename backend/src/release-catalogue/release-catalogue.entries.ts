@@ -4115,6 +4115,45 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  {
+    // Feature 58 FR-016 / O-58-8: item 39's row proof names
+    // BP-BLUEPRINT-0761-001. Listing this advisory read never admits it.
+    catalogue_operation_id: 'asset.alert.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assets/stores/alerts',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0761-001',
+    acceptance_ids: ['BP-BLUEPRINT-0761-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ASSET_STOCK_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'asset-journey-admission',
+      'school-administrator-role',
+      'tenant-school-predicate',
+      'read-only',
+      'report-throttle',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; re-request the page; no effect to replay',
+    purpose:
+      'show the school administrator advisory low-stock and 30-day expiry alerts from the stores ledger',
+    resource_scope:
+      'active store items and signed ON_HAND movements at the authenticated tenant and requested leaf organizationId, covered by a current admin role row at that school or tenant-wide',
+    duty_separation:
+      'read-only; school administrator role only; never orders, pays or changes stock',
+    projection:
+      'at most 100 alert rows per page with exact quantity and reorder-level strings, item identity/name/unit, lot, calendar expiry and days to expiry; pagination and source-scan truncation are explicit',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:asset.alert.list',
+  },
 ];
 
 /**

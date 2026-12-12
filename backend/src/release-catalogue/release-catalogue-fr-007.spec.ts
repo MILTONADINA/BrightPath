@@ -207,6 +207,8 @@ const PINNED: Record<string, string> = {
   'timetable.version.exception_record':
     'POST /api/v1/timetables/versions/:id/exceptions',
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
+  // asset.alert.list adds one immutable read binding; it is not release admission.
+  'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

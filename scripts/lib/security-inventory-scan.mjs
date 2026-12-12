@@ -773,7 +773,7 @@ export const FINDING_RULES = [
     id: 'hard-coded-key-material',
     test: (line) =>
       !isCommentLine(line) &&
-      /\b\w*(?:secret|private_?key|signing_?key|api_?key|hmac_?key|encryption_?key|pepper)\w*\s*[:=]\s*['"`][A-Za-z0-9+/=_\-]{16,}['"`]/i.test(
+      /\b\w*(?:secret|private_?key|signing_?key|api_?key|hmac_?key|encryption_?key|pepper)\w*\s*[:=]\s*['"`][A-Za-z0-9+/=_-]{16,}['"`]/i.test(
         line
       ) &&
       !/[:=]\s*['"`][A-Z][A-Z0-9_]+['"`]/.test(line) &&

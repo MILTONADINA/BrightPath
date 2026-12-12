@@ -658,6 +658,10 @@ import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_li
 import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_receive201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_advisory_page_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_advisory_row_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_alert_row_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_alerts_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/asset_journey_alerts_meta_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_alerts_page_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_class_activation_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_class_activation_row_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_commitment_dto.dart';
@@ -5862,6 +5866,10 @@ part 'serializers.g.dart';
   AssetJourneyAcquisitionControllerReceive201Response,
   AssetJourneyAdvisoryPageDto,
   AssetJourneyAdvisoryRowDto,
+  AssetJourneyAlertRowDto,
+  AssetJourneyAlertsControllerList200Response,
+  AssetJourneyAlertsMetaDto,
+  AssetJourneyAlertsPageDto,
   AssetJourneyClassActivationDto,
   AssetJourneyClassActivationRowDto,
   AssetJourneyCommitmentDto,

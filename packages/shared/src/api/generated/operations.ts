@@ -2010,6 +2010,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/assets/receipts',
     tags: ['Asset journeys'],
   },
+  AssetJourneyAlertsController_list: {
+    method: 'GET',
+    path: '/api/v1/assets/stores/alerts',
+    tags: ['Asset journeys'],
+  },
   AssetJourneyCustodyController_acknowledge: {
     method: 'POST',
     path: '/api/v1/assets/handovers/{id}/acknowledgement',

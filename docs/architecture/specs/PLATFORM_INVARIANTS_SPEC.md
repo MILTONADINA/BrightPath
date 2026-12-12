@@ -102,6 +102,33 @@ for the clause, and the clause cites the test.
 
 ## INV-TRUTH — what the product shows a user must be true
 
+### INV-TRUTH-041 — Stock alerts MUST use the scoped stores ledger and remain advisory
+
+**Applies to:** Feature 58 FR-016, `GET /assets/stores/alerts` (O-58-8; owner rulings O10, 2026-12-11).
+
+**Normative:** Alerts MUST be restricted to the school administrator role and the
+authorized tenant/school. Low stock MUST compare signed `ON_HAND` movements for
+`store_items` against `min_stock_level` (10 when unset), including zero and the
+threshold and excluding negative quantities. The separate `inventory_items`
+board and legacy stored balances MUST NOT supply this stores balance. Expiry
+warnings MUST include only positive remaining `ON_HAND` lot sums expiring from
+the tenant calendar day through day 30 inclusive, never expired lots; item joins
+MUST match tenant and school as well as identity. Alerts MUST NOT order, pay or
+change stock. `asset.alert.list` MUST remain denied until a signed profile admits
+it; local proof MUST NOT imply release admission.
+
+**Falsified by:** a foreign-school lot, an exhausted lot, a day-31 or expired lot
+warning; a stored legacy balance controlling a stores alert; an alert effecting
+a purchase, payment or stock mutation; or an unadmitted success path.
+
+**Why:** The initial FR-016 implementation read the unrelated admin inventory
+board for low stock while expiry used the stores ledger. That split can warn
+about another population and miss depleted store items. O-58-8 fixes the source
+and warning boundaries without granting purchasing or release authority.
+
+**Enforced by:** `backend/src/assets/journeys/asj-fr-016-alerts.spec.ts`
+(row proofs collected by the backend Jest suite).
+
 ### INV-TRUTH-001 — An error MUST NOT be rendered as data
 
 **Applies to:** backend, portal, flutter, edge
@@ -6108,6 +6135,35 @@ they receive.
 enumerates every non-204 2xx response and fails a description-only success
 response outside its shrink-only debt set; the POST /audit-logs decorator is
 pinned by `backend/src/audit/audit-post-response-schema.spec.ts`.
+
+### INV-CONTRACT-044 — Advisory alert projection MUST preserve the complete declared page
+
+**Applies to:** backend advisory stock and expiry alert responses.
+
+**Normative:** The alert route MUST bind its published response DTO to runtime
+response projection. The page, nested row array and pagination metadata MUST
+declare every service-returned client field, including nullable values and exact
+decimal strings. Projection MUST preserve these fields for both low-stock and
+expiry alerts and discard undeclared fields at every nested level. Adding the
+binding MUST NOT increase the route-wide unprojected ceiling or weaken the
+projected floor. A compiled alert binding outside the typed release catalogue
+MUST remain refused with `404 RELEASE.OPERATION.DISABLED`.
+
+**Falsified by:** an alert field lost in projection, an undeclared page, row or
+metadata field reaching the client, or the uncatalogued alert binding deferring
+to its domain handler in a release-restricted runtime.
+
+**Why:** A Swagger response declaration alone does not bind runtime projection.
+Without that binding, undeclared service fields can reach clients; an incomplete
+nested DTO can instead discard legitimate alert fields or pagination metadata.
+
+**Enforced by:**
+`backend/src/assets/journeys/asj-fr-016-alerts.spec.ts` exercises the real service
+and response interceptor with both alert kinds and undeclared nested fields;
+`backend/src/common/validation/response-projection-route-wide.spec.ts` pins the
+route-wide ratchet;
+`backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts`
+enumerates every compiled binding and proves refusal outside the catalogue.
 
 ### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
 

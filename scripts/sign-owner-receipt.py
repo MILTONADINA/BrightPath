@@ -90,13 +90,17 @@ def profile_r2_section8(data: bytes) -> list[str]:
     """PROFILE-R2 says it is not ready for signature while its section 8 lists open work."""
     lines = data.decode().splitlines()
     heading = "## 8. Not ready for signature until"
-    if heading not in lines:
+    marked = [line for line in lines if line.startswith("## 8.")]
+    if marked == ["## 8. Signature readiness: no open items"]:
         return []
+    require(lines.count(heading) == 1 and marked == [heading],
+            "PROFILE-R2 section 8 is not in its reviewed form; refusing until it is reviewed again")
     start = lines.index(heading) + 1
     end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
     open_items = [line.split(".")[0] for line in lines[start:end] if re.match(r"^\d+\. ", line)]
     return ["section 8 still lists " + str(len(open_items)) + " open items (" + ", ".join(open_items)
-            + ") before signature"] if open_items else []
+            + ") before signature" if open_items else "section 8 is present but lists no item; it must be"
+            " retitled 'Signature readiness: no open items' by a reviewed change"]
 
 
 def signed_state(item: dict) -> str:
@@ -106,9 +110,9 @@ def signed_state(item: dict) -> str:
         if spec["kind"] == "new" and target.exists():
             return "receipt exists at " + spec["path"]
         if spec["kind"] == "edit" and target.is_file():
-            for line in target.read_text().splitlines():
-                if line.startswith(SIGNED_STATUS):
-                    return spec["path"] + ": " + line
+            status = next((line for line in target.read_text().splitlines() if line.startswith("Status: ")), "")
+            if status.startswith(SIGNED_STATUS):
+                return spec["path"] + ": " + status
     return ""
 
 
@@ -128,7 +132,7 @@ ITEMS = {
     },
     "A5": {
         "title": "ADR-007 Amendment 5 (four pre-principal operations for the first school, rows 4, 6 and 11)",
-        "pins": {A5: "27a0912478ef6ed8dcb4ab162f3ab1f6d581bfebf288a3e1d0dcc56abb482717"},
+        "pins": {A5: "8f43a9fef2351291718147f348a8abadf93179c28e9ef9ff6ac5dcae03b451a7"},
         "modes": {
             "ACCEPT": {"phrase": "ACCEPT ADR-007 AMENDMENT 5", "kind": "edit", "path": A5, "old": A5_STATUS,
                        "new": lambda date: (
@@ -290,7 +294,8 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     print(payload.decode(), end="" if payload.endswith(b"\n") else "\n")
     require(A4.owner_confirms(spec["phrase"], "these bytes"), "owner did not confirm")
     checked_pins(item)
-    require(not item.get("blocked") or not item["blocked"](), "the receipt is no longer signable; refusing")
+    require(mode != "ACCEPT" or not item.get("blocked") or not item["blocked"](),
+            "the receipt is no longer signable; refusing")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
     require(git("rev-parse", "HEAD") == head, "HEAD moved during confirmation")
     target = ROOT / spec["path"]
@@ -348,7 +353,7 @@ def main() -> None:
         preview(args.item, item, blocked)
         print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
         return
-    require(not blocked, args.item + " is not signable: " + "; ".join(blocked))
+    require(args.mode != "ACCEPT" or not blocked, args.item + " is not signable: " + "; ".join(blocked))
     sign(args.item, item, args.mode, args.allowed_signers)
 
 

@@ -1,7 +1,7 @@
 # ADR-007 Amendment 5: pre-principal operations for the first school (rows 4, 6 and 11)
 
 Status: DRAFT — NOT ACCEPTED, NOT SIGNED. Drafted 2026-12-11 by an agent under
-a delegated decision (`docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md`,
+a delegated decision (`docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md` on PR #872's branch,
 delegated and NOT owner-signed). Only the owner can accept it, by the owner's
 own signed commit. This draft grants no authority, adds no catalogue entry and
 changes no manifest. ADR-007, TRUST-R4 and the three signed `PRE_PRINCIPAL` ids
@@ -39,7 +39,21 @@ it. Its MFA and system-mail rows are not part of this amendment and have no
 authority; each would need its own amendment and owner signature.
 
 `POST /api/v1/identity/invitations/accept` does not become `PRE_PRINCIPAL`:
-row 11's acceptance is the setup-complete ceremony.
+row 11's acceptance is the setup-complete ceremony. Only the routes in the table
+are named: the older `auth/recovery/complete` and `auth/setup/complete` routes in
+`backend/src/auth-ceremonies/recovery.controller.ts` are not admitted.
+
+**Mail is not admitted.** Delivery of recovery and setup links is not part of
+this amendment. Until a separate amendment admits system mail,
+`auth.bff.recovery_start` sends no mail and no setup link is mailed, so neither
+ceremony can be enabled for real users; a signature approves no mail path.
+
+**The recovery identifier selects only its own account.** The identifier sent to
+`auth.bff.recovery_start` selects only the account whose own recovery link would
+be issued; the mailbox selects no tenant, school, grant, profile or scope, and on
+completion the account derives only from server state. Section 7's rule that no
+caller-supplied account identifier selects anything is read this way for this one
+id, as section 7 already reads it for sign-in.
 
 ## Abuse budgets, uniform answers and audit (stated here in full)
 
@@ -50,7 +64,7 @@ test-only.
 
 | Operations | Abuse budget | Uniform answer | Durable audit | Proof still required |
 |---|---|---|---|---|
-| `auth.bff.recovery_start` | Existing durable per-normalized-identifier, coarse per-address and global issuance limits; `SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK` within its window at reservation | The same accepted status and body for existing, missing, disabled and withheld-mail accounts; no delivery detail and no account existence | Issuance, reserved effect, initiation and a redacted denial reason; no address, token or body | The full admitted route proof |
+| `auth.bff.recovery_start` | Existing durable per-normalized-identifier, coarse per-address and global issuance limits; `SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK` within its window at reservation | The same accepted status and body for existing, missing, disabled and withheld-mail accounts; no delivery detail and no account existence | Issuance, reserved effect, initiation and a redacted denial reason; no address, token or body | `production-mail-admission.spec.ts` and the existing recovery suites prove parts; the full combined admitted route proof is still required, and needs the mail amendment above |
 | `auth.bff.recovery_complete`, `auth.bff.setup_complete` | Existing purpose-bound token guess, lifetime and claim ceilings; no reset on retry | The same invalid-link answer for expired, consumed and foreign tokens; no session is issued and a fresh sign-in is required | The exact token-bound claim and completion, and the credential and session fences | The existing completion suites, including same-intent replay and different-intent refusal, and the production catalogue fixture |
 | `identity.principal.bind` | Not yet defined: row 4 has no implementation (item 2 below) | Not yet defined | Not yet defined | Its budget, uniform answer, audit and tests are stated and reviewed in the change that builds it, before its entry can be enabled |
 
@@ -70,8 +84,11 @@ test-only.
   boot-installed baseline lists exactly the three sign-in, refresh and logout
   operations and never lists any of these four. Each of the four can be enabled
   only by a trusted, in-window `ENABLED` `PUBLICATION` manifest that is not the
-  boot baseline, under Amendment 4's other rules, as Amendment 4 already
-  requires for tenant provisioning.
+  boot baseline, by the same manifest conditions Amendment 4 applies to tenant
+  provisioning, applied to these ids by this amendment. That manifest replaces
+  the baseline through Amendment 4's release-control operations and still lists
+  the three section 7 ids. Amendment 4's statement that the baseline-only
+  pre-principal boundary remains unchanged stays true.
 
 ## What is still required after signing
 
@@ -92,10 +109,17 @@ each is checked by an existing gate:
    honest. Signing this amendment does not close that decision.
 3. Signed release-profile rows (PROFILE-R2 is unsigned) and new artifact and
    manifest signatures bound to the built catalogue.
+4. An owner receipt superseding TRUST-R4 (which binds the three signed ids) for
+   exactly these four ids.
+5. A separate, owner-signed amendment admitting system mail for recovery and
+   setup links, before either ceremony serves real users.
 
 ## What a signature attests
 
 That the owner accepts these four ids, and only these, into ADR-007 section 7's
 closed `PRE_PRINCIPAL` list, with the scope and pre-principal conditions and the
 rules stated above; that Amendment 4's boot baseline stays exactly the three;
-and that row 4 waits on its implementation and its own decision.
+and that row 4 waits on its implementation and its own decision. A signature
+approves no credential channel for any of the four, no mail path, and no budget,
+answer, audit or test for `identity.principal.bind`; those need their own review,
+and that id stays disabled until then.

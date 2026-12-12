@@ -80,12 +80,12 @@ test('refusals before any key is read: signed items, invalid mode, blocked PROFI
       assert.match(again.stderr, new RegExp(`REFUSING: ${key} is already signed by the owner`));
     }
   }
-  assert.equal(run(root, ['A5', 'sign']).status, 2);
+  assert.match(run(root, ['A5', 'ACCEPT']).stderr, /REFUSING: signing requires --allowed-signers/);
   const show = run(root, ['PROFILE-R2', 'show']);
   const sign = run(root, ['PROFILE-R2', 'ACCEPT', '--allowed-signers', '/nonexistent']);
   assert.equal(sign.status, 2);
-  if (/Signable now: NO/.test(show.stdout)) assert.match(sign.stderr, /REFUSING: PROFILE-R2 is not signable: /);
-  if (/section 8 still lists/.test(show.stdout)) assert.match(sign.stderr, /section 8 still lists \d+ open items/);
+  assert.match(show.stdout, /^Signable now: NO:/m); // section 8 lists open work in the reviewed receipt
+  assert.match(sign.stderr, /REFUSING: PROFILE-R2 is not signable: .*section 8 still lists \d+ open items/);
 });
 
 test('refusals in a private clone: wrong digest, dirty tree, existing receipt or branch, no TTY', () => {
@@ -109,6 +109,31 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
   assert.match(notOffered.stderr, /REFUSING: ACCEPT is not offered for A3/);
   assert.match(run(wt, ['ADR012-O1-O6', 'ACCEPT']).stderr, /REFUSING: signing requires --allowed-signers/);
   const args = ['ADR012-O1-O6', 'ACCEPT', '--allowed-signers', '/nonexistent'];
+
+  // An edit-kind item whose first status line is signed reports signed and refuses.
+  const A5 = 'docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md';
+  const a5 = readFileSync(join(wt, A5), 'utf8');
+  writeFileSync(join(wt, A5), a5.replace('Status: DRAFT — NOT ACCEPTED, NOT SIGNED.', 'Status: ACCEPTED BY THE OWNER x — SIGNED.'));
+  git('add', '-A');
+  commit('stand-in signed A5');
+  assert.match(run(wt, ['A5', 'show']).stdout, /^Already signed by the owner: /m);
+  assert.match(run(wt, ['A5', 'REJECT', '--allowed-signers', '/nonexistent']).stderr, /REFUSING: A5 is already signed/);
+  writeFileSync(join(wt, A5), a5);
+  git('add', '-A');
+  commit('A5 back to its reviewed bytes');
+
+  // A renamed section 8 heading fails closed instead of reading as no open items.
+  const R2 = 'docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md';
+  const r2 = readFileSync(join(wt, R2), 'utf8');
+  writeFileSync(join(wt, R2), r2.replace('## 8. Not ready for signature until', '## 8. Not ready for signature until:'));
+  git('add', '-A');
+  commit('renamed section 8 heading');
+  const renamed = run(wt, ['PROFILE-R2', 'show']);
+  assert.equal(renamed.status, 2);
+  assert.match(renamed.stderr, /REFUSING: .*bytes differ from the reviewed digest|section 8 is not in its reviewed form/);
+  writeFileSync(join(wt, R2), r2);
+  git('add', '-A');
+  commit('PROFILE-R2 back to its reviewed bytes');
 
   const noTty = run(wt, args);
   assert.equal(noTty.status, 2);

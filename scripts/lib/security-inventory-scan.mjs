@@ -462,7 +462,7 @@ function groupSites(lines, kindOf) {
 // Cryptography
 // ---------------------------------------------------------------------------------------------
 
-/** [category, operation, pattern]; the first match on a line wins, so order is specific → general. */
+/** [category, operation, pattern]; every pattern matching a line is a use of that line. */
 export const CRYPTO_PATTERNS = [
   ['tls', 'reject-unauthorized', /\brejectUnauthorized\s*:/],
   ['tls', 'process-tls-override', /NODE_TLS_REJECT_UNAUTHORIZED/],
@@ -559,25 +559,131 @@ export const DART_CRYPTO_PATTERNS = [
   ],
 ];
 
-export function cryptoUseOf(line, dart = false) {
-  if (isCommentLine(line)) return null;
+const CRYPTO_MODULE = String.raw`['"](?:node:)?crypto['"]`;
+const CRYPTO_IMPORT = new RegExp(
+  String.raw`\bimport\s+(?!type\b)([^;'"]*?)\s*\bfrom\s*${CRYPTO_MODULE}`,
+  'g'
+);
+const CRYPTO_REQUIRE = new RegExp(
+  String.raw`\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*${CRYPTO_MODULE}\s*\)`,
+  'g'
+);
+
+/**
+ * Blanks line and block comments so a commented-out import is not read as a live binding and a
+ * comment inside `import { a, /* c *\/ b }` cannot hide a specifier. String literals ('', "", ``)
+ * are copied through so `'// x'` is not mistaken for a comment; newlines are kept.
+ * Boundary: it does not understand regex literals or `${ }` nesting inside template strings, so a
+ * quote character inside a regex literal can shift string state for the rest of the file.
+ */
+export function stripJsComments(source) {
+  let out = '';
+  for (let i = 0; i < source.length;) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+    } else if (c === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      out += ' ' + source.slice(i, stop).replace(/[^\n]/g, '');
+      i = stop;
+    } else if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== c && (c === '`' || source[j] !== '\n')) {
+        j += source[j] === '\\' ? 2 : 1;
+      }
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Local names under which a file binds node:crypto: `names` maps a local identifier to the
+ * exported function it aliases (`import { verify as verifyBytes }`, `const { sign } = require(...)`),
+ * `namespaces` holds default, namespace and whole-module bindings (`import * as nc`,
+ * `import { default as c }`, `const c = require(...)`, `const { default: c } = require(...)`).
+ * Comments are stripped first (see stripJsComments).
+ * Still NOT resolved: re-exports (`export { verify } from 'node:crypto'`), a binding re-assigned or
+ * passed through another variable, dynamic `import()` results not bound by `const`/`let`/`var`,
+ * shadowing by a local function of the same name, and `import x = require()` (TypeScript).
+ */
+export function cryptoBindingsOf(rawSource) {
+  const source = stripJsComments(rawSource);
+  const names = new Map();
+  const namespaces = new Set();
+  const take = (clause) => {
+    for (const part of clause.split(/,(?![^{]*\})/)) {
+      const piece = part.trim();
+      if (!piece) continue;
+      const ns = piece.match(/^\*\s*as\s+([\w$]+)$/);
+      if (ns) namespaces.add(ns[1]);
+      else if (/^[\w$]+$/.test(piece)) namespaces.add(piece);
+      else if (piece.startsWith('{'))
+        for (const spec of piece.slice(1, piece.lastIndexOf('}')).split(',')) {
+          const m = spec.trim().match(/^(?!type\s)([\w$]+)(?:\s*(?:as|:)\s*([\w$]+))?$/);
+          if (!m) continue;
+          if (m[1] === 'default' && m[2]) namespaces.add(m[2]);
+          else names.set(m[2] ?? m[1], m[1]);
+        }
+    }
+  };
+  for (const m of source.matchAll(CRYPTO_IMPORT)) take(m[1]);
+  for (const m of source.matchAll(CRYPTO_REQUIRE)) take(m[1]);
+  return { names, namespaces };
+}
+
+/** Rewrites a call through an imported alias to its canonical node:crypto spelling. */
+function canonicalCryptoLine(line, bindings) {
+  let out = line;
+  for (const [local, exported] of bindings.names) {
+    if (local === exported && exported !== 'sign' && exported !== 'verify') continue;
+    const canonical =
+      exported === 'sign' || exported === 'verify' ? `crypto.${exported}` : exported;
+    out = out.replace(
+      new RegExp(String.raw`(?<![\w$.])${local.replace(/\$/g, '\\$')}(?=\s*\()`, 'g'),
+      canonical
+    );
+  }
+  for (const ns of bindings.namespaces)
+    if (ns !== 'crypto')
+      out = out.replace(
+        new RegExp(String.raw`(?<![\w$.])${ns.replace(/\$/g, '\\$')}\.`, 'g'),
+        'crypto.'
+      );
+  return out;
+}
+
+/** Every distinct crypto operation on one line (`verify(null, b, createPublicKey(k), s)` is two). */
+export function cryptoUsesOf(line, dart = false, bindings = null) {
+  if (isCommentLine(line)) return [];
+  const found = [];
   if (dart) {
     const code = stripTrailingComment(line);
     for (const [category, operation, re, algo] of DART_CRYPTO_PATTERNS) {
       const m = code.match(re);
       if (!m) continue;
       const algorithm = typeof algo === 'function' ? algo(m) : algo;
-      return { category, operation, algorithm: algorithm ?? null };
+      found.push({ category, operation, algorithm: algorithm ?? null });
     }
-    return null;
+    return found;
   }
-  for (const [category, operation, re] of CRYPTO_PATTERNS) {
-    if (re.test(line)) {
-      const algorithms = [...line.matchAll(ALGORITHM)].map((m) => m[1].toUpperCase());
-      return { category, operation, algorithm: [...new Set(algorithms)].sort().join('+') || null };
-    }
-  }
-  return null;
+  const code = bindings ? canonicalCryptoLine(line, bindings) : line;
+  const algorithms = [...code.matchAll(ALGORITHM)].map((m) => m[1].toUpperCase());
+  const algorithm = [...new Set(algorithms)].sort().join('+') || null;
+  for (const [category, operation, re] of CRYPTO_PATTERNS)
+    if (re.test(code)) found.push({ category, operation, algorithm });
+  return found;
+}
+
+/** The first operation on a line, or null; kept for callers that want a single answer. */
+export function cryptoUseOf(line, dart = false, bindings = null) {
+  return cryptoUsesOf(line, dart, bindings)[0] ?? null;
 }
 
 /**
@@ -785,7 +891,242 @@ export const CRYPTO_FINDING_REVIEW = Object.fromEntries([
     'accepted',
     RANDOM_UUID_FALLBACK
   ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/audit/audit-platform-chain.helper.ts',
+    'parsed.signature !== local.signature ||',
+    'accepted',
+    'compares the stored checkpoint signature with the mirrored copy of the same server-held record while verifying the chain; both operands are server-side data, no caller supplies either, and no per-attempt response timing is exposed'
+  ),
+  review(
+    'hard-coded-key-material',
+    'backend/src/audit/audit-search-fixture.helper.ts',
+    "changes: { secret: 'PAYLOAD-SENSITIVE' },",
+    'accepted',
+    'a sentinel string in a test-fixture helper used to prove redaction; not key material and never authenticates anything'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/audit/audit-verify-custody.helper.ts',
+    'parsed.signature !== local.signature',
+    'accepted',
+    'compares the stored checkpoint signature with the mirrored copy of the same server-held record while verifying the chain; both operands are server-side data, no caller supplies either, and no per-attempt response timing is exposed'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/common/client-contract-symmetry.helper.ts',
+    'if (oldSig === newSig) return true;',
+    'accepted',
+    'the signature here is an API type signature string compared while diffing contracts at build time, not a cryptographic signature or MAC'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/common/client-contract-symmetry.helper.ts',
+    'if (base(oldSig) !== base(newSig)) return false;',
+    'accepted',
+    'the signature here is an API type signature string compared while diffing contracts at build time, not a cryptographic signature or MAC'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/finance/finance-gateway-settings.util.ts',
+    'publishableMode === secretMode &&',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/finance/platform-stripe-configuration.helper.ts',
+    'if (!secretMode || !publishableMode || secretMode !== publishableMode) {',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'backend/src/finance/subscription-mpesa-provider.helper.ts',
+    'return querySecret === webhookSecret ? url.toString() : null;',
+    'accepted',
+    'validates an operator-configured callback URL against the configured webhook secret at configuration time; both operands are server-held configuration and no caller-supplied value is compared, so there is no timing oracle'
+  ),
+  review(
+    'non-constant-time-compare',
+    'supabase/functions/get-platform-stripe-settings/settings-contract.ts',
+    'if (!secretMode || !publishableMode || secretMode !== publishableMode) {',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'supabase/functions/initiate-mpesa-payment/callback-url.ts',
+    'if (!presentedSecret?.trim() || presentedSecret !== normalizeWebhookSecret(webhookSecret)) {',
+    'accepted',
+    'validates an operator-configured callback URL against the configured webhook secret at configuration time; both operands are server-held configuration and no caller-supplied value is compared, so there is no timing oracle'
+  ),
+  review(
+    'non-constant-time-compare',
+    'supabase/functions/stripe-webhook/tenant-signing-secret.ts',
+    'stripeModeFromPlatformSecret(options.platformSecretKey) !==',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'supabase/functions/stripe-webhook/tenant-signing-secret.ts',
+    'if (stripeModeFromPlatformSecret(secret) !== options.expectedLivemode) {',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'supabase/functions/verify-email-otp/integrity.ts',
+    'classifyOtpConsumption(await operations.consumeOtp(otpRecord)) ===',
+    'accepted',
+    'compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/components/auth/ChangePasswordPrompt.tsx',
+    'if (newPassword !== confirmPassword) {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/components/auth/signup/types.ts',
+    '.refine((data) => data.password === data.confirmPassword, {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/components/onboarding/steps/user/identity-password-schema.ts',
+    '}).refine((data) => data.password === data.confirmPassword, {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/components/settings/PasswordSettings.tsx',
+    'if (passwordSettings.newPassword !== passwordSettings.confirmPassword) {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/components/web-session/LinkCompletionForm.tsx',
+    'if (password !== confirm) {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/hooks/usePaymentGatewaySettings.ts',
+    '(left.consumer_secret ?? "") === (right.consumer_secret ?? "") &&',
+    'accepted',
+    "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/hooks/usePaymentGatewaySettings.ts',
+    '(left.secret_key ?? "") === (right.secret_key ?? "") &&',
+    'accepted',
+    "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/hooks/usePaymentGatewaySettings.ts',
+    '(left.webhook_secret ?? "") === (right.webhook_secret ?? "") &&',
+    'accepted',
+    "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/pages/ResetPassword.tsx',
+    'if (newPassword !== confirmPassword) {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/pages/ResetPassword.tsx',
+    '{confirmPassword && newPassword !== confirmPassword && (',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/pages/acceptInvitationHelpers.ts',
+    'if (requireConfirmation && password !== confirmPassword) {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/pages/acceptInvitationSchema.ts',
+    '}).refine((data) => data.password === data.confirmPassword, {',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'non-constant-time-compare',
+    'apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx',
+    'if (password !== confirmPassword) errors.confirmPassword = "Passwords don\'t match";',
+    'accepted',
+    'compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check'
+  ),
+  review(
+    'dart-non-constant-time-compare',
+    'apps/flutter/lib/core/auth/auth_hydration.dart',
+    'state.status == AuthStatus.passwordChangeRequired ||',
+    'accepted',
+    'compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret'
+  ),
+  review(
+    'dart-non-constant-time-compare',
+    'apps/flutter/lib/core/router/auth_compliance_routes.dart',
+    'if (location == passwordChangeRequiredRoute || location == mfaRequiredRoute) {',
+    'accepted',
+    'compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret'
+  ),
+  review(
+    'dart-non-constant-time-compare',
+    'apps/flutter/lib/features/sync_conflicts/screens/sync_conflict_screen.dart',
+    'outcome != SyncConflictResolveOutcome.notPermitted) {',
+    'accepted',
+    'compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret'
+  ),
 ]);
+
+/** One source file: its crypto-use row (null when it has none) and its weak-shape findings. */
+export function scanCryptoSource(file, source) {
+  const lines = source.split('\n');
+  const dart = file.endsWith('.dart');
+  const uses = new Map();
+  const bindings = dart ? null : cryptoBindingsOf(source);
+  // A weak shape is a finding even in a file with no recognised crypto operation (a bare
+  // `signature === expected`), so findings are collected before the no-uses early exit.
+  const findings = findingsOf(file, source);
+  lines.forEach((line, i) => {
+    for (const use of cryptoUsesOf(line, dart, bindings)) {
+      const key = `${use.category} ${use.operation} ${use.algorithm ?? ''}`;
+      const prev = uses.get(key) ?? { ...use, count: 0, lines: [] };
+      prev.count += 1;
+      prev.lines.push(i + 1);
+      uses.set(key, prev);
+    }
+  });
+  if (uses.size === 0) return { row: null, findings };
+  const row = {
+    file,
+    surface: surfaceOf(file),
+    uses: [...uses.values()].sort((a, b) =>
+      `${a.category}${a.operation}${a.algorithm}`.localeCompare(
+        `${b.category}${b.operation}${b.algorithm}`
+      )
+    ),
+    key_sources: envKeysOf(source).filter((k) => KEY_SOURCE_KEY.test(k)),
+  };
+  return { row, findings };
+}
 
 export function scanCrypto() {
   const rows = [];
@@ -795,31 +1136,9 @@ export function scanCrypto() {
     ...filesUnder(WEB_ROOTS, 'web'),
     ...filesUnder(FLUTTER_ROOTS, 'dart'),
   ]) {
-    const source = readFileSync(join(REPO_ROOT, file), 'utf8');
-    const lines = source.split('\n');
-    const dart = file.endsWith('.dart');
-    const uses = new Map();
-    lines.forEach((line, i) => {
-      const use = cryptoUseOf(line, dart);
-      if (!use) return;
-      const key = `${use.category} ${use.operation} ${use.algorithm ?? ''}`;
-      const prev = uses.get(key) ?? { ...use, count: 0, lines: [] };
-      prev.count += 1;
-      prev.lines.push(i + 1);
-      uses.set(key, prev);
-    });
-    if (uses.size === 0) continue;
-    rows.push({
-      file,
-      surface: surfaceOf(file),
-      uses: [...uses.values()].sort((a, b) =>
-        `${a.category}${a.operation}${a.algorithm}`.localeCompare(
-          `${b.category}${b.operation}${b.algorithm}`
-        )
-      ),
-      key_sources: envKeysOf(source).filter((k) => KEY_SOURCE_KEY.test(k)),
-    });
-    findings.push(...findingsOf(file, source));
+    const scanned = scanCryptoSource(file, readFileSync(join(REPO_ROOT, file), 'utf8'));
+    if (scanned.row) rows.push(scanned.row);
+    findings.push(...scanned.findings);
   }
   const reviewed = findings.map((f) => {
     const review = CRYPTO_FINDING_REVIEW[findingKey(f)];

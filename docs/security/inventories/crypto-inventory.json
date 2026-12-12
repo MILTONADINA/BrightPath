@@ -19,22 +19,62 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 676,
+    "files": 677,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 264,
+      "hash": 265,
       "kdf": 7,
       "key-storage": 3,
       "mac": 26,
       "random": 499,
-      "signature": 10,
+      "signature": 17,
       "webcrypto": 48
     },
-    "findings": 6,
+    "findings": 35,
     "unreviewed_findings": 0
   },
   "findings": [
+    {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/audit/audit-platform-chain.helper.ts",
+      "line": 366,
+      "code": "parsed.signature !== local.signature ||",
+      "disposition": "accepted",
+      "review": "compares the stored checkpoint signature with the mirrored copy of the same server-held record while verifying the chain; both operands are server-side data, no caller supplies either, and no per-attempt response timing is exposed"
+    },
+    {
+      "rule": "hard-coded-key-material",
+      "file": "backend/src/audit/audit-search-fixture.helper.ts",
+      "line": 165,
+      "code": "changes: { secret: 'PAYLOAD-SENSITIVE' },",
+      "disposition": "accepted",
+      "review": "a sentinel string in a test-fixture helper used to prove redaction; not key material and never authenticates anything"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/audit/audit-verify-custody.helper.ts",
+      "line": 23,
+      "code": "parsed.signature !== local.signature",
+      "disposition": "accepted",
+      "review": "compares the stored checkpoint signature with the mirrored copy of the same server-held record while verifying the chain; both operands are server-side data, no caller supplies either, and no per-attempt response timing is exposed"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/common/client-contract-symmetry.helper.ts",
+      "line": 302,
+      "code": "if (oldSig === newSig) return true;",
+      "disposition": "accepted",
+      "review": "the signature here is an API type signature string compared while diffing contracts at build time, not a cryptographic signature or MAC"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/common/client-contract-symmetry.helper.ts",
+      "line": 304,
+      "code": "if (base(oldSig) !== base(newSig)) return false;",
+      "disposition": "accepted",
+      "review": "the signature here is an API type signature string compared while diffing contracts at build time, not a cryptographic signature or MAC"
+    },
     {
       "rule": "weak-hash-or-cipher",
       "file": "backend/src/common/graph-surface-contracts-policy-helper.ts",
@@ -52,6 +92,14 @@
       "review": "RFC 4122 name-based UUID version 5, which the RFC defines over SHA-1; a deterministic idempotency id, not a security digest"
     },
     {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/finance/finance-gateway-settings.util.ts",
+      "line": 101,
+      "code": "publishableMode === secretMode &&",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
       "rule": "weak-hash-or-cipher",
       "file": "backend/src/finance/payment-edit-disposition.helper.ts",
       "line": 129,
@@ -60,12 +108,164 @@
       "review": "RFC 4122 name-based UUID version 5 (SHA-1 by definition) for a deterministic legacy-status correction id, not a security digest"
     },
     {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/finance/platform-stripe-configuration.helper.ts",
+      "line": 29,
+      "code": "if (!secretMode || !publishableMode || secretMode !== publishableMode) {",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "backend/src/finance/subscription-mpesa-provider.helper.ts",
+      "line": 51,
+      "code": "return querySecret === webhookSecret ? url.toString() : null;",
+      "disposition": "accepted",
+      "review": "validates an operator-configured callback URL against the configured webhook secret at configuration time; both operands are server-held configuration and no caller-supplied value is compared, so there is no timing oracle"
+    },
+    {
       "rule": "hard-coded-key-material",
       "file": "backend/src/integrations/lms-video-webhook.helper.ts",
       "line": 48,
       "code": "const TIMING_PAD_SECRET = 'lms-video-webhook-timing-pad';",
       "disposition": "accepted",
       "review": "not key material: a public pad so the no-secret branch still spends one HMAC computation and the response time does not reveal whether a sandbox secret exists; nothing is authenticated with it"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "supabase/functions/get-platform-stripe-settings/settings-contract.ts",
+      "line": 38,
+      "code": "if (!secretMode || !publishableMode || secretMode !== publishableMode) {",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "supabase/functions/initiate-mpesa-payment/callback-url.ts",
+      "line": 42,
+      "code": "if (!presentedSecret?.trim() || presentedSecret !== normalizeWebhookSecret(webhookSecret)) {",
+      "disposition": "accepted",
+      "review": "validates an operator-configured callback URL against the configured webhook secret at configuration time; both operands are server-held configuration and no caller-supplied value is compared, so there is no timing oracle"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "supabase/functions/stripe-webhook/tenant-signing-secret.ts",
+      "line": 181,
+      "code": "stripeModeFromPlatformSecret(options.platformSecretKey) !==",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "supabase/functions/stripe-webhook/tenant-signing-secret.ts",
+      "line": 234,
+      "code": "if (stripeModeFromPlatformSecret(secret) !== options.expectedLivemode) {",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "supabase/functions/verify-email-otp/integrity.ts",
+      "line": 117,
+      "code": "classifyOtpConsumption(await operations.consumeOtp(otpRecord)) ===",
+      "disposition": "accepted",
+      "review": "compares an enumerated label (a Stripe key mode, a consumption outcome or an enum value), not a secret; the identifier merely contains the word secret or signature"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/components/auth/ChangePasswordPrompt.tsx",
+      "line": 28,
+      "code": "if (newPassword !== confirmPassword) {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/components/auth/signup/types.ts",
+      "line": 34,
+      "code": ".refine((data) => data.password === data.confirmPassword, {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/components/onboarding/steps/user/identity-password-schema.ts",
+      "line": 9,
+      "code": "}).refine((data) => data.password === data.confirmPassword, {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/components/settings/PasswordSettings.tsx",
+      "line": 39,
+      "code": "if (passwordSettings.newPassword !== passwordSettings.confirmPassword) {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/components/web-session/LinkCompletionForm.tsx",
+      "line": 76,
+      "code": "if (password !== confirm) {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/hooks/usePaymentGatewaySettings.ts",
+      "line": 24,
+      "code": "(left.consumer_secret ?? \"\") === (right.consumer_secret ?? \"\") &&",
+      "disposition": "accepted",
+      "review": "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/hooks/usePaymentGatewaySettings.ts",
+      "line": 34,
+      "code": "(left.secret_key ?? \"\") === (right.secret_key ?? \"\") &&",
+      "disposition": "accepted",
+      "review": "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/hooks/usePaymentGatewaySettings.ts",
+      "line": 35,
+      "code": "(left.webhook_secret ?? \"\") === (right.webhook_secret ?? \"\") &&",
+      "disposition": "accepted",
+      "review": "form dirty-state comparison of two copies of the user's own settings inside the browser; no secret is compared against a server value"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/pages/ResetPassword.tsx",
+      "line": 63,
+      "code": "if (newPassword !== confirmPassword) {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/pages/ResetPassword.tsx",
+      "line": 141,
+      "code": "{confirmPassword && newPassword !== confirmPassword && (",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/pages/acceptInvitationHelpers.ts",
+      "line": 51,
+      "code": "if (requireConfirmation && password !== confirmPassword) {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/pages/acceptInvitationSchema.ts",
+      "line": 10,
+      "code": "}).refine((data) => data.password === data.confirmPassword, {",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
     },
     {
       "rule": "math-random-security-value",
@@ -82,6 +282,38 @@
       "code": "return `intent-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;",
       "disposition": "accepted",
       "review": "fallback only when crypto.randomUUID is missing (pre-2022 browsers); the value is an idempotency/intent key that the backend binds to actor and scope, not a credential, so predictability grants nothing"
+    },
+    {
+      "rule": "non-constant-time-compare",
+      "file": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx",
+      "line": 111,
+      "code": "if (password !== confirmPassword) errors.confirmPassword = \"Passwords don't match\";",
+      "disposition": "accepted",
+      "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"
+    },
+    {
+      "rule": "dart-non-constant-time-compare",
+      "file": "apps/flutter/lib/core/auth/auth_hydration.dart",
+      "line": 98,
+      "code": "state.status == AuthStatus.passwordChangeRequired ||",
+      "disposition": "accepted",
+      "review": "compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret"
+    },
+    {
+      "rule": "dart-non-constant-time-compare",
+      "file": "apps/flutter/lib/core/router/auth_compliance_routes.dart",
+      "line": 27,
+      "code": "if (location == passwordChangeRequiredRoute || location == mfaRequiredRoute) {",
+      "disposition": "accepted",
+      "review": "compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret"
+    },
+    {
+      "rule": "dart-non-constant-time-compare",
+      "file": "apps/flutter/lib/features/sync_conflicts/screens/sync_conflict_screen.dart",
+      "line": 68,
+      "code": "outcome != SyncConflictResolveOutcome.notPermitted) {",
+      "disposition": "accepted",
+      "review": "compares an enum value or route name with ==, not a secret, MAC or signature; the identifier merely contains the word password or secret"
     }
   ],
   "files": [
@@ -2010,6 +2242,15 @@
           "lines": [
             101
           ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            109
+          ]
         }
       ],
       "key_sources": [
@@ -2320,7 +2561,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            88
+            92
           ]
         }
       ],
@@ -2539,6 +2780,15 @@
           "lines": [
             218
           ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            215
+          ]
         }
       ],
       "key_sources": []
@@ -2601,7 +2851,23 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            92
+            109
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/common/security-signals/principal-budget-signal.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            35
           ]
         }
       ],
@@ -4406,6 +4672,15 @@
             248,
             249
           ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            253
+          ]
         }
       ],
       "key_sources": []
@@ -4499,6 +4774,15 @@
         {
           "category": "signature",
           "operation": "key-generation",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            24
+          ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
           "algorithm": null,
           "count": 1,
           "lines": [
@@ -5941,6 +6225,15 @@
           "lines": [
             91
           ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            114
+          ]
         }
       ],
       "key_sources": []
@@ -6024,6 +6317,15 @@
           "lines": [
             138
           ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            143
+          ]
         }
       ],
       "key_sources": []
@@ -6048,6 +6350,15 @@
           "count": 1,
           "lines": [
             133
+          ]
+        },
+        {
+          "category": "signature",
+          "operation": "node-sign-verify",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            150
           ]
         }
       ],

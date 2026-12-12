@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { createFinanceFeeStructureSerialized } from '../finance/fee-structure-create.helper';
 import { updateFinanceFeeStructureSerialized } from '../finance/fee-structure-update.helper';
@@ -6,6 +7,7 @@ import { writeNotificationTemplate } from '../notifications/notification-templat
 import { createLegacyFeeStructure } from '../financial/financial-fee-structure-ops.helper';
 import { assertNoOverlap } from '../finance-collection/fee-policy/finance-fee-item-rules.helper';
 import { findDepartmentPage } from '../departments/departments-page.helper';
+import { DepartmentsQueryDto } from '../departments/dto/departments-query.dto';
 
 // SEC-043 (INV-SEC-101): same PostgreSQL ILIKE model as exact-identifier.attack.spec.ts: a synthetic
 // delegate evaluates the REAL where clause, not a preselected lookup result.
@@ -159,6 +161,8 @@ async function setup() {
   return { module, prisma: module.get(PrismaService), fees, templates, tx };
 }
 
+const FEE_ITEM_TX = 'FEE_ITEM_TX';
+
 describe('SEC-043 literal exact-name lookups cannot conflate wildcard neighbours', () => {
   it.each(['legacy', 'finance'])(
     'SEC-043 %s fee creation preserves a distinct literal underscore name',
@@ -292,9 +296,13 @@ describe('SEC-043 literal exact-name lookups cannot conflate wildcard neighbours
       termId: null,
       cohortGradeLevelId: 'g1',
     };
+    const module = await Test.createTestingModule({
+      providers: [{ provide: FEE_ITEM_TX, useValue: tx }],
+    }).compile();
+    const client = module.get<Prisma.TransactionClient>(FEE_ITEM_TX);
     const call = (name: string, tenantId = TENANT) =>
       assertNoOverlap(
-        tx as unknown as Parameters<typeof assertNoOverlap>[0],
+        client,
         { ...itemScope, tenantId },
         { name, category: 'tuition' },
       );
@@ -322,25 +330,35 @@ describe('SEC-043 literal exact-name lookups cannot conflate wildcard neighbours
           return matches(row, { [key]: cond });
         }),
       );
-    const prisma = {
-      departments: {
-        count: jest.fn(
-          ({ where: w }: { where: Record<string, unknown> }) => where(w).length,
-        ),
-        findMany: jest.fn(({ where: w }: { where: Record<string, unknown> }) =>
-          where(w).map((row) => ({ id: row.id })),
-        ),
-      },
-      $transaction: (ops: unknown[]) => Promise.resolve(ops),
-    };
+    const module = await Test.createTestingModule({
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            departments: {
+              count: jest.fn(
+                ({ where: w }: { where: Record<string, unknown> }) =>
+                  where(w).length,
+              ),
+              findMany: jest.fn(
+                ({ where: w }: { where: Record<string, unknown> }) =>
+                  where(w).map((row) => ({ id: row.id })),
+              ),
+            },
+            $transaction: (ops: unknown[]) => Promise.resolve(ops),
+          },
+        },
+      ],
+    }).compile();
+    const prisma = module.get(PrismaService);
     const run = async (name: string) =>
       (
-        (await findDepartmentPage(
-          prisma as unknown as Parameters<typeof findDepartmentPage>[0],
+        await findDepartmentPage(
+          prisma,
           { tenantId: TENANT, organizationIds: ['org-1'] },
-          { name } as Parameters<typeof findDepartmentPage>[2],
-        )) as unknown as { data: Array<{ id: string }> }
-      ).data;
+          Object.assign(new DepartmentsQueryDto(), { name }),
+        )
+      ).data.map((row) => ({ id: row.id }));
     expect(await run('term_1')).toEqual([{ id: 'd2' }]);
     expect(await run('TERM 1')).toEqual([{ id: 'd1' }]);
     expect(await run('t%')).toEqual([]);

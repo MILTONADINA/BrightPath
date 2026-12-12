@@ -82,8 +82,10 @@ describe('SEC-042 SMTP connection test creates no transport without a vetted add
   );
 
   it('public answer: transport is pinned to the vetted IP, SNI keeps the name', async () => {
-    const verify = jest.fn().mockResolvedValue(true);
-    createTransport.mockReturnValue({ verify } as never);
+    const real = jest.requireActual<typeof nodemailer>('nodemailer');
+    const transporter = real.createTransport({ host: 'localhost' });
+    jest.spyOn(transporter, 'verify').mockResolvedValue(true);
+    createTransport.mockReturnValue(transporter);
     const module = await Test.createTestingModule({
       providers: [
         IntegrationsMessagingTestService,

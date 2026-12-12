@@ -4890,7 +4890,7 @@ fail it), with the `RA-REV-F4-DB`/`RA-REV-F5-DB`/`RA-REV-F9-DB` cases in gate `[
 
 **Applies to:** `backend/src/common/guards/release-admission.guard.ts`,
 `backend/src/release-authority/release-authority-gate.service.ts`,
-`release-authority-gate.helper.ts`, `profile-selector.helper.ts` and
+`release-authority-gate.helper.ts`, `release-authority-response-ownership.helper.ts`, `profile-selector.helper.ts` and
 `release-authority-fence.interceptor.ts`, `release-authority-fence.helper.ts` and
 `release-authority-trust.helper.ts` — ADR-007 sections 6 and 7,
 RELEASE-AUTH-AC-004 and the local HTTP part of RELEASE-AUTH-AC-006/007.
@@ -4914,10 +4914,20 @@ the baseline. Headers, query, body, token claims and paths MUST NOT influence th
 context. Durable state MUST be read on every request (no positive cache), and the
 admission generation MUST be rechecked before a safe-method response or any
 error response is serialized, processing emitted values in order; a newer
-generation or unreadable state MUST discard the result. A handler that owns the
-raw response (`@Res()`/`@Next()`) or returns a streamed file MUST be refused unless
-the manifest declares that operation's byte bound, and a stream MUST abort past
-it. A mutation MUST NOT be discarded after its effect committed; it is fenced
+generation or unreadable state MUST discard the result. Both gate and fence MUST
+distinguish framework-owned output from handler-owned output: a RESPONSE route
+argument with Nest's per-method passthrough metadata exactly `true`, and no NEXT
+argument, remains framework-serialized. Such a handler MAY set headers/cookies,
+but MUST NOT emit bytes. Handler-owned `@Res()` and every `@Next()` MUST always
+be refused; a returned `StreamableFile` MUST always be refused while no measured
+stream-interval adapter is installed, even with a declared byte bound.
+Passthrough output MUST have a declared positive safe-integer byte bound before
+the handler runs, be encoded once and bounded, and preserve the safe/error fence
+checks. Emitting response methods MUST be guarded through handler execution,
+serialization and the last fence; attempted writes MUST refuse even if caught
+by the handler. Residual limit: direct `res.socket` writes are not observable by
+this response-method guard; handlers are first-party reviewed, not untrusted
+plugins. A mutation MUST NOT be discarded after its effect committed; it is fenced
 inside its transaction (`admitEffectOnFence`: fence row read FOR SHARE, commit
 only under the admitted generation). In a restricted runtime a per-client-IP
 budget (`ReleasePreGateThrottlerGuard`, durable throttler storage, bounds
@@ -4936,8 +4946,11 @@ cohort does not exactly match, or because of a caller-supplied value; a row from
 rotated policy, another artifact, an untrusted key or with altered bytes or
 columns that still serves; a staged cohort that denies the whole target; a
 revoked operation served from an earlier positive decision; a safe or error
-response serialized after the fence advanced; an unbounded raw or streamed
-response; a committed mutation answered 503; a request past the pre-gate budget
+response serialized after the fence advanced; a valid bounded passthrough BFF
+answer refused as handler-owned output; handler-owned raw output or a streamed
+file admitted merely because it has a byte bound; any passthrough emitting call
+that escapes before denial, including during JSON serialization or after a caught
+refusal; an unbounded/oversized framework answer; a committed mutation answered 503; a request past the pre-gate budget
 that reaches the gate, or an invalid bound that widens the budget; production serving any product operation with no admitted
 `ENABLED` manifest.
 
@@ -4953,7 +4966,16 @@ or the safe-method restriction each fail them; `RA-REV-F3-*`, `RA-REV-F7-*`,
 `RA-REV-F8-*`), `backend/src/common/guards/release-pregate-throttler.guard.spec.ts`
 (`RA-REV-LOW-pregate`; mutation proofs: removing the budget check or the
 AppModule registration each fail it), with `scripts/check-release-authority-readiness.mjs` keeping the
-guard's fail-closed contract.
+guard's fail-closed contract. The production-mode real-controller HTTP regression
+`backend/src/release-authority/adr007-passthrough-bff.http.spec.ts` pins Nest's
+login passthrough metadata, opaque login/refresh/logout bodies, cookies and CSRF;
+`adr007-passthrough-ceremonies.http.spec.ts` exercises the real elevation/MFA
+controllers under explicitly synthetic response-test admission (not production
+prerequisite activation);
+`adr007-response-ownership.spec.ts` independently attacks both the gate and fence,
+raw/streamed output and attempted passthrough emission. The response-ownership
+helper MUST remain in `production-boot-probe.helper.ts`'s measured
+FENCE_READER_OPERATION_GATE component (unchanged TCB import-closure spec).
 
 ### INV-AUTHZ-044 — Every role in an enabled release catalogue MUST have a reachable, authorized issuance path from a fresh install, and an elevation's scope MUST equal its route's scope
 

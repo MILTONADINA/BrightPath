@@ -82,14 +82,17 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
           return next.handle();
         }),
         concatMap(async (value: unknown) => {
-          lift();
+          // Serialization can invoke application getters/toJSON. Keep the
+          // pre-first-byte guard installed through encoding and the fence.
+          const released = await this.release(request, value);
           if (
             guard &&
             (guard.violated() ||
               responseStarted(context.switchToHttp().getResponse<unknown>()))
           )
             this.gate.deny('RAW_RESPONSE_UNFENCED');
-          return this.release(request, value);
+          lift();
+          return released;
         }),
         catchError((error: unknown) => {
           lift();

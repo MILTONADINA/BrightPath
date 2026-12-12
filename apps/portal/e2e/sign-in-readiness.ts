@@ -50,8 +50,14 @@ function keyNames(body: unknown): string {
 export function observeSignIn(
   page: Page,
   principal: string
-): { stage: (name: string) => void; stop: () => Promise<void> } {
+): {
+  stage: (name: string) => void;
+  stop: () => Promise<void>;
+  /** 429 answers seen on the observed reads so far, and the last Retry-After header value (seconds), if any. */
+  throttle: () => { count: number; retryAfter: string | null };
+} {
   const pending = new Set<Promise<void>>();
+  const throttled = { count: 0, retryAfter: null as string | null };
   const stage = (name: string) => console.warn(`[sign-in] principal=${principal} stage=${name}`);
   const onResponse = (response: Response) => {
     const path = new URL(response.url()).pathname;
@@ -61,6 +67,10 @@ export function observeSignIn(
       )
     )
       return;
+    if (response.status() === 429) {
+      throttled.count += 1;
+      throttled.retryAfter = response.headers()['retry-after'] ?? null;
+    }
     const task = response
       .json()
       .catch((): null => null)
@@ -75,6 +85,7 @@ export function observeSignIn(
   page.on('response', onResponse);
   return {
     stage,
+    throttle: () => ({ ...throttled }),
     stop: async () => {
       page.off('response', onResponse);
       await Promise.all(pending);

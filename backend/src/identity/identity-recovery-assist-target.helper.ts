@@ -8,7 +8,7 @@ import {
   SCHOOL_ROLES,
 } from '../auth/role-grants/first-school-role.catalogue';
 import {
-  livePlatformRoleGrants,
+  livePlatformRoleGrantRead,
   liveTenantSchoolRoleGrantRead,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
@@ -66,11 +66,11 @@ export async function resolveRecoveryAssistTarget(
   if (!inScope?.organization_id) throw recoveryTargetNotFound();
   if (userId === ctx.actorUserId) throw refused();
   if (!held.complete) throw refused();
-  const platform = await livePlatformRoleGrants(db, {
+  const platform = await livePlatformRoleGrantRead(db, {
     principalId: userId,
     now: ctx.now,
   });
-  if (platform.length > 0) throw refused();
+  if (!platform.complete || platform.rows.length > 0) throw refused();
   for (const grant of held.rows) {
     if (!isSchoolRole(grant.role) || !grant.organization_id) throw refused();
     const grantor = await grantorAuthorized(db, {

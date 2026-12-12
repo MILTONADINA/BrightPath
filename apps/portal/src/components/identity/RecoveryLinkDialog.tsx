@@ -41,7 +41,7 @@ export function RecoveryLinkDialog({ open, target, online, onClose }: RecoveryLi
   return (
     <Dialog open={open && target !== null} onClose={onClose} fullWidth maxWidth="sm">
       {/* Keyed by account: closing or switching the account drops the link. */}
-      {target ? (
+      {open && target ? (
         <RecoveryLinkBody key={target.id} target={target} online={online} onClose={onClose} />
       ) : null}
     </Dialog>
@@ -66,14 +66,14 @@ function RecoveryLinkBody({
 
   const create = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
-    // INV-SEC-220: the response carries a one-time link; the mutation cache
-    // must not keep it once this component has read it.
+    // gcTime only removes unused mutations. Never return the link-bearing
+    // response to React Query, even while this dialog is mounted.
     gcTime: 0,
-    mutationFn: () => createIdentityRecoveryLink(target.id, { intent_id: intent.current() }),
-    onSuccess: (issued) => {
-      intent.rotate();
+    mutationFn: async () => {
+      const issued = await createIdentityRecoveryLink(target.id, { intent_id: intent.current() });
       setResult({ kind: "issued", issued });
     },
+    onSuccess: () => intent.rotate(),
     onError: (error) => {
       const outcome = mapIdentityError(error);
       if (outcome.kind !== "indeterminate") intent.rotate();

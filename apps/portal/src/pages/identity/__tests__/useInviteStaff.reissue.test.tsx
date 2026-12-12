@@ -60,10 +60,19 @@ describe("useInviteStaff reissue", () => {
       expected_version: 3,
     });
     expect(result.current.result).toMatchObject({ issued: { id: "inv-2", setup_link: REPLACEMENT.setup_link } });
+    expect(JSON.stringify(client.getMutationCache().getAll().map((m) => m.state))).not.toContain("CANARY2");
     unmount();
     await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0));
     expect(JSON.stringify(client.getQueryCache().getAll())).not.toContain("CANARY2");
     expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("does not put an old displayed link into reissue mutation variables", async () => {
+    api.reissue.mockResolvedValue({ ...PENDING, id: "inv-3" });
+    const { client, result } = setup();
+    act(() => result.current.reissue(REPLACEMENT));
+    await waitFor(() => expect(result.current.result?.kind).toBe("issued"));
+    expect(JSON.stringify(client.getMutationCache().getAll().map((m) => m.state))).not.toContain("CANARY2");
   });
 
   it("retries an unanswered reissue under the same intent and rotates after an answer", async () => {

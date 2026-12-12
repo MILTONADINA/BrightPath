@@ -3582,6 +3582,15 @@ Purpose step-up MUST persist its purpose-bound grant and applicable control-plan
 
 **Applies to:** every operation that returns an invitation link to its authenticated issuer instead of sending it (`POST /identity/invitations`, `POST /platform/tenants/:tenantId/administrator-invitations`), and the portal surfaces that show it.
 
+The component-state-only rule includes active React Query mutation data AND
+variables, not just unused query entries. A link-bearing API response MUST NOT
+be returned to a mutation cache, and revoke/reissue inputs MUST be projected to
+secret-free invitation references before mutation submission. `gcTime: 0` alone
+does not satisfy this rule. Portal enforcement:
+`apps/portal/src/pages/identity/__tests__/useInviteStaff.link-state.test.tsx`
+and `apps/portal/src/pages/identity/__tests__/useInviteStaff.reissue.test.tsx`
+inspect the live mutation cache before unmount, including follow-up variables.
+
 **Normative:** The link MUST be a fragment URL (`/accept#t=<token>&purpose=setup`) on the validated https portal origin. It MUST be returned only in the response of the call that issued it, once, with `Cache-Control: no-store`. A replay of the same intent MUST return the invitation row with `link_shown: false` and no link. The token MUST NOT be written to an audit row, a log line, a queue or a cache, and so neither issuing route may enter the shared `idempotency_keys` cache (`OneTimeLinkResponse` carries `SkipIdempotency`); the database holds only its keyed digest. Without a valid portal origin no link is returned and the pending invitation is withdrawn (FR-020). The portal MUST hold the link in component state only, never in storage, a query cache or a service worker. Completion of the invitation stays in the existing ceremony routes and is unchanged.
 
 **Falsified by:** a replayed issue returning a link; the issuing route answering without `no-store`; the token in an audit row, log, idempotency row, query string or path; a replay answered from the idempotency cache; a link built on a non-https or path-bearing origin; the link persisted by the portal.
@@ -3605,6 +3614,12 @@ Purpose step-up MUST persist its purpose-bound grant and applicable control-plan
 ### INV-SEC-220 — A staff-issued password-reset link MUST be created through the ceremony link store, shown once, and capped durably
 
 **Applies to:** `POST /identity/users/:userId/recovery-link`, `RecoveryCeremony.issueStaffLink`, `CeremonyLinkStore.issueStaff`, and the portal surface that shows the link.
+
+The portal MUST NOT retain the reset link in active mutation data or variables.
+Closing the dialog MUST immediately unmount the secret-bearing body, even if
+its target is retained and the dialog reopens before its exit transition ends.
+`apps/portal/src/components/identity/__tests__/RecoveryLinkDialog.test.tsx`
+enforces both the mounted-cache boundary and retained-target close/reopen.
 
 **Normative:** The link MUST come from the same `bff_ceremony_links` store as a self-service recovery, through a sibling of `issueAndDeliver` that returns the URL and never calls the mailer or the provider delivery. In ONE advisory-locked transaction the store MUST run the caller's admission, retire every live link of the purpose, create one digest-only row, and write the audit fact. The origin MUST be exactly the bound https origin without a path, else nothing is written. The cap is 3 issues per account per hour, counted durably from the audit facts of THIS operation (tenant and account predicates); it MUST NOT read the shared anonymous issue count, so an outsider's requests cannot block staff. The body carries an `intent_id`: the first call of an intent returns the link once with `Cache-Control: no-store` (`OneTimeLinkResponse`, which also carries `SkipIdempotency`); a repeat of the same intent returns `link_shown: false` and no link; a lost response is recovered by a new intent, which retires the previous link. The token MUST NOT be written to an audit row, a log line, a cache or the idempotency store; the audit fact carries ids only. The portal MUST hold the link in component state only.
 
@@ -17173,6 +17188,13 @@ to the same two digests.
 ### INV-AUTHZ-154 — Staff may help only an account of their own school, never one above their ceiling, and the operation ships dark
 
 **Applies to:** `BP-IDENTITY-RECOVERY-ASSIST-001`, `POST /identity/users/:userId/recovery-link`, `resolveRecoveryAssistTarget`, the closed `STAFF_ASSIST_OPERATION_IDS` set, and its release-catalogue entry.
+
+The incomplete-read refusal applies independently to SCHOOL and PLATFORM
+grant reads. An empty PLATFORM result whose page budget was exhausted MUST
+NOT establish absence of a privileged grant. The hidden-platform-operator
+attack in `backend/src/identity/identity-recovery-assist.service.spec.ts`
+fills the bounded pages with revoked grants followed by an unread live one;
+issuance and retirement MUST both remain untouched.
 
 **Normative:** The capability is a closed set OUTSIDE list A (list A stays exactly 55 rows) and only the `school_administrator` role holds it. The route MUST answer in this order: release gate, role-grant capability, purpose-bound step-up, then target resolution. The target MUST be a profile of the actor's tenant AND hold a live school grant at a leaf inside the actor's school scope; an unknown id, another tenant's id, a sibling school's id and a member with no grant MUST answer ONE identical 404 (Prisma bypasses RLS, so both predicates are explicit). Only then: never the actor themself; the actor MUST be an authorized grantor of EVERY live grant the account holds at ANY school, the account MUST hold no platform grant, and an incomplete grant read refuses. The operation is a catalogue entry (USER class, TENANT_SCHOOL_RESOURCE) that no signed profile admits: its requirement id has an all-pending applicability row, so the route answers the uniform disabled response until the owner signs a profile that admits it. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
 

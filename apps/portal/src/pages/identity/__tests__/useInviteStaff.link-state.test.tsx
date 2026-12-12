@@ -45,6 +45,7 @@ describe("useInviteStaff one-time link", () => {
     act(() => result.current.submit(VALUES));
     await waitFor(() => expect(result.current.result?.kind).toBe("issued"));
     expect(result.current.result).toMatchObject({ issued: { setup_link: ISSUED.setup_link } });
+    expect(JSON.stringify(client.getMutationCache().getAll().map((m) => m.state))).not.toContain("CANARY");
     unmount();
     await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0));
     expect(JSON.stringify(client.getQueryCache().getAll())).not.toContain("CANARY");
@@ -58,5 +59,13 @@ describe("useInviteStaff one-time link", () => {
     await waitFor(() => expect(result.current.result?.kind).toBe("issued"));
     act(() => result.current.dismissLink());
     expect(JSON.stringify(result.current.result)).not.toContain("CANARY");
+  });
+
+  it("does not put a displayed link into revoke mutation variables", async () => {
+    api.revoke.mockResolvedValue({ ...ISSUED, setup_link: undefined, state: "revoked", link_shown: false });
+    const { client, result } = setup();
+    act(() => result.current.revoke(ISSUED));
+    await waitFor(() => expect(result.current.result?.kind).toBe("revoked"));
+    expect(JSON.stringify(client.getMutationCache().getAll().map((m) => m.state))).not.toContain("CANARY");
   });
 });

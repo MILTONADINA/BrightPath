@@ -19,6 +19,17 @@ function inputsKey(values: InviteStaffValues): string {
   return [values.organizationId, values.contactEmail.toLowerCase(), values.ceilingRef].join("\u0000");
 }
 
+/** Never pass a displayed secret into React Query's mutation variables. */
+function invitationReference(issued: IdentityInvitationIssued): IdentityInvitationIssued {
+  return {
+    id: issued.id,
+    state: issued.state,
+    expires_at: issued.expires_at,
+    version: issued.version,
+    link_shown: false,
+  };
+}
+
 export function useInviteStaff() {
   const [result, setResult] = useState<InviteStaffResult | null>(null);
   const issueIntent = useIdentityIntent();
@@ -28,20 +39,21 @@ export function useInviteStaff() {
 
   const issue = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
-    // INV-SEC-218: the response carries a one-time link; the mutation cache
-    // must not keep it once this component has read it.
+    // gcTime does not scrub active mutations: only component state receives
+    // the response. React Query receives no link-bearing result.
     gcTime: 0,
-    mutationFn: (values: InviteStaffValues) =>
-      issueIdentityInvitation({
+    mutationFn: async (values: InviteStaffValues) => {
+      const issued = await issueIdentityInvitation({
         intent_id: issueIntent.current(),
         organization_id: values.organizationId,
         contact_email: values.contactEmail,
         capability_ceiling_ref: values.ceilingRef,
-      }),
-    onSuccess: (issued) => {
+      });
+      setResult({ kind: "issued", issued });
+    },
+    onSuccess: () => {
       issueIntent.rotate();
       lastInputs.current = null;
-      setResult({ kind: "issued", issued });
     },
     onError: (error) => {
       const outcome = mapIdentityError(error);
@@ -73,15 +85,14 @@ export function useInviteStaff() {
   const reissue = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
     gcTime: 0,
-    mutationFn: (issued: IdentityInvitationIssued) =>
-      reissueIdentityInvitation(issued.id, {
+    mutationFn: async (issued: IdentityInvitationIssued) => {
+      const replacement = await reissueIdentityInvitation(issued.id, {
         intent_id: reissueIntent.current(),
         expected_version: issued.version,
-      }),
-    onSuccess: (replacement) => {
-      reissueIntent.rotate();
+      });
       setResult({ kind: "issued", issued: replacement });
     },
+    onSuccess: () => reissueIntent.rotate(),
     onError: (error, issued) => {
       const outcome = mapIdentityError(error);
       if (outcome.kind !== "indeterminate") reissueIntent.rotate();
@@ -109,7 +120,7 @@ export function useInviteStaff() {
     submitting: issue.isPending || revoke.isPending || reissue.isPending,
     submit,
     dismissLink,
-    revoke: (issued: IdentityInvitationIssued) => revoke.mutate(issued),
-    reissue: (issued: IdentityInvitationIssued) => reissue.mutate(issued),
+    revoke: (issued: IdentityInvitationIssued) => revoke.mutate(invitationReference(issued)),
+    reissue: (issued: IdentityInvitationIssued) => reissue.mutate(invitationReference(issued)),
   };
 }

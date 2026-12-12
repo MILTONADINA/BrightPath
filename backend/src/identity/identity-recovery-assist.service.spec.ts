@@ -6,6 +6,7 @@ import { CeremonyLinkStore } from '../auth/web-ceremonies/ceremony-link.store';
 import { DisabledWebCeremonyProvider } from '../auth/web-ceremonies/ceremony-provider.port';
 import { RecoveryCeremony } from '../auth/web-ceremonies/recovery-ceremony.helper';
 import type { WebCeremonyLimits } from '../auth/web-ceremonies/ceremony-limits.config';
+import { LIVE_GRANT_PAGE_BUDGET } from '../auth/role-grants/live-grant-pages.helper';
 import {
   ADMIN,
   ADMIN_2,
@@ -228,6 +229,25 @@ describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
     await expect(issue(u, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.linkRows.rows).toHaveLength(0);
     expect(u.linkRows.rows).toHaveLength(0);
+  });
+
+  it('refuses a hidden platform operator beyond the revoked-grant page budget', async () => {
+    const t = build();
+    // Fill each bounded page with revoked operator grants, followed by a live
+    // grant the read cannot reach. An empty partial answer proves nothing.
+    const pageSize = 200;
+    for (let i = 0; i <= pageSize * LIVE_GRANT_PAGE_BUDGET; i += 1) {
+      const grant = seedOperator(t.db, {
+        id: `platform-${String(i).padStart(5, '0')}`,
+        principal_id: STAFF,
+      });
+      if (i < pageSize * LIVE_GRANT_PAGE_BUDGET) {
+        t.db.platform_grant_revocations.rows.push({ grant_id: grant.id });
+      }
+    }
+    await expect(issue(t, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(t.updateMany).not.toHaveBeenCalled();
   });
 
   it('caps staff issuance at 3 per account per hour, durably, and only counts this tenant and account', async () => {

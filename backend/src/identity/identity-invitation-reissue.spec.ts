@@ -15,7 +15,6 @@ jest.mock('./identity-ceremony.config', () => ({
   invitationExpiresAt: jest.fn(() => new Date('2026-06-01T00:00:00.000Z')),
 }));
 jest.mock('./identity-invitation-token.helper', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { createHash: sha } = require('node:crypto');
   let n = 0;
   return {

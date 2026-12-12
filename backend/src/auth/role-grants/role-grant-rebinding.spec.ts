@@ -220,6 +220,26 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {
+        if (f.rel === 'identity/identity-invitation-reissue.controller.ts') {
+          const { IdentityInvitationReissueController } =
+            require('../../identity/identity-invitation-reissue.controller') as typeof import('../../identity/identity-invitation-reissue.controller');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          const { SKIP_ROLES_KEY } =
+            require('../skip-roles.decorator') as typeof import('../skip-roles.decorator');
+          const handler = IdentityInvitationReissueController.prototype.reissue;
+          // RolesGuard still enforces principal liveness, but labels grant no
+          // authority: the route explicitly skips them and requires a grant.
+          expect(Reflect.getMetadata(SKIP_ROLES_KEY, handler)).toBe(true);
+          expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+          expect(Reflect.getMetadata('__guards__', handler)).toContain(
+            SchoolCapabilityGuard,
+          );
+          expect(Reflect.getMetadata('schoolGrantCapability', handler)).toEqual(
+            ['BP-INVITATION-ISSUE-001'],
+          );
+          return false;
+        }
         if (f.rel === 'students/students.controller.ts') {
           // The learner list read keeps its label path and ADDS the
           // roster-batch grant holder's read-back (INV-AUTHZ-046). Only the

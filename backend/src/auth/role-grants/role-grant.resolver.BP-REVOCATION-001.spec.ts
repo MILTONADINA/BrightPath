@@ -6,6 +6,7 @@ import {
   LIST_A_OPERATION_IDS,
   ROLE_CAPABILITIES,
   roleFromCeilingRef,
+  STAFF_ASSIST_OPERATION_IDS,
 } from './first-school-role.catalogue';
 import { RoleGrantResolver } from './role-grant.resolver';
 import {
@@ -38,13 +39,21 @@ function teacherAt(over: Record<string, unknown> = {}) {
 }
 
 describe('OWNER-GRANT-001 closed catalogue', () => {
-  it('maps exactly the five roles, each only to list A operation ids', () => {
+  it('maps exactly the five roles to list A or the closed school-administrator staff-assist set', () => {
     expect(Object.keys(ROLE_CAPABILITIES).sort()).toEqual(
       [...FIRST_SCHOOL_ROLES].sort(),
     );
-    for (const caps of Object.values(ROLE_CAPABILITIES)) {
+    expect(STAFF_ASSIST_OPERATION_IDS).toEqual([
+      'BP-IDENTITY-RECOVERY-ASSIST-001',
+    ]);
+    for (const [role, caps] of Object.entries(ROLE_CAPABILITIES)) {
       for (const cap of caps) {
-        expect(LIST_A_OPERATION_IDS).toContain(cap.replace(/:APPROVE$/, ''));
+        if (cap === 'BP-IDENTITY-RECOVERY-ASSIST-001') {
+          expect(role).toBe('school_administrator');
+          expect(LIST_A_OPERATION_IDS).not.toContain(cap);
+        } else {
+          expect(LIST_A_OPERATION_IDS).toContain(cap.replace(/:APPROVE$/, ''));
+        }
       }
     }
     // The K14-approved operation set: 46 profile rows + the 8 owner-added ones,

@@ -107,7 +107,8 @@ export type ListAOperationId = (typeof LIST_A_OPERATION_IDS)[number];
 export const STAFF_ASSIST_OPERATION_IDS = [
   'BP-IDENTITY-RECOVERY-ASSIST-001',
 ] as const;
-export type StaffAssistOperationId = (typeof STAFF_ASSIST_OPERATION_IDS)[number];
+export type StaffAssistOperationId =
+  (typeof STAFF_ASSIST_OPERATION_IDS)[number];
 
 /**
  * A capability is a list A operation id, or the APPROVE duty of a financial
@@ -116,9 +117,7 @@ export type StaffAssistOperationId = (typeof STAFF_ASSIST_OPERATION_IDS)[number]
  */
 export type ApprovalCapability = `${ListAOperationId}:APPROVE`;
 export type RoleCapability =
-  | ListAOperationId
-  | ApprovalCapability
-  | StaffAssistOperationId;
+  ListAOperationId | ApprovalCapability | StaffAssistOperationId;
 
 /**
  * The financial transitions whose approval is a separate duty. The reversal

@@ -61,6 +61,7 @@ describe("RecoveryLinkDialog", () => {
     await user.click(screen.getByRole("button", { name: C.create }));
     await screen.findByLabelText(C.linkLabel);
     for (const region of screen.getAllByRole("status")) expect(region).not.toHaveTextContent("CANARY");
+    expect(JSON.stringify(client.getMutationCache().getAll().map((m) => m.state))).not.toContain("CANARY");
     utils.unmount();
     await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0));
     expect(JSON.stringify(client.getQueryCache().getAll())).not.toContain("CANARY");
@@ -84,6 +85,17 @@ describe("RecoveryLinkDialog", () => {
     await user.click(screen.getByRole("button", { name: C.create }));
     await screen.findByLabelText(C.linkLabel);
     utils.rerender(view(null, false));
+    utils.rerender(view(TARGET));
+    expect(screen.queryByLabelText(C.linkLabel)).not.toBeInTheDocument();
+  });
+
+  it("drops the link on close even when the target is retained and immediately reopened", async () => {
+    api.create.mockResolvedValue(ISSUED);
+    const user = userEvent.setup();
+    const { utils, view } = setup();
+    await user.click(screen.getByRole("button", { name: C.create }));
+    await screen.findByLabelText(C.linkLabel);
+    utils.rerender(view(TARGET, false));
     utils.rerender(view(TARGET));
     expect(screen.queryByLabelText(C.linkLabel)).not.toBeInTheDocument();
   });

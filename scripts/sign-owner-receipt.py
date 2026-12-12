@@ -56,17 +56,31 @@ def adr012_rows(data: bytes) -> str:
 
 
 def profile_r2_stale(data: bytes) -> list[str]:
-    """Section 5 inputs whose bytes in this checkout differ from the pins the receipt carries."""
-    rows = re.findall(r"^\| [^|\n]+ \| `(?:<set>|origin/dev):([^`]+)` \| `([0-9a-f]{64})` \|$",
-                      data.decode(), flags=re.M)
-    require(len(rows) >= 10, "PROFILE-R2 section 5 pin table not found; refusing")
+    """Still-binding pins (sections 2, 5 and 10) whose bytes in this checkout differ; fail closed on any other digest line."""
+    pins, unparsed = [], []
+    for number, line in enumerate(data.decode().splitlines(), 1):
+        if not re.search(r"[0-9a-f]{64}", line):
+            continue
+        match = (re.match(r"^\| [^|]+ \| `(?:<set>|origin/dev):([^`]+)` \| `([0-9a-f]{64})` \|\s*$", line)
+                 or re.match(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$", line))
+        if match:
+            pins.append(match.groups())
+            continue
+        match = re.match(r"^\| \d+ \| [^|]+ \| `([^`]+)` \| `([0-9a-f]{64})` \| (yes|no)\b[^|]*\|\s*$", line)
+        if match:
+            if match.group(3) == "yes":
+                pins.append(match.groups()[:2])
+            continue
+        unparsed.append(str(number))
+    require(not unparsed, "PROFILE-R2 digest lines not understood (" + ", ".join(unparsed) + "); refusing")
+    require(len(pins) >= 30, "PROFILE-R2 pin tables not found; refusing")
     stale = []
-    for path, pinned in rows:
+    for path, pinned in pins:
         target = ROOT / path
         actual = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else "missing"
         if actual != pinned:
             stale.append(path + " pinned " + pinned[:12] + " now " + actual[:12])
-    return stale
+    return sorted(set(stale))
 
 
 ITEMS = {
@@ -97,18 +111,19 @@ ITEMS = {
                        "new": lambda date: "Status: SIGNED — PROFILE-R2 REJECTED " + date + "\n"}},
     },
     "OWNER-DECISIONS": {
-        "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (ratification)",
+        "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (adoption of the record)",
         "pins": {OD_MD: "3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95",
                  OD_JSON: "d2674bae514e36bbe9029880fb252f64e8900350228cddaa926857ea15835009"},
         "modes": {"ACCEPT": {
-            "phrase": "RATIFY OWNER DECISIONS 2026-10-07", "kind": "new",
-            "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md",
-            "heading": "OWNER_DECISIONS_2026-10-07 ratification receipt",
-            "status": "SIGNED — OWNER DECISIONS 2026-10-07 RATIFIED (activates nothing)",
+            "phrase": "ADOPT OWNER DECISION RECORD 2026-10-07", "kind": "new",
+            "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_ADOPTION_RECEIPT.md",
+            "heading": "OWNER_DECISIONS_2026-10-07 adoption receipt",
+            "status": "SIGNED — OWNER DECISION RECORD 2026-10-07 ADOPTED (activates nothing)",
             "statement": lambda: (
-                "The owner ratifies, as the owner's own, every decision recorded under the 2026-10-07 delegation\n"
-                "in these exact bytes. Each named receipt in that record (PROFILE-R1, PROFILE-R2, TRUST-R1 to\n"
-                "TRUST-R4 and the addenda) keeps its own status: this receipt signs none of them."),
+                "The owner adopts these exact bytes as the record of the decisions made under the owner's\n"
+                "2026-10-07 delegation. As the record's own status line says, each decision takes effect as the\n"
+                "owner's only through its named receipt (PROFILE-R1, PROFILE-R2, TRUST-R1 to TRUST-R4 and the\n"
+                "addenda). This receipt signs none of those receipts and approves no decision by itself."),
             "files": [OD_MD, OD_JSON]}},
     },
     "ADR012-O1-O6": {
@@ -226,33 +241,40 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     for commit in (A4.TRUST_R2, A4.TRUST_R4):
         require(A4.verified_commit(commit, allowed),
                 "allowed-signers does not verify the historical receipt " + commit + "; refusing")
-    require(input("Type " + spec["phrase"] + " to sign only this receipt: ") == spec["phrase"],
-            "owner did not confirm")
+    date, head = signature_date(), git("rev-parse", "HEAD")
+    payload = new_bytes(spec, date, head)
+    print("Exact bytes to be written at " + spec["path"] + " (sha256 " + hashlib.sha256(payload).hexdigest() + "):")
+    print(payload.decode(), end="" if payload.endswith(b"\n") else "\n")
+    require(A4.owner_confirms(spec["phrase"], "these bytes"), "owner did not confirm")
     checked_pins(item)
     require(not item.get("stale") or not item["stale"](), "the receipt became stale; refusing")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
-    date, head = signature_date(), git("rev-parse", "HEAD")
-    payload = new_bytes(spec, date, head)
-    if create:
-        git("switch", "-c", branch)
+    require(git("rev-parse", "HEAD") == head, "HEAD moved during confirmation")
     target = ROOT / spec["path"]
     target.write_bytes(payload)
     git("add", "--", spec["path"])
     require(git("diff", "--cached", "--name-only").splitlines() == [spec["path"]],
             "unexpected staged file; stop and inspect")
+    if create:
+        git("switch", "-c", branch)
     message = ("docs(owner): " + key + " " + mode + " receipt (signed by the owner)\n\n"
                + item["title"] + ": " + mode + " by the owner, typed phrase '" + spec["phrase"] + "'.\n"
                + "".join("Reviewed " + p + " sha256 " + d + ".\n" for p, d in item["pins"].items())
                + "Written " + spec["path"] + " sha256 " + hashlib.sha256(payload).hexdigest() + ".\n"
                + "Reviewed source commit " + head + ". " + NOTHING + "\n")
-    git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + str(public_path), "commit", "-S", "--file=-",
-        input=message)
-    require(A4.verified_commit("HEAD", allowed), "new commit verification failed; DO NOT PUSH")
+    git("-c", "gpg.format=ssh", "-c", A4.SSH_PROGRAM, "-c", "user.signingkey=" + str(public_path),
+        "commit", "-S", "--file=-", input=message)
+    signed = git("rev-parse", "HEAD")
+    require(A4.verified_commit(signed, allowed), "new commit verification failed; DO NOT PUSH")
+    require(git("rev-parse", signed + "^") == head, "the signed commit is not a child of the reviewed HEAD; DO NOT PUSH")
+    require(git("ls-tree", signed, "--", spec["path"]).split()[:3]
+            == ["100644", "blob", git("hash-object", "--no-filters", "--stdin", input=payload.decode())],
+            "the committed file is not the reviewed bytes; DO NOT PUSH")
     require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines() == [spec["path"]],
             "commit includes unexpected paths; DO NOT PUSH")
     require(target.read_bytes() == payload, "receipt changed after signing; DO NOT PUSH")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
-    print("SIGNED LOCAL COMMIT on " + branch + ": " + git("rev-parse", "HEAD"))
+    print("SIGNED LOCAL COMMIT on " + branch + ": " + signed)
     print("Not pushed, not merged, no pull request opened.")
 
 

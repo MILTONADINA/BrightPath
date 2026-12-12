@@ -49,7 +49,12 @@ TRUST_R2 = "ad4df21bdafd9add104067bff70efc936832d2dd"
 TRUST_R4 = "e66bf478190f6d722a7c077a9589ba638a8a7271"
 BRANCH = "owner/adr007-amendment-4-receipt"
 TITLE = "docs(owner): ADR-007 Amendment 4 acceptance receipt (signed by the owner)"
-ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C")
+# No inherited GIT_* variable (GIT_DIR, GIT_INDEX_FILE, GIT_CONFIG_*, GIT_AUTHOR_*, ...) may redirect what
+# is read, committed or verified.
+ENV = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, GIT_OPTIONAL_LOCKS="0", LC_ALL="C")
+# Signing and verification always use the system ssh-keygen, never one found on PATH.
+SSH_PROGRAM = "gpg.ssh.program=/usr/bin/ssh-keygen"
+AGENT_ENV_PREFIXES = ("CLAUDECODE", "CLAUDE_CODE_")
 
 
 def require(condition, message):
@@ -136,11 +141,23 @@ def require_owner_signers(path: Path):
 
 
 def verified_commit(commit: str, allowed: Path) -> bool:
-    result = git_run("-c", "gpg.format=ssh", "-c", "gpg.ssh.allowedSignersFile=" + str(allowed),
+    result = git_run("-c", "gpg.format=ssh", "-c", SSH_PROGRAM, "-c", "gpg.ssh.allowedSignersFile=" + str(allowed),
                  "verify-commit", commit)
     expected = 'Good "git" signature for ' + OWNER_PRINCIPAL + " with ED25519 key " + OWNER_FINGERPRINT
     good = [line for line in result.stderr.splitlines() if line.startswith('Good "')]
     return result.returncode == 0 and good == [expected]
+
+
+def owner_confirms(phrase: str, what: str) -> bool:
+    """Ask on the controlling terminal; refuse agent sessions and background runs (after the TTY check)."""
+    require(not any(k.startswith(AGENT_ENV_PREFIXES) for k in os.environ),
+            "refusing inside an agent session; the owner signs in his own Terminal")
+    require(os.tcgetpgrp(sys.stdin.fileno()) == os.getpgrp(),
+            "signing must run in the foreground of the owner's Terminal")
+    with open("/dev/tty", "w") as prompt, open("/dev/tty") as answer:
+        prompt.write("Type " + phrase + " to sign only " + what + ": ")
+        prompt.flush()
+        return answer.readline().rstrip("\r\n") == phrase
 
 
 def config(name):
@@ -183,10 +200,10 @@ def sign(allowed_arg):
         require(verified_commit(commit, allowed),
                 "allowed-signers does not verify the historical receipt " + commit + "; refusing")
     phrase = "ACCEPT ADR-007 AMENDMENT 4"
-    require(input("Type " + phrase + " to sign only this receipt: ") == phrase,
-            "owner did not confirm the acceptance")
+    require(owner_confirms(phrase, "this receipt"), "owner did not confirm the acceptance")
     checked_amendment()
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
+    base = git("rev-parse", "HEAD")
     git("switch", "-c", BRANCH)
     receipt_path = ROOT / RECEIPT
     receipt_path.parent.mkdir(exist_ok=True)
@@ -207,12 +224,15 @@ def sign(allowed_arg):
                + "Receipt sha256 " + hashlib.sha256(receipt_bytes()).hexdigest()
                + ", detached SSH signature (namespace " + NAMESPACE + ").\n"
                + "No manifest, boot policy, key or activation is signed or changed.\n")
-    git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + str(public_path),
+    git("-c", "gpg.format=ssh", "-c", SSH_PROGRAM, "-c", "user.signingkey=" + str(public_path),
         "commit", "-S", "--file=-", input=message)
     require(verified_commit("HEAD", allowed), "new commit verification failed; DO NOT PUSH")
     require(sorted(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines())
             == sorted([RECEIPT, SIGNATURE]), "commit includes unexpected paths; DO NOT PUSH")
     require(receipt_path.read_bytes() == receipt_bytes(), "receipt changed after signing; DO NOT PUSH")
+    require(git("rev-parse", "HEAD^") == base, "the signed commit is not a child of the reviewed HEAD; DO NOT PUSH")
+    require(git("rev-parse", "HEAD:" + RECEIPT) == git("hash-object", "--no-filters", "--stdin", input=receipt_bytes().decode()),
+            "the committed receipt is not the reviewed bytes; DO NOT PUSH")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
     print("SIGNED LOCAL COMMIT: " + git("rev-parse", "HEAD"))
     print("Not pushed, not merged, no pull request opened.")

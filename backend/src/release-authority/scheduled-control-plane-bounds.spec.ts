@@ -148,11 +148,12 @@ it('payment-cleanup leaves both N+1 tails untouched after its fee and subscripti
   });
 });
 
-it('subscription-lifecycle combines the bounded subscription page and existing transfer sweep', async () => {
+it('subscription-lifecycle combines two reviewed dunning pages and the existing transfer sweep', async () => {
   const data = {
     tenant_subscription: {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     $queryRaw: jest.fn().mockResolvedValue([]),
   };
@@ -165,11 +166,12 @@ it('subscription-lifecycle combines the bounded subscription page and existing t
         service.handleExpiration(),
       );
       const take = data.tenant_subscription.findMany.mock.calls[0][0].take;
-      expect(take).toBe(1000);
+      expect(take).toBe(500);
+      expect(data.tenant_subscription.updateMany).toHaveBeenCalledTimes(2);
       expect(data.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
         'LIMIT 100',
       );
-      capacity('subscription-lifecycle', take + 100);
+      capacity('subscription-lifecycle', take * 2 + 100);
     },
   );
 });

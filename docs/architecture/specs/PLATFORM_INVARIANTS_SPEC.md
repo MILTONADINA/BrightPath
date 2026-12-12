@@ -17218,3 +17218,32 @@ ties every declared bound to the worker/query limits, with full-batch lifecycle,
 import, queue and notice regressions in the owning modules. G3.3, G3.6, G5.5,
 FR-007 and the TCB import-closure census retain their exact coverage and pins.
 These are deterministic local checks, not owner approval or release admission.
+
+### INV-AUTHZ-155 — Bounded lifecycle dunning MUST resume without starving tenants
+
+**Applies to:** admitted subscription-lifecycle scheduled runs.
+
+**Normative:** Scheduled lifecycle execution MUST reuse the reviewed in-place
+trial/cancelled status updates and cursor-paginated past-due query; it MUST NOT
+introduce another cross-tenant subscription enumerator. Dunning MUST process at
+most 1000 tenants per run using the existing 500-row pages. A run reaching that
+cap MUST record INDETERMINATE, not SUCCEEDED, and durably record the last tenant
+cursor in its control-plane terminal receipt. The next invocation MUST resume
+from the latest terminal receipt for the same installed target and operation,
+including across missed slots and process restarts. Exhaustion MUST clear the
+cursor so subsequent sweeps revisit earlier tenants. The cursor is internal
+control-plane progress, never a public response field or caller-selected scope.
+Queue draining MUST retain its absolute 1000-item ceiling even when both caller
+and stored policy request more work.
+
+**Falsified by:** a skipped past-due tenant across consecutive bounded runs,
+a capped lifecycle run reported as SUCCEEDED, another target's cursor being
+used, repeated effects on replay, or an oversized stored policy bypassing the
+absolute drain bound.
+
+**Enforced by:** `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
+`backend/src/queues/job-drain.cov.spec.ts`, and
+`node scripts/check-tenancy-invariants.mjs`. The queue test's oversized-policy
+case MUST fail when the absolute cap is removed.

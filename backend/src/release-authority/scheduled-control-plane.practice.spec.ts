@@ -37,6 +37,12 @@ import {
 import { CONTROL_PLANE_PREREQUISITE_BINDINGS } from './boot-policy-v2.helper';
 import { CONTROL_PLANE_V3_PREREQUISITE_BINDINGS } from './boot-policy-v3.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { assertScheduledAdmission } from './scheduled-control-plane-admission.helper';
+import { scheduledRunProgress } from './scheduled-run-context.helper';
+import {
+  scheduledRunFact,
+  scheduledRunIdentity,
+} from './scheduled-run-receipt.helper';
 
 jest.mock('../app.module', () => ({ AppModule: class MockAppModule {} }));
 jest.mock('../common/monitoring/sentry.service', () => ({
@@ -425,6 +431,71 @@ it('a pending-schema result and its replay are not reported as cron success', as
   const before = workCalls;
   expect((await cli(job.name)).code).toBe(1);
   expect(workCalls).toBe(before);
+});
+
+it('INV-AUTHZ-155 persists a target-bound dunning cursor and reports capped work and replay as INDETERMINATE', async () => {
+  const job = CRON_JOBS[2].admission;
+  const target = assertScheduledAdmission(installedFaults, job);
+  const old = scheduledRunIdentity(target, job, new Date('2020-01-01'));
+  await db.prisma.control_plane_audit_facts.create({
+    data: {
+      ...scheduledRunFact(job, old.id, 'INDETERMINATE', old.terminalId),
+      details: {
+        operation: job.operation,
+        target_key: target,
+        dunning_cursor: 'tenant-0999',
+      },
+      created_at: new Date('2020-01-01'),
+    },
+  });
+  for (const [operation, otherTarget] of [
+    [job.operation, 'other-target'],
+    [CRON_JOBS[0].admission.operation, target],
+  ]) {
+    await db.prisma.control_plane_audit_facts.create({
+      data: {
+        action: 'scheduler.run',
+        resource_type: 'scheduled_control_plane_run',
+        outcome_code: 'INDETERMINATE',
+        details: {
+          operation,
+          target_key: otherTarget,
+          dunning_cursor: 'wrong-cursor',
+        },
+      },
+    });
+  }
+  const service = new ScheduledControlPlaneService(db.prisma, installedFaults);
+  const work = jest.fn(async () => {
+    const progress = scheduledRunProgress(job.name);
+    expect(progress).toEqual({ dunning_cursor: 'tenant-0999' });
+    if (!progress) throw new Error('missing scheduled progress');
+    progress.dunning_cursor = 'tenant-1999';
+    progress.indeterminate = true;
+    return { processed: 1000 };
+  });
+  const result = await service.run(job, work);
+  expect(result).toMatchObject({
+    ok: false,
+    outcome: 'INDETERMINATE',
+    counters: { processed: 1000 },
+  });
+  const terminal = await db.prisma.control_plane_audit_facts.findFirstOrThrow({
+    where: { resource_id: result.receipt_id, outcome_code: 'INDETERMINATE' },
+  });
+  expect(terminal.details).toMatchObject({
+    target_key: target,
+    dunning_cursor: 'tenant-1999',
+  });
+  expect(result).not.toHaveProperty('dunning_cursor');
+  expect(await service.run(job, work)).toMatchObject({
+    ...result,
+    replayed: true,
+  });
+  expect(work).toHaveBeenCalledTimes(1);
+  process.stdout.write(
+    'SCHEDULER_CURSOR persisted=true target_bound=true capped=INDETERMINATE replay_effects=0\n',
+  );
 });
 
 it('missing scheduler receipt infrastructure refuses HTTP instead of falling through to the handler', async () => {

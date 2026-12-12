@@ -12,8 +12,8 @@ import {
   DunningTenantDeps,
 } from './dunning-tenant-processor';
 import { reportClockOnlyPastDueRetired } from './lifecycle/saas-legacy-clock-retirement.helper';
-import { scheduledRunAdmitted } from '../release-authority/scheduled-run-context.helper';
-import { runBoundedSubscriptionLifecycle } from './subscription-lifecycle-bounded.helper';
+import { scheduledRunProgress } from '../release-authority/scheduled-run-context.helper';
+import { SCHEDULED_SUBSCRIPTION_ITEMS } from './subscription-lifecycle-bounded.helper';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -29,16 +29,6 @@ export class SubscriptionLifecycleService {
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/subscription-lifecycle
   // (hourly). Was an in-process @Cron before the serverless migration.
   async handleExpiration(): Promise<void> {
-    if (scheduledRunAdmitted('subscription-lifecycle')) {
-      await runBoundedSubscriptionLifecycle(this.prisma, this.logger, {
-        prisma: this.prisma,
-        dunningSettings: this.dunningSettings,
-        logger: this.logger,
-        sendDunningNotification: this.sendDunningNotification.bind(this),
-      });
-      await this.statusService.invalidateSubscriptionCaches();
-      return;
-    }
     this.logger.log('Running subscription expiration check…');
     const now = new Date();
 
@@ -110,7 +100,9 @@ export class SubscriptionLifecycleService {
       sendDunningNotification: this.sendDunningNotification.bind(this),
     };
     const PAGE = 500;
-    let cursor: string | undefined;
+    const progress = scheduledRunProgress('subscription-lifecycle');
+    let cursor = progress?.dunning_cursor ?? undefined;
+    let processed = 0;
     for (;;) {
       const page = await this.prisma.tenant_subscription.findMany({
         where: { status: SubscriptionStatus.PAST_DUE },
@@ -131,10 +123,17 @@ export class SubscriptionLifecycleService {
             `Dunning failed for tenant ${sub.tenant_id}: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
+        processed++;
+      }
+      if (progress && processed >= SCHEDULED_SUBSCRIPTION_ITEMS) {
+        progress.dunning_cursor = page[page.length - 1].tenant_id;
+        progress.indeterminate = true;
+        return;
       }
       if (page.length < PAGE) break;
       cursor = page[page.length - 1].tenant_id;
     }
+    if (progress) progress.dunning_cursor = null;
   }
 
   private async sendDunningNotification(

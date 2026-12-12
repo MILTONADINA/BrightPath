@@ -11,7 +11,10 @@ import {
   scheduledOperationDisabled,
   scheduledRequestAdmitted,
 } from './scheduled-control-plane-admission.helper';
-import { withinScheduledRun } from './scheduled-run-context.helper';
+import {
+  withinScheduledRun,
+  type ScheduledRunProgress,
+} from './scheduled-run-context.helper';
 import type { ScheduledControlPlaneJob } from './scheduled-control-plane.catalogue';
 import {
   scheduledOutcomeCounters,
@@ -90,11 +93,33 @@ export class ScheduledControlPlaneService {
     try {
       // Admission is checked again after durable claim and before any effect.
       assertScheduledAdmission(this.boot, job);
-      const result = await withinScheduledRun(job, work);
+      const progress: ScheduledRunProgress = {};
+      if (job.name === 'subscription-lifecycle') {
+        const last = await this.prisma.control_plane_audit_facts.findFirst({
+          where: {
+            action: 'scheduler.run',
+            resource_type: 'scheduled_control_plane_run',
+            outcome_code: { in: ['SUCCEEDED', 'INDETERMINATE'] },
+            AND: [
+              { details: { path: ['operation'], equals: job.operation } },
+              { details: { path: ['target_key'], equals: target } },
+            ],
+          },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          select: { details: true },
+        });
+        if (last && isPlainObject(last.details)) {
+          const cursor = last.details.dunning_cursor;
+          if (typeof cursor === 'string') progress.dunning_cursor = cursor;
+        }
+      }
+      const result = await withinScheduledRun(job, work, progress);
       const outcome =
-        isPlainObject(result) && result.skipped === 'schema_pending'
-          ? 'SCHEMA_PENDING'
-          : 'SUCCEEDED';
+        progress.indeterminate === true
+          ? 'INDETERMINATE'
+          : isPlainObject(result) && result.skipped === 'schema_pending'
+            ? 'SCHEMA_PENDING'
+            : 'SUCCEEDED';
       await this.audit(
         job,
         claimed.id,
@@ -102,6 +127,7 @@ export class ScheduledControlPlaneService {
         target,
         claimed.terminalId,
         result,
+        progress,
       );
       return {
         ok: outcome === 'SUCCEEDED',
@@ -124,6 +150,7 @@ export class ScheduledControlPlaneService {
     target: string,
     factId?: string,
     result?: unknown,
+    progress?: ScheduledRunProgress,
   ): Promise<void> {
     const fact = scheduledRunFact(job, id, outcome, factId);
     await this.prisma.control_plane_audit_facts.create({
@@ -133,6 +160,10 @@ export class ScheduledControlPlaneService {
           ...fact.details,
           target_key: target,
           ...scheduledOutcomeCounters(result),
+          ...(job.name === 'subscription-lifecycle' &&
+          progress?.dunning_cursor !== undefined
+            ? { dunning_cursor: progress.dunning_cursor }
+            : {}),
         },
       },
       select: { id: true },

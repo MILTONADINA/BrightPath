@@ -9,6 +9,7 @@ import {
   issueIdentityInvitation,
   type InvitationIssueContext,
 } from './identity-invitation-issue.helper';
+import { setupLinkOrigin } from './invitation-setup-link-delivery.adapter';
 import {
   issuePlatformAdministratorInvitation,
   type PlatformInvitationActor,
@@ -48,10 +49,19 @@ export class IdentityInvitationsService {
     this.relationships = relationships ?? new RelationshipReleaseGate();
   }
 
+  /** Exact https portal origin the one-time link points at (INV-SEC-218). */
+  private linkOrigin(): string | null {
+    return setupLinkOrigin(process.env.BFF_PORTAL_ORIGIN);
+  }
+
   issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
     return withInvitationDenialAudit(this.prisma, ctx, 'issue', () =>
       issueIdentityInvitation(
-        { prisma: this.prisma, ports: this.ports },
+        {
+          prisma: this.prisma,
+          ports: this.ports,
+          linkOrigin: this.linkOrigin(),
+        },
         ctx,
         body,
       ),
@@ -65,7 +75,7 @@ export class IdentityInvitationsService {
     body: PlatformAdministratorInvitationIssueDto,
   ) {
     return issuePlatformAdministratorInvitation(
-      { prisma: this.prisma, ports: this.ports },
+      { prisma: this.prisma, ports: this.ports, linkOrigin: this.linkOrigin() },
       actor,
       tenantId,
       body,

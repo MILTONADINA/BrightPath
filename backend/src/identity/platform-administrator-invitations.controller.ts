@@ -4,6 +4,7 @@ import {
   Optional,
   CanActivate,
   Controller,
+  Header,
   HttpCode,
   HttpStatus,
   Injectable,
@@ -34,7 +35,7 @@ import {
 import { IdentityInvitationsService } from './identity-invitations.service';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
-import { IdentityInvitationIssuedDto } from './dto/identity-invitation.dto';
+import { IdentityInvitationIssuedWithLinkDto } from './dto/identity-invitation.dto';
 
 /** Release gate (FR-005), listed before the step-up guard. */
 @Injectable()
@@ -67,6 +68,7 @@ export class PlatformAdministratorInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @Header('Cache-Control', 'no-store') // INV-SEC-218
   @UseGuards(PlatformInvitationGate, RecentReauthGuard)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @RequireMfaProof()
@@ -74,13 +76,13 @@ export class PlatformAdministratorInvitationsController {
     summary:
       'BP-INVITATION-ISSUE-001 (PLATFORM): a live platform operator invites a school administrator into one validated tenant and leaf school',
   })
-  @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
-  @ProjectResponseOnto(IdentityInvitationIssuedDto)
+  @ApiCreatedResponse({ type: IdentityInvitationIssuedWithLinkDto })
+  @ProjectResponseOnto(IdentityInvitationIssuedWithLinkDto)
   issue(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() body: PlatformAdministratorInvitationIssueDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<IdentityInvitationIssuedDto> {
+  ): Promise<IdentityInvitationIssuedWithLinkDto> {
     return this.invitations.issuePlatformAdministrator(
       platformGrantActorOf(req),
       tenantId,

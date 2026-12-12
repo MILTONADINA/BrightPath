@@ -110,6 +110,24 @@ export class IdentityInvitationIssuedDto {
   @ApiProperty() version!: number;
 }
 
+/**
+ * 201 response of the issuing calls (INV-SEC-218): the one-time link appears
+ * only on the first issue of an intent, never on replay or any later read.
+ */
+export class IdentityInvitationIssuedWithLinkDto extends IdentityInvitationIssuedDto {
+  @ApiPropertyOptional({
+    description:
+      'One-time invitation link (token in the URL fragment). Returned once, to the issuer, on first issue only; never stored, logged or replayed.',
+  })
+  setup_link?: string;
+
+  @ApiProperty({
+    description:
+      'True when this response carries the link; false on replay or when no portal origin is configured',
+  })
+  link_shown!: boolean;
+}
+
 /** 200 response of POST /identity/invitations/accept: the consumed invitation and its grant. */
 export class IdentityInvitationAcceptedDto {
   @ApiProperty({ format: 'uuid' }) invitation_id!: string;

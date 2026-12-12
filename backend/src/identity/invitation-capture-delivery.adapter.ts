@@ -4,10 +4,8 @@ import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 
-import {
-  InvitationPolicyPorts,
-  UNCONFIGURED_INVITATION_PORTS,
-} from './identity-invitation.ports';
+import { InvitationPolicyPorts } from './identity-invitation.ports';
+import { inAppInvitationDelivery } from './invitation-in-app-delivery.adapter';
 
 type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver'>;
 
@@ -66,7 +64,7 @@ function captureDelivery(
  */
 export function invitationDeliveryBinding(
   env: Readonly<Record<string, string | undefined>> = process.env,
-  delivery: DeliveryPort = UNCONFIGURED_INVITATION_PORTS,
+  delivery: DeliveryPort = inAppInvitationDelivery(env),
 ): DeliveryPort {
   const enabled = env.INVITATION_CAPTURE_ENABLED === 'true';
   if (isReleaseRestrictedRuntime(env)) {
@@ -75,7 +73,7 @@ export function invitationDeliveryBinding(
         'Invitation capture is forbidden in a release-restricted runtime',
       );
     }
-    return { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
+    return inAppInvitationDelivery(env);
   }
   const file = env.INVITATION_CAPTURE_FILE;
   return enabled && file && isAbsolute(file)

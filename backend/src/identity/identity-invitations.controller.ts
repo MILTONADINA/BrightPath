@@ -4,6 +4,7 @@ import {
   Optional,
   Controller,
   ForbiddenException,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -48,6 +49,7 @@ import {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationIssuedWithLinkDto,
   IdentityInvitationRevokeDto,
   IdentityInvitationAcceptedDto,
 } from './dto/identity-invitation.dto';
@@ -82,11 +84,12 @@ export class IdentityInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @Header('Cache-Control', 'no-store') // INV-SEC-218: the body carries a one-time link.
   @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
   @SchoolCapability('BP-INVITATION-ISSUE-001')
   @UseGuards(InvitationIssueGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Issue one hashed, scope-bound pending invitation' })
-  @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
+  @ApiCreatedResponse({ type: IdentityInvitationIssuedWithLinkDto })
   issue(
     @Body() body: IdentityInvitationIssueDto,
     @Req() req: RoleScopedRequest,

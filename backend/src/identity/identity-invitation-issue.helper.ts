@@ -31,9 +31,11 @@ import {
   isUniqueViolation,
   relationshipRequestDigest,
 } from './learner-relationship-write.helper';
+import { invitationSetupUrl } from './invitation-setup-link-delivery.adapter';
 import type {
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationIssuedWithLinkDto,
 } from './dto/identity-invitation.dto';
 
 /**
@@ -53,6 +55,8 @@ export interface InvitationIssueContext {
 export interface InvitationIssueDeps {
   prisma: PrismaService;
   ports: InvitationPolicyPorts;
+  /** Validated https portal origin; without it no link is returned (INV-SEC-218). */
+  linkOrigin?: string | null;
 }
 
 function view(row: {
@@ -92,7 +96,7 @@ export async function issueIdentityInvitation(
   deps: InvitationIssueDeps,
   ctx: InvitationIssueContext,
   body: IdentityInvitationIssueDto,
-): Promise<IdentityInvitationIssuedDto> {
+): Promise<IdentityInvitationIssuedWithLinkDto> {
   const config = requireIdentityCeremonyConfig();
   if (!scopeCoversOrganization(ctx.scope, body.organization_id)) {
     throw new ForbiddenException('This action is not permitted.');
@@ -143,7 +147,7 @@ export async function issueIdentityInvitation(
         message: 'This intent is already bound to different request content.',
       });
     }
-    return view(prior);
+    return { ...view(prior), link_shown: false };
   }
   await assertInvitationQuota(deps.prisma, {
     tenantId: ctx.tenantId,
@@ -180,7 +184,15 @@ export async function issueIdentityInvitation(
     await withdrawUndelivered(deps.prisma, ctx, created.id);
     throw invitationNotIssued();
   }
-  return view(created);
+  // INV-SEC-218: the link exists only here, in this response; it is not
+  // stored, logged or audited, and a replay of the intent never returns it.
+  return deps.linkOrigin
+    ? {
+        ...view(created),
+        setup_link: invitationSetupUrl(deps.linkOrigin, token),
+        link_shown: true,
+      }
+    : { ...view(created), link_shown: false };
 }
 
 /**

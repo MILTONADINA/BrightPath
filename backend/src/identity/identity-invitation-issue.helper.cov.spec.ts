@@ -91,6 +91,7 @@ describe('issueIdentityInvitation', () => {
       state: 'pending',
       expires_at: '2026-06-01T00:00:00.000Z',
       version: 1,
+      link_shown: false,
     });
     prisma.identity_invitations.findFirst.mockResolvedValue({
       ...prior,
@@ -191,6 +192,7 @@ describe('issueIdentityInvitation', () => {
       state: 'pending',
       expires_at: '2026-06-01T00:00:00.000Z',
       version: 1,
+      link_shown: false,
     });
     expect(tx.audit_logs.create).toHaveBeenCalledWith(
       expect.objectContaining({

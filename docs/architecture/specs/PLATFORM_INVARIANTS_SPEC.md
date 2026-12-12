@@ -3578,6 +3578,30 @@ After a successful non-revoking MFA verification or purpose step-up, the portal 
 
 Purpose step-up MUST persist its purpose-bound grant and applicable control-plane audit fact through the same transaction client as proof consumption, session assurance, credential generation, handle history and ceremony audit. A purpose-store or control-plane-audit failure MUST leave the pre-request handle usable, its credential envelope and generation unchanged, and no newly committed proof, grant or audit. The existing HTTP/PostgreSQL runner above enforces both failures for platform scope and the purpose-store failure for tenant scope, then proves a successful retry and replacement-cookie continuity.
 
+### INV-SEC-218 — A staff-delivered one-time invitation link MUST appear only in the issuing response
+
+**Applies to:** every operation that returns an invitation link to its authenticated issuer instead of sending it (`POST /identity/invitations`, `POST /platform/tenants/:tenantId/administrator-invitations`), and the portal surfaces that show it.
+
+**Normative:** The link MUST be a fragment URL (`/accept#t=<token>&purpose=setup`) on the validated https portal origin. It MUST be returned only in the response of the call that issued it, once, with `Cache-Control: no-store`. A replay of the same intent MUST return the invitation row with `link_shown: false` and no link. The token MUST NOT be written to an audit row, a log line, a queue or a cache; the database holds only its keyed digest. Without a valid portal origin no link is returned and the pending invitation is withdrawn (FR-020). The portal MUST hold the link in component state only, never in storage, a query cache or a service worker. Completion of the invitation stays in the existing ceremony routes and is unchanged.
+
+**Falsified by:** a replayed issue returning a link; the issuing route answering without `no-store`; the token in an audit row, log, query string or path; a link built on a non-https or path-bearing origin; the link persisted by the portal.
+
+**Why:** owner ruling O10 (2026-12-11): the first release ships with email off, so staff hand over invitation links in-app. The Docker capture file and the mail sink are not production paths.
+
+**Enforced by:** `backend/src/identity/identity-invitation-in-app-issue.spec.ts` (first-issue link, replay without link, no origin without link, canary token absent from audit and row data, `Cache-Control` metadata on both routes, DTO projection onto the link-bearing response); `backend/src/identity/identity-invitation-issue.helper.cov.spec.ts`. The link builder is the already inventoried INVITATION site of `common/emailed-link-inventory.ts` (INV-SEC-185).
+
+### INV-SEC-219 — In-app invitation delivery MUST be a distinct, effect-free port and the only one a restricted runtime may bind
+
+**Applies to:** the invitation delivery port bound by `INVITATION_POLICY_PORTS_PROVIDER` and `invitationDeliveryBinding`.
+
+**Normative:** The in-app port MUST perform no external effect and hold no token. It MUST answer `sent` only when a valid https portal origin is configured, so the issuing response can carry a link a person can open, and `failed` otherwise. A release-restricted runtime MUST bind this port, MUST NOT bind the capture-file or a mail port for invitations, and MUST still refuse boot when `INVITATION_CAPTURE_ENABLED=true`. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
+
+**Falsified by:** a restricted runtime delivering through the capture file or mail; the port answering `sent` with no valid origin; a boot that accepts capture in a restricted runtime; a new pre-principal id added for it.
+
+**Why:** the capture file and Mailpit sink were the only delivery paths left once email was ruled off, and both are non-production.
+
+**Enforced by:** `backend/src/identity/invitation-in-app-delivery.adapter.spec.ts`; `backend/src/identity/invitation-capture-delivery.adapter.spec.ts` (restricted-runtime selection); `backend/src/identity/p1-2-one-staging-configuration.spec.ts`.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

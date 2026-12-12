@@ -12,7 +12,8 @@ import type { PrismaService } from '../prisma/prisma.service';
  * binds at most one invitation, and PostgreSQL is the arbiter (PGlite in a
  * child process; Jest cannot load PGlite in-process). The table is built from
  * the checked-in DDL only: the identity_invitations CREATE TABLE of
- * 20261110124421_21_identity_relationships_invitations.sql, then the whole of
+ * 20261110124421_21_identity_relationships_invitations.sql, the column additions
+ * from 20261124203000_21_guardian_invitation_purpose.sql, then the whole of
  * 20261128170000_identity_invitations_revoke_intent_unique.sql. The PRODUCTION
  * revoke helper runs on it; the adapter below translates its Prisma calls to
  * the SQL Prisma emits (equality predicates, the compare-and-set UPDATE, the
@@ -61,6 +62,21 @@ function invitationsDdl(): string {
   if (!ddl) throw new Error('identity_invitations DDL not found');
   return ddl[0];
 }
+
+/** The shared revoke now selects the existing guardian-purpose columns too. */
+function guardianColumnsDdl(): string {
+  const source = readFileSync(
+    join(MIGRATIONS, '20261124203000_21_guardian_invitation_purpose.sql'),
+    'utf8',
+  );
+  const ddl =
+    /ALTER TABLE public\.identity_invitations\s+ADD COLUMN[\s\S]*?;/.exec(
+      source,
+    );
+  if (!ddl) throw new Error('guardian invitation columns DDL not found');
+  return ddl[0];
+}
+
 const UNIQUE_MIGRATION = readFileSync(
   join(
     MIGRATIONS,
@@ -94,6 +110,7 @@ function schema(withIndex: boolean): string {
     `INSERT INTO public.tenants VALUES ('${TENANT}'), ('${OTHER_TENANT}');`,
     `INSERT INTO public.organizations VALUES ('${ORG}'), ('${OTHER_ORG}');`,
     invitationsDdl(),
+    guardianColumnsDdl(),
     withIndex ? UNIQUE_MIGRATION : '',
     pending(INV_A, TENANT, ORG, 1),
     pending(INV_B, TENANT, ORG, 2),

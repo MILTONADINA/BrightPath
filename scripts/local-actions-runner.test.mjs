@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -89,7 +89,7 @@ test('a TERM during token minting never starts a container', async () => {
     docker: 'echo "$@" >>"$DOCKER_LOG"; exit 0',
     gh: 'touch "$DOCKER_LOG.gh-started"; sleep 2; echo tok',
   });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.gh-started`), 'token mint to start');
   child.kill('SIGTERM');
   await new Promise((r) => child.on('exit', r));
@@ -102,7 +102,7 @@ test('container output reaches the supervisor log, not /dev/null', async () => {
     docker: 'if [ "$1" = run ]; then echo CRASH-MARKER-XYZ; exit 1; fi; exit 0',
     gh: 'echo tok',
   });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
@@ -124,7 +124,35 @@ async function waitFor(cond, what, timeoutMs = 15000) {
 }
 const fileHas = (f, re) => () => existsSync(f) && re.test(readFileSync(f, 'utf8'));
 
-const waitExit = (child) => new Promise((r) => child.on('exit', r));
+// Every supervisor a test starts runs in its own process group, every exit wait is bounded, and all groups
+// are killed after the file: a regressed script must FAIL its tests, never hang the suite. (2026-12-11: with the
+// disk guard call removed, timed-out tests left supervisor subshells looping and the file never finished.)
+const groups = new Set();
+function spawnTracked(args, env) {
+  const child = spawn('bash', args, { env, detached: true });
+  groups.add(child.pid);
+  return child;
+}
+const killGroup = (pid) => {
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    // the group is already gone
+  }
+};
+after(() => groups.forEach(killGroup));
+const waitExit = (child, ms = 20000) =>
+  new Promise((resolve, reject) => {
+    if (child.exitCode !== null || child.signalCode !== null) return resolve(child.exitCode);
+    const timer = setTimeout(() => {
+      killGroup(child.pid);
+      reject(new Error(`supervisor ${child.pid} did not exit within ${ms} ms`));
+    }, ms);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      resolve(code);
+    });
+  });
 
 test('registration token is in the docker environment, never in argv', async () => {
   const sb = sandbox({
@@ -132,7 +160,7 @@ test('registration token is in the docker environment, never in argv', async () 
       'if [ "$1" = run ]; then echo "$@" >>"$DOCKER_LOG"; echo "ENV=$RUNNER_TOKEN" >>"$DOCKER_LOG.env"; fi; exit 0',
     gh: 'echo SECRET-TOKEN-QRS',
   });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(fileHas(`${sb.env.DOCKER_LOG}.env`, /ENV=SECRET-TOKEN-QRS/), 'docker run to be logged');
   child.kill('SIGTERM');
   await waitExit(child);
@@ -150,7 +178,7 @@ test('the per-job workdir is removed after the job', async () => {
       'if [ "$1" = run ]; then for a in "$@"; do case "$a" in RUNNER_WORKDIR=*) d="${a#RUNNER_WORKDIR=}"; echo "$d" >>"$DOCKER_LOG"; touch "$d/artifact";; esac; done; fi; exit 0',
     gh: 'echo tok',
   });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(fileHas(sb.env.DOCKER_LOG, /\S/), 'the job workdir to be logged');
   child.kill('SIGTERM');
   await waitExit(child);
@@ -167,7 +195,7 @@ test('next_backoff doubles and caps at 300', () => {
 
 test('a failing token mint backs off and leaves no workdir behind', async () => {
   const sb = sandbox({ docker: 'echo "$@" >>"$DOCKER_LOG"; exit 0', gh: 'exit 1' });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   let err = '';
   child.stderr.on('data', (d) => (err += d));
   await waitFor(() => /retry in 5s/.test(err), 'the backoff message');
@@ -199,7 +227,7 @@ test('pid files live in the host state dir, outside the VM workdir root BASE', (
 
 test('supervisor_pid accepts a real supervise process', async () => {
   const sb = sandbox({ docker: 'exit 0', gh: 'touch "$DOCKER_LOG.gh-started"; sleep 20; echo tok' });
-  const sup = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const sup = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   try {
     await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.gh-started`), 'token mint to start');
     writeFileSync(join(sb.state, 'supervisor-1.pid'), `${sup.pid}\n`);
@@ -216,7 +244,7 @@ test('TERM between the stopping check and container creation leaves no docker ru
     docker: 'if [ "$1" = run ]; then echo $$ >"$DOCKER_LOG.pid"; exec sleep 30; fi; exit 0',
     gh: 'echo tok',
   });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.pid`) && /\d/.test(readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8')), 'docker run to start');
   const runPid = Number(readFileSync(`${sb.env.DOCKER_LOG}.pid`, 'utf8'));
   child.kill('SIGTERM');
@@ -238,7 +266,7 @@ test('TERM between the stopping check and container creation leaves no docker ru
 
 // Run supervise inside a sourced shell so the spec can shadow `kill` / `docker`.
 function inShell(sb, prelude) {
-  return spawn('bash', ['-c', `source ${SCRIPT}; ${prelude}; supervise 1`], { env: sb.env });
+  return spawnTracked(['-c', `source ${SCRIPT}; ${prelude}; supervise 1`], sb.env);
 }
 
 test('TERM during a later iteration never signals the previous job pid', async () => {
@@ -413,7 +441,7 @@ const readLog = (sb, suffix) => {
   return existsSync(f) ? readFileSync(f, 'utf8') : '';
 };
 async function superviseUntil(sb, re, what) {
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   let err = '';
   child.stderr.on('data', (d) => (err += d));
   try {
@@ -447,7 +475,7 @@ test('disk guard: low disk that reclaim fixes lets the job proceed', async () =>
   const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
   sb.env.BP_TEST_DF_KB = LOW_KB;
   sb.env.BP_TEST_DF_AFTER_KB = HIGH_KB;
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
   child.kill('SIGTERM');
   await waitExit(child);
@@ -459,7 +487,7 @@ test('disk guard: low disk that reclaim fixes lets the job proceed', async () =>
 
 test('disk guard: healthy disk runs no prune at all', async () => {
   const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
   child.kill('SIGTERM');
   await waitExit(child);
@@ -493,7 +521,7 @@ test('disk guard: an invalid BP_RUNNER_MIN_FREE_GB is rejected at startup, a val
   const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
   sb.env.BP_TEST_DF_KB = LOW_KB;
   sb.env.BP_RUNNER_MIN_FREE_GB = '5';
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
   child.kill('SIGTERM');
   await waitExit(child);
@@ -536,7 +564,7 @@ test('disk guard: TERM while the guard reclaims stops promptly, no backoff sleep
     gh: 'echo tok',
   });
   sb.env.BP_TEST_DF_KB = LOW_KB;
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.reclaiming`), 'the reclaim to start');
   const t0 = Date.now();
   child.kill('SIGTERM');
@@ -552,7 +580,7 @@ test('disk guard: TERM while the guard reclaims never mints a token (pass path)'
   });
   sb.env.BP_TEST_DF_KB = LOW_KB;
   sb.env.BP_TEST_DF_AFTER_KB = HIGH_KB;
-  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  const child = spawnTracked([SCRIPT, 'supervise', '1'], sb.env);
   await waitFor(() => existsSync(`${sb.env.DOCKER_LOG}.reclaiming`), 'the reclaim to start');
   child.kill('SIGTERM');
   await waitExit(child);

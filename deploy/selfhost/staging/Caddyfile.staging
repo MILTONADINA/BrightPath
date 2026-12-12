@@ -64,6 +64,17 @@ https://bp-staging.localhost:18443 {
 	# the connecting peer address ({remote_host}); Caddy overwrites any client-sent X-BP-Client-IP, so a client
 	# can never choose its own limiter key. Production (../Caddyfile) keys on CF-Connecting-IP and refuses
 	# /auth/v1 without it, because there the peer is always the Cloudflare edge.
+	# SEC-062: route preserves literal handler order (ordinary handle sorting
+	# must not move the provider refusal behind the gateway or SPA catch-all).
+	route {
+	@provider_not_public {
+		path_regexp provider_prefix (?i)^/(auth|storage|rest|realtime|functions|graphql)/v1(/|$)
+		not path_regexp provider_public ^/(auth|storage)/v1/
+	}
+	handle @provider_not_public {
+		respond "Not found" 404
+	}
+
 	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {
@@ -95,6 +106,7 @@ https://bp-staging.localhost:18443 {
 		file_server
 	}
 
+	}
 	log {
 		output stdout
 		import log_redaction

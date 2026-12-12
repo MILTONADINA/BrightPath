@@ -8698,6 +8698,40 @@ without an edge header and the unchanged origin/ceremony boundaries; backend Jes
 `auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
 defines owned deployment receipts, external retests, alert and containment.
 
+### INV-SEC-231 — Provider-prefix letter case MUST NOT escape the public proxy boundary
+
+**Applies to:** every public Caddy route table under `deploy/`, including staging,
+the production stand-in and rehearsal configurations (SEC-062).
+
+**Normative:** Before provider handlers or the SPA fallback, an ordered `route`
+MUST refuse with 404 any letter-case variant of `/auth/v1`, `/storage/v1`,
+`/rest/v1`, `/realtime/v1`, `/functions/v1` and `/graphql/v1` other than the
+canonical, enabled `/auth/v1/` and `/storage/v1/` subtrees. Bare provider prefixes
+and disabled provider subtrees MUST also receive 404, never SPA HTML. Canonical
+Auth/Storage traffic MUST retain its existing address-keyed limiter transport;
+suffix/object identifier case MUST NOT be rewritten. Matcher assumptions MUST
+be checked against the pinned Caddy version: `path` is case-insensitive while
+`path_regexp` is case-sensitive unless explicitly flagged.
+
+**Falsified by:** any mixed-case provider prefix reaching the gateway or SPA;
+a method/header condition bypassing the refusal; ordinary directive sorting
+moving it behind another handler; or a canonical enabled path being refused.
+
+**Why:** SEC-062 exposed disagreement between public prefix matching and the
+SPA fallback. Routing case variants onward leaves safety dependent on each
+downstream matcher; refusing them at the first public handler closes the class
+without rewriting provider paths or weakening limiter attribution. The concrete
+proof is `scripts/selfhost-proxy-case.test.mjs`; pinned-source semantics,
+red/green/mutation evidence and pending rebuilt-staging HTTP checks are recorded
+in `docs/audit/SEC-062-proxy-case.md`.
+
+**Enforced by:** gate `[71]` through the existing Caddy harness
+`deploy/selfhost/tests/regression.sh`, whose
+`test_sec062_provider_prefix_case` binding runs the Docker-free configuration
+test. It parses every discovered Caddyfile and exhausts provider-prefix case
+permutations, including bare and slash boundaries and preservation cases.
+Repository tests do not establish deployment.
+
 ### INV-SEC-196 — Server-side provider exchanges MUST isolate external limiter budgets by principal
 
 **Applies to:** backend and Edge server-side exchanges with rate-limited

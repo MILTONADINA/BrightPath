@@ -87,6 +87,17 @@
 	# not carry an IP-shaped CF-Connecting-IP, except the exact GET of public verification keys below.
 	# That credential-free read reaches no limited provider endpoint; every limited request still has a key.
 	route {
+	# SEC-062: path is case-insensitive in pinned Caddy 2.10.2, but path_regexp
+	# is not. Refuse non-canonical provider prefixes before any public handler
+	# or SPA fallback; never lower-case an object name or forward a case variant.
+	@provider_not_public {
+		path_regexp provider_prefix (?i)^/(auth|storage|rest|realtime|functions|graphql)/v1(/|$)
+		not path_regexp provider_public ^/(auth|storage)/v1/
+	}
+	handle @provider_not_public {
+		respond "Not found" 404
+	}
+
 	# SEC-060/062/063: explicit public Auth surface only. Ceremonies/admin/factors
 	# use the backend's internal transport; case variants never reach Studio.
 	@provider_foreign_origin {

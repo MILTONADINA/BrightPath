@@ -207884,7 +207884,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedWithLinkDto"
                     },
                     "message": {
                       "type": "string"
@@ -208115,7 +208115,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedWithLinkDto"
                     },
                     "message": {
                       "type": "string"
@@ -353025,7 +353025,7 @@
           "capability_ceiling_ref"
         ]
       },
-      "IdentityInvitationIssuedDto": {
+      "IdentityInvitationIssuedWithLinkDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -353040,13 +353040,22 @@
           },
           "version": {
             "type": "number"
+          },
+          "setup_link": {
+            "type": "string",
+            "description": "One-time invitation link (token in the URL fragment). Returned once, to the issuer, on first issue only; never stored, logged or replayed."
+          },
+          "link_shown": {
+            "type": "boolean",
+            "description": "True when this response carries the link; false on replay or when no portal origin is configured"
           }
         },
         "required": [
           "id",
           "state",
           "expires_at",
-          "version"
+          "version",
+          "link_shown"
         ]
       },
       "IdentityInvitationAcceptDto": {
@@ -353098,6 +353107,30 @@
         "required": [
           "intent_id",
           "expected_version"
+        ]
+      },
+      "IdentityInvitationIssuedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "expires_at",
+          "version"
         ]
       },
       "PlatformAdministratorInvitationIssueDto": {

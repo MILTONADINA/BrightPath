@@ -1091,6 +1091,14 @@ mutation MUST roll back; it MUST NOT commit without its audit row. The audit row
 MUST name the acting user and the tenant, and MUST describe the change by field
 names or status values, never by the personal values written.
 
+For the BP-AUDIT-WRITE-001 dual write to `audit_facts`, the business effect,
+legacy row and chained fact share the caller's transaction.
+Inside a Serializable unit, audit-chain contention reaches the unit's retry as a serialization failure; it never becomes AUDIT.WRITE.FAILED
+Only a collision on the audit_facts tenant/sequence chain key may be translated
+from a unique violation; unrelated unique violations still fail closed. Existing
+whole-unit retries MUST retain P2034; an append alone MUST NOT be retried inside
+the aborted transaction. This does not require new retries on non-attendance units.
+
 An authoritative attendance mutation (policy publication, configured commit,
 correction or reopen when implemented) MUST commit exactly ONE searchable
 `audit_logs` row binding actor, action, resource type and id, tenant and school.
@@ -1113,6 +1121,9 @@ commits; an audit row that copies a changed personal value; a contract-bound
 transition whose audit row carries an action or resource type other than its
 entry's `audit_event` and `aggregate_id`.
 
+Also falsified by two concurrent units of one tenant where one fails with
+AUDIT.WRITE.FAILED because its audit-chain head snapshot was stale.
+
 **Why:** INV-VERIFY-068 rates an unaudited mutation of an official record as high.
 An audit row written after the commit can be lost with the request, and one
 written outside the transaction can record a change that was rolled back.
@@ -1126,6 +1137,15 @@ audit-write or transaction-commit failure; draft creation writes no audit fact;
 publication carries its contract entry's registered names);
 `backend/src/common/workflow-contract/FR-004.transition-record.spec.ts` (the
 names come from the bound entry and any other event fails closed).
+The SEC-102 contention regression is enforced by
+`backend/src/attendance/attendance-audit-chain.postgres.integration.spec.ts`
+through the run-pg-effect-fences.mjs component runner (two-test attendance floor,
+fourteen-test combined floor), the run-r124-finance-postgres-regression.sh parent
+and `scripts/run-migration-regression-gate.sh` in gate `[17]` of
+`scripts/ci-local-gates.sh`; `scripts/r122-verification-wiring.test.mjs` pins the
+runner chain and floors. Writer mapping is covered by
+`backend/src/audit/integrity/fr-002-audit-integrity.spec.ts` and required-audit
+propagation by `backend/src/audit/audit.service.spec.ts`.
 
 ### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
 

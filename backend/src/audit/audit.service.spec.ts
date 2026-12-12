@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuditService, type AuditLogParams } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { AuditExportService } from './audit-export.service';
 import { AuditVerifyService } from './audit-verify.service';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
@@ -137,6 +138,44 @@ describe('AuditService', () => {
         service.logAwait({ ...params, resourceType: 'Payment' }),
       ).rejects.toThrow('db down');
     });
+
+    it.each(['failClosed', 'tx', 'fact'] as const)(
+      'SEC-102: required audit errors preserve P2034 through logAwait: %p',
+      async (mode) => {
+        const original = new Prisma.PrismaClientKnownRequestError(
+          'Synthetic contention',
+          {
+            code: 'P2034',
+            clientVersion: Prisma.prismaVersion.client,
+          },
+        );
+        // Fail at the mandatory persistence boundary, before any fact payload is used.
+        const tx = {
+          audit_logs: { create: jest.fn().mockRejectedValue(original) },
+        };
+        const strictAudit = new AuditService({
+          audit_logs: tx.audit_logs,
+          $transaction: jest.fn().mockRejectedValue(original),
+        } as never);
+        const opts =
+          mode === 'tx'
+            ? { tx: tx as never }
+            : mode === 'fact'
+              ? { fact: { tenantId: 'tenant-1' } as never }
+              : { failClosed: true };
+        await expect(
+          strictAudit.logAwait(
+            {
+              tenantId: 'tenant-1',
+              userId: 'user-1',
+              action: 'CREATE',
+              resourceType: 'student',
+            },
+            opts,
+          ),
+        ).rejects.toBe(original);
+      },
+    );
 
     it.each([null, ''])(
       'refuses to persist an audit row whose tenant is %p (column is NOT NULL)',

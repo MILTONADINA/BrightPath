@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Logger } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { DomainException, ErrorCode } from '../../common/errors';
 import {
@@ -48,6 +48,22 @@ export const DEFAULT_AUDIT_CHAIN_DEPS: AuditChainDeps = {
 };
 
 const logger = new Logger('AuditFactWriter');
+
+function isAuditChainCollision(
+  error: Prisma.PrismaClientKnownRequestError,
+): boolean {
+  if (error.code !== 'P2002') return false;
+  if (error.meta?.modelName && error.meta.modelName !== 'audit_facts')
+    return false;
+  const target = error.meta?.target;
+  return (
+    target === 'audit_facts_tenant_sequence_key' ||
+    (Array.isArray(target) &&
+      target.length === 2 &&
+      target.includes('tenant_id') &&
+      target.includes('sequence'))
+  );
+}
 
 function writeFailed(cause: unknown): DomainException {
   // Metric name from the spec's Observability section; the fact content is
@@ -130,6 +146,24 @@ export async function appendAuditFact(
     return row;
   } catch (err) {
     if (err instanceof DomainException) throw err;
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === 'P2034') throw err;
+      if (isAuditChainCollision(err)) {
+        // The advisory lock cannot refresh a Serializable snapshot. Replay the
+        // WHOLE caller unit, never just the append in an aborted transaction.
+        throw Object.assign(
+          new Prisma.PrismaClientKnownRequestError(
+            'Audit chain changed concurrently; replay the transaction',
+            {
+              code: 'P2034',
+              clientVersion: Prisma.prismaVersion.client,
+              meta: { ...err.meta, cause: err },
+            },
+          ),
+          { cause: err },
+        );
+      }
+    }
     throw writeFailed(err);
   }
 }

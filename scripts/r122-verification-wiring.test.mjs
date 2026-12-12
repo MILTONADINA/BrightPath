@@ -203,7 +203,7 @@ test('the local edge suite fails closed when Deno is unavailable', () => {
 test('R122 and operational Supabase wiring proofs are non-vacuous required gates', () => {
   assert.match(
     gates,
-    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 43/
+    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 58/
   );
   assert.match(
     gates,
@@ -691,6 +691,41 @@ test('the ledger headroom PostgreSQL proof is floored by its owning runner on th
   );
   assert.match(proof, /brightpath_r124_lock_/);
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
+test('SEC-102 attendance audit-chain contention runs in gate 17 with whole-chain PostgreSQL and mandatory floors', () => {
+  const runner = readFileSync(new URL('./run-pg-effect-fences.mjs', import.meta.url), 'utf8');
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/attendance/attendance-audit-chain.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(gates, /MIGRATION_GATE_OUT=\$\(bash scripts\/run-migration-regression-gate\.sh/);
+  assert.match(migrationRunner, /bash scripts\/run-r124-finance-postgres-regression\.sh/);
+  assert.match(financePostgresRunner, /if ! node scripts\/run-pg-effect-fences\.mjs; then/);
+  assert.match(
+    runner,
+    /const attendanceFile = 'src\/attendance\/attendance-audit-chain\.postgres\.integration\.spec\.ts'/
+  );
+  assert.match(runner, /const attendanceFloor = 2;/);
+  assert.match(runner, /const floor = 14;/);
+  assert.match(runner, /\[testFile, attendanceFile\]/);
+  assert.match(runner, /\.\.\.testFiles,/);
+  assert.match(
+    runner,
+    /attendanceRegression \? attendanceFloor : ledgerRegression \? ledgerFloor : floor/
+  );
+  assert.match(runner, /postgres:17-alpine/);
+  assert.match(runner, /\.filter\(\(path\) => path\.endsWith\('\.sql'\)\)/);
+  assert.match(runner, /await replayChain\(container, database, ddl\)/);
+  assert.match(runner, /'--volumes', container/);
+  assert.match(proof, /runAttendanceSerializableTransaction\(db, async \(tx\)/);
+  assert.match(proof, /await bothSnapshots\.ready/);
+  assert.match(proof, /return writeCommit\(db, tx,/);
+  assert.match(proof, /verifyTenantChain\(firstDb, ids\.tenant, 1n, 2n\)/);
+  assert.doesNotMatch(proof, /jest\.mock\(|(?:it|test|describe)\.(?:skip|only)\(/);
 });
 
 test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {

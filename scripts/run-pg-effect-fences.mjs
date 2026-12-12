@@ -17,17 +17,27 @@ import { setTimeout } from 'node:timers/promises';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const image = 'postgres:17-alpine';
 const ledgerRegression = process.argv[2] === '--ledger-regression';
+const attendanceRegression = process.argv[2] === '--attendance-regression';
+const attendanceFile = 'src/attendance/attendance-audit-chain.postgres.integration.spec.ts';
+const attendanceFloor = 2;
 const testFile = ledgerRegression
   ? 'src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts'
   : 'src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts';
+const testFiles = ledgerRegression
+  ? [testFile]
+  : attendanceRegression
+    ? [attendanceFile]
+    : [testFile, attendanceFile];
 const fixtureFile = 'src/tenancy-lifecycle/testing/pg-effect-fence.fixture.ts';
 const resultPath = resolve(
   root,
-  ledgerRegression
-    ? 'backend/test-results/pg-fences-sec038-ledger-jest.json'
-    : 'backend/test-results/pg-fences-sec038-jest.json'
+  attendanceRegression
+    ? 'backend/test-results/pg-fences-sec102-attendance-jest.json'
+    : ledgerRegression
+      ? 'backend/test-results/pg-fences-sec038-ledger-jest.json'
+      : 'backend/test-results/pg-fences-sec038-jest.json'
 );
-const floor = 12;
+const floor = 14;
 // Existing G4.4 runner floor, unchanged from run-r124-finance-postgres-regression.sh.
 const ledgerFloor = 8;
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -177,6 +187,20 @@ if (process.argv[2] === '--selftest') {
   };
   assert.equal(completeResult(0, ledgerReport, ledgerFloor), true);
   assert.equal(completeResult(0, ledgerReport), false);
+  const attendanceReport = {
+    ...report,
+    numTotalTests: attendanceFloor,
+    numPassedTests: attendanceFloor,
+    testResults: [
+      { assertionResults: Array.from({ length: attendanceFloor }, () => ({ status: 'passed' })) },
+    ],
+  };
+  assert.equal(completeResult(0, attendanceReport, attendanceFloor), true);
+  assert.equal(completeResult(0, attendanceReport), false);
+  assert.equal(
+    completeResult(0, { ...attendanceReport, numTotalTests: attendanceFloor - 1 }, attendanceFloor),
+    false
+  );
   assert.equal(
     completeResult(0, { ...ledgerReport, numTotalTests: ledgerFloor - 1 }, ledgerFloor),
     false
@@ -199,8 +223,9 @@ if (process.argv[2] === '--selftest') {
   );
 } else {
   assert.ok(
-    process.argv.length === 2 || (ledgerRegression && process.argv.length === 3),
-    'Only --selftest, --ledger-regression or the owned database run is supported'
+    process.argv.length === 2 ||
+      ((ledgerRegression || attendanceRegression) && process.argv.length === 3),
+    'Only --selftest, --ledger-regression, --attendance-regression or the owned database run is supported'
   );
   const suffix = randomUUID().replaceAll('-', '');
   const name = `bp-job-pg-fences-${suffix}`;
@@ -218,7 +243,7 @@ if (process.argv[2] === '--selftest') {
     console.log(
       `PG_FENCES_IMAGE ${required('docker', ['image', 'inspect', image, '--format', '{{.Id}}'])}`
     );
-    for (const path of [testFile, fixtureFile])
+    for (const path of [...testFiles, fixtureFile])
       console.log(
         `PG_FENCES_INPUT backend/${path} sha256=${sha256(readFileSync(resolve(root, 'backend', path)))}`
       );
@@ -288,7 +313,7 @@ if (process.argv[2] === '--selftest') {
         '--config',
         './test/jest-integration.json',
         '--runTestsByPath',
-        testFile,
+        ...testFiles,
         '--maxWorkers=2',
         '--colors=false',
         '--json',
@@ -315,9 +340,15 @@ if (process.argv[2] === '--selftest') {
     const report = JSON.parse(readFileSync(resultPath, 'utf8'));
     writeFileSync(resultPath, `${JSON.stringify(report, null, 2)}\n`);
     console.log(
-      `${ledgerRegression ? 'PG_FENCES_LEDGER_RESULT' : 'PG_FENCES_RESULT'} exit=${result.status} passed=${report.numPassedTests} failed=${report.numFailedTests} total=${report.numTotalTests} skipped=${report.numPendingTests} todo=${report.numTodoTests}`
+      `${attendanceRegression ? 'PG_FENCES_ATTENDANCE_RESULT' : ledgerRegression ? 'PG_FENCES_LEDGER_RESULT' : 'PG_FENCES_RESULT'} exit=${result.status} passed=${report.numPassedTests} failed=${report.numFailedTests} total=${report.numTotalTests} skipped=${report.numPendingTests} todo=${report.numTodoTests}`
     );
-    if (!completeResult(result.status, report, ledgerRegression ? ledgerFloor : floor))
+    if (
+      !completeResult(
+        result.status,
+        report,
+        attendanceRegression ? attendanceFloor : ledgerRegression ? ledgerFloor : floor
+      )
+    )
       process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
@@ -332,7 +363,7 @@ if (process.argv[2] === '--selftest') {
           container,
         ]);
         assert.equal(label, suffix, 'Refuse cleanup of a container not owned by this invocation');
-        required('docker', ['rm', '--force', container]);
+        required('docker', ['rm', '--force', '--volumes', container]);
         const gone = command('docker', ['inspect', container]);
         assert.equal(gone.status, 1, 'Owned container still exists after cleanup');
         console.log(`PG_FENCES_CLEANUP name=${name} removed=true exit=0`);

@@ -1532,7 +1532,7 @@ node_test_floor 'canonical backend dependency binding' scripts/canonical-backend
 [ $? -ne 0 ] && fail=1
 node_test_floor 'quick verification fail-closed compatibility' scripts/quick-verify.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 43
+node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 58
 [ $? -ne 0 ] && fail=1
 node_test_floor 'operational Supabase error handling' scripts/operational-supabase-errors.test.mjs 3
 [ $? -ne 0 ] && fail=1

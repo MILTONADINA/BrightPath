@@ -10598,6 +10598,7 @@
 "backend/src/release-authority/release-authority-operator-session.source.ts",
 "backend/src/release-authority/release-authority-profile-read.helper.ts",
 "backend/src/release-authority/release-authority-profile-read.service.ts",
+"backend/src/release-authority/release-authority-response-ownership.helper.ts",
 "backend/src/release-authority/release-authority-revocation.helper.ts",
 "backend/src/release-authority/release-authority-snapshot-bound.helper.ts",
 "backend/src/release-authority/release-authority-store-transition.helper.ts",

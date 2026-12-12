@@ -329,7 +329,9 @@ export async function domainProof(t, domain) {
     assert.ok(files.length >= 705, `whole-chain migration floor: ${files.length}`);
     assert.deepEqual(failures, []);
     const census = await replayedCensus(db);
-    assert.equal(census.operations.length, 133);
+    // 135 = 133 + item 20's identity.invitation.reissue and identity.recovery_link.issue (batch 75, BP-INVITATION-REISSUE-001,
+    // BP-IDENTITY-RECOVERY-ASSIST-001). An added catalogued operation must move this pin deliberately.
+    assert.equal(census.operations.length, 135);
     assert.equal(census.tables.length, 237);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

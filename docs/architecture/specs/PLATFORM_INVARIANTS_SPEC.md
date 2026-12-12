@@ -11586,6 +11586,48 @@ controls and negative credentials), registered in gate `[28]`;
 **Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/common/security-signals/principal-budget-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
 
 
+### INV-SEC-231 — A route's burst bucket MUST NOT become a principal-wide page-load bucket
+
+**Applies to:** `backend/src/common/guards/app-throttler.guard.ts`,
+`backend/src/common/guards/throttler-tiers.helper.ts`, and
+`backend/src/cache/postgres-throttler.storage.ts`.
+
+**Normative:** Each non-skipped request MUST charge each reached generic tier
+exactly once, keyed by controller, handler, tier name and trustworthy tracker.
+The tracker is the verified bearer subject or the request-validated BFF subject
+(the real actor during impersonation); otherwise it is the normalized trusted
+client address. URL parameters, query strings and an authenticated principal's
+source address MUST NOT create fresh handler budgets. Different handlers MUST
+NOT share the generic `short` bucket. The separate principal-wide bucket and
+SEC-073 refusal signal remain required by `INV-SEC-124`.
+
+The source-bound protected-page boot fixture (two detailed-config reads plus
+locales, locale preference, session status, subscription, tenant entitlements
+and HOD capabilities) MUST be admitted for one principal from empty counters
+even when all eight requests arrive concurrently. Preserve the existing
+provisional defaults: `short` 5/1 s, `medium` 30/10 s, `long` 120/60 s and
+principal aggregate 600/60 s; this clause does not approve production capacity
+or raise a limit. A sixth same-handler short-window request MUST still refuse,
+including on public routes. Login skips and independent login, recovery and
+ceremony abuse controls MUST NOT be weakened to admit page loads.
+
+**Falsified by:** one fixture load receiving a generic-tier 429; duplicate
+charges; one generic short counter shared by sibling handlers; parameter or
+source-address rotation evading an authenticated handler bound; a sixth public
+locales read admitted; or one principal exhausting another's handler bucket.
+
+**Why:** SEC-104 (2026-12-12) triage found no batch-74 counter/key regression.
+The same real guard/storage fixture admits one load on both historical and
+current guards; three compressed loads instead spend six config reads and
+correctly refuse the sixth. Do not infer staging causality or change limits
+from aggregate 429 counts without request/key/window evidence.
+
+**Enforced by:**
+`backend/src/common/guards/app-throttler-page-load.SEC-104.spec.ts` (real Nest
+guard, real BFF intake, actual handler metadata, Nest memory storage and the
+production PostgreSQL storage/SQL on an isolated PGlite engine), plus the
+preservation suites named in `INV-SEC-080` and `INV-SEC-124`.
+
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
 
 **Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under

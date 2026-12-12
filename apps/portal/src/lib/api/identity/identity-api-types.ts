@@ -62,6 +62,28 @@ export interface IdentityInvitationRevokeBody {
   expected_version: number;
 }
 
+/** IdentityInvitationReissueDto (POST /identity/invitations/:id/reissue, INV-SEC-221). */
+export interface IdentityInvitationReissueBody {
+  intent_id: string;
+  expected_version: number;
+}
+
+/** IdentityRecoveryLinkIssueDto (POST /identity/users/:userId/recovery-link, INV-SEC-220). */
+export interface IdentityRecoveryLinkBody {
+  intent_id: string;
+}
+
+/**
+ * IdentityRecoveryLinkIssuedDto. `recovery_link` is the one-time reset link:
+ * present only on the first call of an intent, held in component state, never
+ * persisted.
+ */
+export interface IdentityRecoveryLinkIssued {
+  user_id: string;
+  recovery_link?: string;
+  link_shown: boolean;
+}
+
 /** IdentityContextDto: ids only today; `display_name` is not yet emitted. */
 export interface IdentityContext {
   tenant_id: string;

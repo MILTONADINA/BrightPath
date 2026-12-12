@@ -9,6 +9,7 @@ import {
   issueIdentityInvitation,
   revokeIdentityInvitation,
 } from "@/lib/api/identity/identity-api";
+import { reissueIdentityInvitation } from "@/lib/api/identity/identity-links-api";
 import type { IdentityInvitationIssued } from "@/lib/api/identity/identity-api-types";
 import { mapIdentityError } from "@/lib/api/identity/identity-error-map";
 import { IDENTITY_MUTATION_OPTIONS, useIdentityIntent } from "@/components/identity/identity-state";
@@ -22,6 +23,7 @@ export function useInviteStaff() {
   const [result, setResult] = useState<InviteStaffResult | null>(null);
   const issueIntent = useIdentityIntent();
   const revokeIntent = useIdentityIntent();
+  const reissueIntent = useIdentityIntent();
   const lastInputs = useRef<string | null>(null);
 
   const issue = useMutation({
@@ -66,6 +68,27 @@ export function useInviteStaff() {
     },
   });
 
+  // INV-SEC-221: a lost link is recovered by replacing the pending invitation;
+  // the response carries the new link once, which the cache must not keep.
+  const reissue = useMutation({
+    ...IDENTITY_MUTATION_OPTIONS,
+    gcTime: 0,
+    mutationFn: (issued: IdentityInvitationIssued) =>
+      reissueIdentityInvitation(issued.id, {
+        intent_id: reissueIntent.current(),
+        expected_version: issued.version,
+      }),
+    onSuccess: (replacement) => {
+      reissueIntent.rotate();
+      setResult({ kind: "issued", issued: replacement });
+    },
+    onError: (error, issued) => {
+      const outcome = mapIdentityError(error);
+      if (outcome.kind !== "indeterminate") reissueIntent.rotate();
+      setResult({ kind: "failed", outcome, action: "reissue", issued });
+    },
+  });
+
   /** Drop the one-time link from component state once the staff member hid it. */
   const dismissLink = () =>
     setResult((current) =>
@@ -83,9 +106,10 @@ export function useInviteStaff() {
 
   return {
     result,
-    submitting: issue.isPending || revoke.isPending,
+    submitting: issue.isPending || revoke.isPending || reissue.isPending,
     submit,
     dismissLink,
     revoke: (issued: IdentityInvitationIssued) => revoke.mutate(issued),
+    reissue: (issued: IdentityInvitationIssued) => reissue.mutate(issued),
   };
 }

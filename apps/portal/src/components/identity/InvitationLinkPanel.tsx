@@ -14,14 +14,22 @@ import Typography from "@mui/material/Typography";
 import { IDENTITY_COPY } from "./identity-copy";
 import { IDENTITY_TARGET_SX } from "./identity-state";
 
+/** The words one one-time-link screen uses; invitation and reset share the panel. */
+type LinkPanelCopy = Pick<
+  typeof IDENTITY_COPY.invite,
+  "linkLabel" | "linkShownOnce" | "linkCopy" | "linkCopied" | "linkHide" | "linkGone"
+>;
+
 interface InvitationLinkPanelProps {
   link: string | undefined;
   linkShown: boolean;
   onDismiss: () => void;
+  /** Defaults to the invitation words (INV-SEC-218); a reset link passes its own (INV-SEC-220). */
+  words?: LinkPanelCopy;
 }
 
-export function InvitationLinkPanel({ link, linkShown, onDismiss }: InvitationLinkPanelProps) {
-  const C = IDENTITY_COPY.invite;
+export function InvitationLinkPanel({ link, linkShown, onDismiss, words }: InvitationLinkPanelProps) {
+  const C = words ?? IDENTITY_COPY.invite;
   const [copied, setCopied] = useState(false);
   if (!link || !linkShown) {
     return (

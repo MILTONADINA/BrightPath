@@ -37,12 +37,18 @@ export interface IdentityInvitationIssueBody {
   capability_ceiling_ref: string;
 }
 
-/** IdentityInvitationIssuedDto. `expires_at` is server-issued, never a client constant. */
+/**
+ * IdentityInvitationIssuedWithLinkDto. `expires_at` is server-issued, never a
+ * client constant. `setup_link` is the one-time link (INV-SEC-218): present only
+ * on the first issue of an intent, held in component state, never persisted.
+ */
 export interface IdentityInvitationIssued {
   id: string;
   state: string;
   expires_at: string;
   version: number;
+  setup_link?: string;
+  link_shown?: boolean;
 }
 
 /** IdentityInvitationAcceptDto. The token never enters a query key or storage. */

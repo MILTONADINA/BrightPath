@@ -26,6 +26,9 @@ export function useInviteStaff() {
 
   const issue = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
+    // INV-SEC-218: the response carries a one-time link; the mutation cache
+    // must not keep it once this component has read it.
+    gcTime: 0,
     mutationFn: (values: InviteStaffValues) =>
       issueIdentityInvitation({
         intent_id: issueIntent.current(),
@@ -63,6 +66,14 @@ export function useInviteStaff() {
     },
   });
 
+  /** Drop the one-time link from component state once the staff member hid it. */
+  const dismissLink = () =>
+    setResult((current) =>
+      current?.kind === "issued"
+        ? { kind: "issued", issued: { ...current.issued, setup_link: undefined, link_shown: false } }
+        : current,
+    );
+
   const submit = (values: InviteStaffValues) => {
     const key = inputsKey(values);
     if (lastInputs.current !== null && lastInputs.current !== key) issueIntent.rotate();
@@ -74,6 +85,7 @@ export function useInviteStaff() {
     result,
     submitting: issue.isPending || revoke.isPending,
     submit,
+    dismissLink,
     revoke: (issued: IdentityInvitationIssued) => revoke.mutate(issued),
   };
 }

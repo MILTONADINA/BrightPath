@@ -21,6 +21,7 @@ import { IDENTITY_TARGET_SX, type IdentityViewState } from "./identity-state";
 import { IdentityConfirmDialog } from "./IdentityConfirmDialog";
 import { IdentityOutcomeMessage } from "./IdentityOutcomeMessage";
 import { IdentityStateSwitch } from "./IdentityStateSwitch";
+import { InvitationLinkPanel } from "./InvitationLinkPanel";
 import { IdentityEmpty, IdentityLiveRegion, IdentityOffline } from "./IdentityStates";
 
 export interface InviteOption {
@@ -56,6 +57,7 @@ interface InviteStaffFormProps {
   result: InviteStaffResult | null;
   onSubmit: (values: InviteStaffValues) => void;
   onRevoke: (issued: IdentityInvitationIssued) => void;
+  onDismissLink?: () => void;
   onRetryLoad?: () => void;
 }
 
@@ -83,6 +85,7 @@ function InviteFields({
   result,
   onSubmit,
   onRevoke,
+  onDismissLink,
 }: InviteStaffFormProps & { data: InviteStaffData }) {
   const formatInstant = useIdentityInstant();
   const [organizationId, setOrganizationId] = useState(data.schools[0]?.value ?? "");
@@ -174,6 +177,11 @@ function InviteFields({
             <Typography component="p">
               {C.expires} {formatInstant(issued.expires_at)}.
             </Typography>
+            <InvitationLinkPanel
+              link={issued.setup_link}
+              linkShown={issued.link_shown === true}
+              onDismiss={onDismissLink ?? (() => undefined)}
+            />
             <Box>
               <Button
                 variant="outlined"

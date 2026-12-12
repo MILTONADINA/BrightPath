@@ -63,6 +63,7 @@ export default function IdentityInvitationsPage() {
           result={invite.result}
           onSubmit={invite.submit}
           onRevoke={invite.revoke}
+          onDismissLink={invite.dismissLink}
           onRetryLoad={retryLoad}
         />
       </Box>

@@ -37,7 +37,10 @@
     "e2e/roster-journey-input.ts",
     "e2e/session-state.ts",
     "e2e/session-bookkeeping.ts",
+    "e2e/shell-read-evidence.ts",
+    "e2e/sign-in-evidence.ts",
     "e2e/sign-in-readiness.ts",
+    "e2e/throttle-pacing.ts",
     "e2e/totp.ts"
   ],
   "exclude": [

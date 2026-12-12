@@ -84,12 +84,12 @@ export function declareEnrolmentCreationJourney(target: () => PublishedPlacement
     expect(created.status).toBe(201);
     const membership = requireMembership(created.json, expected);
 
-    // A new document loses client state: these commands now read the persisted rows by their original intents.
+    // Fresh HTTP identities bypass the completed-response cache; domain intents stay unchanged.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    const replay = await bffPostJson(page, '/enrolment-memberships', csrf, membershipBody);
+    const replay = await bffPostJson(page, '/enrolment-memberships', csrf, membershipBody, randomUUID());
     expect(replay.status).toBe(201);
     expect(requireMembership(replay.json, expected)).toEqual(membership);
-    const consumed = await bffPostJson(page, '/enrolment-prerequisites', csrf, prerequisiteBody);
+    const consumed = await bffPostJson(page, '/enrolment-prerequisites', csrf, prerequisiteBody, randomUUID());
     expect(consumed.status).toBe(201);
     expect(journeyRecord(consumed.json)).toEqual({ ...prerequisite, consumed: true });
   });

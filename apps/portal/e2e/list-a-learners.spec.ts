@@ -8,6 +8,8 @@ import { declarePeopleJourneys } from './list-a-people';
 import { declareAcademicSetupJourneys } from './list-a-academic';
 import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
 import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
+import { expectPlatformGrantBackendDenied } from './list-a-role-backend';
+import { sessionOf } from './list-p3-bff';
 import {
   ROSTER_CREATION_CASES,
   ROSTER_CLASS_NOT_SAVED_NOTICE,
@@ -160,11 +162,13 @@ declareAcademicSetupJourneys();
 
 // List A role boundary for the school administrator (moved from list-a-role-boundaries.spec.ts): this file
 // already signs the administrator in, so the boundary adds no sign-in to the login budget (harness.check.ts).
-declareListAJourney('role boundary school administrator', ['admin'], {}, () =>
+declareListAJourney('role boundary school administrator', ['admin', 'teacher'], {}, () =>
   test.describe('list A role boundaries: school administrator', () => {
-    test('BP-GRANT-ISSUE-001 (platform scope; route guard only, backend refusal NOT_PROVEN here): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
+    test('BP-GRANT-ISSUE-001 (platform scope; backend refusal assertions added; staging NOT_PROVEN): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
       adminPage: page,
+      teacherPage,
     }) => {
+      await expectPlatformGrantBackendDenied(page, teacherPage, (await sessionOf(teacherPage)).userId);
       await expectRouteDenied(page, '/platform-admin/platform-grants', /platform access/i);
     });
   })

@@ -133,17 +133,20 @@ export async function sessionOf(page: Page): Promise<{ userId: string; csrf: str
   return { userId, csrf };
 }
 
-/** POST /api/v1<path> with the session CSRF value and the intent's idempotency key (identity-api.ts headers). */
+/** POST /api/v1<path>; ordinary retries use the intent's HTTP identity.
+ * A domain-intent read-back may supply a fresh transportId without changing the body.
+ */
 export function bffPostJson(
   page: Page,
   path: string,
   csrf: string,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  transportId?: string
 ): Promise<BffAnswer> {
   const intent = typeof body.intent_id === 'string' ? body.intent_id : randomUUID();
   return bffCall(page, 'POST', `/api/v1${path}`, body, {
     [CSRF_HEADER]: csrf,
-    'Idempotency-Key': intent,
+    'Idempotency-Key': transportId ?? intent,
     'X-Request-Id': randomUUID(),
   });
 }

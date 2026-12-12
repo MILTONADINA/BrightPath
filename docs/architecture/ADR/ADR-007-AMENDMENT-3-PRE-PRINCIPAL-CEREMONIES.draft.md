@@ -1,6 +1,9 @@
 # ADR-007 Amendment 3: pre-principal ceremonies and system mail
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. CTO-MAIL-ADMISSION-001 permits
+Status: REJECTED BY THE OWNER 2026-12-11 CST — SIGNED. This draft grants no authority;
+any of its operations needs a new amendment and a new owner signature.
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. CTO-MAIL-ADMISSION-001 permits
 implementation behind admission and test-only practice signatures, not
 activation. ADR-007 itself, TRUST-R4, the three signed PRE_PRINCIPAL ids and
 production release profiles are unchanged. This document grants no authority.

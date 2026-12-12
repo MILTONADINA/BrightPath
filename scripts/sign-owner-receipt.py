@@ -45,6 +45,9 @@ PROFILE_R2 = "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md"
 OD_MD = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md"
 OD_JSON = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.json"
 ADR012 = "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md"
+A5 = "docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md"
+A5_STATUS = "Status: DRAFT — NOT ACCEPTED, NOT SIGNED. Drafted 2026-12-11 by an agent under\n"
+SIGNED_STATUS = ("Status: REJECTED BY THE OWNER ", "Status: ACCEPTED BY THE OWNER ", "Status: SIGNED — ")
 NOTHING = ("It grants no authority, admits or enables nothing, and changes no release profile, "
            "key, boot policy or hosting.")
 
@@ -83,6 +86,32 @@ def profile_r2_stale(data: bytes) -> list[str]:
     return sorted(set(stale))
 
 
+def profile_r2_section8(data: bytes) -> list[str]:
+    """PROFILE-R2 says it is not ready for signature while its section 8 lists open work."""
+    lines = data.decode().splitlines()
+    heading = "## 8. Not ready for signature until"
+    if heading not in lines:
+        return []
+    start = lines.index(heading) + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+    open_items = [line.split(".")[0] for line in lines[start:end] if re.match(r"^\d+\. ", line)]
+    return ["section 8 still lists " + str(len(open_items)) + " open items (" + ", ".join(open_items)
+            + ") before signature"] if open_items else []
+
+
+def signed_state(item: dict) -> str:
+    """Non-empty when the owner has already signed this item in this tree."""
+    for spec in item["modes"].values():
+        target = ROOT / spec["path"]
+        if spec["kind"] == "new" and target.exists():
+            return "receipt exists at " + spec["path"]
+        if spec["kind"] == "edit" and target.is_file():
+            for line in target.read_text().splitlines():
+                if line.startswith(SIGNED_STATUS):
+                    return spec["path"] + ": " + line
+    return ""
+
+
 ITEMS = {
     "A3": {
         "title": "ADR-007 Amendment 3 (pre-principal ceremonies and system mail)",
@@ -97,10 +126,25 @@ ITEMS = {
                 "any of its operations needs a new amendment and a new owner signature.\n\n"
                 "Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. CTO-MAIL-ADMISSION-001 permits\n")}},
     },
+    "A5": {
+        "title": "ADR-007 Amendment 5 (four pre-principal operations for the first school, rows 4, 6 and 11)",
+        "pins": {A5: "27a0912478ef6ed8dcb4ab162f3ab1f6d581bfebf288a3e1d0dcc56abb482717"},
+        "modes": {
+            "ACCEPT": {"phrase": "ACCEPT ADR-007 AMENDMENT 5", "kind": "edit", "path": A5, "old": A5_STATUS,
+                       "new": lambda date: (
+                           "Status: ACCEPTED BY THE OWNER " + date + " — SIGNED. Enabling any of its operations\n"
+                           "still needs everything under 'What is still required after signing'.\n\n"
+                           "Draft status before the decision: " + A5_STATUS[len("Status: "):])},
+            "REJECT": {"phrase": "REJECT ADR-007 AMENDMENT 5", "kind": "edit", "path": A5, "old": A5_STATUS,
+                       "new": lambda date: (
+                           "Status: REJECTED BY THE OWNER " + date + " — SIGNED. This draft grants no authority.\n\n"
+                           "Draft status before the decision: " + A5_STATUS[len("Status: "):])}},
+    },
     "PROFILE-R2": {
         "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
-        "pins": {PROFILE_R2: "a4e954931414b4abc5a2c1203ac3639e3df517978725e4600838d09912ccace0"},
-        "stale": lambda: profile_r2_stale((ROOT / PROFILE_R2).read_bytes()),
+        "pins": {PROFILE_R2: "a35339845fd68054ae3053dcae97a27121c92023e821516048b7e8fef04251a6"},
+        "blocked": lambda: (profile_r2_stale((ROOT / PROFILE_R2).read_bytes())
+                            + profile_r2_section8((ROOT / PROFILE_R2).read_bytes())),
         "modes": {
             "ACCEPT": {"phrase": "CONFIRM PROFILE-R2", "kind": "edit", "path": PROFILE_R2,
                        "old": "Status: DRAFT — NOT SIGNED\n",
@@ -111,19 +155,18 @@ ITEMS = {
                        "new": lambda date: "Status: SIGNED — PROFILE-R2 REJECTED " + date + "\n"}},
     },
     "OWNER-DECISIONS": {
-        "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (adoption of the record)",
+        "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (ratification)",
         "pins": {OD_MD: "3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95",
                  OD_JSON: "d2674bae514e36bbe9029880fb252f64e8900350228cddaa926857ea15835009"},
         "modes": {"ACCEPT": {
-            "phrase": "ADOPT OWNER DECISION RECORD 2026-10-07", "kind": "new",
-            "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_ADOPTION_RECEIPT.md",
-            "heading": "OWNER_DECISIONS_2026-10-07 adoption receipt",
-            "status": "SIGNED — OWNER DECISION RECORD 2026-10-07 ADOPTED (activates nothing)",
+            "phrase": "RATIFY OWNER DECISIONS 2026-10-07", "kind": "new",
+            "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md",
+            "heading": "OWNER_DECISIONS_2026-10-07 ratification receipt",
+            "status": "SIGNED — OWNER DECISIONS 2026-10-07 RATIFIED (activates nothing)",
             "statement": lambda: (
-                "The owner adopts these exact bytes as the record of the decisions made under the owner's\n"
-                "2026-10-07 delegation. As the record's own status line says, each decision takes effect as the\n"
-                "owner's only through its named receipt (PROFILE-R1, PROFILE-R2, TRUST-R1 to TRUST-R4 and the\n"
-                "addenda). This receipt signs none of those receipts and approves no decision by itself."),
+                "The owner ratifies, as the owner's own, every decision recorded under the 2026-10-07 delegation\n"
+                "in these exact bytes. Each named receipt in that record (PROFILE-R1, PROFILE-R2, TRUST-R1 to\n"
+                "TRUST-R4 and the addenda) keeps its own status: this receipt signs none of them."),
             "files": [OD_MD, OD_JSON]}},
     },
     "ADR012-O1-O6": {
@@ -180,11 +223,11 @@ def new_bytes(spec: dict, date: str, head: str) -> bytes:
     return "\n".join(lines).encode()
 
 
-def preview(key: str, item: dict, stale: list[str]) -> None:
+def preview(key: str, item: dict, blocked: list[str]) -> None:
     print("Item: " + key + " | " + item["title"])
     for path, digest in item["pins"].items():
         print("File: " + path + "\n  sha256 " + digest)
-    print("Signable now: " + ("NO, the receipt is stale:\n  " + "\n  ".join(stale) if stale else "yes"))
+    print("Signable now: " + ("NO:\n  " + "\n  ".join(blocked) if blocked else "yes"))
     for mode, reason in item.get("refused", {}).items():
         print("Not offered: " + mode + " (" + reason + ")")
     date, head = signature_date(), git("rev-parse", "HEAD")
@@ -247,7 +290,7 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     print(payload.decode(), end="" if payload.endswith(b"\n") else "\n")
     require(A4.owner_confirms(spec["phrase"], "these bytes"), "owner did not confirm")
     checked_pins(item)
-    require(not item.get("stale") or not item["stale"](), "the receipt became stale; refusing")
+    require(not item.get("blocked") or not item["blocked"](), "the receipt is no longer signable; refusing")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
     require(git("rev-parse", "HEAD") == head, "HEAD moved during confirmation")
     target = ROOT / spec["path"]
@@ -289,18 +332,23 @@ def main() -> None:
             print(key + ": " + item["title"] + " | modes: " + ", ".join(item["modes"]))
         return
     item = ITEMS[args.item]
+    done = signed_state(item)
+    if done:
+        require(args.mode == "show", args.item + " is already signed by the owner (" + done + "); nothing to sign")
+        print("Item: " + args.item + " | " + item["title"] + "\nAlready signed by the owner: " + done)
+        print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
+        return
     if args.mode != "show":
         require(args.mode in item["modes"], args.mode + " is not offered for " + args.item + ": "
                 + item.get("refused", {}).get(args.mode, "no such decision for this item"))
         require(bool(args.allowed_signers), "signing requires --allowed-signers <absolute owner-supplied path>")
     checked_pins(item)
-    stale = item["stale"]() if "stale" in item else []
+    blocked = item["blocked"]() if "blocked" in item else []
     if args.mode == "show":
-        preview(args.item, item, stale)
+        preview(args.item, item, blocked)
         print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
         return
-    require(not stale, args.item + " is stale (" + str(len(stale)) + " pinned inputs changed); "
-            "it needs a reviewed rebind before it can be signed")
+    require(not blocked, args.item + " is not signable: " + "; ".join(blocked))
     sign(args.item, item, args.mode, args.allowed_signers)
 
 

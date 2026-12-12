@@ -17122,3 +17122,31 @@ run by the canonical backend verification; and
 run by `apps/portal` vitest. The two golden-vector tests pin one fixed request
 to the same two digests.
 
+
+### INV-AUTHZ-153 — A key-rotation route MUST decide authority in a guard, so an unauthorized caller never reaches body validation
+
+**Applies to:** `POST /security/keys/rotate` and
+`POST /security/keys/rotations/:id/approve`, and any further operator route
+whose authority depends on the caller alone and that adopts
+`SecurityKeysCapabilityGuard`.
+
+**Normative:** Nest runs guards before pipes. A covered route MUST make its
+capability decision in `SecurityKeysCapabilityGuard`, not in the handler or
+service after the global validation pipe. A caller without the capability MUST
+receive HTTP 403 `SECURITY.CAPABILITY.DENIED` for ANY body, including an empty
+or malformed one or a malformed path id, and MUST NOT receive a validation
+response that names the DTO fields. A covered handler without capability
+metadata MUST be refused (deny by default). The service MAY repeat the check as
+defence in depth.
+
+**Falsified by:** an authenticated caller without the capability sending `{}` to
+a covered route and receiving 400 or a body that lists DTO field names;
+removing the guard from a covered handler without a test failing.
+
+**Why:** the 2026-12-08 authorization round (AZ-R1-03, SEC-054) found
+control-plane routes where any authenticated learner received the DTO field
+list because the capability check ran inside the service after validation.
+
+**Enforced by:**
+`backend/src/auth/security-keys-authority-first.INV-AUTHZ-153.http.spec.ts`
+(real guard, pipe and filter; removing the guard fails 3 of 4 tests).

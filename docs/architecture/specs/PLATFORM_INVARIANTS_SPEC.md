@@ -11904,6 +11904,41 @@ coverage; 1,373 portal bodies sat behind a reported count of 159.
 
 **Enforced by:** gates `[11]`, `[34]`, `[34b]`
 
+### INV-VERIFY-161 — Journey read-back MUST cross the boundary it claims to prove
+
+**Applies to:** portal journey evidence and backend HTTP regression tests
+
+**Normative:** A durable domain-intent read-back MUST retain the original body
+intent while using a fresh transport idempotency identity when a global response
+cache would otherwise suppress the service read. A transport retry is separate
+evidence and MUST continue to return the original completed response. A role
+boundary journey MUST call its named operation through the real portal API
+client in that role's browser session, assert the contractual backend refusal,
+and compare authoritative state before and after using an authorized observer.
+Route guards alone MUST NOT establish backend authorization. The platform
+purpose guard may establish refusal only where the contract independently
+rechecks live platform authority and tenantless scope at use time; it MUST be
+identified as guard-level, not grant-service-level, evidence. Local checks MUST
+NOT be presented as staging evidence, and NOT_PROVEN MUST remain until the
+target journey has actually passed there. Wiring checks MUST follow journeys
+when they move to reuse an existing observer session, retain exact per-file
+assertion counts, and reject duplicate journey declarations or test titles.
+
+**Falsified by:** accepting a cached unconsumed prerequisite as current state;
+removing either read-back's fresh transport identity without failing a local
+check; accepting HTTP 200, a route redirect, a CSRF/configuration failure or a
+changed observer read as role-refusal evidence; claiming staging success from
+the local fixture transport harness.
+
+**Why:** A completed-response cache returned the original unconsumed prerequisite
+without executing the domain replay, and route-only journeys never exercised
+the backend authorization boundary they were being used to assess.
+
+**Enforced by:** gate `[70]`,
+`backend/src/enrolment-create/enrolment-http-replay.spec.ts`,
+`apps/portal/e2e/enrolment-http-replay.check.ts`,
+and `apps/portal/e2e/role-boundary-evidence.check.ts`.
+
 ### INV-VERIFY-004 — A test MUST NOT mock the module under test
 
 **Applies to:** apps/portal

@@ -229,6 +229,8 @@ node_test_floor() {
     # retain the same exit-status and measured-floor checks below as other suites.
     scripts/migration-class.postgres.test.mjs)
       _ntf_out=$(bash scripts/check-migration-replay.sh --postgres 2>&1) ;;
+    apps/portal/e2e/enrolment-http-replay.check.ts|apps/portal/e2e/role-boundary-evidence.check.ts)
+      _ntf_out=$(apps/portal/node_modules/.bin/tsx --test --test-concurrency=1 --test-reporter=tap "$_ntf_file" 2>&1) ;;
     *) _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1) ;;
   esac
   _ntf_status=$?
@@ -2341,6 +2343,16 @@ if [ "$ROLES_VERIFY_STATUS" -ne 0 ] \
 else
   echo "PASS ($ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR)"
 fi
+
+# INV-VERIFY-161: prove the same-intent read-back crosses the HTTP cache and
+# role evidence rejects success/changed state. The browser test is a LOCAL
+# fixture transport proof; it must never be reported as staging authorization.
+node_test_floor 'list A domain-intent replay transport and wiring' \
+  apps/portal/e2e/enrolment-http-replay.check.ts 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'list A backend-refusal evidence and actual portal browser transport' \
+  apps/portal/e2e/role-boundary-evidence.check.ts 3
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086)."
 SELFHOST_PORTAL_BUILD_OUT=$(env CI=true NODE_ENV=production NO_COLOR=1 FORCE_COLOR=0 \

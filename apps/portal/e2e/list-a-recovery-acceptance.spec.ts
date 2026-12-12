@@ -4,6 +4,7 @@ import { declareListAJourney } from './list-a-gate';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { skipToursLikeAUser } from './list-a-tour';
 import { answerStepUpIfAsked, readInAppLink } from './list-a-in-app-link';
+import { expectUnboundPrincipalRefused } from './list-a-unbound-principal';
 import {
   expectBffSessionContract,
   readSessionRoles,
@@ -75,11 +76,12 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     const invitee: Invitee = { email: `e2e-invitee-${RUN}@example.org`, password: strongPassword('Invited'), created: false };
 
-    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the setup link the administrator was shown, sets a password, is accepted, lands signed in and holds one teacher grant at the school, read back on the administrator grant list', async ({
+    test('BP-PRINCIPAL-BIND-001 BP-INVITATION-ISSUE-001 BP-INVITATION-ACCEPT-001: a setup-only provider identity is refused school access and unapproved binding, then invitation acceptance binds that same subject to one teacher grant read back by the administrator', async ({
       stepupPage: admin,
       browser,
       baseURL,
     }) => {
+      test.setTimeout(180_000);
       await skipToursLikeAUser(admin);
 
       // 1. The administrator issues the invitation after the purpose-bound step-up.
@@ -101,6 +103,11 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       //    the fragment.
       const link = await readInAppLink(admin, 'Invitation link');
       expect(link).toMatch(/^\/accept#t=[0-9a-f]{64}&purpose=setup$/);
+      // The setup-only provider identity is refused school access and unapproved binding before the invitee
+      // accepts; the token is the one in the link the administrator was shown.
+      const invitationToken = /#t=([0-9a-f]{64})&/.exec(link)?.[1] ?? '';
+      expect(invitationToken, 'the shown link carries the 64-hex setup token').toMatch(/^[0-9a-f]{64}$/);
+      const unboundSubjectId = await expectUnboundPrincipalRefused(browser, baseURL, invitee, invitationToken);
       const context = await browser.newContext({ baseURL });
       try {
         const page = await context.newPage();
@@ -132,14 +139,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           .poll(async () => (leftAcceptFlow(page) ? 'landed' : (await mfa.isVisible()) ? 'mfa' : 'waiting'), { timeout: 60_000 })
           .not.toBe('waiting');
         invitee.created = true;
-        if (await mfa.isVisible()) {
-          test.info().annotations.push({
-            type: 'NOT_PROVEN',
-            description: 'the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted',
-          });
-          console.log('[observe] NOT_PROVEN the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted');
-          return;
-        }
+        await expect(mfa, 'a binding journey cannot pass without completing the invitee ceremony').toBeHidden();
         await expect(page.getByRole('alert').filter({ hasText: /could not|refused|invalid/i })).toHaveCount(0);
 
         // 4. The BFF cookie contract: opaque HttpOnly cookie, no provider token, no provider call.
@@ -155,14 +155,6 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
 
         // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);
-        if (read.status === 403 && read.code === 'MFA_REQUIRED') {
-          test.info().annotations.push({
-            type: 'NOT_PROVEN',
-            description: 'the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back',
-          });
-          console.log('[observe] NOT_PROVEN the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back');
-          return;
-        }
         expect(read.status).toBe(200);
         // Feature 21 FR-019 (OWNER-GRANT-001 Option A): the outcome is one scoped school grant on this session.
         expect(read.grantSchools, 'the accepted invitation is one current school grant').toHaveLength(1);
@@ -173,6 +165,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           return typeof id === 'string' ? id : '';
         });
         expect(inviteeId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(inviteeId, 'acceptance binds the same verified subject; it must not substitute another principal').toBe(unboundSubjectId);
         test.info().annotations.push({ type: 'invitee landing', description: new URL(page.url()).pathname });
 
         // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's

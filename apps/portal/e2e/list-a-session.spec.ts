@@ -11,6 +11,7 @@ import {
 } from './list-a-recovery-helpers';
 import type { BrowserContext, Page, Response } from '@playwright/test';
 import { observeSignIn, waitForSignInLanding } from './sign-in-readiness';
+import { declarePrincipalBindingJourneys } from './list-a-principal-binding';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A rows 5, 7 and 8 (FIRST_SCHOOL_PORTAL_V1.md:91, :93, :94): password sign-in through
@@ -194,6 +195,8 @@ declareListAJourney('password sign-in, BFF session creation and refresh', ['teac
       await expectAuthenticatedView(current, '/teacher/home', /./);
       expect(providerCalls).toEqual([]);
     });
+
+    declarePrincipalBindingJourneys(live);
 
     test('BP-SESSION-REFRESH-001: an expired-access 401 on a business read makes the portal refresh once through the BFF; the handle rotates, the retried read succeeds, the old handle is refused and the teacher stays signed in', async ({
       browser,

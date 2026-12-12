@@ -1,6 +1,5 @@
 import { ErrorCode } from '../../common/errors/error-codes';
 import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
-import { MESSAGE_BLOCKING_RULES_DEFINED } from './record-boundaries-message-direct.service';
 import { RecordBoundariesMessageGroupService } from './record-boundaries-message-group.service';
 import { currentRecipients } from './message-audience-revalidate.helper';
 import {
@@ -46,7 +45,7 @@ function untouchedPrisma() {
 }
 
 describe('BP-MESSAGE-DIRECT-001 FR-027 the direct audience boundary is deny-by-default', () => {
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (blocking rules are undecided: who may block whom, its scope, its effect on retained history and its appeal)', () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, the grant is empty until OWNER-GRANT-001)', () => {
     const { prisma, touched } = untouchedPrisma();
     const dispatcher = { resume: jest.fn() };
     const service = new RecordBoundariesMessageDirectService(
@@ -67,17 +66,13 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 the direct audience boundary is deny-by-d
       );
     }
 
-    // The second undecided decision is recorded, not guessed: with a grant the
-    // path would still refuse because no blocking contract exists.
-    expect(MESSAGE_BLOCKING_RULES_DEFINED).toBe(false);
-
     expect(touched).toEqual([]);
     expect(dispatcher.resume).not.toHaveBeenCalled();
   });
 });
 
 describe('BP-MESSAGE-GROUP-001 FR-029 the group audience boundary is deny-by-default', () => {
-  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (group management, membership history visibility and removal rules are undecided, so no group can be created or addressed)', async () => {
+  it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, group management, history visibility and removal rules are undecided)', async () => {
     const service = new RecordBoundariesMessageGroupService();
 
     expect(

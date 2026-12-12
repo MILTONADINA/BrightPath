@@ -84,7 +84,7 @@ section 6).
 | Blocked participant | PARTLY | B enforced by suppression (`messages-send-suppression.helper.ts:13-32`, spec `messages-block-suppression.spec.ts`). A refuses everything via the stale flag (`direct.service.ts:62-67`) and never reads `comm_user_blocks`. |
 | Revoked participant | PARTLY | Effect/read revalidation on A (`revalidate.helper.ts:29-57`) and B reload (`conversation-relationship-current.helper.ts`, FR-028 specs). A has no read-side proof for direct; B history is bounded by relationship only. |
 | Duplicate / lost send | PARTLY | A: durable intent id + digest replay (`acceptOrReplay`, `direct.service.ts:88-91`, snapshot unique intent). B: `clientMessageId` partial unique index + P2002 resolve (`messages-send.service.ts:41-67, 131-158`). Neither has a real-PostgreSQL race test; mocked only. |
-| Unsafe content | ENFORCED on B only | Sanitizer `messages-send.service.ts:82`; A body (`dto.body`) is stored without calling the sanitizer (`direct.service.ts:113-122`): MISSING on A. |
+| Unsafe content | ENFORCED on A and B | Sanitizer `messages-send.service.ts:82`; A is sanitized in `insertSnapshot` (`message-audience-snapshot.helper.ts:98`, `sanitizeStoredRichContent`); correction of the first draft of this sizing, which said MISSING. Phase 2 added the proof test. |
 | Attachment failure | PARTLY | A: accepted object ids only (`assertAcceptedAttachments`, `direct.service.ts:103-109`, lifecycle spec). B: URL attachments refused, confirmed file check (`messages-attachment.helper.ts`). Failure-then-no-fabricated-delivery on A not tested for direct. |
 | Not fabricate delivery | PARTLY | A has separate recipient operation states; no provider wired (channel `in_app` only, constants line 11), so no delivery is claimed. B notifies after commit and swallows errors (`messages-send.service.ts:165-173`). |
 | Grant / profile admission | ENFORCED (deny) | Empty grant + profile-denied set; `message-audience.row-proof-w15-31.spec.ts:48-77`. |
@@ -115,7 +115,7 @@ Two scopes per row. "Deny-proof" (V1 target) is separate from "build".
 |---|---|---|---|---|---|
 | D1 Deny-path proof | One row-proof spec set: route-level 403 for every role, profile build excludes `/messages/direct` (catalogue-absence test via ADR-007 exclusion helper), guards mutation-proved on a real run; retitle off NOT_PROVEN only when all clauses the row text names are covered by counted tests | No | No | 6-8 | Low. Row text clauses beyond deny stay unproven, so the row may stay NOT_PROVEN by the row-proof counter rules. |
 | D2 Reconcile stale blocking flag | Replace `MESSAGE_BLOCKING_RULES_DEFINED=false` with a read of `comm_user_blocks` via `resolveBlockSuppression`; refuse a blocked recipient with a non-naming code | No | No | 5-7 | Low; moves A off a flag, still behind empty grant. |
-| D3 Sanitizer on A | Call `sanitizeMessageForHistory` before `insertSnapshot` (`direct.service.ts:113`) | No | No | 2-3 | Low |
+| D3 Sanitizer on A | Already enforced in `insertSnapshot` (first draft was wrong); test only | No | No | 1 | Low |
 | D4 Real-DB race test | Postgres integration spec for A: duplicate intent, lost response, concurrent replays (pattern of PR #884 worker-death spec, gate [17]) | No | No | 8-12 | Medium: CI gate wiring and flake risk |
 | D5 Attachment failure test | A: failed accept leaves no snapshot and no recipient operation | No | No | 3-4 | Low |
 | D6 Read/revoked history on A | Read service filters via `currentRecipients`; test revoked/blocked reload returns nothing and no count | No | No (read routes exist) | 6-8 | Medium |

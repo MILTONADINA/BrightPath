@@ -1,9 +1,8 @@
 /**
  * FR-027 (BP-MESSAGE-DIRECT-001; BP-MESSAGE-DIRECT-AC-001): a direct in-app
  * message stays within a server-derived two-party audience; a blocked or revoked
- * participant must receive nothing. Blocking rules are undefined, so after the
- * deny-by-default admission check the path refuses with
- * MESSAGE_BLOCKING_RULES_UNDEFINED and reads/writes nothing.
+ * participant must receive nothing. The admission check is deny-by-default; the
+ * block guard itself is proved in FR-027.v1-disabled-guards.spec.ts.
  */
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -58,14 +57,5 @@ describe('FR-027 direct message', () => {
       code: ErrorCode.MESSAGE_AUDIENCE_NOT_APPROVED,
     });
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
-  });
-
-  it('refuses with MESSAGE_BLOCKING_RULES_UNDEFINED before any read or write', () => {
-    const { svc, prisma } = service();
-    expect(caught(() => svc.send('a', 't', ['teacher'], dto))).toMatchObject({
-      code: ErrorCode.MESSAGE_BLOCKING_RULES_UNDEFINED,
-    });
-    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
-    expect(prisma.message_audience_snapshots.findFirst).not.toHaveBeenCalled();
   });
 });

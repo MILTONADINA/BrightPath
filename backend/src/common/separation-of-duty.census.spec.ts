@@ -191,6 +191,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.batch.options.read',
   'identity.invitation.issue',
   'identity.invitation.revoke',
+  'identity.invitation.reissue',
+  'identity.recovery_link.issue',
   'access.role_grant.revoke',
   'academic.calendar.draft',
   'academic.calendar.publish',

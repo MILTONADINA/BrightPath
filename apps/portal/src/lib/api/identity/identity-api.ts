@@ -54,6 +54,9 @@ export function newIdentityIntentId(): string {
   return crypto.randomUUID();
 }
 
+/** The shared transport wrapper, for the sibling client files of this feature. */
+export { call as identityCall };
+
 function requestHeaders(requestId: string, intentId?: string) {
   const headers: Record<string, string> = { "X-Request-Id": requestId };
   if (intentId) headers["Idempotency-Key"] = intentId;

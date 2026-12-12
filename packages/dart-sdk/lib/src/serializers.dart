@@ -2219,9 +2219,12 @@ import 'package:brightpath_api/src/model/identity_invitation_accept_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_accepted_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_issue_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_issued_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitation_issued_with_link_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitation_reissue_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_revoke_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitations_controller_accept200_response.dart';
 import 'package:brightpath_api/src/model/identity_invitations_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/identity_invitations_controller_revoke200_response.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_dto.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_establish_dto.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_page_dto.dart';
@@ -2232,6 +2235,9 @@ import 'package:brightpath_api/src/model/identity_payer_item_refusal_dto.dart';
 import 'package:brightpath_api/src/model/identity_payer_obligation_item_dto.dart';
 import 'package:brightpath_api/src/model/identity_payer_obligation_page_dto.dart';
 import 'package:brightpath_api/src/model/identity_principal_binding_dto.dart';
+import 'package:brightpath_api/src/model/identity_recovery_assist_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/identity_recovery_link_issue_dto.dart';
+import 'package:brightpath_api/src/model/identity_recovery_link_issued_dto.dart';
 import 'package:brightpath_api/src/model/immunization_record.dart';
 import 'package:brightpath_api/src/model/import_course_units_dto.dart';
 import 'package:brightpath_api/src/model/import_guardian_link_dto.dart';
@@ -7417,9 +7423,12 @@ part 'serializers.g.dart';
   IdentityInvitationAcceptedDto,
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationIssuedWithLinkDto,
+  IdentityInvitationReissueDto,
   IdentityInvitationRevokeDto,
   IdentityInvitationsControllerAccept200Response,
   IdentityInvitationsControllerIssue201Response,
+  IdentityInvitationsControllerRevoke200Response,
   IdentityLearnerRelationshipDto,
   IdentityLearnerRelationshipEstablishDto,
   IdentityLearnerRelationshipPageDto,
@@ -7430,6 +7439,9 @@ part 'serializers.g.dart';
   IdentityPayerObligationItemDto,
   IdentityPayerObligationPageDto,
   IdentityPrincipalBindingDto,
+  IdentityRecoveryAssistControllerIssue201Response,
+  IdentityRecoveryLinkIssueDto,
+  IdentityRecoveryLinkIssuedDto,
   ImmunizationRecord,
   ImportCourseUnitsDto,
   ImportGuardianLinkDto,

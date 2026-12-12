@@ -35,6 +35,15 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',
   }),
+  // INV-SEC-221: a reissue is a revoke plus an issue.
+  IdentityInvitationReissueController: Object.freeze({
+    reissue: 'ROLE_GRANT',
+  }),
+  // INV-SEC-220: a staff-issued reset link takes over an account's credential,
+  // so it needs the same fresh purpose-bound step-up as a grant.
+  IdentityRecoveryAssistController: Object.freeze({
+    issue: 'ROLE_GRANT',
+  }),
   UserRolesController: Object.freeze({
     assignRole: 'ROLE_GRANT',
     updateAccount: 'ROLE_GRANT',

@@ -287,6 +287,9 @@ describe('catalogued invitation service denial auditing (onboarding-14)', () => 
           expires_at: true,
           version: true,
           revoke_intent_id: true,
+          intended_contact_digest: true,
+          purpose: true,
+          relationship_id: true,
         },
       });
     },

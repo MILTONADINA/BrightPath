@@ -140,6 +140,10 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'identity.invitation.reissue':
+    'POST /api/v1/identity/invitations/:id/reissue',
+  'identity.recovery_link.issue':
+    'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).

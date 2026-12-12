@@ -3578,6 +3578,76 @@ After a successful non-revoking MFA verification or purpose step-up, the portal 
 
 Purpose step-up MUST persist its purpose-bound grant and applicable control-plane audit fact through the same transaction client as proof consumption, session assurance, credential generation, handle history and ceremony audit. A purpose-store or control-plane-audit failure MUST leave the pre-request handle usable, its credential envelope and generation unchanged, and no newly committed proof, grant or audit. The existing HTTP/PostgreSQL runner above enforces both failures for platform scope and the purpose-store failure for tenant scope, then proves a successful retry and replacement-cookie continuity.
 
+### INV-SEC-218 — A staff-delivered one-time invitation link MUST appear only in the issuing response
+
+**Applies to:** every operation that returns an invitation link to its authenticated issuer instead of sending it (`POST /identity/invitations`, `POST /platform/tenants/:tenantId/administrator-invitations`), and the portal surfaces that show it.
+
+The component-state-only rule includes active React Query mutation data AND
+variables, not just unused query entries. A link-bearing API response MUST NOT
+be returned to a mutation cache, and revoke/reissue inputs MUST be projected to
+secret-free invitation references before mutation submission. `gcTime: 0` alone
+does not satisfy this rule. Portal enforcement:
+`apps/portal/src/pages/identity/__tests__/useInviteStaff.link-state.test.tsx`
+and `apps/portal/src/pages/identity/__tests__/useInviteStaff.reissue.test.tsx`
+inspect the live mutation cache before unmount, including follow-up variables.
+
+**Normative:** The link MUST be a fragment URL (`/accept#t=<token>&purpose=setup`) on the validated https portal origin. It MUST be returned only in the response of the call that issued it, once, with `Cache-Control: no-store`. A replay of the same intent MUST return the invitation row with `link_shown: false` and no link. The token MUST NOT be written to an audit row, a log line, a queue or a cache, and so neither issuing route may enter the shared `idempotency_keys` cache (`OneTimeLinkResponse` carries `SkipIdempotency`); the database holds only its keyed digest. Without a valid portal origin no link is returned and the pending invitation is withdrawn (FR-020). The portal MUST hold the link in component state only, never in storage, a query cache or a service worker. Completion of the invitation stays in the existing ceremony routes and is unchanged.
+
+**Falsified by:** a replayed issue returning a link; the issuing route answering without `no-store`; the token in an audit row, log, idempotency row, query string or path; a replay answered from the idempotency cache; a link built on a non-https or path-bearing origin; the link persisted by the portal.
+
+**Why:** owner ruling O10 (2026-12-11): the first release ships with email off, so staff hand over invitation links in-app. The Docker capture file and the mail sink are not production paths.
+
+**Enforced by:** `backend/src/identity/identity-invitation-in-app-issue.spec.ts` (first-issue link, replay without link, no origin without link, canary token absent from audit and row data, `Cache-Control` metadata on both routes, DTO projection onto the link-bearing response); `backend/src/identity/identity-invitation-pipeline.spec.ts` (both routes through the real response, logging and idempotency interceptors with an `Idempotency-Key`: link on first issue incl. through the platform projection, no link on replay, no token in the stored idempotency row or logs; mutation: drop `SkipIdempotency` from `one-time-link-response.decorator.ts` and all four fail); `backend/src/identity/identity-invitation-issue.helper.cov.spec.ts`. The link builder is the already inventoried INVITATION site (INV-SEC-185).
+
+### INV-SEC-219 — In-app invitation delivery MUST be a distinct, effect-free port and the only one a restricted runtime may bind
+
+**Applies to:** the invitation delivery port bound by `INVITATION_POLICY_PORTS_PROVIDER` and `invitationDeliveryBinding`.
+
+**Normative:** The in-app port MUST perform no external effect and hold no token. It MUST answer `sent` only when a valid https portal origin is configured, so the issuing response can carry a link a person can open, and `failed` otherwise. A release-restricted runtime MUST bind this port, MUST NOT bind the capture-file or a mail port for invitations, and MUST still refuse boot when `INVITATION_CAPTURE_ENABLED=true`. It MUST mark itself (`inApp`), because its `sent` means only that an issuing response can carry the link: a caller whose response carries no link (platform tenant provisioning, `deliverOwnerInvitation`) MUST treat the marked port as undelivered and withdraw the pending invitation instead of reporting it sent; the operator then issues the first administrator invitation through the platform route. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
+
+**Falsified by:** a restricted runtime delivering through the capture file or mail; the port answering `sent` with no valid origin; a provisioning that keeps a pending owner invitation after an in-app 'delivery' that showed no one the link; a boot that accepts capture in a restricted runtime; a new pre-principal id added for it.
+
+**Why:** the capture file and Mailpit sink were the only delivery paths left once email was ruled off, and both are non-production.
+
+**Enforced by:** `backend/src/identity/invitation-in-app-delivery.adapter.spec.ts` (including the `inApp` marker); `backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts` (in-app port withdraws the owner invitation; mutation: remove the `ports.inApp` branch in `tenant-provisioning-owner-invitation.helper.ts`); `backend/src/identity/invitation-capture-delivery.adapter.spec.ts` (restricted-runtime selection); `backend/src/identity/p1-2-one-staging-configuration.spec.ts`.
+
+### INV-SEC-220 — A staff-issued password-reset link MUST be created through the ceremony link store, shown once, and capped durably
+
+**Applies to:** `POST /identity/users/:userId/recovery-link`, `RecoveryCeremony.issueStaffLink`, `CeremonyLinkStore.issueStaff`, and the portal surface that shows the link.
+
+The portal MUST NOT retain the reset link in active mutation data or variables.
+Closing the dialog MUST immediately unmount the secret-bearing body, even if
+its target is retained and the dialog reopens before its exit transition ends.
+`apps/portal/src/components/identity/__tests__/RecoveryLinkDialog.test.tsx`
+enforces both the mounted-cache boundary and retained-target close/reopen.
+
+**Normative:** The link MUST come from the same `bff_ceremony_links` store as a self-service recovery, through a sibling of `issueAndDeliver` that returns the URL and never calls the mailer or the provider delivery. In ONE advisory-locked transaction the store MUST run the caller's admission, retire every live link of the purpose, create one digest-only row, and write the audit fact. The origin MUST be exactly the bound https origin without a path, else nothing is written. The cap is 3 issues per account per hour, counted durably from the audit facts of THIS operation (tenant and account predicates); it MUST NOT read the shared anonymous issue count, so an outsider's requests cannot block staff. The body carries an `intent_id`: the first call of an intent returns the link once with `Cache-Control: no-store` (`OneTimeLinkResponse`, which also carries `SkipIdempotency`); a repeat of the same intent returns `link_shown: false` and no link; a lost response is recovered by a new intent, which retires the previous link. The token MUST NOT be written to an audit row, a log line, a cache or the idempotency store; the audit fact carries ids only. The portal MUST hold the link in component state only.
+
+**Falsified by:** a recovery link mailed or delivered through the provider by this route; two live links of the purpose after a staff issue; a fourth issue inside an hour; an anonymous recovery request spending the staff budget; the token in an audit row, log, idempotency row or query cache; a repeat of an intent returning a link; a link built on a non-https or path-bearing origin; a response without `no-store`.
+
+**Why:** owner ruling O10 (2026-12-11): the first release ships with email off, so staff hand reset links over in person.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/ceremony-link.store.staff.spec.ts` (lock, admission, retire, digest-only row, record, in order; no shared count; mutation: drop the retire and it fails); `backend/src/auth/web-ceremonies/recovery-ceremony.staff-link.spec.ts` (URL returned, never delivered, origin refused); `backend/src/identity/identity-recovery-assist.service.spec.ts` (cap with sliding window, replay without link, token absent from audit rows, retire on a new intent; mutations: cap bound and replay branch); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (real response, logging and idempotency interceptors: link once, no-store, nothing in `idempotency_keys` or logs, route declarations).
+
+### INV-SEC-221 — Reissuing an invitation MUST revoke and issue in one transaction and show the new link once
+
+**Applies to:** `BP-INVITATION-REISSUE-001`, `POST /identity/invitations/:id/reissue`, `reissueIdentityInvitation`, `InvitationReissueCapabilityGuard`, and the portal Reissue action.
+
+Reissue is not a list A operation. Its catalogue entry and first release guard
+MUST name `BP-INVITATION-REISSUE-001`, disabled until a signed profile admits
+that exact requirement and resolves its applicability cells. Admission of issue,
+revoke or recovery assistance MUST NOT enable reissue. The school capability
+guard MUST require the reissue capability; the following guard MUST still
+require BOTH issue and revoke capabilities at the same school.
+
+**Normative:** Reissue exists because a lost 201 response leaves a pending invitation whose link nobody holds. It MUST hold BOTH the issue and the revoke capability at the school (the second guard narrows the scope to the schools where both are held), and a valid portal origin MUST exist before anything is revoked. Under the natural-key lock of the revoke intent it MUST, in ONE transaction: compare-and-set the pending row to revoked on its version, re-run the issuer ceiling, separation of duty, the guardian purpose and capability for a guardian row, and the hourly issue quota, then create the replacement copying the contact digest, ceiling, purpose, relationship and school of the revoked row. One `intent_id` names both writes; an intent already spent on a plain issue or on another invitation is a reused-key refusal. Any refusal after the revoke MUST roll the revoke back. The link is returned once with `no-store` and never enters the idempotency cache; a replay of the intent returns the replacement with `link_shown: false`. An invitation outside the actor's school scope answers the same not-found as an unknown one.
+
+**Falsified by:** a revoked invitation with no replacement; a replacement without the revoke; a replacement for another contact, ceiling, purpose or school; reissue by an actor holding only one of the two capabilities; a guardian reissue that skips the guardian gate; a replay returning a link; a link on a missing origin; the token in an audit row, log or idempotency row.
+
+**Why:** owner ruling O10 (2026-12-11), with INV-SEC-218: without it a lost issuing response strands the invitation.
+
+**Enforced by:** `backend/src/identity/identity-invitation-reissue.spec.ts` (atomicity, replay, stale version, quota, ceiling, separation of duty, guardian gate, intent reuse, scope; one mutation per guard); `backend/src/identity/identity-invitation-reissue-admission.spec.ts` (independent requirement admission, pending cells, and both original capabilities at the same school); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (real interceptors, guard order and the two-capability guard); `backend/src/identity/identity-invitation-revoke.g43-idempotency.spec.ts`, `backend/src/identity/identity-invitation-revoke.g43-unique.spec.ts` and `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts` (the shared revoke core).
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -17196,3 +17266,22 @@ list because the capability check ran inside the service after validation.
 **Enforced by:**
 `backend/src/auth/security-keys-authority-first.INV-AUTHZ-153.http.spec.ts`
 (real guard, pipe and filter; removing the guard fails 3 of 4 tests).
+
+### INV-AUTHZ-154 — Staff may help only an account of their own school, never one above their ceiling, and the operation ships dark
+
+**Applies to:** `BP-IDENTITY-RECOVERY-ASSIST-001`, `POST /identity/users/:userId/recovery-link`, `resolveRecoveryAssistTarget`, the closed `STAFF_ASSIST_OPERATION_IDS` set, and its release-catalogue entry.
+
+The incomplete-read refusal applies independently to SCHOOL and PLATFORM
+grant reads. An empty PLATFORM result whose page budget was exhausted MUST
+NOT establish absence of a privileged grant. The hidden-platform-operator
+attack in `backend/src/identity/identity-recovery-assist.service.spec.ts`
+fills the bounded pages with revoked grants followed by an unread live one;
+issuance and retirement MUST both remain untouched.
+
+**Normative:** The capability is a closed set OUTSIDE list A (list A stays exactly 55 rows) and only the `school_administrator` role holds it. The route MUST answer in this order: release gate, role-grant capability, purpose-bound step-up, then target resolution. The target MUST be a profile of the actor's tenant AND hold a live school grant at a leaf inside the actor's school scope; an unknown id, another tenant's id, a sibling school's id and a member with no grant MUST answer ONE identical 404 (Prisma bypasses RLS, so both predicates are explicit). Only then: never the actor themself; the actor MUST be an authorized grantor of EVERY live grant the account holds at ANY school, the account MUST hold no platform grant, and an incomplete grant read refuses. The operation is a catalogue entry (USER class, TENANT_SCHOOL_RESOURCE) that no signed profile admits: its requirement id has an all-pending applicability row, so the route answers the uniform disabled response until the owner signs a profile that admits it. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
+
+**Falsified by:** a different answer for a foreign, sibling or unknown id; a self-issued link; a link for an administrator, for an account with a grant the actor may not grant, or for a platform account; the capability held by another role; the id appended to list A; the route reachable in a runtime whose profile does not admit it; a new pre-principal id.
+
+**Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
+
+**Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).

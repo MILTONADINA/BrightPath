@@ -25,7 +25,7 @@ const ACKNOWLEDGED_FINDINGS = [
   'communication/email/system-email/resolvers/signup-resume-link.template.ts::href=${safeResumeUrl}',
 ];
 export const KNOWN_SITES = [
-  'auth/web-ceremonies/recovery-ceremony.helper.ts::${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}',
+  'auth/web-ceremonies/recovery-ceremony.helper.ts::${this.deps.origin}${LINK_PATHS[purpose]}#token=${token}',
   'identity/invitation-setup-link-delivery.adapter.ts::${origin}${INVITATION_SETUP_PATH}#t=${token}&purpose=setup',
 ];
 export const entryKey = (entry) => `${entry.file}::${entry.site}`;

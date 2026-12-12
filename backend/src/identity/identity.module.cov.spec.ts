@@ -47,6 +47,7 @@ describe('IdentityModule', () => {
       prisma,
       withinInviterCeiling: expect.any(Function),
       deliver: expect.any(Function),
+      inApp: true,
     });
   });
 

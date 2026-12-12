@@ -76,7 +76,7 @@ const WRITES = [
   'control_plane_audit_facts.create',
 ] as const;
 
-function world() {
+function world(opts: { inApp?: boolean } = {}) {
   const db = grantStoreFake();
   seedOperator(db);
   const elevation = provisioningElevationFixture(OPERATOR);
@@ -214,6 +214,8 @@ function world() {
       tokens.push(a.token);
       return delivery.result;
     }),
+    // INV-SEC-219: the in-app port marks itself; it performs no effect.
+    ...(opts.inApp ? { inApp: true as const } : {}),
   };
   const service = new TenantProvisioningService(
     store as never,
@@ -557,6 +559,18 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
       profiles: 0,
       grants: 0,
     });
+  });
+
+  it('INV-SEC-219 BP-TENANT-PROVISION-001: an in-app delivery port cannot show the owner link here, so the invitation is withdrawn, never reported as sent', async () => {
+    const w = world({ inApp: true });
+    const result = await w.service.provision(OPERATOR, dto);
+    expect(result).toMatchObject({
+      state: 'COMMITTED',
+      owner_state: 'INVITATION_UNUSABLE',
+    });
+    expect(w.rows('identity_invitations')[0].state).toBe('withdrawn');
+    expect(w.tokens).toEqual([]);
+    await expect(w.accept('any-token')).rejects.toBeDefined();
   });
 
   it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0085-R01-AC-001: a second intent for the same owner contact creates no second tenant or invitation', async () => {

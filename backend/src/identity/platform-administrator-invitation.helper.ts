@@ -1,6 +1,5 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { DomainException } from '../common/errors/domain.exception';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   assertLeafSchool,
   refuse,
@@ -16,10 +15,12 @@ import {
 } from '../tenancy-lifecycle/lifecycle-boundary.helper';
 import { writeControlAudit } from '../cohort-profiles/control-plane-audit.helper';
 import { digestInvitationContact } from './identity-invitation-token.helper';
-import { issueIdentityInvitation } from './identity-invitation-issue.helper';
-import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import {
+  issueIdentityInvitation,
+  type InvitationIssueDeps,
+} from './identity-invitation-issue.helper';
 import type { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
-import type { IdentityInvitationIssuedDto } from './dto/identity-invitation.dto';
+import type { IdentityInvitationIssuedWithLinkDto } from './dto/identity-invitation.dto';
 
 /** The only role this control-plane operation can invite (never a school-content capability). */
 export const PLATFORM_INVITED_CEILING_REF = 'ceiling:school_administrator';
@@ -42,12 +43,12 @@ export interface PlatformInvitationActor {
  * intent idempotency, audit and delivery are the existing invitation issue.
  */
 async function validateAndIssue(
-  deps: { prisma: PrismaService; ports: InvitationPolicyPorts },
+  deps: InvitationIssueDeps,
   actor: PlatformInvitationActor,
   tenantId: string,
   dto: PlatformAdministratorInvitationIssueDto,
   now: Date = new Date(),
-): Promise<IdentityInvitationIssuedDto> {
+): Promise<IdentityInvitationIssuedWithLinkDto> {
   if (actor.impersonated)
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   if (!actor.aal2)
@@ -120,12 +121,12 @@ async function validateAndIssue(
  * operator principal id only; never the tenant, school, contact, token or intent.
  */
 export async function issuePlatformAdministratorInvitation(
-  deps: { prisma: PrismaService; ports: InvitationPolicyPorts },
+  deps: InvitationIssueDeps,
   actor: PlatformInvitationActor,
   tenantId: string,
   dto: PlatformAdministratorInvitationIssueDto,
   now: Date = new Date(),
-): Promise<IdentityInvitationIssuedDto> {
+): Promise<IdentityInvitationIssuedWithLinkDto> {
   try {
     return await validateAndIssue(deps, actor, tenantId, dto, now);
   } catch (error) {

@@ -1,0 +1,304 @@
+import { randomUUID } from 'node:crypto';
+import { ForbiddenException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { CeremonyLinkStore } from '../auth/web-ceremonies/ceremony-link.store';
+import { DisabledWebCeremonyProvider } from '../auth/web-ceremonies/ceremony-provider.port';
+import { RecoveryCeremony } from '../auth/web-ceremonies/recovery-ceremony.helper';
+import type { WebCeremonyLimits } from '../auth/web-ceremonies/ceremony-limits.config';
+import { LIVE_GRANT_PAGE_BUDGET } from '../auth/role-grants/live-grant-pages.helper';
+import {
+  ADMIN,
+  ADMIN_2,
+  grantPrisma,
+  grantStoreFake,
+  NOW,
+  OPERATOR,
+  OUTSIDER,
+  SCHOOL_A,
+  SCHOOL_A2,
+  seedGrant,
+  seedOperator,
+  STAFF,
+  STAFF_2,
+  table,
+  TENANT_A,
+  TENANT_B,
+  matches,
+} from '../auth/role-grants/role-grants.spec-helper';
+import { IdentityRecoveryAssistService } from './identity-recovery-assist.service';
+
+/**
+ * INV-SEC-220 and INV-AUTHZ-154, through the real service, the real target
+ * resolution over the grant store, and the real ceremony link store: one 404
+ * for unknown, foreign and sibling-school ids, no self-issuance, no account
+ * above the actor's ceiling, a durable cap of 3 per account per hour, the
+ * previous live link retired, and no token anywhere but the response.
+ */
+const LIMITS: WebCeremonyLimits = {
+  recoveryLinkMs: 1800 * 1000,
+  setupLinkMs: 259200 * 1000,
+  issueLimit: 3,
+  issueWindowMs: 3600 * 1000,
+  claimAttempts: 3,
+  verifyLimit: 3,
+  verifyWindowMs: 900 * 1000,
+};
+const ORIGIN = 'https://portal.example.test';
+const UNKNOWN = '3a000000-0000-4000-8000-00000000003a';
+const ctx = (actorUserId = ADMIN, organizationIds = [SCHOOL_A]) => ({
+  tenantId: TENANT_A,
+  actorUserId,
+  scope: { tenantWide: false, organizationIds },
+  now: NOW,
+});
+
+function build() {
+  const db = grantStoreFake();
+  seedGrant(db, { principal_id: ADMIN, role: 'school_administrator' });
+  seedGrant(db, { principal_id: ADMIN_2, role: 'school_administrator' });
+  seedGrant(db, { principal_id: STAFF, role: 'teacher' });
+  seedGrant(db, {
+    principal_id: STAFF_2,
+    role: 'teacher',
+    organization_id: SCHOOL_A2,
+  });
+  const prisma = grantPrisma(db);
+  const wire = (delegate: object, method: string, impl: unknown) =>
+    jest
+      .spyOn(delegate as Record<string, () => unknown>, method)
+      .mockImplementation(jest.fn().mockImplementation(impl as () => unknown));
+  wire(
+    prisma.access_grant_revocations,
+    'findMany',
+    db.access_grant_revocations.findMany,
+  );
+  // The fake `matches` ignores `gte`; the cap window is evaluated here.
+  const auditRows = db.audit_logs.rows;
+  const inWindow = (where: Record<string, unknown>) =>
+    auditRows.filter((r) => {
+      const { created_at, ...rest } = where as {
+        created_at?: { gte: Date };
+      } & Record<string, unknown>;
+      return (
+        matches(r, rest) &&
+        (!created_at || (r.created_at as Date) >= created_at.gte)
+      );
+    });
+  wire(prisma.audit_logs, 'count', (a: { where: Record<string, unknown> }) =>
+    Promise.resolve(inWindow(a.where).length),
+  );
+  wire(prisma.audit_logs, 'findFirst', db.audit_logs.findFirst);
+  wire(prisma.audit_logs, 'create', db.audit_logs.create);
+  const linkRows = table([], []);
+  const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+  wire(prisma.bff_ceremony_links, 'create', linkRows.create);
+  wire(prisma.bff_ceremony_links, 'updateMany', updateMany);
+  const provider = new DisabledWebCeremonyProvider();
+  const deliverLink = jest.spyOn(provider, 'deliverLink');
+  const recovery = new RecoveryCeremony({
+    db: prisma,
+    links: new CeremonyLinkStore(prisma, LIMITS),
+    provider,
+    sessions: { revokeAll: jest.fn() },
+    revokeBearerSessions: jest.fn(),
+    revokeProviderSessions: jest.fn(),
+    reconcileProviderSessions: jest.fn(),
+    signals: { emit: jest.fn() },
+    origin: ORIGIN,
+    now: () => NOW.getTime(),
+  });
+  return {
+    db,
+    prisma,
+    auditRows,
+    linkRows,
+    updateMany,
+    deliverLink,
+    service: new IdentityRecoveryAssistService(prisma, { recovery }),
+  };
+}
+
+const issue = (
+  t: ReturnType<typeof build>,
+  target: string,
+  c = ctx(),
+  intent = randomUUID(),
+) => t.service.issue(c, target, { intent_id: intent });
+
+async function refusal(promise: Promise<unknown>) {
+  const error: unknown = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  );
+  const exception = error as DomainException | ForbiddenException;
+  return {
+    status: exception.getStatus(),
+    body: JSON.stringify(exception.getResponse()),
+  };
+}
+
+describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
+  it('returns the fragment link once, delivers nothing, and writes an id-only audit fact', async () => {
+    const t = build();
+    const res = await issue(t, STAFF);
+    expect(res.user_id).toBe(STAFF);
+    expect(res.link_shown).toBe(true);
+    expect(res.recovery_link).toMatch(
+      new RegExp(`^${ORIGIN}/auth/recovery#token=[A-Za-z0-9_-]{20,}$`),
+    );
+    const token = (res.recovery_link ?? '').split('#token=')[1];
+    expect(t.deliverLink).not.toHaveBeenCalled();
+    const stored = JSON.stringify([...t.linkRows.rows, ...t.auditRows]);
+    expect(stored).not.toContain(token);
+    const fact = t.auditRows.find(
+      (r) => r.action === 'identity.recovery_link.issued',
+    );
+    expect(fact).toMatchObject({
+      tenant_id: TENANT_A,
+      user_id: ADMIN,
+      resource_id: STAFF,
+      school_id: SCHOOL_A,
+      status: 'success',
+    });
+  });
+
+  it('retires every live link of the purpose when a new one is issued', async () => {
+    const t = build();
+    await issue(t, STAFF);
+    await issue(t, STAFF);
+    expect(t.updateMany).toHaveBeenCalledTimes(2);
+    expect(t.updateMany.mock.calls[1][0]).toMatchObject({
+      where: { user_id: STAFF, purpose: 'RECOVERY', consumed_at: null },
+    });
+  });
+
+  it('a replay of the same intent answers without a link and issues nothing', async () => {
+    const t = build();
+    const intent = randomUUID();
+    await issue(t, STAFF, ctx(), intent);
+    const replay = await issue(t, STAFF, ctx(), intent);
+    expect(replay).toEqual({ user_id: STAFF, link_shown: false });
+    expect(t.linkRows.rows).toHaveLength(1);
+  });
+
+  it('answers ONE 404 for an unknown id, another tenant, a sibling school and a member with no grant', async () => {
+    const t = build();
+    seedGrant(t.db, {
+      principal_id: OUTSIDER,
+      tenant_id: TENANT_B,
+      role: 'teacher',
+      organization_id: '1b000000-0000-4000-8000-00000000001b',
+    });
+    t.db.profiles.rows.push({ id: UNKNOWN + '', tenant_id: TENANT_A });
+    const answers = [];
+    for (const target of [randomUUID(), OUTSIDER, STAFF_2, UNKNOWN]) {
+      answers.push(await refusal(issue(t, target)));
+    }
+    expect(answers[0].status).toBe(404);
+    for (const answer of answers) expect(answer).toEqual(answers[0]);
+    expect(t.linkRows.rows).toHaveLength(0);
+  });
+
+  it('refuses self-issuance before any ceiling or platform read', async () => {
+    const t = build();
+    await expect(issue(t, ADMIN)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.linkRows.rows).toHaveLength(0);
+    // The ceiling stage (which reads PLATFORM grants) was never reached.
+    const platformReads = jest
+      .mocked(t.prisma.access_grants.findMany)
+      .mock.calls.filter(
+        ([args]) =>
+          (args?.where as { scope_kind?: string } | undefined)?.scope_kind ===
+          'PLATFORM',
+      );
+    expect(platformReads).toHaveLength(0);
+  });
+
+  it('refuses an account above the actor ceiling: another administrator, a grant at a school the actor does not administer, a platform grant', async () => {
+    const t = build();
+    await expect(issue(t, ADMIN_2)).rejects.toBeInstanceOf(ForbiddenException);
+    seedGrant(t.db, {
+      principal_id: STAFF,
+      role: 'teacher',
+      organization_id: SCHOOL_A2,
+    });
+    await expect(issue(t, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    const u = build();
+    seedOperator(u.db, { principal_id: STAFF, granted_by: OPERATOR });
+    await expect(issue(u, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(u.linkRows.rows).toHaveLength(0);
+  });
+
+  it('refuses a hidden platform operator beyond the revoked-grant page budget', async () => {
+    const t = build();
+    // Fill each bounded page with revoked operator grants, followed by a live
+    // grant the read cannot reach. An empty partial answer proves nothing.
+    const pageSize = 200;
+    for (let i = 0; i <= pageSize * LIVE_GRANT_PAGE_BUDGET; i += 1) {
+      const grant = seedOperator(t.db, {
+        id: `platform-${String(i).padStart(5, '0')}`,
+        principal_id: STAFF,
+      });
+      if (i < pageSize * LIVE_GRANT_PAGE_BUDGET) {
+        t.db.platform_grant_revocations.rows.push({ grant_id: grant.id });
+      }
+    }
+    await expect(issue(t, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(t.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('caps staff issuance at 3 per account per hour, durably, and only counts this tenant and account', async () => {
+    const t = build();
+    for (let i = 0; i < 3; i += 1) await issue(t, STAFF);
+    const err = await refusal(issue(t, STAFF));
+    expect(err.status).toBe(429);
+    expect(t.linkRows.rows).toHaveLength(3);
+    // Another account is unaffected by this account's budget.
+    const other = randomUUID();
+    t.db.profiles.rows.push({ id: other, tenant_id: TENANT_A });
+    seedGrant(t.db, {
+      principal_id: other,
+      role: 'teacher',
+      organization_id: SCHOOL_A,
+    });
+    await expect(issue(t, other)).resolves.toMatchObject({ link_shown: true });
+    // The window slides: facts older than an hour no longer count.
+    for (const r of t.auditRows) {
+      if (r.resource_id === STAFF)
+        r.created_at = new Date(NOW.getTime() - 61 * 60 * 1000);
+    }
+    await expect(issue(t, STAFF)).resolves.toMatchObject({ link_shown: true });
+  });
+
+  it('refuses when the ceremony runtime is not configured', async () => {
+    const t = build();
+    const off = new IdentityRecoveryAssistService(t.prisma, null);
+    await expect(
+      off.issue(ctx(), STAFF, { intent_id: randomUUID() }),
+    ).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it('leaves one id-free denial fact for a refused request, never the requested id', async () => {
+    const t = build();
+    await refusal(issue(t, UNKNOWN));
+    const denied = t.auditRows.filter(
+      (r) => r.action === 'identity.recovery_link.denied',
+    );
+    expect(denied).toHaveLength(1);
+    expect(denied[0].resource_id).toBeNull();
+    expect(JSON.stringify(denied[0])).not.toContain(UNKNOWN);
+  });
+});
+
+describe('error code of the cap', () => {
+  it('uses the registered quota code', () => {
+    expect(ErrorCode.IDENTITY_INVITATION_QUOTA).toBe(
+      'IDENTITY.INVITATION.QUOTA',
+    );
+  });
+});

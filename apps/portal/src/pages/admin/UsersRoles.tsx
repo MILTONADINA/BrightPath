@@ -9,6 +9,11 @@ import SearchIcon from '@mui/icons-material/Search';
 import { AddStaffDialog } from '@/components/staff/AddStaffDialog';
 import { EditUserRoleDialog } from '@/components/admin/EditUserRoleDialog';
 import {
+  RecoveryLinkDialog,
+  type RecoveryLinkTarget,
+} from '@/components/identity/RecoveryLinkDialog';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import {
   Card,
   CardContent,
   CardDescription,
@@ -38,6 +43,11 @@ export default function UsersRoles() {
   const [searchTerm, setSearchTerm] = useState('');
   const [addStaffDialogOpen, setAddStaffDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  // INV-SEC-220: the reset-link dialog holds its one-time link in its own state.
+  const [resetTarget, setResetTarget] = useState<RecoveryLinkTarget | null>(
+    null,
+  );
+  const online = useOnlineStatus();
   // State for user editing
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
@@ -183,6 +193,21 @@ export default function UsersRoles() {
                             : 'N/A'}
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
+                          {canCreateStaff && user.id !== profile?.id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setResetTarget({
+                                  id: user.id,
+                                  name:
+                                    user.full_name || user.email || 'this person',
+                                })
+                              }
+                            >
+                              Create reset link
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -230,6 +255,14 @@ export default function UsersRoles() {
         <AddStaffDialog
           open={addStaffDialogOpen}
           onOpenChange={setAddStaffDialogOpen}
+        />
+      )}
+      {canCreateStaff && (
+        <RecoveryLinkDialog
+          open={resetTarget !== null}
+          target={resetTarget}
+          online={online}
+          onClose={() => setResetTarget(null)}
         />
       )}
       <EditUserRoleDialog

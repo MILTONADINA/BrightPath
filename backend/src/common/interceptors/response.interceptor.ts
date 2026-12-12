@@ -141,9 +141,11 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           return data as unknown as ApiResponse<T>;
         }
 
-        // Determine if this is a list response (has pagination metadata)
+        // INV-CONTRACT-044: primitives are valid response data; `in` requires
+        // a non-null object, even when the value is truthy (e.g. '0001').
         const isListResponse =
-          Array.isArray(data) || (data && 'items' in (data as object));
+          Array.isArray(data) ||
+          (data !== null && typeof data === 'object' && 'items' in data);
 
         // Build standard response
         const apiResponse: ApiResponse<T> = {

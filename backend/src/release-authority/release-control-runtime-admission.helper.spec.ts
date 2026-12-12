@@ -33,6 +33,7 @@ import {
   PRACTICE_STACK_MARKER,
   PRACTICE_STACK_MARKER_VALUE,
 } from './practice-release-stack.helper';
+import * as acceptance from './release-control-acceptance.helper';
 import { releaseControlAmendmentAccepted } from './release-control-acceptance.helper';
 import { releaseControlRuntimeRefusal } from './release-control-runtime-admission.helper';
 import type { BootPolicy, DeploymentTarget } from './release-authority.types';
@@ -91,18 +92,22 @@ const practiceBoot = () => installed(practicePolicy(), PRACTICE_TARGET);
 const productionBoot = () => installed(productionPolicy(), TEST_TARGET);
 
 describe('releaseControlRuntimeRefusal (the one installation predicate)', () => {
-  it('no signed owner acceptance receipt of Amendment 4 exists in this tree', () => {
-    expect(releaseControlAmendmentAccepted()).toBe(false);
+  it("the owner's signed acceptance receipt of Amendment 4 verifies in this tree", () => {
+    expect(releaseControlAmendmentAccepted()).toBe(true);
   });
 
   it('admits only a verified practice policy on a marked practice target', () => {
     expect(releaseControlRuntimeRefusal(practiceBoot(), MARKED)).toBeNull();
   });
 
-  it('refuses a verified production boot: no signed acceptance', () => {
-    expect(releaseControlRuntimeRefusal(productionBoot(), {})).toBe(
+  it('refuses a verified production boot without a verified acceptance', () => {
+    expect(releaseControlRuntimeRefusal(productionBoot(), {}, false)).toBe(
       'RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED',
     );
+  });
+
+  it("admits a verified production boot by default now that the owner's receipt verifies", () => {
+    expect(releaseControlRuntimeRefusal(productionBoot(), {})).toBeNull();
   });
 
   it('a signed acceptance would admit a verified production boot, never an unverified or off-target one', () => {
@@ -229,35 +234,61 @@ describe('control authority installation through the real provider factory', () 
     expect((await authority.context())?.target).toEqual(PRACTICE_TARGET);
   });
 
+  it("installs the adapter for a verified production boot now that the owner's receipt verifies", async () => {
+    delete process.env[PRACTICE_STACK_MARKER];
+    const { authority } = await compile(productionBoot());
+    expect(authority).toBeInstanceOf(OperatorSessionControlAuthority);
+  });
+
   it.each([
     [
-      'a verified production boot (no signed acceptance)',
+      'a verified production boot whose owner receipt does not verify',
       productionBoot,
       false,
+      true,
     ],
-    ['an uninstalled boot', () => uninstalledBootSource({}), false],
-    ['a practice policy on an unmarked runtime', practiceBoot, false],
-    ['the marker with a production policy', productionBoot, true],
+    ['an uninstalled boot', () => uninstalledBootSource({}), false, false],
+    ['a practice policy on an unmarked runtime', practiceBoot, false, false],
+    ['the marker with a production policy', productionBoot, true, false],
   ])(
     'keeps %s uninstalled: every operation refuses before session or store',
-    async (_name, boot, marked) => {
-      if (marked)
-        process.env[PRACTICE_STACK_MARKER] = PRACTICE_STACK_MARKER_VALUE;
-      else delete process.env[PRACTICE_STACK_MARKER];
-      const { authority, control } = await compile(boot());
-      expect(authority).not.toBeInstanceOf(OperatorSessionControlAuthority);
-      const intent = { intent_id: 'i-1', request_id: 'r-1', actor_ref: 'p-1' };
-      const refused = { outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' };
-      await expect(
-        control.admitArtifact('ref-1', '{}', intent),
-      ).resolves.toEqual(refused);
-      await expect(
-        control.admitProfile('ref-1', '{}', intent),
-      ).resolves.toEqual(refused);
-      await expect(control.lookup('ref-1', 'intent-1')).resolves.toEqual(
-        refused,
-      );
-      expect(calls).toEqual([]);
+    async (_name, boot, marked, receiptRefused) => {
+      // The committed owner receipt verifies, so "not accepted" is produced by
+      // refusing the receipt check itself, exactly as an absent or invalid
+      // receipt would (each proved on files in release-control-acceptance.helper.spec.ts).
+      const refusedReceipt = receiptRefused
+        ? jest
+            .spyOn(acceptance, 'releaseControlAmendmentAccepted')
+            .mockReturnValue(false)
+        : undefined;
+      try {
+        if (marked)
+          process.env[PRACTICE_STACK_MARKER] = PRACTICE_STACK_MARKER_VALUE;
+        else delete process.env[PRACTICE_STACK_MARKER];
+        const { authority, control } = await compile(boot());
+        expect(authority).not.toBeInstanceOf(OperatorSessionControlAuthority);
+        const intent = {
+          intent_id: 'i-1',
+          request_id: 'r-1',
+          actor_ref: 'p-1',
+        };
+        const refused = {
+          outcome: 'REFUSED',
+          code: 'OPERATOR_SESSION_REQUIRED',
+        };
+        await expect(
+          control.admitArtifact('ref-1', '{}', intent),
+        ).resolves.toEqual(refused);
+        await expect(
+          control.admitProfile('ref-1', '{}', intent),
+        ).resolves.toEqual(refused);
+        await expect(control.lookup('ref-1', 'intent-1')).resolves.toEqual(
+          refused,
+        );
+        expect(calls).toEqual([]);
+      } finally {
+        refusedReceipt?.mockRestore();
+      }
     },
   );
 });

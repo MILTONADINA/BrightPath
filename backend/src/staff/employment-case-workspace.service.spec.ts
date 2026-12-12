@@ -187,3 +187,51 @@ describe('mine', () => {
     ]);
   });
 });
+
+describe('feature 16 investigation row, evidence access (US-16.3)', () => {
+  it('feature 16 BP-EMPLOYMENT-INVESTIGATE-001 FR-011: evidence access is the minimum: a current case-role holder reads the case items, a conflicted holder or the subject reads only items disclosable to the subject with the recorder hidden, and anyone else gets not found', async () => {
+    const row = {
+      id: 'e1',
+      item_kind: 'evidence',
+      evidence_version_ref: 'v',
+      provenance_ref: 'p',
+      disclosable_to_subject: true,
+      recorded_by: 'rec-1',
+      created_at: new Date('2026-01-01'),
+    };
+    const holder = setup();
+    h.caseScopeForRoleHolder.mockResolvedValue(scope);
+    g.evaluateCaseRole.mockResolvedValue({ status: 'current' } as never);
+    holder.tx.employment_investigations.findFirst.mockResolvedValue({
+      id: 'inv-1',
+    });
+    holder.tx.employment_evidence_items.findMany.mockResolvedValue([row]);
+    expect((await holder.svc.evidence('c1', T, 'u1', {})).data).toEqual([row]);
+
+    const conflicted = setup();
+    g.evaluateCaseRole.mockResolvedValue({
+      status: 'conflicted',
+      reason: 'x',
+    } as never);
+    h.investigationForSubject.mockResolvedValue({
+      id: 'inv-1',
+      organization_id: ORG,
+    } as never);
+    conflicted.tx.employment_evidence_items.findMany.mockResolvedValue([row]);
+    const out = await conflicted.svc.evidence('c1', T, 'u1', {});
+    expect(
+      conflicted.tx.employment_evidence_items.findMany.mock.calls[0][0].where,
+    ).toMatchObject({ disclosable_to_subject: true });
+    expect(out.data[0].recorded_by).toBeNull();
+
+    const stranger = setup();
+    h.caseScopeForRoleHolder.mockResolvedValue(null);
+    h.investigationForSubject.mockResolvedValue(null);
+    await expect(
+      stranger.svc.evidence('c1', T, 'u1', {}),
+    ).rejects.toMatchObject(notFound);
+    expect(
+      stranger.tx.employment_evidence_items.findMany,
+    ).not.toHaveBeenCalled();
+  });
+});

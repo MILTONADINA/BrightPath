@@ -15,9 +15,15 @@ import {
 } from 'rxjs';
 import {
   RELEASE_AUTHORITY_ADMISSION,
-  usesRawResponse,
   type ReleaseAuthorityAdmission,
 } from './release-authority-gate.helper';
+import {
+  assertDeclaredBound,
+  guardPassthroughResponse,
+  responseOwnership,
+  responseStarted,
+  type PassthroughGuard,
+} from './release-authority-response-ownership.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 
 /**
@@ -50,23 +56,50 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
     // only an error thrown after the handler starts is a handler error.
     return defer(() => {
       let handlerStarted = false;
+      let guard: PassthroughGuard | undefined;
+      const lift = () => guard?.lift();
       return from(this.gate.completeAdmission(context)).pipe(
         concatMap(() => {
-          if (
-            request[RELEASE_AUTHORITY_ADMISSION] &&
-            usesRawResponse(context.getClass(), context.getHandler())
-          ) {
+          const ownership = responseOwnership(
+            context.getClass(),
+            context.getHandler(),
+          );
+          const admission = request[RELEASE_AUTHORITY_ADMISSION] as
+            ReleaseAuthorityAdmission | undefined;
+          if (admission && ownership === 'HANDLER_OWNED') {
             this.gate.deny('RAW_RESPONSE_UNFENCED');
+          }
+          if (admission && ownership === 'PASSTHROUGH') {
+            // The handler runs before any bound check in release(); a
+            // passthrough operation without a declared bound must not run.
+            assertDeclaredBound(admission, (r) => this.gate.deny(r));
+            guard = guardPassthroughResponse(
+              context.switchToHttp().getResponse<unknown>(),
+              () => this.gate.deny('RAW_RESPONSE_UNFENCED'),
+            );
           }
           handlerStarted = true;
           return next.handle();
         }),
-        concatMap(async (value: unknown) => this.release(request, value)),
-        catchError((error: unknown) =>
-          handlerStarted
+        concatMap(async (value: unknown) => {
+          // Serialization can invoke application getters/toJSON. Keep the
+          // pre-first-byte guard installed through encoding and the fence.
+          const released = await this.release(request, value);
+          if (
+            guard &&
+            (guard.violated() ||
+              responseStarted(context.switchToHttp().getResponse<unknown>()))
+          )
+            this.gate.deny('RAW_RESPONSE_UNFENCED');
+          lift();
+          return released;
+        }),
+        catchError((error: unknown) => {
+          lift();
+          return handlerStarted
             ? this.recheckThenRethrow(request, error)
-            : throwError(() => error),
-        ),
+            : throwError(() => error);
+        }),
       );
     });
   }
@@ -99,14 +132,7 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
       value.getStream().destroy();
       this.gate.deny('STREAM_INTERVAL_UNDECLARED');
     }
-    const bound = admission.stream_bound;
-    if (
-      !bound ||
-      !Number.isSafeInteger(bound.max_bytes) ||
-      bound.max_bytes <= 0
-    ) {
-      this.gate.deny('RESPONSE_UNBOUNDED');
-    }
+    const bound = assertDeclaredBound(admission, (r) => this.gate.deny(r));
     // Freeze the exact JSON encoding before the last durable check. Returning a
     // Buffer prevents a second toJSON/getter invocation after that check.
     const encoded = Buffer.isBuffer(value)

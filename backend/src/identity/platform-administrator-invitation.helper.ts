@@ -1,6 +1,5 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { DomainException } from '../common/errors/domain.exception';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   assertLeafSchool,
   refuse,

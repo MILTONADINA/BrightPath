@@ -4,7 +4,7 @@ import {
 } from './identity-invitation.ports';
 import { setupLinkOrigin } from './invitation-setup-link-delivery.adapter';
 
-type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver'>;
+type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver' | 'inApp'>;
 
 /**
  * INV-SEC-219: in-app delivery (owner ruling O10, email off). The one-time link
@@ -20,6 +20,9 @@ export function inAppInvitationDelivery(
 ): DeliveryPort {
   const origin = setupLinkOrigin(env.BFF_PORTAL_ORIGIN);
   return origin
-    ? { deliver: () => Promise.resolve('sent') }
-    : { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
+    ? { deliver: () => Promise.resolve('sent'), inApp: true }
+    : {
+        deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args),
+        inApp: true,
+      };
 }

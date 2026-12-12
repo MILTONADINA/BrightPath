@@ -21,7 +21,9 @@ describe('INV-SEC-219 in-app invitation delivery', () => {
   it('is effect-free: sent with a valid origin, failed without one', async () => {
     const ok = inAppInvitationDelivery({ BFF_PORTAL_ORIGIN: ORIGIN });
     expect(await ok.deliver(args)).toBe('sent');
-    expect(Object.keys(ok)).toEqual(['deliver']);
+    // `inApp` marks the port so a caller that cannot show a link refuses it.
+    expect(Object.keys(ok).sort()).toEqual(['deliver', 'inApp']);
+    expect(ok.inApp).toBe(true);
     for (const bad of [undefined, '', 'http://portal.example', 'nope']) {
       const port = inAppInvitationDelivery({ BFF_PORTAL_ORIGIN: bad });
       expect(await port.deliver(args)).toBe('failed');
@@ -39,6 +41,7 @@ describe('INV-SEC-219 in-app invitation delivery', () => {
       BFF_PORTAL_ORIGIN: ORIGIN,
     });
     expect(await binding.deliver(args)).toBe('sent');
+    expect(binding.inApp).toBe(true);
   });
 
   it('a restricted runtime still refuses capture at boot', () => {

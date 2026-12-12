@@ -822,10 +822,24 @@ subscription tier is granted by this runbook.
 
 ## 13. First-school administrator invitation, setup, acceptance and sign-in
 
-Use the existing provisioning invitation, not a second seed/operator SQL grant.
-Email is off at launch (owner ruling O10): the operator issues the invitation
-and the one-time link is returned once in the issuing response, over the
-authenticated operator session (INV-SEC-218). Hand it to the administrator in
+Use the invitation mechanism, not a second seed/operator SQL grant. Email is
+off at launch (owner ruling O10). The provisioning call's response carries no
+link, so with the in-app port the pending owner invitation it created is
+withdrawn (owner_state `INVITATION_UNUSABLE`, INV-SEC-219): that is expected,
+not a failure. The operator then issues the first administrator invitation with
+no portal form, by this exact BFF call under the operator session, CSRF, fresh
+re-authentication and MFA proof:
+
+```text
+POST /api/v1/platform/tenants/<tenantId>/administrator-invitations
+Idempotency-Key: <not required; the intent id is the replay key>
+{ "intent_id": "<new uuid>", "leaf_school_id": "<leaf school id>", "contact_email": "<administrator email>" }
+```
+
+The 201 body carries `setup_link` and `link_shown: true` once, over the
+authenticated operator session (INV-SEC-218). The response shape change is a
+recorded owner item: the catalogue admission for the changed 201 body is not yet
+signed, so this call stays refused by the release profile until it is. Hand it to the administrator in
 person or over an approved private channel; record only that it was handed over
 and when, never the link. A replay of the same intent returns no link; revoke and
 issue a new invitation to get a new one. Open `/accept#t=...&purpose=setup` in the

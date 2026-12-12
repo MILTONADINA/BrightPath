@@ -40,7 +40,11 @@ const SCHOOL_BODY = {
   contact_email: 'ada@school.example',
   capability_ceiling_ref: 'ceil-1',
 };
-const PLATFORM_BODY = { ...SCHOOL_BODY, intent_id: 'intent-pipeline-2' };
+const PLATFORM_BODY = {
+  intent_id: 'intent-pipeline-2',
+  leaf_school_id: ORG,
+  contact_email: 'ada@school.example',
+};
 const ROUTES = [
   {
     name: 'POST /identity/invitations',

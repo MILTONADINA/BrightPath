@@ -3594,13 +3594,13 @@ Purpose step-up MUST persist its purpose-bound grant and applicable control-plan
 
 **Applies to:** the invitation delivery port bound by `INVITATION_POLICY_PORTS_PROVIDER` and `invitationDeliveryBinding`.
 
-**Normative:** The in-app port MUST perform no external effect and hold no token. It MUST answer `sent` only when a valid https portal origin is configured, so the issuing response can carry a link a person can open, and `failed` otherwise. A release-restricted runtime MUST bind this port, MUST NOT bind the capture-file or a mail port for invitations, and MUST still refuse boot when `INVITATION_CAPTURE_ENABLED=true`. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
+**Normative:** The in-app port MUST perform no external effect and hold no token. It MUST answer `sent` only when a valid https portal origin is configured, so the issuing response can carry a link a person can open, and `failed` otherwise. A release-restricted runtime MUST bind this port, MUST NOT bind the capture-file or a mail port for invitations, and MUST still refuse boot when `INVITATION_CAPTURE_ENABLED=true`. It MUST mark itself (`inApp`), because its `sent` means only that an issuing response can carry the link: a caller whose response carries no link (platform tenant provisioning, `deliverOwnerInvitation`) MUST treat the marked port as undelivered and withdraw the pending invitation instead of reporting it sent; the operator then issues the first administrator invitation through the platform route. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
 
-**Falsified by:** a restricted runtime delivering through the capture file or mail; the port answering `sent` with no valid origin; a boot that accepts capture in a restricted runtime; a new pre-principal id added for it.
+**Falsified by:** a restricted runtime delivering through the capture file or mail; the port answering `sent` with no valid origin; a provisioning that keeps a pending owner invitation after an in-app 'delivery' that showed no one the link; a boot that accepts capture in a restricted runtime; a new pre-principal id added for it.
 
 **Why:** the capture file and Mailpit sink were the only delivery paths left once email was ruled off, and both are non-production.
 
-**Enforced by:** `backend/src/identity/invitation-in-app-delivery.adapter.spec.ts`; `backend/src/identity/invitation-capture-delivery.adapter.spec.ts` (restricted-runtime selection); `backend/src/identity/p1-2-one-staging-configuration.spec.ts`.
+**Enforced by:** `backend/src/identity/invitation-in-app-delivery.adapter.spec.ts` (including the `inApp` marker); `backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts` (in-app port withdraws the owner invitation; mutation: remove the `ports.inApp` branch in `tenant-provisioning-owner-invitation.helper.ts`); `backend/src/identity/invitation-capture-delivery.adapter.spec.ts` (restricted-runtime selection); `backend/src/identity/p1-2-one-staging-configuration.spec.ts`.
 
 ## INV-AUTHZ — who may do what
 

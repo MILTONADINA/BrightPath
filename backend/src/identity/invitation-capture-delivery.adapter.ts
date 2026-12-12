@@ -7,7 +7,7 @@ import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.g
 import { InvitationPolicyPorts } from './identity-invitation.ports';
 import { inAppInvitationDelivery } from './invitation-in-app-delivery.adapter';
 
-type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver'>;
+type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver' | 'inApp'>;
 
 /** Local-only credential sink. Never send captured credentials to a logger. */
 export class InvitationCaptureDeliveryAdapter implements DeliveryPort {

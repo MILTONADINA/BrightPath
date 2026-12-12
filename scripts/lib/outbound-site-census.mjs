@@ -8,6 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SCAN_ROOTS = ['backend/src', 'supabase/functions'];
+/** Measured 2026-12-12: backend/src 7,947 and supabase/functions 275 non-test .ts files. */
+export const MIN_SOURCE_FILES = Object.freeze({
+  'backend/src': 2000,
+  'supabase/functions': 100,
+});
 
 /**
  * Scanner: finds every outbound network call site in backend/src and
@@ -56,7 +61,17 @@ export function isSiteLine(line) {
 /** repo-relative file → number of outbound call-site lines. */
 export function scanOutboundSites() {
   const files = [];
-  for (const root of SCAN_ROOTS) walk(join(REPO_ROOT, root), files);
+  for (const root of SCAN_ROOTS) {
+    // INV-VERIFY-002: a floor per root, so one healthy root cannot hide a
+    // renamed or emptied sibling behind the combined count.
+    const before = files.length;
+    walk(join(REPO_ROOT, root), files);
+    const scanned = files.length - before;
+    if (scanned < MIN_SOURCE_FILES[root])
+      throw new Error(
+        `outbound-site-census: ${root} yielded ${scanned} source files, below its floor of ${MIN_SOURCE_FILES[root]}; the census cannot certify a tree it did not read`,
+      );
+  }
   const found = new Map();
   for (const file of files) {
     const count = readFileSync(file, 'utf8').split('\n').filter(isSiteLine).length;

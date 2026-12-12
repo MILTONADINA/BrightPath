@@ -136,6 +136,17 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Amendment 6: these ten exact machine triggers involve no human requesting actor.
+  'scheduler.jobs.drain',
+  'scheduler.payments.cleanup',
+  'scheduler.subscriptions.lifecycle',
+  'scheduler.events.retention',
+  'scheduler.communication.outbox',
+  'scheduler.principals.exit_fence',
+  'scheduler.exports.generate',
+  'scheduler.communication.evidence_expiry',
+  'scheduler.audit.integrity',
+  'scheduler.attendance.notice_dispatch',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

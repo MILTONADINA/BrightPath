@@ -6,12 +6,15 @@ import { AppModule } from '../app.module';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { CRON_JOBS, findCronJob } from './cron-jobs';
+import { ScheduledControlPlaneService } from '../release-authority/scheduled-control-plane.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Host-cron CLI: `node dist/cli/run-cron.js <job>`.
  *
  * Exit codes: 0 the job succeeded, 1 the job failed or was refused by the release
- * boundary in a restricted runtime (no context is created), 2 usage (unknown or missing
+ * boundary in a restricted runtime, 2 usage (unknown or missing
  * job name). A failure to close the context is a `warning:` line naming the job
  * and never changes the exit code; a job failure is always logged first.
  * An unknown job is rejected BEFORE the application context is created, so a
@@ -38,26 +41,36 @@ export async function runCronCli(
     return 2;
   }
 
-  // ADR-007 / RELEASE-AUTH-AC-006: cron and queue execution sit inside the
-  // release-authority envelope. The HTTP guard enforces it for routes; this CLI
-  // bypasses Nest guards, so it applies the same boundary itself and refuses
-  // before any application context (database pool) is created. No release
-  // profile is approved, so a restricted runtime cannot prove admission.
+  // Amendment 6: boot installs the same signed authority HTTP consults.
+  // No business work is claimed until that authority and the credential admit.
   const environment = deps.environment ?? process.env;
-  if (isReleaseRestrictedRuntime(environment)) {
-    deps.err(
-      `cron job ${job.name} refused: this BrightPath release is not authorized to run jobs in a restricted runtime`,
-    );
-    return 1;
-  }
-
+  const restricted = isReleaseRestrictedRuntime(environment);
   const context = await deps.createContext();
   try {
-    const result = await job.run(context);
+    const result = restricted
+      ? await context
+          .get(ScheduledControlPlaneService)
+          .run(job.admission, () => job.run(context))
+      : await job.run(context);
     deps.out(JSON.stringify(result ?? { ok: true }));
-    return 0;
+    return restricted &&
+      result !== null &&
+      typeof result === 'object' &&
+      'ok' in result &&
+      result.ok === false
+      ? 1
+      : 0;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    if (
+      error instanceof DomainException &&
+      error.code === ErrorCode.RELEASE_OPERATION_DISABLED
+    ) {
+      deps.err(
+        `cron job ${job.name} refused: this BrightPath release is not authorized to run jobs in a restricted runtime`,
+      );
+      return 1;
+    }
     deps.err(`cron job ${job.name} failed: ${message}`);
     return 1;
   } finally {

@@ -365,7 +365,7 @@ function buildPracticeRoot(args, b, output) {
       })()
     : null;
   const runtimeFiles = {};
-  if (args['boot-policy'] === 'v2') {
+  if (['v2', 'v3'].includes(args['boot-policy'])) {
     if (!baseline) refuse('Refusing: v2 needs the exact-artifact response proof');
     const body = variants.good.body;
     body.predecessor_digest = b.manifest.manifestDigest(baseline.body);
@@ -405,6 +405,10 @@ function buildPracticeRoot(args, b, output) {
     runtimeFiles['baseline-contract.json'] = JSON.stringify(baseline.contract);
     policy.schema = b.v2.BOOT_POLICY_V2_SCHEMA;
     policy.control_plane_operations = [...b.v2.CONTROL_PLANE_V2_OPERATIONS];
+    if (args['boot-policy'] === 'v3') {
+      policy.schema = b.v3.BOOT_POLICY_V3_SCHEMA;
+      policy.control_plane_operations = [...b.v3.CONTROL_PLANE_V3_OPERATIONS];
+    }
     policy.runtime = {
       profile_contract_digest: digest(runtimeFiles['profile-contract.json']),
       bootstrap_baseline_digest: b.manifest.manifestDigest(baseline.body),

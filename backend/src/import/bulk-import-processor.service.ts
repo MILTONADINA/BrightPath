@@ -34,7 +34,7 @@ export class BulkImportProcessorService {
     const deadline = performance.now() + Math.max(1, budgetMs);
     let jobs = 0;
     let rows = 0;
-    while (rows < maxRows && performance.now() < deadline) {
+    while (jobs < maxRows && rows < maxRows && performance.now() < deadline) {
       const job = await this.store.claimOne();
       if (!job) break;
       jobs++;

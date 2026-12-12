@@ -12,6 +12,8 @@ import {
   DunningTenantDeps,
 } from './dunning-tenant-processor';
 import { reportClockOnlyPastDueRetired } from './lifecycle/saas-legacy-clock-retirement.helper';
+import { scheduledRunAdmitted } from '../release-authority/scheduled-run-context.helper';
+import { runBoundedSubscriptionLifecycle } from './subscription-lifecycle-bounded.helper';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -27,6 +29,16 @@ export class SubscriptionLifecycleService {
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/subscription-lifecycle
   // (hourly). Was an in-process @Cron before the serverless migration.
   async handleExpiration(): Promise<void> {
+    if (scheduledRunAdmitted('subscription-lifecycle')) {
+      await runBoundedSubscriptionLifecycle(this.prisma, this.logger, {
+        prisma: this.prisma,
+        dunningSettings: this.dunningSettings,
+        logger: this.logger,
+        sendDunningNotification: this.sendDunningNotification.bind(this),
+      });
+      await this.statusService.invalidateSubscriptionCaches();
+      return;
+    }
     this.logger.log('Running subscription expiration check…');
     const now = new Date();
 

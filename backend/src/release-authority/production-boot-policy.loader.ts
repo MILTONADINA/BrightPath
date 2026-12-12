@@ -12,7 +12,7 @@ import {
 } from './boot-installation-receipt.helper';
 import type { BootObservation } from './boot-policy-verifier.helper';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
+import { bootRuntimePins } from './boot-policy-v2.helper';
 import {
   readBootRuntimeInputs,
   type BootRuntimeInputs,
@@ -119,7 +119,7 @@ export async function installProductionBoot(
   const identity = measuredBuildIdentity(probe, verified);
   if (!identity.ok) return { source, findings: identity.findings };
   let runtime: BootRuntimeInputs | undefined;
-  if (verified.policy.schema === BOOT_POLICY_V2_SCHEMA) {
+  if (bootRuntimePins(verified.policy)) {
     try {
       runtime = readBootRuntimeInputs(
         env,

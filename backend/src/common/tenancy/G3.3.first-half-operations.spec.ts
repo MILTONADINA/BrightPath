@@ -35,6 +35,8 @@ import {
   type ControlGuardKind,
 } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { SCHEDULED_CONTROL_PLANE_JOBS } from '../../release-authority/scheduled-control-plane.catalogue';
+import { createSchedulerAuthorityMatrix } from '../testing/scheduler-authority-matrix.spec-helper';
 import {
   FIRST_SCHOOL_ROLES,
   rolesHolding,
@@ -165,7 +167,8 @@ const NOT_PROVEN: Readonly<
   },
 };
 
-type GuardKind = 'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH' | ControlGuardKind;
+type GuardKind =
+  'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH' | 'SCHEDULER' | ControlGuardKind;
 
 interface Row {
   readonly id: string;
@@ -221,6 +224,8 @@ function holderOf(capabilities: readonly string[]): string | undefined {
 }
 
 function rowOf(id: string, route: CompiledRoute): Row | undefined {
+  if (SCHEDULED_CONTROL_PLANE_JOBS.some((job) => job.operation === id))
+    return { id, route, guard: 'SCHEDULER', holder: undefined };
   const control = controlGuardKind(id);
   if (control) return { id, route, guard: control, holder: undefined };
   const guards = routeGuards(route);
@@ -607,7 +612,8 @@ function expected(row: Row, admissionOpen: boolean): Record<string, string> {
 const ENV_KEYS = ['NODE_ENV', 'VERCEL', 'VERCEL_ENV'] as const;
 const saved: Partial<Record<(typeof ENV_KEYS)[number], string>> = {};
 
-beforeAll(() => {
+let schedulerMatrix: Awaited<ReturnType<typeof createSchedulerAuthorityMatrix>>;
+beforeAll(async () => {
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   const compiled = compiledRoutesOf(loadAppModule({ fullSurface: true }));
@@ -619,9 +625,11 @@ beforeAll(() => {
     const row = rowOf(e.catalogue_operation_id, hits[0]);
     if (row) rowsById.set(e.catalogue_operation_id, row);
   }
+  schedulerMatrix = await createSchedulerAuthorityMatrix();
 }, 300_000);
 
-afterAll(() => {
+afterAll(async () => {
+  if (schedulerMatrix) await schedulerMatrix.stop();
   for (const k of ENV_KEYS) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
@@ -648,9 +656,9 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Amendment 4 adds nine decided controls/prerequisites and shifts the
-    // finance boundary; none is added to the NOT_PROVEN exception set.
-    expect(GUARD_IDS.length).toBe(51);
+    // Amendment 6 adds the ten exact scheduler bindings (all proven, never NOT_PROVEN)
+    // and shifts five existing finance bindings to the second-half partition.
+    expect(GUARD_IDS.length).toBe(56);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );
@@ -688,6 +696,17 @@ describe('PREFLIGHT G3.3 first half: per-operation authority scenarios through t
       const row = rowsById.get(id);
       expect(row).toBeDefined();
       const r = row as Row;
+      if (r.guard === 'SCHEDULER') {
+        expect(await schedulerMatrix.run(r.route)).toEqual({
+          positive: 'ADMIT',
+          sibling: 'ADMIT',
+          foreignTenant: '401',
+          impersonated: '401',
+          beforeRevocation: 'ADMIT',
+          afterRevocation: DISABLED,
+        });
+        return;
+      }
       const control = controlGuardKind(id);
       if (control) {
         expect(await controlAuthorityMatrix(r.route, control)).toEqual({

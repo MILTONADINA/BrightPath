@@ -74,6 +74,16 @@ export function decideCatalogueGate(
       operation_class: 'UNMAPPED',
     };
   }
+  // Amendment 6's ten machine triggers require the installed v3 authority,
+  // never an id returned by the generic manifest-admission projection.
+  if (entry.scheduled_control_plane) {
+    return {
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+      reason: 'NOT_ADMITTED',
+      operation_class: entry.operation_class,
+    };
+  }
   if (servedByBootRule(entry)) {
     return {
       allow: true,
@@ -108,6 +118,7 @@ function servedByBootRule(entry: CatalogueEntry): boolean {
   return (
     // These bindings require the verified authority gate, never this helper.
     entry.control_plane === undefined &&
+    entry.scheduled_control_plane === undefined &&
     entry.operation_class !== 'GENERIC_SYNC' &&
     entry.boot_route_kind !== undefined &&
     entry.boot_rule !== undefined &&

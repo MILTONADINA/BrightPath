@@ -108,7 +108,8 @@ export interface BootRuntimePins {
 export function bootRuntimePins(policy: BootPolicy): BootRuntimePins | null {
   const runtime: unknown = policy.runtime;
   if (
-    policy.schema !== BOOT_POLICY_V2_SCHEMA ||
+    (policy.schema !== BOOT_POLICY_V2_SCHEMA &&
+      policy.schema !== 'brightpath.release-boot-policy.v3') ||
     !isPlainObject(runtime) ||
     closedShapeFindings(
       runtime,

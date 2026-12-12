@@ -29,6 +29,12 @@ import {
   resolveExecutionBoundary,
   type ResolvedExecution,
 } from './release-authority-execution-boundary.helper';
+import {
+  admitScheduledIngress,
+  scheduledJobForContext,
+  scheduledRequestAdmitted,
+  scheduledOperationDisabled,
+} from './scheduled-control-plane-admission.helper';
 
 type GateRequest = {
   method?: string;
@@ -39,20 +45,11 @@ type GateRequest = {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/**
- * ADR-007 section 7 operation gate (INV-AUTHZ-043), consulted by the global
- * ReleaseAdmissionGuard in a release-restricted runtime for every non-probe
- * route. It admits only when: the boot policy verifies against its installed
- * anchor; the handler's catalogue operation id is in the deployed catalogue;
- * exactly one manifest is selected from state still trusted by this boot
- * (review F3); and that manifest enables the operation and dependencies for
- * the resolved scope/channel. Raw response/provider/byte paths remain denied.
- * Exact selection is always resolved after authentication by
- * `completeAdmission`. Durable state is read on every call (no
- * positive cache), timed by the database clock. Every refusal is the single
- * registered RELEASE_AUTHORITY_UNAVAILABLE response and logs only a reason
- * code (CLAUDE.md rule 8).
- */
+/** ADR-007 / INV-AUTHZ-043: HTTP admission uses verified boot, exact catalogue,
+ * current manifest, resolved scope/channel and durable fence, without a positive
+ * cache. Amendment 6 schedules instead use the new boot version's closed TCB
+ * list and exact-job scheduler credential (INV-AUTHZ-154); old versions refuse.
+ * Raw response, provider and byte paths still need independent adapters. */
 @Injectable()
 export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
   private readonly logger = new Logger(ReleaseAuthorityGate.name);
@@ -65,6 +62,7 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
 
   async admitRestricted(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return this.deny('NON_HTTP_TRANSPORT');
+    if (admitScheduledIngress(this.boot, context)) return true;
     const request = context.switchToHttp().getRequest<GateRequest>();
     const operationId = catalogueOperationIdForRoute(
       request.method,
@@ -79,12 +77,20 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     return true;
   }
 
-  /**
-   * Called after authentication and before the handler. Every ingress result
-   * is provisional: installed authenticators/current relationship resolvers,
-   * not user claims, determine exact scope and credential channel afresh.
-   */
+  /** After authentication: installed resolvers, never user claims, determine
+   * exact scope and channel afresh. Scheduler attestations are server-only. */
   async completeAdmission(context: ExecutionContext): Promise<void> {
+    if (
+      scheduledJobForContext(context) &&
+      isReleaseRestrictedRuntime(process.env)
+    ) {
+      if (
+        !admitScheduledIngress(this.boot, context) ||
+        !scheduledRequestAdmitted(context)
+      )
+        return scheduledOperationDisabled();
+      return;
+    }
     const request = context.switchToHttp().getRequest<GateRequest>();
     const admission = request[RELEASE_AUTHORITY_ADMISSION];
     if (!admission) {
@@ -134,13 +140,8 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     return this.decide(execution.definition.operation_id, false, execution);
   }
 
-  /**
-   * ADR-007 section 7: immediately before the first response byte of a safe
-   * (read) operation, the durable generation must still equal the admission
-   * generation; otherwise the result is discarded. Unknown or unreadable
-   * state discards too. Mutations are fenced inside their own transaction
-   * (admitEffectOnFence) and are not discarded after commit (review F7).
-   */
+  /** Before a safe response's first byte, discard on an advanced/unreadable
+   * fence. Mutations use admitEffectOnFence and are not discarded after commit. */
   async recheckBeforeFirstByte(request: GateRequest): Promise<void> {
     const admission = request[RELEASE_AUTHORITY_ADMISSION];
     if (!admission) return;

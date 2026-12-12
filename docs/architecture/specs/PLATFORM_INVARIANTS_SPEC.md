@@ -17170,3 +17170,51 @@ list because the capability check ran inside the service after validation.
 **Enforced by:**
 `backend/src/auth/security-keys-authority-first.INV-AUTHZ-153.http.spec.ts`
 (real guard, pipe and filter; removing the guard fails 3 of 4 tests).
+
+### INV-AUTHZ-154 — Scheduled execution MUST use the same signed installed authority as HTTP
+
+**Applies to:** every compiled scheduler trigger and its CLI and HTTP transports.
+
+**Normative:** A schedule, local shell, deployment environment, role label or
+credential alone MUST NOT admit a job. Both transports MUST consult the same
+installed signed release authority before claiming work. Cross-tenant jobs
+MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
+scope and an exact-job scheduler credential, never a caller-selected tenant or
+a tenant-data-reading PUBLICATION baseline. A new boot-policy version MAY
+extend its closed control-plane list using the existing root-signed boot
+installation receipt; existing versions MUST remain refusing. No profile scope
+kind is added. Each admitted run MUST have a finite item bound, item-level
+idempotency and a control-plane audit receipt. Replay MUST NOT repeat effects;
+an uncertain interrupted effect MUST remain indeterminate for reconciliation.
+Unadmitted CLI execution MUST exit 1; HTTP MUST answer 404
+RELEASE.OPERATION.DISABLED. Practice proof MUST use throwaway practice keys,
+never owner signing material or an invented owner signature.
+
+**Falsified by:** either transport running an unadmitted job, a credential or
+environment switch widening admission, a replay repeating an effect, a run
+exceeding its declared item bound, or an admitted run leaving no receipt.
+
+**Decision:** ADR-007 Amendment 6 is Proposed; owner signing and deployment
+approval remain separate. Local implementation does not establish release
+readiness or close the hosted rehearsal gap without its required proof.
+
+**Why:** the 2026-12-10 and 2026-12-12 hosted rehearsals stopped at scheduler
+step 9: production refused every CLI job and the typed catalogue mapped none of
+their paths. Removing that refusal without shared signed admission would let a
+machine credential alone authorize cross-tenant work and unsafe retries.
+
+**Enforced by:** `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
+`backend/src/release-authority/scheduled-run-receipt.spec.ts`,
+`backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts` and the
+owning-module regressions, discovered by the backend Jest runner. The shared
+`scheduled-control-plane-admission.helper.ts`,
+`ScheduledControlPlaneService` and both ingress adapters enforce the closed
+installed v3 policy, credential attestation and durable receipt before work.
+`scheduled-control-plane.practice.spec.ts` proves all ten CLI/HTTP refusals,
+practice-root admissions and replay isolation; its refusal cases fail when the
+shared admission check is removed. `scheduled-control-plane-bounds.spec.ts`
+ties every declared bound to the worker/query limits, with full-batch lifecycle,
+import, queue and notice regressions in the owning modules. G3.3, G3.6, G5.5,
+FR-007 and the TCB import-closure census retain their exact coverage and pins.
+These are deterministic local checks, not owner approval or release admission.

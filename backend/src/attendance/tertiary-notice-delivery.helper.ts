@@ -99,13 +99,19 @@ export async function revalidatePendingDeliveriesDetailed(
   notice: NoticeFacts,
   policy: TertiaryNoticePolicy | null,
   now: Date,
+  claimedIds?: readonly string[],
 ): Promise<{ denied: number; admitted: AdmittedDelivery[] }> {
   const scope = {
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
   };
   const pending = await tx.attendance_notice_deliveries.findMany({
-    where: { ...scope, notice_id: notice.id, state: 'PENDING' },
+    where: {
+      ...scope,
+      notice_id: notice.id,
+      state: 'PENDING',
+      ...(claimedIds ? { id: { in: [...claimedIds] } } : {}),
+    },
     select: { id: true, audience: true, channel: true, recipient_ref: true },
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
     take: 100,

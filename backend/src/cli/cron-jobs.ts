@@ -9,6 +9,10 @@ import { CohortExportCronController } from '../export/cohort-export-cron.control
 import { EvidenceHoldExpiryController } from '../communication/evidence-hold-expiry.controller';
 import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-notice-dispatch-cron.controller';
 import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.controller';
+import {
+  SCHEDULED_CONTROL_PLANE_JOBS,
+  type ScheduledControlPlaneJob,
+} from '../release-authority/scheduled-control-plane.catalogue';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -18,6 +22,7 @@ import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.cont
  * `cron-jobs.spec.ts` fails if vercel.json and this registry drift apart.
  */
 export interface CronJobDefinition {
+  readonly admission: ScheduledControlPlaneJob;
   /** CLI argument: `node dist/cli/run-cron.js <name>`. */
   readonly name: string;
   /** The Vercel Cron HTTP path this job mirrors (vercel.json `crons[].path`). */
@@ -26,7 +31,7 @@ export interface CronJobDefinition {
   readonly run: (context: INestApplicationContext) => Promise<unknown>;
 }
 
-export const CRON_JOBS: readonly CronJobDefinition[] = [
+const definitions: readonly Omit<CronJobDefinition, 'admission'>[] = [
   {
     name: 'drain',
     vercelPath: '/api/v1/internal/jobs/drain',
@@ -81,6 +86,16 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     run: (context) => context.get(TertiaryNoticeDispatchCronController).run(),
   },
 ];
+
+export const CRON_JOBS: readonly CronJobDefinition[] = definitions.map(
+  (job) => {
+    const admission = SCHEDULED_CONTROL_PLANE_JOBS.find(
+      (entry) => entry.name === job.name && entry.path === job.vercelPath,
+    );
+    if (!admission) throw new Error(`SCHEDULER_CONTRACT_MISSING:${job.name}`);
+    return { ...job, admission };
+  },
+);
 
 /** Returns the registry entry for an exact job name, or undefined. */
 export function findCronJob(name: string): CronJobDefinition | undefined {

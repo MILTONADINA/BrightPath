@@ -90,6 +90,21 @@ describe('BulkImportProcessorService [PENDING MIGRATION — NOT DEPLOYED: bulk_i
     execute.mockResolvedValue(undefined);
   });
 
+  it('INV-AUTHZ-154 also bounds zero-row jobs, which cannot consume the row budget', async () => {
+    let claims = 0;
+    claimOne.mockReset().mockImplementation(() => {
+      claims++;
+      if (claims > 21) throw new Error('zero-row job bound was removed');
+      return Promise.resolve(claimed({ next_row: 3, total_rows: 3 }));
+    });
+    const result = await processor.drain(20, 10_000);
+    expect(result.jobs).toBe(20);
+    expect(result.rows).toBe(0);
+    expect(claimOne).toHaveBeenCalledTimes(20);
+    expect(release).toHaveBeenCalledTimes(20);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('honors the row bound and checkpoints each effect before releasing the lease', async () => {
     const result = await processor.drain(2, 10_000);
     expect(result).toEqual({

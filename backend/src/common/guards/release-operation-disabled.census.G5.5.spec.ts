@@ -51,7 +51,10 @@ import {
 // Verified by this suite against the full AppModule graph after both picks.
 const COMPILED_BINDINGS = 3233;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 126;
+// Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
+// comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
+// audit-integrity and tertiary-notice-dispatch each add one existing compiled binding.
+const TYPED_CATALOGUE_BINDINGS = 136;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

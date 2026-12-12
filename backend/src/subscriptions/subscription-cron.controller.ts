@@ -14,6 +14,7 @@ import {
   CronOperationAdmissionGuard,
 } from '../common/guards/cron-operation-admission.guard';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
+import { scheduledRunAdmitted } from '../release-authority/scheduled-run-context.helper';
 
 export const SUBSCRIPTION_LIFECYCLE_CRON_OPERATION =
   'saas.subscription.lifecycle_cron';
@@ -52,7 +53,7 @@ export class SubscriptionCronController {
       SUBSCRIPTION_LIFECYCLE_CRON_OPERATION,
       ACTIVE_RELEASE_PROFILE,
     );
-    if (!decision.admitted) {
+    if (!decision.admitted && !scheduledRunAdmitted('subscription-lifecycle')) {
       throw new DomainException(
         ErrorCode.RELEASE_OPERATION_DISABLED,
         'This operation is not available.',

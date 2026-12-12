@@ -16,6 +16,23 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
+  'scheduler.jobs.drain': 'GET /api/v1/internal/jobs/drain',
+  'scheduler.payments.cleanup': 'GET /api/v1/internal/cron/payment-cleanup',
+  'scheduler.subscriptions.lifecycle':
+    'GET /api/v1/internal/cron/subscription-lifecycle',
+  'scheduler.events.retention':
+    'GET /api/v1/internal/cron/event-feed-retention',
+  'scheduler.communication.outbox': 'GET /api/v1/internal/cron/comm-outbox',
+  'scheduler.principals.exit_fence':
+    'GET /api/v1/internal/cron/principal-exit-fence',
+  'scheduler.exports.generate':
+    'GET /api/v1/internal/cron/cohort-export-generate',
+  'scheduler.communication.evidence_expiry':
+    'GET /api/v1/internal/cron/comm-evidence-expiry',
+  'scheduler.audit.integrity': 'GET /api/v1/internal/cron/audit-integrity',
+  'scheduler.attendance.notice_dispatch':
+    'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':

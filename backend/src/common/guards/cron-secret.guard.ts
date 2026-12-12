@@ -8,6 +8,7 @@ import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
 import { configuredCronSecret } from '../cron-authentication-health.helper';
 import { machineRefused } from '../machine-refusal.helper';
+import { attestScheduledCredential } from '../../release-authority/scheduled-control-plane-admission.helper';
 
 /**
  * Constant-time string equality. Compares byte buffers with timingSafeEqual so
@@ -52,6 +53,7 @@ export class CronSecretGuard implements CanActivate {
       this.logger.warn('Rejected unauthorized cron request');
       throw machineRefused();
     }
+    attestScheduledCredential(context);
     return true;
   }
 }

@@ -104,6 +104,17 @@ function makeDb(opts: {
     },
     $queryRaw: jest.fn((sql: Prisma.Sql) => {
       sqlTexts.push(sql.strings.join('?'));
+      if (sql.strings.join('?').includes('LEFT JOIN')) {
+        const [tenantId, orgId] = sql.values;
+        return Promise.resolve(
+          (opts.items ?? []).filter(
+            (i) =>
+              i.tenant_id === tenantId &&
+              i.organization_id === orgId &&
+              i.is_active,
+          ),
+        );
+      }
       const [tenantId, orgId, from, to] = sql.values as string[];
       return Promise.resolve(
         (opts.lots ?? []).filter(
@@ -188,7 +199,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
     expect(rows.map((r) => r.lot)).toEqual(['TODAY']);
     expect(expiryWarningDays(addDays(TODAY, -1), TODAY)).toBeNull();
     // The window the query sends starts today, so expired lots are not read.
-    const [, , from, to] = (fake.db.$queryRaw.mock.calls[0][0] as Prisma.Sql)
+    const [, , from, to] = (fake.db.$queryRaw.mock.calls[1][0] as Prisma.Sql)
       .values;
     expect([from, to]).toEqual([TODAY, '2027-01-11']);
   });
@@ -287,7 +298,7 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
     });
     const rows = await alerts(fake);
     expect(rows.map((r) => r.item_id).sort()).toEqual(['lot-mine', 'mine']);
-    const text = fake.sqlTexts[0];
+    const text = fake.sqlTexts[1];
     expect(text).toContain('m.tenant_id =');
     expect(text).toContain('m.organization_id =');
     expect(text).toContain('i.tenant_id = m.tenant_id');
@@ -321,11 +332,18 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
     });
     expect(await alerts(fake)).toHaveLength(2);
     expect(Object.keys(fake.db.inventory_items)).toEqual(['findMany']);
-    expect(fake.sqlTexts).toHaveLength(1);
-    expect(fake.sqlTexts[0].trimStart().startsWith('SELECT')).toBe(true);
-    expect(fake.sqlTexts[0]).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
-    expect(fake.sqlTexts[0]).toContain("m.bucket = 'ON_HAND'");
-    expect(fake.sqlTexts[0]).toContain('HAVING SUM(m.quantity) > 0');
+    expect(fake.sqlTexts).toHaveLength(2);
+    for (const text of fake.sqlTexts) {
+      expect(text.trimStart().startsWith('SELECT')).toBe(true);
+      expect(text).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+      expect(text).toContain("m.bucket = 'ON_HAND'");
+    }
+    expect(fake.sqlTexts[1]).toContain('HAVING SUM(m.quantity) > 0');
+    expect(fake.sqlTexts[0]).toContain('i.min_stock_level AS reorder_level');
+    expect(fake.sqlTexts[0]).toContain('COALESCE(SUM(m.quantity), 0)');
+    expect(fake.sqlTexts[0]).toContain('m.organization_id = i.organization_id');
+    expect(fake.sqlTexts[0]).toContain('m.tenant_id = i.tenant_id');
+    expect(fake.db.inventory_items.findMany).not.toHaveBeenCalled();
   });
 
   it(`${ROW}: the alert list is paginated at 100 and reports truncation honestly`, async () => {

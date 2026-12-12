@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 
 /**
- * FR-016 stock and expiry alerts (owner ruling 2026-12-12). Pure rules, no I/O.
+ * FR-016 stock and expiry alerts (O10 owner ruling 2026-12-11). Pure rules, no I/O.
  * Alerts are advisory only: nothing here or in the alerts service orders, pays
  * or changes stock.
  */

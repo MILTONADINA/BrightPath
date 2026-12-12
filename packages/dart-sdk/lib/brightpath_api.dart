@@ -847,6 +847,10 @@ export 'package:brightpath_api/src/model/asset_journey_acquisition_controller_li
 export 'package:brightpath_api/src/model/asset_journey_acquisition_controller_receive201_response.dart';
 export 'package:brightpath_api/src/model/asset_journey_advisory_page_dto.dart';
 export 'package:brightpath_api/src/model/asset_journey_advisory_row_dto.dart';
+export 'package:brightpath_api/src/model/asset_journey_alert_row_dto.dart';
+export 'package:brightpath_api/src/model/asset_journey_alerts_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/asset_journey_alerts_meta_dto.dart';
+export 'package:brightpath_api/src/model/asset_journey_alerts_page_dto.dart';
 export 'package:brightpath_api/src/model/asset_journey_class_activation_dto.dart';
 export 'package:brightpath_api/src/model/asset_journey_class_activation_row_dto.dart';
 export 'package:brightpath_api/src/model/asset_journey_commitment_dto.dart';

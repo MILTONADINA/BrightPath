@@ -102,6 +102,33 @@ for the clause, and the clause cites the test.
 
 ## INV-TRUTH — what the product shows a user must be true
 
+### INV-TRUTH-041 — Stock alerts MUST use the scoped stores ledger and remain advisory
+
+**Applies to:** Feature 58 FR-016, `GET /assets/stores/alerts` (O-58-8; owner rulings O10, 2026-12-11).
+
+**Normative:** Alerts MUST be restricted to the school administrator role and the
+authorized tenant/school. Low stock MUST compare signed `ON_HAND` movements for
+`store_items` against `min_stock_level` (10 when unset), including zero and the
+threshold and excluding negative quantities. The separate `inventory_items`
+board and legacy stored balances MUST NOT supply this stores balance. Expiry
+warnings MUST include only positive remaining `ON_HAND` lot sums expiring from
+the tenant calendar day through day 30 inclusive, never expired lots; item joins
+MUST match tenant and school as well as identity. Alerts MUST NOT order, pay or
+change stock. `asset.alert.list` MUST remain denied until a signed profile admits
+it; local proof MUST NOT imply release admission.
+
+**Falsified by:** a foreign-school lot, an exhausted lot, a day-31 or expired lot
+warning; a stored legacy balance controlling a stores alert; an alert effecting
+a purchase, payment or stock mutation; or an unadmitted success path.
+
+**Why:** The initial FR-016 implementation read the unrelated admin inventory
+board for low stock while expiry used the stores ledger. That split can warn
+about another population and miss depleted store items. O-58-8 fixes the source
+and warning boundaries without granting purchasing or release authority.
+
+**Enforced by:** `backend/src/assets/journeys/asj-fr-016-alerts.spec.ts`
+(row proofs collected by the backend Jest suite).
+
 ### INV-TRUTH-001 — An error MUST NOT be rendered as data
 
 **Applies to:** backend, portal, flutter, edge

@@ -33,6 +33,14 @@ interface LotRow {
   quantity: Prisma.Decimal.Value;
 }
 
+interface StockRow {
+  id: string;
+  item_name: string;
+  unit: string;
+  quantity: Prisma.Decimal.Value;
+  reorder_level: Prisma.Decimal.Value | null;
+}
+
 /**
  * FR-016 stock and expiry alerts for the school administrator. Read-only: this
  * service has no write path, so an alert can never order, pay or change stock.
@@ -92,22 +100,24 @@ export class AssetJourneyAlertsService {
   }
 
   private async lowStock(tenantId: string, organizationId: string) {
-    const items = await this.prisma.inventory_items.findMany({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        is_active: true,
-      },
-      select: {
-        id: true,
-        item_name: true,
-        unit: true,
-        quantity: true,
-        reorder_level: true,
-      },
-      orderBy: { id: 'asc' },
-      take: ALERT_SCAN_CAP + 1,
-    });
+    // Same store-item identity and signed ON_HAND source as expiry alerts.
+    // Neither the admin inventory board nor a legacy stored balance is stock.
+    const items = await this.prisma.$queryRaw<StockRow[]>(Prisma.sql`
+      SELECT i.id, i.name AS item_name, i.unit,
+             i.min_stock_level AS reorder_level,
+             COALESCE(SUM(m.quantity), 0) AS quantity
+      FROM public.store_items i
+      LEFT JOIN public.stock_movements m
+        ON m.item_id = i.id AND m.tenant_id = i.tenant_id
+       AND m.organization_id = i.organization_id
+       AND m.unit = i.unit AND m.bucket = 'ON_HAND'
+      WHERE i.tenant_id = ${tenantId}::uuid
+        AND i.organization_id = ${organizationId}::uuid
+        AND i.is_active IS NOT FALSE
+      GROUP BY i.id, i.name, i.unit, i.min_stock_level
+      ORDER BY i.id ASC
+      LIMIT ${ALERT_SCAN_CAP + 1}
+    `);
     const rows: AlertRow[] = items
       .slice(0, ALERT_SCAN_CAP)
       .filter((i) => isLowStock(i.quantity, i.reorder_level))

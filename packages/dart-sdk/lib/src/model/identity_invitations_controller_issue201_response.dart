@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/identity_invitation_issued_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitation_issued_with_link_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -26,7 +26,7 @@ abstract class IdentityInvitationsControllerIssue201Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  IdentityInvitationIssuedDto get data;
+  IdentityInvitationIssuedWithLinkDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -77,7 +77,7 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(IdentityInvitationIssuedDto),
+      specifiedType: const FullType(IdentityInvitationIssuedWithLinkDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -128,8 +128,8 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(IdentityInvitationIssuedDto),
-          ) as IdentityInvitationIssuedDto;
+            specifiedType: const FullType(IdentityInvitationIssuedWithLinkDto),
+          ) as IdentityInvitationIssuedWithLinkDto;
           result.data.replace(valueDes);
           break;
         case r'message':

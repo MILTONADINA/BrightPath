@@ -3631,7 +3631,14 @@ enforces both the mounted-cache boundary and retained-target close/reopen.
 
 ### INV-SEC-221 — Reissuing an invitation MUST revoke and issue in one transaction and show the new link once
 
-**Applies to:** `POST /identity/invitations/:id/reissue`, `reissueIdentityInvitation`, `InvitationReissueCapabilityGuard`, and the portal Reissue action.
+**Applies to:** `BP-INVITATION-REISSUE-001`, `POST /identity/invitations/:id/reissue`, `reissueIdentityInvitation`, `InvitationReissueCapabilityGuard`, and the portal Reissue action.
+
+Reissue is not a list A operation. Its catalogue entry and first release guard
+MUST name `BP-INVITATION-REISSUE-001`, disabled until a signed profile admits
+that exact requirement and resolves its applicability cells. Admission of issue,
+revoke or recovery assistance MUST NOT enable reissue. The school capability
+guard MUST require the reissue capability; the following guard MUST still
+require BOTH issue and revoke capabilities at the same school.
 
 **Normative:** Reissue exists because a lost 201 response leaves a pending invitation whose link nobody holds. It MUST hold BOTH the issue and the revoke capability at the school (the second guard narrows the scope to the schools where both are held), and a valid portal origin MUST exist before anything is revoked. Under the natural-key lock of the revoke intent it MUST, in ONE transaction: compare-and-set the pending row to revoked on its version, re-run the issuer ceiling, separation of duty, the guardian purpose and capability for a guardian row, and the hourly issue quota, then create the replacement copying the contact digest, ceiling, purpose, relationship and school of the revoked row. One `intent_id` names both writes; an intent already spent on a plain issue or on another invitation is a reused-key refusal. Any refusal after the revoke MUST roll the revoke back. The link is returned once with `no-store` and never enters the idempotency cache; a replay of the intent returns the replacement with `link_shown: false`. An invitation outside the actor's school scope answers the same not-found as an unknown one.
 
@@ -3639,7 +3646,7 @@ enforces both the mounted-cache boundary and retained-target close/reopen.
 
 **Why:** owner ruling O10 (2026-12-11), with INV-SEC-218: without it a lost issuing response strands the invitation.
 
-**Enforced by:** `backend/src/identity/identity-invitation-reissue.spec.ts` (atomicity, replay, stale version, quota, ceiling, separation of duty, guardian gate, intent reuse, scope; one mutation per guard); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (real interceptors, guard order and the two-capability guard); `backend/src/identity/identity-invitation-revoke.g43-idempotency.spec.ts`, `backend/src/identity/identity-invitation-revoke.g43-unique.spec.ts` and `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts` (the shared revoke core).
+**Enforced by:** `backend/src/identity/identity-invitation-reissue.spec.ts` (atomicity, replay, stale version, quota, ceiling, separation of duty, guardian gate, intent reuse, scope; one mutation per guard); `backend/src/identity/identity-invitation-reissue-admission.spec.ts` (independent requirement admission, pending cells, and both original capabilities at the same school); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (real interceptors, guard order and the two-capability guard); `backend/src/identity/identity-invitation-revoke.g43-idempotency.spec.ts`, `backend/src/identity/identity-invitation-revoke.g43-unique.spec.ts` and `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts` (the shared revoke core).
 
 ## INV-AUTHZ — who may do what
 

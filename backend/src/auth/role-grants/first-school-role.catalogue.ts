@@ -106,6 +106,7 @@ export type ListAOperationId = (typeof LIST_A_OPERATION_IDS)[number];
  */
 export const STAFF_ASSIST_OPERATION_IDS = [
   'BP-IDENTITY-RECOVERY-ASSIST-001',
+  'BP-INVITATION-REISSUE-001',
 ] as const;
 export type StaffAssistOperationId =
   (typeof STAFF_ASSIST_OPERATION_IDS)[number];
@@ -197,6 +198,7 @@ export const ROLE_CAPABILITIES: Readonly<
     'BP-INVITATION-ISSUE-001',
     'BP-INVITATION-REVOKE-001',
     'BP-IDENTITY-RECOVERY-ASSIST-001',
+    'BP-INVITATION-REISSUE-001',
     'BP-GRANT-ISSUE-001',
     'BP-GRANT-REVOKE-001',
     'BP-ACADEMIC-CALENDAR-001',

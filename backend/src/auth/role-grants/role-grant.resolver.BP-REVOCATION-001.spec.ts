@@ -45,10 +45,11 @@ describe('OWNER-GRANT-001 closed catalogue', () => {
     );
     expect(STAFF_ASSIST_OPERATION_IDS).toEqual([
       'BP-IDENTITY-RECOVERY-ASSIST-001',
+      'BP-INVITATION-REISSUE-001',
     ]);
     for (const [role, caps] of Object.entries(ROLE_CAPABILITIES)) {
       for (const cap of caps) {
-        if (cap === 'BP-IDENTITY-RECOVERY-ASSIST-001') {
+        if (STAFF_ASSIST_OPERATION_IDS.some((id) => id === cap)) {
           expect(role).toBe('school_administrator');
           expect(LIST_A_OPERATION_IDS).not.toContain(cap);
         } else {

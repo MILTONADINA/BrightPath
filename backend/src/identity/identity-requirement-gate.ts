@@ -53,6 +53,7 @@ export const IDENTITY_REQUIREMENT_IDS = [
   // Owner ruling O10 staff assist (INV-AUTHZ-154): not a list A row, disabled
   // until a signed profile admits it.
   'BP-IDENTITY-RECOVERY-ASSIST-001',
+  'BP-INVITATION-REISSUE-001',
 ] as const;
 export type IdentityRequirementId = (typeof IDENTITY_REQUIREMENT_IDS)[number];
 export type CellOverrides = Partial<
@@ -143,6 +144,7 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
     INVITATION_PENDING_005,
   ),
   'BP-IDENTITY-RECOVERY-ASSIST-001': fullScope(),
+  'BP-INVITATION-REISSUE-001': fullScope(),
 });
 
 /**

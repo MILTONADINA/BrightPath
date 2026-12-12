@@ -28,6 +28,7 @@ import { IdentityInvitationsService } from './identity-invitations.service';
 import {
   InvitationIssueGate,
   InvitationRevokeGate,
+  InvitationReissueGate,
   InvitationReissueCapabilityGuard,
 } from './identity-invitation-gates.guard';
 import { LearnerRelationshipsController } from './learner-relationships.controller';
@@ -63,6 +64,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     LearnerRelationshipsService,
     InvitationIssueGate,
     InvitationRevokeGate,
+    InvitationReissueGate,
     InvitationReissueCapabilityGuard,
     PlatformInvitationGate,
     IdentityContactChangeService,

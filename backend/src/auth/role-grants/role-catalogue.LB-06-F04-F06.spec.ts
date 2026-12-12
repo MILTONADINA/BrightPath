@@ -105,6 +105,7 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
   it('INV-AUTHZ-154: the staff-assist set is closed, outside list A, and held by the school administrator only', () => {
     expect([...STAFF_ASSIST_OPERATION_IDS]).toEqual([
       'BP-IDENTITY-RECOVERY-ASSIST-001',
+      'BP-INVITATION-REISSUE-001',
     ]);
     for (const id of STAFF_ASSIST_OPERATION_IDS) {
       expect(LIST_A_OPERATION_IDS).not.toContain(id);

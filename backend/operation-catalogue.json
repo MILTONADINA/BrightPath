@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:2ac8c03b2c7354a4144a19f7d2ce09304f173d8cc834b1d43b21c5546b285169",
+  "digest": "sha256:df0009c67afa157634a783477312c4337dff06be631e57592b45e413b5a1afca",
   "count": 3320,
   "unclassified_count": 67,
   "operations": [
@@ -33823,8 +33823,8 @@
       "owning_module": "identity",
       "auth_class": "supabase-session",
       "guards": [
-        "InvitationIssueGate",
         "InvitationReissueCapabilityGuard",
+        "InvitationReissueGate",
         "RecentReauthGuard",
         "RolesGuard",
         "SchoolCapabilityGuard",

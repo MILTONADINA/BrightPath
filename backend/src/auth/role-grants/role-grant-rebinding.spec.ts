@@ -236,7 +236,7 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
             SchoolCapabilityGuard,
           );
           expect(Reflect.getMetadata('schoolGrantCapability', handler)).toEqual(
-            ['BP-INVITATION-ISSUE-001'],
+            ['BP-INVITATION-REISSUE-001'],
           );
           return false;
         }

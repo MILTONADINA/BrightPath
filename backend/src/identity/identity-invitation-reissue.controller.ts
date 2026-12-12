@@ -28,7 +28,7 @@ import {
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
 import {
-  InvitationIssueGate,
+  InvitationReissueGate,
   InvitationReissueCapabilityGuard,
 } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
@@ -62,9 +62,9 @@ export class IdentityInvitationReissueController {
   @HttpCode(HttpStatus.CREATED)
   @OneTimeLinkResponse() // INV-SEC-221: one-time link; no-store, never idempotency-cached.
   @SkipRoles() // Authority is the role grant, checked by the capability guards.
-  @SchoolCapability('BP-INVITATION-ISSUE-001')
+  @SchoolCapability('BP-INVITATION-REISSUE-001')
   @UseGuards(
-    InvitationIssueGate,
+    InvitationReissueGate,
     SchoolCapabilityGuard,
     InvitationReissueCapabilityGuard,
     RecentReauthGuard,

@@ -37,7 +37,7 @@ import {
   STAFF,
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
-import { InvitationIssueGate } from './identity-invitation-gates.guard';
+import { InvitationReissueGate } from './identity-invitation-gates.guard';
 import { InvitationReissueCapabilityGuard } from './identity-invitation-gates.guard';
 import { IdentityInvitationReissueController } from './identity-invitation-reissue.controller';
 import { IdentityInvitationsService } from './identity-invitations.service';
@@ -150,7 +150,7 @@ describe('INV-SEC-220 / INV-SEC-221 staff links through the real request pipelin
       .useValue(allow)
       .overrideGuard(RecoveryAssistGate)
       .useValue(allow)
-      .overrideGuard(InvitationIssueGate)
+      .overrideGuard(InvitationReissueGate)
       .useValue(allow)
       .overrideGuard(SchoolCapabilityGuard)
       .useValue(allow)
@@ -282,9 +282,9 @@ describe('INV-SEC-220 / INV-SEC-221 route declarations', () => {
     [
       IdentityInvitationReissueController,
       'reissue',
-      'BP-INVITATION-ISSUE-001',
+      'BP-INVITATION-REISSUE-001',
       [
-        InvitationIssueGate,
+        InvitationReissueGate,
         SchoolCapabilityGuard,
         InvitationReissueCapabilityGuard,
         RecentReauthGuard,

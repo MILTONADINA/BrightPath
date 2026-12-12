@@ -154,7 +154,7 @@ One row per finding. Commit is the first 10 characters of the commit id.
 | generic-api-key | `docs/archive/LOCAL-SETUP-COMPLETE.md` | 03d276140e | 2025-12-04 | PLACEHOLDER |
 | generic-api-key | `docs/evidence/signing/SIGNING-READINESS-20261207.md` | 1264d25641 | 2026-12-08 | PUBLIC |
 | generic-api-key | `docs/evidence/signing/SIGNING-READINESS-20261207.md` | 1264d25641 | 2026-12-08 | PUBLIC |
-| generic-api-key | `docs/product/LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md` | 208231527e | 2026-10-10 | NOT-A-SECRET |
+| generic-api-key | Historical product-study path (UTF-8 path SHA-256 `029ec9a37910f7725604aa5f7bd04a1f961922c9abfc39b8097c98611e3b26f2`; name omitted under INV-STRUCT-011) | 208231527e | 2026-10-10 | NOT-A-SECRET |
 | generic-api-key | `k6/README.md` | a6f1089cd4 | 2026-06-03 | PLACEHOLDER |
 | generic-api-key | `scripts/check-migration-rls.mjs` | 1df5d597ad | 2026-10-20 | NOT-A-SECRET |
 | generic-api-key | `scripts/setup-local-supabase.sh` | a371afa54a | 2026-06-30 | PLACEHOLDER |

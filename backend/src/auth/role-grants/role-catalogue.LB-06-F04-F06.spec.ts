@@ -15,6 +15,7 @@ import {
   listAOperationsWithoutHolder,
   ROLE_CAPABILITIES,
   rolesHolding,
+  STAFF_ASSIST_OPERATION_IDS,
 } from './first-school-role.catalogue';
 import { assertNoDuplicateOrDutyConflict } from './role-grant-rules.helper';
 import {
@@ -74,7 +75,11 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
       const caps = ROLE_CAPABILITIES[role];
       expect(new Set(caps).size).toBe(caps.length);
       for (const cap of caps) {
-        expect(LIST_A_OPERATION_IDS).toContain(baseCapability(cap));
+        // INV-AUTHZ-154: the only ids outside list A are the pinned staff-assist set.
+        expect([
+          ...LIST_A_OPERATION_IDS,
+          ...STAFF_ASSIST_OPERATION_IDS,
+        ]).toContain(baseCapability(cap));
         if (cap.endsWith(':APPROVE')) {
           expect(FINANCE_APPROVAL_CAPABILITIES).toContain(cap);
         }
@@ -95,6 +100,17 @@ describe('LB-06-K14 operation set reconciliation (E12)', () => {
       expect(LIST_A_OPERATION_IDS).toContain(id);
       expect(rolesHolding(id)).toEqual([]);
     }
+  });
+
+  it('INV-AUTHZ-154: the staff-assist set is closed, outside list A, and held by the school administrator only', () => {
+    expect([...STAFF_ASSIST_OPERATION_IDS]).toEqual([
+      'BP-IDENTITY-RECOVERY-ASSIST-001',
+    ]);
+    for (const id of STAFF_ASSIST_OPERATION_IDS) {
+      expect(LIST_A_OPERATION_IDS).not.toContain(id);
+      expect(rolesHolding(id)).toEqual(['school_administrator']);
+    }
+    expect(LIST_A_OPERATION_IDS).toHaveLength(55);
   });
 
   it('LB-06-F01: only the school administrator holds the two onboarding rows', () => {

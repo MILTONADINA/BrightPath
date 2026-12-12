@@ -98,12 +98,27 @@ export const LIST_A_OPERATION_IDS = [
 export type ListAOperationId = (typeof LIST_A_OPERATION_IDS)[number];
 
 /**
+ * Operations that are NOT list A rows and are never part of the signed
+ * FIRST_SCHOOL_PORTAL_V1 profile: staff assistance added by owner ruling O10
+ * (2026-12-11, email off: "staff deliver reset and invitation links in-app").
+ * They are disabled catalogue entries until a signed profile admits them, and
+ * list A stays exactly the 55 owner-decided rows (INV-AUTHZ-154).
+ */
+export const STAFF_ASSIST_OPERATION_IDS = [
+  'BP-IDENTITY-RECOVERY-ASSIST-001',
+] as const;
+export type StaffAssistOperationId = (typeof STAFF_ASSIST_OPERATION_IDS)[number];
+
+/**
  * A capability is a list A operation id, or the APPROVE duty of a financial
  * transition (`<op>:APPROVE`). Preparing and approving the same financial
  * transition are separate capabilities held by different roles (LB-07).
  */
 export type ApprovalCapability = `${ListAOperationId}:APPROVE`;
-export type RoleCapability = ListAOperationId | ApprovalCapability;
+export type RoleCapability =
+  | ListAOperationId
+  | ApprovalCapability
+  | StaffAssistOperationId;
 
 /**
  * The financial transitions whose approval is a separate duty. The reversal
@@ -182,6 +197,7 @@ export const ROLE_CAPABILITIES: Readonly<
     'BP-SESSION-REVOKE-001',
     'BP-INVITATION-ISSUE-001',
     'BP-INVITATION-REVOKE-001',
+    'BP-IDENTITY-RECOVERY-ASSIST-001',
     'BP-GRANT-ISSUE-001',
     'BP-GRANT-REVOKE-001',
     'BP-ACADEMIC-CALENDAR-001',

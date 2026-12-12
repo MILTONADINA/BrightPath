@@ -8,7 +8,9 @@ import { HttpException, type Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ThrottlerStorageService } from '@nestjs/throttler';
+import childProcess from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import { BffSessionCrypto } from '../../auth/bff-session-crypto.helper';
 import { BFF_COOKIE, BffHttpPolicy } from '../../auth/bff-http-policy.helper';
 import { BffRequestIntakeGuard } from '../../auth/bff-request-intake.guard';
@@ -146,6 +148,20 @@ async function hit(
     };
   }
 }
+
+describe('SEC-104 PostgreSQL fixture mount scope (INV-VERIFY-097)', () => {
+  it('starts the SQL worker inside the backend-only canonical mount', async () => {
+    const spawn = jest.spyOn(childProcess, 'spawn');
+    const postgres = sec104Postgres();
+    try {
+      await postgres.query('SELECT 1');
+      expect(spawn.mock.calls[0][2]?.cwd).toBe(resolve(__dirname, '../../..'));
+    } finally {
+      await postgres.close();
+      spawn.mockRestore();
+    }
+  });
+});
 
 describe.each(['nestjs-memory', 'production-postgres'] as const)(
   'SEC-104 page load on %s',

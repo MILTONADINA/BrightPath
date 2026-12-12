@@ -38,7 +38,7 @@ process.on('message', (message) => {
 
 export function sec104Postgres() {
   const child = spawn(process.execPath, ['--input-type=module', '-e', WORKER], {
-    cwd: resolve(__dirname, '../../../..'),
+    cwd: resolve(__dirname, '../../..'),
     env: {},
     stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
   });

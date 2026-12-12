@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RECORD_BOUNDARY_OPERATIONS } from '../../common/capabilities/record-boundaries.capabilities';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
+import { resolveBlockSuppression } from '../../communication/user-block-rules.helper';
 import { scopeCoversOrganization } from '../../common/organization-scope.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -31,19 +30,17 @@ import {
 const OPERATION = RECORD_BOUNDARY_OPERATIONS.MESSAGE_DIRECT_SEND;
 
 /**
- * FR-027 requires a blocked participant to receive nothing, but neither the
- * feature spec nor BLUEPRINT 17.7 defines who may block whom, its scope, its
- * effect on history or its appeal. Until that contract exists the direct path
- * refuses with MESSAGE_BLOCKING_RULES_UNDEFINED after the admission check.
- * Flip only together with a blocking table and its revalidation.
- */
-export const MESSAGE_BLOCKING_RULES_DEFINED = false as boolean;
-
-/**
  * Direct in-app message (FR-027, BP-MESSAGE-DIRECT-001) within a server-derived
  * two-party audience: the other party must be linked to the sender by a current
  * school relationship (the same directory the conversation send policy uses)
  * and hold a role in the named school. The purpose is server-derived.
+ *
+ * Blocking is defined by feature 9 FR-001 (comm_user_blocks, either direction,
+ * active state). It is read inside the same SERIALIZABLE transaction that
+ * writes the snapshot, so a block committed concurrently cannot be missed; a
+ * blocked pair is refused with a code that names no party. The body is stored
+ * only in its allowlisted form by insertSnapshot (message-audience-snapshot.helper.ts). The operation stays off in
+ * FIRST_SCHOOL_PORTAL_V1 (empty grant, profile-denied; OWNER-COMMS-001).
  */
 @Injectable()
 export class RecordBoundariesMessageDirectService {
@@ -59,12 +56,6 @@ export class RecordBoundariesMessageDirectService {
     dto: RecordBoundariesMessageDirectSendDto,
   ): Promise<RecordBoundariesMessageSnapshotDto> {
     assertMessageSendAdmitted(OPERATION, roles);
-    if (!MESSAGE_BLOCKING_RULES_DEFINED) {
-      throw new DomainException(
-        ErrorCode.MESSAGE_BLOCKING_RULES_UNDEFINED,
-        'Direct messages stay off until blocking rules are approved',
-      );
-    }
     return withRecordSchema(MESSAGE_AUDIENCE_MIGRATION, async () => {
       const scope = await resolveMessageSenderScope(
         this.prisma,
@@ -108,35 +99,39 @@ export class RecordBoundariesMessageDirectService {
             organizationId,
           );
           const recipientUserIds = [dto.recipient_user_id];
-          return this.prisma.$transaction(
-            (tx) =>
-              insertSnapshot(tx, {
-                tenantId,
+          return this.prisma.$transaction(async (tx) => {
+            await resolveBlockSuppression(
+              tx,
+              tenantId,
+              actorId,
+              recipientUserIds,
+            );
+            return insertSnapshot(tx, {
+              tenantId,
+              organizationId,
+              kind: 'direct',
+              purpose: MESSAGE_PURPOSE.DIRECT,
+              senderId: actorId,
+              classId: null,
+              targetUserId: dto.recipient_user_id,
+              body: dto.body,
+              attachmentFileIds,
+              audienceDigest: recordDigest({
                 organizationId,
-                kind: 'direct',
-                purpose: MESSAGE_PURPOSE.DIRECT,
-                senderId: actorId,
-                classId: null,
-                targetUserId: dto.recipient_user_id,
-                body: dto.body,
-                attachmentFileIds,
-                audienceDigest: recordDigest({
-                  organizationId,
-                  recipientUserIds,
-                }),
                 recipientUserIds,
-                basis: MESSAGE_BASIS.DIRECT_RELATIONSHIP,
-                excludedCount: 0,
-                exclusionCounts: {
-                  no_account: 0,
-                  no_parent_role_in_school: 0,
-                  cross_school_learner: 0,
-                },
-                intentId: dto.intent_id,
-                intentDigest: digest,
               }),
-            SERIALIZABLE,
-          );
+              recipientUserIds,
+              basis: MESSAGE_BASIS.DIRECT_RELATIONSHIP,
+              excludedCount: 0,
+              exclusionCounts: {
+                no_account: 0,
+                no_parent_role_in_school: 0,
+                cross_school_learner: 0,
+              },
+              intentId: dto.intent_id,
+              intentDigest: digest,
+            });
+          }, SERIALIZABLE);
         },
       );
     });

@@ -4626,6 +4626,10 @@ coverage in `backend/src/app.module.spec.ts`,
 `backend/src/common/guards/release-admission.guard.spec.ts`,
 `backend/src/release-control/release-control-adr007-subordination.spec.ts` (feature 39
 forced fully open still cannot activate or admit traffic without ADR-007 admission), and
+`backend/src/record-boundaries/messages/message-v1-release-gate.spec.ts`
+(real message controllers booted over HTTP with the real release operation guard:
+uncatalogued prototype and record-boundary routes refuse with 404
+`RELEASE.OPERATION.DISABLED` before downstream authentication or service work), and
 `backend/src/common/health.controller.spec.ts`; non-HTTP production-startup
 provider mutation containment in `backend/src/search/search.service.spec.ts`;
 outermost hosted-Edge denial and zero-delegate behavior in

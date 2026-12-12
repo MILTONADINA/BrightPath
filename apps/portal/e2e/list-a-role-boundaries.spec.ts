@@ -4,8 +4,10 @@ import { expectRouteDenied } from './full-commercial-platform.helpers';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A role boundaries, one journey per enabled role
- * (platform operator, school administrator, teacher, finance preparer, finance
- * approver). Each role signs in through the real BFF and opens screens that
+ * (platform operator, teacher, finance preparer, finance approver; the school
+ * administrator's boundary journey lives in list-a-learners.spec.ts, because
+ * every spec file that uses the administrator spends one sign-in of its
+ * login budget, harness.check.ts). Each role signs in through the real BFF and opens screens that
  * belong to a list A operation the role does NOT hold
  * (first-school-role.catalogue.ts ROLE_CAPABILITIES). The portal must turn the
  * route away (redirect off it or "Access Denied") and must not paint the
@@ -30,7 +32,6 @@ const HEADING = {
   feeDrafts: /fee drafts and versions/i,
   classGradeEntry: /grade entry/i,
   addOneLearner: /add one learner/i,
-  platformAccess: /platform access/i,
 } as const;
 
 declareListAJourney('role boundary teacher', ['teacher'], {}, () =>
@@ -42,16 +43,6 @@ declareListAJourney('role boundary teacher', ['teacher'], {}, () =>
       await expectRouteDenied(page, '/admin/role-grants', HEADING.schoolAccess);
       await expectRouteDenied(page, '/finance/collection/fee-drafts', HEADING.feeDrafts);
       await expectRouteDenied(page, '/students/onboard', HEADING.addOneLearner);
-    });
-  })
-);
-
-declareListAJourney('role boundary school administrator', ['admin'], {}, () =>
-  test.describe('list A role boundaries: school administrator', () => {
-    test('BP-GRANT-ISSUE-001 (platform scope; route guard only, backend refusal NOT_PROVEN here): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
-      adminPage: page,
-    }) => {
-      await expectRouteDenied(page, '/platform-admin/platform-grants', HEADING.platformAccess);
     });
   })
 );

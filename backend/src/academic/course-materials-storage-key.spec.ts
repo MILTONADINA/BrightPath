@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CourseMaterialsService } from './course-materials.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -57,6 +58,8 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
     lms_material_publication_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
+    // Audited deletes append a chained audit fact in the same transaction (#894).
+    ...auditFactsFake(),
     $transaction: jest.fn(),
   };
 

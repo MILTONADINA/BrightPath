@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Reflector } from '@nestjs/core';
 import { LMS_CAPABILITY_METADATA_KEY } from './capabilities/lms-content.capabilities';
 import {
@@ -196,6 +197,8 @@ function world() {
       }),
     },
   };
+  // Audited writers append a chained audit fact in the same transaction (#894).
+  Object.assign(prisma, { ...auditFactsFake(), ...prisma });
   prisma.$transaction = jest.fn((fn: any) => fn(prisma));
   return {
     prisma,

@@ -13,7 +13,10 @@ export function createCoreSessionWire(fetcher: FetchLike) {
     } catch (error) {
       if (!(error instanceof BffWebSessionError)) return { status: 0, body: null };
       // A malformed success must fence, never become an authenticated state.
-      return { status: error.status ?? 0, body: null, releaseRefused: error.releaseRefused };
+      const result: BffHttpResult = { status: error.status ?? 0, body: null, releaseRefused: error.releaseRefused };
+      // INV-SEC-197: the ceremony stood but its principal read stayed throttled; the cookie is the new one.
+      if (error.kind === 'busy') return { ...result, busy: true, rotated: error.rotated };
+      return result;
     }
   };
 }

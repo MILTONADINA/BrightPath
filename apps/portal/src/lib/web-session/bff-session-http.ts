@@ -16,6 +16,7 @@ import {
 } from '@/lib/bff/web-session/contract';
 import { webSessionResponse, unwrap, WebSessionError } from '@/lib/api/auth/web-session-helpers';
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from './csrf-proof';
+import { retryWhileThrottled } from './status-throttle-retry';
 import type { BffLoginResult, BffPrincipal } from './bff-session-types';
 
 export const BFF_SESSION_BASE = '/api/v1/auth/web-session';
@@ -28,6 +29,12 @@ export interface BffHttpResult {
   body: unknown;
   /** The registered ADR-007 release 503 (RELEASE_AUTHORITY_UNAVAILABLE), as opposed to any other 503. */
   releaseRefused?: boolean;
+  /** INV-SEC-197: sign-in/refresh stood, its stage-two status read stayed throttled (429) after retries. */
+  busy?: boolean;
+  /** With `busy`: the ceremony's own answer (subject reference and the proof of the cookie it set). */
+  rotated?: { subjectReference: string; csrfToken: string } | null;
+  /** A refusal's headers (Retry-After for a 429), so a bounded retry waits at least as stated. */
+  headers?: Headers;
 }
 
 export interface BffRequest {
@@ -50,7 +57,11 @@ export async function bffRequest(fetcher: FetchLike, request: BffRequest): Promi
       idempotencyHeader: 'Idempotency-Key',
       fetchImpl: fetcher as typeof fetch,
     });
-    return { status: response.status, body: unwrap<unknown>(response.body) };
+    const result: BffHttpResult = { status: response.status, body: unwrap<unknown>(response.body) };
+    // A 429 keeps its headers so a bounded retry waits at least the stated Retry-After (INV-SEC-197).
+    return response.status === 429 && response.headers
+      ? { ...result, headers: response.headers }
+      : result;
   } catch (error) {
     return { status: error instanceof WebSessionError ? error.status : 0, body: null };
   }
@@ -82,10 +93,15 @@ export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
   }
 }
 
-/** Re-derive the rotated handle's proof before a ceremony permits continuation. Never replay the ceremony. */
+/**
+ * Re-derive the rotated handle's proof before a ceremony permits continuation. Never replay the ceremony.
+ * INV-SEC-197: the ceremony already stood, so a throttled (429) re-read is retried within the status bounds.
+ */
 export async function rederiveCeremonyCsrf(fetcher: FetchLike): Promise<BffHttpResult | null> {
   clearCsrfProof();
-  const result = await bffRequest(fetcher, { method: 'GET', path: '/status' });
+  const result = await retryWhileThrottled(() =>
+    bffRequest(fetcher, { method: 'GET', path: '/status' })
+  );
   const parsed = result.status === 200 ? parseSessionStatus(result.body) : null;
   if (!parsed) return result.status === 200 ? { status: 403, body: null } : result;
   setCsrfProof(parsed.csrfToken);

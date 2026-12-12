@@ -138,6 +138,12 @@ export class MfaCeremony {
   ): Promise<{ status: 'ACTIVATED' | 'REPLACED'; sessionsRevoked: boolean }> {
     const binding = await this.deps.bindings.find(ctx.userId, factorRef);
     if (!binding || binding.status !== 'PENDING') throw mfaFactorNotPending();
+    if (
+      binding.enrolmentSessionId === null ||
+      binding.enrolmentGeneration === null ||
+      binding.enrolmentHandleDigest === null
+    )
+      throw mfaFactorNotPending();
     if (binding.replacesBindingId && this.deps.provider.assure)
       throw ceremonyUnavailable();
     // INV-TENANCY-012: tenants are compared exactly, null included. A

@@ -387,6 +387,15 @@ node_test_floor 'release artifact build emission' scripts/release-artifact-build
 echo "     INV-AUTHZ-090 / INV-VERIFY-118: hosted bootstrap is one-time and public release-root inputs match shipped bytes."
 node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 9
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-151: first-operator factor binding is atomic, step-up remains live-proof and single-use."
+node_test_floor 'hosted operator factor binding on migration-chain PGlite' scripts/hosted-operator-factor.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted operator bootstrap binding real step-up' scripts/hosted-operator-step-up.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required)' scripts/hosted-operator-concurrency.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node backend/scripts/hosted-operator-factor-mutations.mjs
+[ $? -ne 0 ] && fail=1
 node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path and SIGN refusals run without a signature."
@@ -2389,6 +2398,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
     deploy/selfhost/tests/backend-env-passthrough.test.mjs) ;; # INV-VERIFY-095, floor below
     deploy/selfhost/tests/asymmetric-jwt.test.mjs) ;; # P5 signer and service-key contract, floor below
+    deploy/selfhost/tests/public-jwks.test.mjs) ;; # P5b real public proxy and built verifier, floor below
     deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
@@ -2408,6 +2418,8 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'self-host public JWKS, provider ES256 and built verifier (INV-SEC-026, INV-SEC-104, INV-SEC-146)' deploy/selfhost/tests/public-jwks.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1

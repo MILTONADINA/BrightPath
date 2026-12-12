@@ -85,6 +85,8 @@ export type BffWebSessionErrorKind =
   | 'refused'
   /** 429: rate limited. */
   | 'rate_limited'
+  /** 429 on the stage-two status read after sign-in/refresh stood: the session exists, retry later. */
+  | 'busy'
   /** 404 (switch off: routes unregistered), 5xx or transport failure. */
   | 'unavailable'
   /** The response broke the browser-safe contract (for example it carried a provider token). */
@@ -95,14 +97,22 @@ export class BffWebSessionError extends Error {
   readonly status: number | null;
   /** True only for the registered ADR-007 release-disabled 503 (RELEASE_AUTHORITY_UNAVAILABLE). */
   readonly releaseRefused: boolean;
+  /** `busy` only: the answer of the ceremony that already set its cookie (subject reference and proof). */
+  readonly rotated: BffPreprincipalAnswer | null;
 
-  constructor(kind: BffWebSessionErrorKind, status: number | null, releaseRefused = false) {
+  constructor(
+    kind: BffWebSessionErrorKind,
+    status: number | null,
+    releaseRefused = false,
+    rotated: BffPreprincipalAnswer | null = null
+  ) {
     // The message never echoes a response body: it can hold identity detail.
     super(`BFF web session: ${kind}`);
     this.name = 'BffWebSessionError';
     this.kind = kind;
     this.status = status;
     this.releaseRefused = releaseRefused;
+    this.rotated = rotated;
   }
 }
 

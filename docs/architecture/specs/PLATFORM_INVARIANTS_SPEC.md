@@ -8678,7 +8678,9 @@ provider-only MFA claim admitted as step-up, or an unsupported closure claim.
 controls; preserving that credential channel must not preserve these bypasses.
 
 **Enforced by:** gate `[71]` runs `deploy/selfhost/tests/provider-edge.test.mjs`
-and `scripts/probe-provider-auth.test.mjs`; backend Jest discovers
+and `scripts/probe-provider-auth.test.mjs`, plus
+`deploy/selfhost/tests/public-jwks.test.mjs` for exact public-key discovery
+without an edge header and the unchanged origin/ceremony boundaries; backend Jest discovers
 `provider-edge-liveness.spec.ts`, `provider-internal-transport.helper.spec.ts`,
 `auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
 defines owned deployment receipts, external retests, alert and containment.
@@ -8757,6 +8759,45 @@ SEC-049's controller UUID pipe could not protect the earlier guard lookup.
 `backend/src/settings/admission-number.SEC-050.repo-contract.test.ts` as an
 HTTP/actual-SQL counter regression, not a claim about the unavailable staging
 error. The replay and input refusals have guard-removal mutation controls.
+
+### INV-SEC-197 — A throttled session status read MUST NOT end or refuse a web session
+
+**Applies to:** portal/PWA web-session clients — the ADR-007 §7 stage-two
+`GET /api/v1/auth/web-session/status` read after BFF sign-in and refresh, and
+every later session status read (`apps/portal/src/lib/bff/web-session/client.ts`,
+`apps/portal/src/lib/web-session/`).
+
+**Normative:** A 429 answer to a session status read MUST be treated as "the
+session stands, retry later", never as signed out, a refused sign-in or a lost
+session. The client MUST retry the read a bounded number of times with jittered
+exponential backoff that is never shorter than any server-stated Retry-After;
+a stated wait longer than the inline cap MUST stop the retries rather than be
+cut short. When retries are exhausted the client MUST show a visible busy state,
+keep the local session and, after a sign-in or refresh whose POST succeeded,
+adopt the CSRF proof of the cookie that ceremony set. Only a 401 or another
+explicit invalid-session answer MAY sign the user out. Backend rate limits on
+the status route MUST NOT be loosened to satisfy this clause.
+
+**Falsified by:** a throttled status read that purges the session, reports a
+successful sign-in as throttled or refused, keeps the proof of a rotated-away
+cookie, retries without bound or sooner than Retry-After, or a 401 that no
+longer signs the user out.
+
+**Why:** the Dec 11 journey diagnosis traced "Sign-in refused" and failed
+refreshes to the status route's per-principal short limit answering the
+automatic stage-two read with 429 after the sign-in POST (which skips the
+limiter) had already set the session cookie. Handling decision delegated by
+the coordinator under the owner's product-decision delegation; it is not
+owner-signed.
+
+**Enforced by:** `apps/portal/src/lib/web-session/journey-429-stage-two-status.test.ts`
+(six cases fail on dev 53729fe36c, all seven pass with the fix);
+`apps/portal/src/lib/web-session/rederive-ceremony-csrf-429.test.ts` for the CSRF
+re-read after a step-up or MFA verification (`rederiveCeremonyCsrf`): a 429 then
+200 completes, Retry-After is honoured, the retries are bounded and a 401 is not
+retried (removing the retry fails three of its four cases). All run by `apps/portal`
+vitest.
+
 
 ### INV-SEC-003 — A guard MUST have preservation tests
 
@@ -13765,6 +13806,13 @@ covers `actions/setup-node` only: other setup toolchains (`actions/setup-java`,
 one disclosed exception: `accessibility.yml` runs a compatibility matrix on Node `20.x`
 through `${{ matrix.node-version }}`
 (`scripts/workflow-node-pin.test.mjs`, `ALLOWED`).
+The local self-hosted runner image's system Node, which a job runs on before `setup-node` and
+for its whole run when it skips `setup-node`, MUST be that same exact pin with the npm it ships;
+the image build MUST check both versions, MUST put `gitleaks` and `tsc` on PATH, and MUST
+register a job-started hook that refuses a job when the system `node` or `npm` differs from the
+pin or either tool is missing (`scripts/ops/runner/Dockerfile`,
+`scripts/ops/runner/job-started.sh`; `scripts/workflow-node-pin.test.mjs` keeps the image tag,
+its build check and the hook equal to the workflows' pin).
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
@@ -16600,7 +16648,7 @@ acceptance is ONLY the receipt file
 `backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
 the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
 writes (naming the amendment's SHA-256
-`sha256:a9d009869c8652fc7564379c001ed7ab1f3a2679bcdc8d8827b286bac69bc2ee`), with a
+`sha256:01e8ba0cb532a7dd586b7d9fdcc5c40c6a294100f509720aa5783891f36cc51e`), with a
 detached SSHSIG (`.sig`) over those bytes in namespace
 `brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
 fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's
@@ -16959,6 +17007,42 @@ first baseline, so sign-in could never create the authenticated control session.
 production loader, repository practice generator and in-process PostgreSQL
 executing the bootstrap migration and existing release-authority triggers.
 
+### INV-AUTHZ-151 — First-operator bootstrap MUST bind exactly one provider-verified TOTP atomically
+
+**Applies to:** protected hosted operator bootstrap, application MFA binding
+storage and the release-control step-up path.
+
+**Normative:** ADR-007 Amendment 4 section 9 (dated ruling
+CTO-RELEASE-CONTROL-PREREQ-004, 2026-12-10) requires the once-per-target CLI to
+write both fixed PLATFORM grants, one ACTIVE application binding and three
+bootstrap control-plane audit facts in the same transaction under the existing
+platform-grant lock. It MUST read the provider's own factor schema server-side
+in the same database: exactly one verified TOTP of the bootstrapped subject,
+matching the named factor id. Missing, ambiguous, wrong-user, wrong-type,
+unverified or mismatching factors MUST refuse with no application writes.
+Repeat bootstrap MUST refuse unchanged, never add, replace or bind for another
+principal. Bootstrap provenance MUST be explicit, with no invented enrolment
+session, handle, tenant, intent or expiry. Browser custody constraints, the
+active-factor ceiling and RLS MUST remain intact. Bootstrap MUST NOT admit a
+new route or widen the pre-profile prerequisite class. The real step-up MUST
+still require the current password, provider-verified live TOTP, operation
+binding, current principal/session and one-use elevation consumption.
+
+**Falsified by:** grants without a binding, a factor selected from caller
+verification claims, a partial write after refusal, retry changing state,
+fabricated browser custody, or bootstrap authority satisfying step-up alone.
+
+**Why:** the empty first baseline admits no enrolment route; without a protected
+bootstrap binding the first operator cannot obtain the step-up to admit a profile.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/hosted-operator-bootstrap.test.mjs`,
+`scripts/hosted-operator-factor.test.mjs` and
+`scripts/hosted-operator-step-up.test.mjs`: migration-chain PGlite, real CLI,
+real binding reader/elevation/operator-session source and a provider double.
+`scripts/hosted-operator-concurrency.test.mjs` additionally measures actual
+two-session advisory-lock contention on its own native PostgreSQL cluster.
+
 ### INV-AUTHZ-152 — Provisioning beyond the first school MUST be admitted by more than the boot baseline, and always by a step-up bound to that request
 
 **Applies to:** the tenant provisioning route, its step-up guard, the
@@ -17012,3 +17096,4 @@ run by the canonical backend verification; and
 `apps/portal/src/tests/domain-persistence/BP-TENANT-PROVISION-001.bound-step-up.test.tsx`,
 run by `apps/portal` vitest. The two golden-vector tests pin one fixed request
 to the same two digests.
+

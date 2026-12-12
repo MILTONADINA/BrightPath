@@ -19,6 +19,7 @@
  */
 import { unwrap } from '@/lib/api/auth/web-session-helpers';
 import { boundedFetch } from '@/lib/web-session/bounded-fetch';
+import { readStatusWithRetry } from '@/lib/web-session/status-throttle-retry';
 import {
   BFF_CSRF_HEADER,
   BFF_WEB_SESSION_PATHS,
@@ -125,10 +126,11 @@ export function createBffWebSessionClient(
       throw error;
     }
     csrf = answer.csrfToken;
-    const statusResponse = await send(BFF_WEB_SESSION_PATHS.status, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+    const statusResponse = await readStatus();
+    // INV-SEC-197: the ceremony stood and set its cookie; a throttled read is no refusal of it.
+    if (statusResponse.status === 429) {
+      throw new BffWebSessionError('busy', 429, false, answer);
+    }
     if (await isRegisteredReleaseRefusal(statusResponse)) {
       return Object.freeze({ principal: null, subjectReference: answer.subjectReference, csrfToken: answer.csrfToken, operationsEnabled: false });
     }
@@ -148,11 +150,15 @@ export function createBffWebSessionClient(
     return current.csrfToken;
   }
 
+  /** Every status read: a 429 is retried within bounds (status-throttle-retry.ts), never a verdict. */
+  function readStatus(): Promise<Response> {
+    return readStatusWithRetry(() =>
+      send(BFF_WEB_SESSION_PATHS.status, { method: 'GET', headers: { Accept: 'application/json' } })
+    );
+  }
+
   async function status(): Promise<BffWebSessionStatus> {
-    const response = await send(BFF_WEB_SESSION_PATHS.status, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+    const response = await readStatus();
     // Kept distinct so a caller can tell the release refusal from an outage (ADR-007 §7).
     if (await isRegisteredReleaseRefusal(response)) throw new BffWebSessionError('unavailable', 503, true);
     return expectStatus(response);

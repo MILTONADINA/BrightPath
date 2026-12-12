@@ -15,7 +15,8 @@ export interface BffPrincipal {
 }
 
 /** Why sign-in cannot run right now. Copy is generic and identity-opaque. */
-export type BffUnavailableReason = "disabled" | "degraded" | "offline";
+/** `busy`: a status read stayed throttled (429); the session stands and the next read retries (INV-SEC-197). */
+export type BffUnavailableReason = "disabled" | "degraded" | "offline" | "busy";
 
 export type BffSessionState =
   | { kind: "unknown" }
@@ -57,6 +58,7 @@ export const BFF_COPY = {
   disabled: "Sign-in is not available for this portal right now.",
   notEnabled: "This service is not enabled yet",
   degraded: "Sign-in is temporarily unavailable",
+  busy: "The service is busy. Retrying in a moment.",
   offline: "You are offline. Nothing was saved. Reconnect to sign in.",
   reauth: "Your session has ended. Please sign in again.",
   recoveryUnavailable:

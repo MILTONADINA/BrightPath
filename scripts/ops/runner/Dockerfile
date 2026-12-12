@@ -10,9 +10,15 @@
 #   procps uuid-runtime  ps and uuidgen, used by scripts/ops/local-actions-runner.sh (spec runs in-job)
 #   curl git             post-deploy-smoke, gate scripts
 #   ripgrep rsync openssh-client wget ca-certificates   gate scripts and actions
-#   node 22 (system)     hosted ubuntu ships a modern system Node; pnpm/action-setup runs
-#                        BEFORE setup-node and its @pnpm/exe installer crashes on Node 18
-#                        (ERR_INVALID_ARG_TYPE in setup.js), so the system Node must match.
+#   node 24.21.0 (system, npm 11.19.0)  the workflows' exact setup-node pin. Steps that run before
+#                        setup-node (pnpm/action-setup's @pnpm/exe installer crashes on the base
+#                        Node 18) and jobs that skip setup-node get the pinned Node and npm; npm
+#                        10.9.3 under Node 22 rejected dev's lockfile on 2026-12-10.
+#   gitleaks 8.30.1      on PATH for scripts/gitleaks-database-uri-rule.test.mjs and the secret-scan
+#                        gates (release tarball, SHA-256 checked for this architecture)
+#   typescript 5.9.3     tsc on PATH for gate scripts; the repository's own pin (package.json)
+#   job-started hook     /opt/bp/job-started.sh refuses a job before its first step when the system
+#                        node/npm differ from the pin or gitleaks/tsc are missing
 #
 # DOCUMENTED EXCEPTION to INV-SEC-087 (runs as root; trivy DS-0002). The base image's entrypoint
 # registers the runner as root, and scripts/ops/local-actions-runner.sh mounts the bp-ci VM's
@@ -22,7 +28,7 @@
 # branches reach the runner (forking disabled, fork-PR workflows off, checked by
 # branch-protection-check.yml); secret-bearing or privileged jobs never run here (INV-VERIFY-050);
 # containers are ephemeral; the dedicated colima VM has no host share. Behaviour is unchanged.
-FROM node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e AS node
+FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS node
 
 FROM myoung34/github-runner@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa
 
@@ -50,11 +56,31 @@ RUN apt-get update \
     && apt-get clean \
     && find /var/lib/apt/lists -type f -delete
 
-# System Node 22 + npm/npx/corepack ahead of the base image's Node 18 on PATH.
+# System Node 24.21.0 + npm/npx/corepack ahead of the base image's Node 18 on PATH, then tsc.
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
-    && node --version | grep -q '^v22\.' \
-    && npm --version
+    && [ "$(node --version)" = "v24.21.0" ] \
+    && [ "$(npm --version)" = "11.19.0" ] \
+    && npm install --global --no-audit --no-fund typescript@5.9.3 \
+    && [ "$(tsc --version)" = "Version 5.9.3" ]
+
+# gitleaks 8.30.1 from the upstream release, refused unless its SHA-256 matches the release's
+# gitleaks_8.30.1_checksums.txt entry for this architecture.
+RUN case "$(dpkg --print-architecture)" in \
+        arm64) gl_arch=arm64; gl_sha=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 ;; \
+        amd64) gl_arch=x64; gl_sha=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;; \
+        *) echo "unsupported architecture for gitleaks" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL -o /tmp/gitleaks.tar.gz \
+        "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_${gl_arch}.tar.gz" \
+    && echo "${gl_sha}  /tmp/gitleaks.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks \
+    && rm -f /tmp/gitleaks.tar.gz \
+    && [ "$(gitleaks version)" = "8.30.1" ]
+
+COPY job-started.sh /opt/bp/job-started.sh
+RUN chmod 0755 /opt/bp/job-started.sh
+ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/bp/job-started.sh

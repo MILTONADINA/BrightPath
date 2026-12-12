@@ -26,6 +26,8 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, phone text, raw_user_m
   created_at timestamptz DEFAULT now(), updated_at timestamptz, deleted_at timestamptz, email_confirmed_at timestamptz,
   last_sign_in_at timestamptz, is_anonymous boolean DEFAULT false, is_sso_user boolean DEFAULT false,
   banned_until timestamptz, encrypted_password text, aud text, role text);
+CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  factor_type text NOT NULL, status text NOT NULL);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT current_setting('request.jwt.claim.role', true) $$;
 CREATE FUNCTION auth.email() RETURNS text LANGUAGE sql STABLE AS $$ SELECT current_setting('request.jwt.claim.email', true) $$;
@@ -53,7 +55,7 @@ export const MIGRATION_FILE = /^\d{14}_[a-z0-9_]+\.sql$/;
 /** Normalised failure fingerprint: stable across runs, free of OIDs. */
 export const fingerprint = (message) => String(message).replace(/\s+/g, ' ').replace(/\d{5,}/g, 'N').slice(0, 160);
 
-export async function replayChain(migrationsDir, { upTo } = {}) {
+export async function replayChain(migrationsDir, { upTo, database } = {}) {
   // Corpus floor (gate [35]): a missing directory throws from readdirSync, and an
   // empty or renamed tree must throw too — replaying nothing would compare an
   // empty catalog and certify a chain that was never read.
@@ -62,7 +64,7 @@ export async function replayChain(migrationsDir, { upTo } = {}) {
   if (files.length === 0) {
     throw new Error(`replayChain: no migration files under ${migrationsDir}${upTo === undefined ? '' : ` up to ${upTo}`}; an empty chain proves nothing`);
   }
-  const db = new PGlite({ extensions: { btree_gist, pg_trgm } });
+  const db = database ?? new PGlite({ extensions: { btree_gist, pg_trgm } });
   await db.exec(SUPABASE_STUB);
   const failures = [];
   for (const file of files) {

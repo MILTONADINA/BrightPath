@@ -21,7 +21,8 @@
 --   bff_ceremony_failures, bff_ceremony_attempts, bff_ceremony_links, then the function
 --   mfa_factor_bindings_active_ceiling().
 --   Revert first the later migrations that mention these objects
---   (20261209073000_ceremony_links_live_issue_bound, 20261118160000_op_rls_close_classification).
+--   (20261210144500_first_operator_factor_binding, 20261209073000_ceremony_links_live_issue_bound,
+--   20261118160000_op_rls_close_classification).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

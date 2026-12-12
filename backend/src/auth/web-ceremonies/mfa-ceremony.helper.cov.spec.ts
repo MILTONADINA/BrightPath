@@ -100,6 +100,23 @@ async function codeOf(work: Promise<unknown>): Promise<string> {
 }
 
 describe('MfaCeremony provider-assurance adapters', () => {
+  it.each([
+    { enrolmentSessionId: null },
+    { enrolmentGeneration: null },
+    { enrolmentHandleDigest: null },
+  ])(
+    'refuses pending enrolment without browser custody: %o',
+    async (missing) => {
+      const t = build({ assure: true });
+      t.bindings.find.mockResolvedValue(row(missing));
+      await expect(codeOf(t.svc.verify(ctx(), 'b1', '123456'))).resolves.toBe(
+        ErrorCode.AUTH_MFA_FACTOR_NOT_PENDING,
+      );
+      expect(t.budget.reserve).not.toHaveBeenCalled();
+      expect(t.assure).not.toHaveBeenCalled();
+    },
+  );
+
   it('refuses a factor replacement when the provider owns assurance, before reading bindings', async () => {
     const t = build({ assure: true });
 

@@ -17,6 +17,7 @@ import { StepUpDialog } from '@/components/web-session/StepUpDialog';
 import { elevateBffSession, type BffElevationInput } from './bff-elevation';
 import { CEREMONY_COPY, enrollMfaFactor, startRecovery } from './bff-ceremonies-client';
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from './csrf-proof';
+import { STATUS_THROTTLE_RETRIES } from './status-throttle-retry';
 
 const CSRF = 'D'.repeat(43);
 const FACTOR = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
@@ -163,24 +164,34 @@ describe('FR-014 local biometric success never creates elevation', () => {
     [429, 'rate_limited'],
     [503, 'unavailable'],
   ])('step-up cannot continue when post-rotation status is %s', async (status, kind) => {
-    const fetcher = vi.fn(async (url: string) => {
-      if (url.endsWith('/elevate'))
-        return new Response(
-          JSON.stringify({ purpose: 'FACTOR_CHANGE', expires_at: '2099-01-01T00:00:00.000Z' })
-        );
-      if (status === 0) throw new TypeError('network');
-      return new Response(JSON.stringify({ csrfToken: 'malformed' }), { status });
-    });
-    expect(
-      await elevateBffSession(
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(async (url: string) => {
+        if (url.endsWith('/elevate'))
+          return new Response(
+            JSON.stringify({ purpose: 'FACTOR_CHANGE', expires_at: '2099-01-01T00:00:00.000Z' })
+          );
+        if (status === 0) throw new TypeError('network');
+        return new Response(JSON.stringify({ csrfToken: 'malformed' }), { status });
+      });
+      const elevating = elevateBffSession(
         { purpose: 'FACTOR_CHANGE', password: 'pw', factorRef: FACTOR, code: '123456' },
         fetcher
-      )
-    ).toEqual({ kind });
-    expect(getCsrfProof()).toBeNull();
-    expect(fetcher.mock.calls.map(([url]) => url.split('/').pop())).toEqual(['elevate', 'status']);
-    expect(await enrollMfaFactor(FACTOR, fetcher)).toEqual({ ok: false, failure: 'reauth' });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+      );
+      await vi.runAllTimersAsync();
+      expect(await elevating).toEqual({ kind });
+      expect(getCsrfProof()).toBeNull();
+      // INV-SEC-197: a 429 re-read is retried within bounds before it is reported; other answers are final.
+      const reads = status === 429 ? 1 + STATUS_THROTTLE_RETRIES : 1;
+      expect(fetcher.mock.calls.map(([url]) => url.split('/').pop())).toEqual([
+        'elevate',
+        ...Array<string>(reads).fill('status'),
+      ]);
+      expect(await enrollMfaFactor(FACTOR, fetcher)).toEqual({ ok: false, failure: 'reauth' });
+      expect(fetcher).toHaveBeenCalledTimes(1 + reads);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('step-up waits for the rotated proof before reporting elevation', async () => {

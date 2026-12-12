@@ -7,11 +7,13 @@
 import * as jwt from 'jsonwebtoken';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
-import { ThrottlerException } from '@nestjs/throttler';
+import { HttpException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { getStorageToken, ThrottlerException } from '@nestjs/throttler';
 import { MemoryThrottlerStorage } from '../session-custody/login-chain.spec-helper';
 import { AppThrottlerGuard } from '../guards/app-throttler.guard';
 import { throttlerTiers } from '../guards/throttler-tiers.helper';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   EnumerationSignalFilter,
   EnumerationSignalInterceptor,
@@ -47,6 +49,22 @@ class RouteC {
 }
 const ROUTES = [RouteA, RouteB, RouteC] as const;
 
+/** Real filter and interceptor wired by Nest over a Prisma provider override. */
+async function buildFilter(
+  prismaDouble: object,
+  storage: MemoryThrottlerStorage,
+): Promise<EnumerationSignalFilter> {
+  const module = await Test.createTestingModule({
+    providers: [
+      EnumerationSignalInterceptor,
+      EnumerationSignalFilter,
+      { provide: getStorageToken(), useValue: storage },
+      { provide: PrismaService, useValue: prismaDouble },
+    ],
+  }).compile();
+  return module.get(EnumerationSignalFilter);
+}
+
 describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)', () => {
   const saved = { ...process.env };
   const created: Array<{ data: Record<string, unknown> }> = [];
@@ -55,7 +73,7 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
   let filter: EnumerationSignalFilter;
   let lookups: number;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.SUPABASE_JWT_SECRET = SECRET;
     process.env.AUTH_JWKS_VALIDATION = 'dual';
     process.env.SUPABASE_URL = URL_;
@@ -74,22 +92,22 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
       storage,
       new Reflector(),
     );
-    const prisma = {
-      profiles: {
-        findUnique: () => {
-          lookups += 1;
-          return Promise.resolve({ tenant_id: TENANT });
+    filter = await buildFilter(
+      {
+        profiles: {
+          findUnique: () => {
+            lookups += 1;
+            return Promise.resolve({ tenant_id: TENANT });
+          },
+        },
+        security_audit_events: {
+          create: (args: { data: Record<string, unknown> }) => {
+            created.push(args);
+            return Promise.resolve({});
+          },
         },
       },
-      security_audit_events: {
-        create: (args: { data: Record<string, unknown> }) => {
-          created.push(args);
-          return Promise.resolve({});
-        },
-      },
-    } as unknown as PrismaService;
-    filter = new EnumerationSignalFilter(
-      new EnumerationSignalInterceptor(storage, prisma),
+      storage,
     );
   });
   afterEach(() => {
@@ -131,6 +149,7 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
   }
 
   function observe(req: object, error: Error) {
+    if (!(error instanceof HttpException)) throw error;
     const body = jest.fn();
     const response = {
       status: jest.fn().mockReturnThis(),
@@ -140,7 +159,7 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
       getHeader: jest.fn(),
     };
     const host = new ExecutionContextHost([req, response, jest.fn()]);
-    return filter.catch(error as never, host);
+    return filter.catch(error, host);
   }
 
   it('an enumeration across many ids and routes is refused 429 with Retry-After and records exactly one event', async () => {
@@ -184,12 +203,12 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
   });
 
   it('an event write failure never changes the 429 answer', async () => {
-    const failing = {
-      profiles: { findUnique: () => Promise.reject(new Error('db down')) },
-      security_audit_events: { create: () => Promise.reject(new Error('x')) },
-    } as unknown as PrismaService;
-    filter = new EnumerationSignalFilter(
-      new EnumerationSignalInterceptor(storage, failing),
+    filter = await buildFilter(
+      {
+        profiles: { findUnique: () => Promise.reject(new Error('db down')) },
+        security_audit_events: { create: () => Promise.reject(new Error('x')) },
+      },
+      storage,
     );
     const outcomes = await enumerate(PRINCIPAL_A, 45);
     expect(outcomes.slice(40).every((o) => o.status === 429)).toBe(true);

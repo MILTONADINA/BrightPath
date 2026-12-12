@@ -49,19 +49,49 @@ export const DEFAULT_AUDIT_CHAIN_DEPS: AuditChainDeps = {
 
 const logger = new Logger('AuditFactWriter');
 
-function isAuditChainCollision(
-  error: Prisma.PrismaClientKnownRequestError,
-): boolean {
-  if (error.code !== 'P2002') return false;
-  if (error.meta?.modelName && error.meta.modelName !== 'audit_facts')
-    return false;
-  const target = error.meta?.target;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isChainTarget(target: unknown): boolean {
   return (
     target === 'audit_facts_tenant_sequence_key' ||
     (Array.isArray(target) &&
       target.length === 2 &&
       target.includes('tenant_id') &&
       target.includes('sequence'))
+  );
+}
+
+function isAuditChainCollision(
+  error: Prisma.PrismaClientKnownRequestError,
+): boolean {
+  if (error.code !== 'P2002') return false;
+  if (
+    error.meta?.modelName !== undefined &&
+    error.meta.modelName !== 'audit_facts'
+  )
+    return false;
+  const target = error.meta?.target;
+  if (target !== undefined && !isChainTarget(target)) return false;
+  const driver = error.meta?.driverAdapterError;
+  if (driver === undefined) return isChainTarget(target);
+  if (!isRecord(driver) || !isRecord(driver.cause)) return false;
+  const cause = driver.cause;
+  if (
+    cause.kind !== 'UniqueConstraintViolation' ||
+    cause.table !== 'audit_facts' ||
+    !isRecord(cause.constraint)
+  )
+    return false;
+  // adapter-pg supplies the exact index when PostgreSQL names it, otherwise
+  // the column set. Never infer the table from generic tenant/sequence fields.
+  const constraint = cause.constraint;
+  return (
+    constraint.index === 'audit_facts_tenant_sequence_key' ||
+    (constraint.index === undefined &&
+      Array.isArray(constraint.fields) &&
+      isChainTarget(constraint.fields))
   );
 }
 

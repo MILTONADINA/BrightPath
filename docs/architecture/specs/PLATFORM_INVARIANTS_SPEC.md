@@ -16635,7 +16635,9 @@ proof: omitting the release-owner write fails it).
 **Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
 `backend/src/release-authority/release-control-acceptance.helper.ts`,
 `backend/src/release-authority/release-authority-control.providers.ts`,
-`scripts/sign-adr007-amendment-4.py` and
+`scripts/sign-adr007-amendment-4.py`, `scripts/sign-owner-receipt.py` (the
+owner's other decision receipts, built on the same owner-only confirmation and
+refusals) and
 `docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md`.
 
 **Normative:** The ADR-007 control authority (operator session plus control
@@ -16659,8 +16661,10 @@ value may stand in for it. A registered
 operator-session source MUST NOT install the authority by itself. Every other
 runtime, including a verified production boot, MUST keep the fail-closed
 authority, so each control operation refuses before the session source or any
-store is consulted. No environment value other than the existing practice
-marker, and no request input, may select installation.
+store is consulted. "Every other runtime" includes a verified production boot
+whose acceptance receipt is absent or does not verify. No environment value
+other than the existing practice marker, and no request input, may select
+installation.
 
 **Falsified by:** a verified production boot, an uninstalled or tampered boot,
 an unmarked runtime, a Vercel runtime or a production-identified target that
@@ -16670,7 +16674,10 @@ wrong-digest, wrong-namespace or wrong-signer receipt.
 
 **Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
 rehearsed only on disposable practice material; production stays refusing until
-the owner signs.
+the owner signs. The owner signed the receipt on 2026-12-11 (commit
+`c543aecf4e`, verified for the pinned fingerprint), so a verified production
+boot installs the authority only while that committed receipt verifies; any
+change to its bytes or signature returns production to refusing.
 
 **Enforced by:** backend Jest runs
 `backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
@@ -16680,7 +16687,8 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 (the committed amendment digest pin, which reads docs/ outside the canonical
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
-`scripts/sign-adr007-amendment-4.test.mjs`.
+`scripts/sign-adr007-amendment-4.test.mjs` and
+`scripts/sign-owner-receipt.test.mjs` (neither signs anything).
 
 ### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 

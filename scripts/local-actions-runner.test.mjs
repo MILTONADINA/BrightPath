@@ -21,8 +21,20 @@ function sandbox({ docker, gh }) {
   // --entrypoint sh ... -c <script> vm_sh <args>`; run that script locally.
   const vmShim =
     'for a in "$@"; do if [ "$a" = --entrypoint ]; then while [ "$1" != -c ]; do shift; done; shift; exec sh -c "$@"; fi; done\n';
-  put('docker', vmShim + docker);
-  put('gh', gh);
+  // Every docker/gh invocation is recorded (docker.log.all / docker.log.gh.all).
+  put('docker', 'echo "$@" >>"$DOCKER_LOG.all"\n' + vmShim + docker);
+  put('gh', 'echo "$@" >>"$DOCKER_LOG.gh.all"\n' + gh);
+  // df reports BP_TEST_DF_KB (default 200 GiB) as the Available column; once a
+  // build-cache prune was logged it reports BP_TEST_DF_AFTER_KB if set. The values
+  // `fail` and `garbage` simulate a df that errors / prints no integer.
+  put(
+    'df',
+    'v="${BP_TEST_DF_KB:-209715200}"\n' +
+      'if [ -n "$BP_TEST_DF_AFTER_KB" ] && grep -q "builder prune" "$DOCKER_LOG.all" 2>/dev/null; then v="$BP_TEST_DF_AFTER_KB"; fi\n' +
+      'case "$v" in fail) exit 1;; garbage) echo nonsense; exit 0;; esac\n' +
+      'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"\n' +
+      'echo "/dev/vda1 1 1 $v 1% /"',
+  );
   put('colima', 'exit 0');
   const env = {
     ...process.env,
@@ -251,7 +263,7 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   // can run before the parent records child=$!: no child, no container yet.
   const child = inShell(
     sb,
-    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
+    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; command docker "$@"; }`,
   );
   const exited = await Promise.race([
     waitExit(child).then(() => true),
@@ -269,7 +281,7 @@ test('help prints only the header comment and documents every env override', () 
   assert.equal(r.status, 0);
   assert.doesNotMatch(r.stdout, /set -euo pipefail/);
   assert.doesNotMatch(r.stdout, /\n\n$/);
-  for (const v of ['BP_RUNNER_STATE', 'BP_RUNNER_BASE', 'BP_RUNNER_VM', 'BP_RUNNER_VM_CPUS', 'BP_RUNNER_VM_MEMORY']) {
+  for (const v of ['BP_RUNNER_STATE', 'BP_RUNNER_BASE', 'BP_RUNNER_VM', 'BP_RUNNER_VM_CPUS', 'BP_RUNNER_VM_MEMORY', 'BP_RUNNER_MIN_FREE_GB']) {
     assert.match(r.stdout, new RegExp(v));
   }
 });
@@ -393,4 +405,95 @@ test('stop removes a stale supervisor pid file with rm -f semantics', () => {
   assert.equal(existsSync(pidfile), false);
   assert.equal(existsSync(findLog), false, 'stop must not shell out to find for pidfiles');
   assert.match(readFileSync(SCRIPT, 'utf8'), /^\s+rm -f "\$f"$/m);
+});
+
+// Disk guard: a slot holds (no token, no container) while the VM disk is low.
+const readLog = (sb, suffix) => {
+  const f = `${sb.env.DOCKER_LOG}${suffix}`;
+  return existsSync(f) ? readFileSync(f, 'utf8') : '';
+};
+async function superviseUntil(sb, re, what) {
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  let err = '';
+  child.stderr.on('data', (d) => (err += d));
+  try {
+    await waitFor(() => re.test(err), what);
+  } finally {
+    child.kill('SIGTERM');
+    await waitExit(child);
+  }
+  return err;
+}
+const LOW_KB = '10485760'; // 10 GiB
+const HIGH_KB = '104857600'; // 100 GiB
+const noRunnerStarted = (log) => assert.doesNotMatch(log, /--name bp-runner-1/);
+
+test('disk guard: low disk that reclaim cannot fix mints no token, starts nothing, prunes safely', async () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  const err = await superviseUntil(sb, /holding/, 'the hold message');
+  assert.match(err, /slot 1: VM disk 10 GB free < 25 GB; holding/);
+  const log = readLog(sb, '.all');
+  assert.match(log, /^container prune -f --filter until=10m$/m);
+  assert.match(log, /^image prune -f$/m);
+  assert.match(log, /^builder prune -f --max-used-space 3GB$/m);
+  assert.doesNotMatch(log, /volume prune|system prune|image prune .*-a|--all/);
+  noRunnerStarted(log);
+  assert.equal(readLog(sb, '.gh.all'), '', 'no registration token may be minted');
+});
+
+test('disk guard: low disk that reclaim fixes lets the job proceed', async () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  sb.env.BP_TEST_DF_AFTER_KB = HIGH_KB;
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
+  child.kill('SIGTERM');
+  await waitExit(child);
+  const log = readLog(sb, '.all');
+  assert.ok(log.indexOf('builder prune') < log.indexOf('--name bp-runner-1'), 'reclaim runs before the job');
+  assert.match(readLog(sb, '.gh.all'), /registration-token/);
+  assert.doesNotMatch(log, /volume prune|system prune|image prune .*-a/);
+});
+
+test('disk guard: healthy disk runs no prune at all', async () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
+  child.kill('SIGTERM');
+  await waitExit(child);
+  assert.doesNotMatch(readLog(sb, '.all'), /prune/);
+});
+
+test('disk guard: unmeasurable free space holds (fails closed) with no token', async () => {
+  for (const bad of ['fail', 'garbage']) {
+    const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+    sb.env.BP_TEST_DF_KB = bad;
+    const err = await superviseUntil(sb, /holding/, `the hold message for ${bad}`);
+    assert.match(err, /slot 1: cannot measure VM disk free space; holding/);
+    noRunnerStarted(readLog(sb, '.all'));
+    assert.equal(readLog(sb, '.gh.all'), '', bad);
+    assert.doesNotMatch(readLog(sb, '.all'), /volume prune|system prune|image prune .*-a/);
+  }
+});
+
+test('disk guard: an invalid BP_RUNNER_MIN_FREE_GB is rejected at startup, a valid one is honoured', async () => {
+  for (const bad of ['abc', '0', '-5', '2.5', '25GB']) {
+    const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+    sb.env.BP_RUNNER_MIN_FREE_GB = bad;
+    const r = spawnSync('bash', [SCRIPT, 'supervise', '1'], { env: sb.env, encoding: 'utf8' });
+    assert.equal(r.status, 2, bad);
+    assert.match(r.stderr, /BP_RUNNER_MIN_FREE_GB must be a positive integer/, bad);
+    assert.equal(readLog(sb, '.gh.all'), '', bad);
+    assert.equal(readLog(sb, '.all'), '', bad);
+  }
+  // 10 GiB free is below the default 25 but above an explicit 5: proceeds, no prune.
+  const sb = sandbox({ docker: 'exit 0', gh: 'echo tok' });
+  sb.env.BP_TEST_DF_KB = LOW_KB;
+  sb.env.BP_RUNNER_MIN_FREE_GB = '5';
+  const child = spawn('bash', [SCRIPT, 'supervise', '1'], { env: sb.env });
+  await waitFor(() => /--name bp-runner-1/.test(readLog(sb, '.all')), 'the job container to start');
+  child.kill('SIGTERM');
+  await waitExit(child);
+  assert.doesNotMatch(readLog(sb, '.all'), /prune/);
 });

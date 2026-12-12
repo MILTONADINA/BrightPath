@@ -93,6 +93,31 @@ the slots to fit the VM, e.g. `BP_RUNNER_CPUS=3 BP_RUNNER_MEMORY=7g ... start 3`
 deregisters on SIGTERM), then removes any `bp-local-*` runner still listed as
 offline.
 
+### Disk guard
+
+The `bp-ci` VM disk is fixed at 120 GiB and is shared by all slots, the image
+store, volumes and build cache. On 2026-12-11 it filled and jobs died with
+`No space left on device`. Before a slot creates a workdir or mints a
+registration token it measures free space on the VM filesystem holding
+`BP_RUNNER_BASE` (`df -Pk` in a throwaway container on the VM's own disk). If
+free space is below `BP_RUNNER_MIN_FREE_GB` (default 25, a positive integer;
+anything else makes `start`/`supervise` exit 2) it reclaims, through the VM
+daemon only:
+
+- `docker container prune -f --filter until=10m` (stopped containers older than 10 minutes)
+- `docker image prune -f` (dangling images only)
+- `docker builder prune -f --max-used-space 3GB` (keep about 3 GB of build cache)
+
+It then measures again. If it is still below the threshold, it logs
+`slot N: VM disk X GB free < Y GB; holding` and backs off (5s doubling to 300s)
+without minting a token. If free space cannot be measured or parsed it holds the
+same way (fail closed). A healthy disk runs no prune at all.
+
+It never prunes volumes, never runs `docker system prune` or `docker image prune -a`,
+and never removes a running container or the runner image. Override the threshold
+with `BP_RUNNER_MIN_FREE_GB=40 ... start 3`; a running job is never interrupted by
+the guard, which only gates the next job.
+
 Migrating from the old persistent runner: it lived in Docker Desktop and was
 also named `bp-runner-1`. The `bp-ci` VM is a separate daemon, so there is no
 name conflict; remove the old container and its `bp-runner-config` volume from

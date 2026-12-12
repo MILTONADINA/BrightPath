@@ -13752,7 +13752,10 @@ host disk; each job workdir MUST be removed after the job; a failing token mint
 MUST back off (doubling, capped at 300 seconds) and leave no workdir behind;
 `stop` MUST deregister stale offline `bp-local-*` runners; and the runner VM
 MUST NOT expose any host share and MUST be refused when its mount table is
-unreadable. Only PR runs MAY share a concurrency group on that runner; every
+unreadable; a slot MUST NOT mint a registration token while the VM disk holding
+the job workdirs has less than `BP_RUNNER_MIN_FREE_GB` (default 25) free after
+a daemon-only reclaim that never prunes volumes, never runs `system prune` or
+`image prune -a`, and holds when free space cannot be measured. Only PR runs MAY share a concurrency group on that runner; every
 push, schedule or dispatch run MUST get its own group so none is dropped from
 the pending slot, with one disclosed exception: `backend-deploy.yml` keeps a
 per-ref group so deploys stay serialised per ref

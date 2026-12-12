@@ -16,7 +16,9 @@
 # BP_RUNNER_STATE (pid/log dir, default ~/.local/state/bp-runner),
 # BP_RUNNER_BASE (job workdir root INSIDE the VM, default /var/lib/bp-runner),
 # BP_RUNNER_VM (colima profile, default bp-ci), BP_RUNNER_VM_CPUS (8),
-# BP_RUNNER_VM_MEMORY (GiB, 24).
+# BP_RUNNER_VM_MEMORY (GiB, 24), BP_RUNNER_MIN_FREE_GB (positive integer, default
+# 25: a slot holds, without minting a token, while the VM disk holding BASE has
+# less free space; it first reclaims space, see "Disk guard" in the runbook).
 # Needs: colima, the docker CLI and an authenticated `gh` with admin on the repo.
 # The registration token is minted inline, passed to docker through the
 # environment (never argv), and never printed or written to a file by this script.
@@ -36,6 +38,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTEXT="${HERE}/runner"
 MEMORY="${BP_RUNNER_MEMORY:-10g}"
 CPUS="${BP_RUNNER_CPUS:-6}"
+MIN_FREE_GB="${BP_RUNNER_MIN_FREE_GB:-25}"
 BACKOFF_MIN=5
 BACKOFF_MAX=300
 
@@ -132,6 +135,40 @@ supervisor_pid() {
 
 next_backoff() { echo $(($1 * 2 > BACKOFF_MAX ? BACKOFF_MAX : $1 * 2)); }
 
+# Free space (KiB) on the VM filesystem holding BASE, measured on the VM's own disk.
+# Fails (non-zero, nothing printed) when df cannot run or its output is not a
+# single integer Available column, so callers fail closed.
+disk_free_kb() {
+  local out kb
+  # shellcheck disable=SC2016 # $1 is expanded by the VM-side sh, not here
+  out="$(vm_sh 'df -Pk "$1"' "$BASE" 2>/dev/null)" || return 1
+  kb="$(printf '%s\n' "$out" | awk 'NR==2 {print $4}')"
+  [[ "$kb" =~ ^[0-9]+$ ]] || return 1
+  echo "$kb"
+}
+
+# Reclaim space through the VM daemon only. Never volumes, never `system prune`,
+# never `image prune -a`, never a running container or the runner image.
+reclaim_vm_disk() {
+  docker container prune -f --filter until=10m >/dev/null 2>&1 || echo "reclaim: container prune failed" >&2
+  docker image prune -f >/dev/null 2>&1 || echo "reclaim: image prune failed" >&2
+  docker builder prune -f --max-used-space 3GB >/dev/null 2>&1 || echo "reclaim: build cache trim failed" >&2
+}
+
+# 0 = enough free space for another job; 1 = hold (low or unmeasurable).
+disk_guard() {
+  local slot="$1" kb need_kb=$((MIN_FREE_GB * 1024 * 1024))
+  if kb="$(disk_free_kb)" && [ "$kb" -ge "$need_kb" ]; then return 0; fi
+  reclaim_vm_disk
+  if kb="$(disk_free_kb)"; then
+    [ "$kb" -ge "$need_kb" ] && return 0
+    echo "slot ${slot}: VM disk $((kb / 1048576)) GB free < ${MIN_FREE_GB} GB; holding" >&2
+  else
+    echo "slot ${slot}: cannot measure VM disk free space; holding" >&2
+  fi
+  return 1
+}
+
 # One slot: register, run one job, clean up, repeat.
 supervise() {
   local slot="$1" tag backoff="$BACKOFF_MIN" token jobdir began child status
@@ -148,6 +185,11 @@ supervise() {
   }
   trap on_term TERM INT
   while [ "$stopping" = 0 ]; do
+    if ! disk_guard "$slot"; then
+      sleep "$backoff" & wait $! || true
+      backoff="$(next_backoff "$backoff")"
+      continue
+    fi
     jobdir="${BASE}/${slot}/$(uuidgen | tr '[:upper:]' '[:lower:]')"
     if ! vm_mkdir "$jobdir"; then
       echo "slot ${slot}: could not create ${jobdir} in the VM; retry in ${backoff}s" >&2
@@ -267,6 +309,10 @@ status_all() {
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then return 0; fi
 
 cmd="${1:-}"
+case "$cmd" in
+  start|supervise)
+    [[ "$MIN_FREE_GB" =~ ^[1-9][0-9]*$ ]] || { echo "BP_RUNNER_MIN_FREE_GB must be a positive integer (got '${MIN_FREE_GB}')" >&2; exit 2; } ;;
+esac
 case "$cmd" in
   start)
     n="${2:-1}"

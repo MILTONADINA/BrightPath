@@ -22,7 +22,8 @@ import { createSessionBook, sessionKeyOf } from './session-bookkeeping';
 import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
 import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
-import { THROTTLE_REREADS, throttleWait } from './throttle-pacing';
+import { shellReadEvidence } from './shell-read-evidence';
+import { THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -164,7 +165,7 @@ export async function answerSignInChallenge(page: Page, principal: AuthPrincipal
  */
 async function landingAfterThrottle(
   page: Page,
-  throttle: () => { count: number; retryAfter: string | null }
+  attempts: { beginAttempt: () => void; landingFailure: () => ObservedReadFailure | null }
 ): Promise<Awaited<ReturnType<typeof waitForSignInLanding>>> {
   let attempt = 0;
   for (;;) {
@@ -176,16 +177,18 @@ async function landingAfterThrottle(
       failure = error;
     }
     if (landing === 'landed' || landing === 'challenged') return landing;
-    const seen = throttle();
-    if (seen.count === 0 || attempt >= THROTTLE_REREADS) {
+    // Only the landing read of THIS attempt that is a 429 qualifies; a non-429 or unobserved failure ends recovery.
+    const seen = attempts.landingFailure();
+    if (seen === null || seen.status !== 429 || attempt >= THROTTLE_REREADS) {
       if (landing === 'unsettled') throw failure;
       return landing;
     }
     const wait = throttleWait(seen.retryAfter, attempt);
     if (!wait.retry) throw new Error(`Sign-in read throttled: ${wait.message}; the session is kept and no further navigation was made.`);
-    console.warn(`[sign-in-throttled] reads=${seen.count} reopening /auth after the stated wait; attempt=${attempt + 1}`);
+    console.warn(`[sign-in-throttled] reopening /auth after the stated wait; attempt=${attempt + 1}`);
     await page.waitForTimeout(wait.waitMs);
     attempt += 1;
+    attempts.beginAttempt();
     await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   }
 }
@@ -196,7 +199,7 @@ async function loginViaUI(page: Page, principal: AuthPrincipal) {
     diagnostic.stage('form-loading');
     await submitPasswordSignIn(page, principal);
     diagnostic.stage('password-submitted');
-    const landing = await landingAfterThrottle(page, () => diagnostic.throttle());
+    const landing = await landingAfterThrottle(page, diagnostic);
     diagnostic.stage(landing);
     if (landing === 'refused')
       throw new Error(
@@ -419,6 +422,7 @@ async function authenticatedPage(
   options: AuthOptions,
   testInfo: TestInfo
 ) {
+  shellReadEvidence(page); // observe the shell's reads from before the first navigation of the journey
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
     await countedSignIn(page, principal, testInfo);

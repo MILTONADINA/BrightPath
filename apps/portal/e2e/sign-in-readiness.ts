@@ -1,4 +1,6 @@
 import { expect, type Page, type Response } from '@playwright/test';
+import { createReadEvidence, SIGN_IN_LANDING_PATHS } from './shell-read-evidence';
+import type { ObservedReadFailure } from './throttle-pacing';
 
 export type SignInLanding = 'landed' | 'challenged' | 'refused';
 
@@ -53,11 +55,13 @@ export function observeSignIn(
 ): {
   stage: (name: string) => void;
   stop: () => Promise<void>;
-  /** 429 answers seen on the observed reads so far, and the last Retry-After header value (seconds), if any. */
-  throttle: () => { count: number; retryAfter: string | null };
+  /** Forget the landing reads of earlier attempts; call before each navigation made to reach the landing. */
+  beginAttempt: () => void;
+  /** The failing landing read of the CURRENT attempt (status + Retry-After), or null when none is failing. */
+  landingFailure: () => ObservedReadFailure | null;
 } {
   const pending = new Set<Promise<void>>();
-  const throttled = { count: 0, retryAfter: null as string | null };
+  const landing = createReadEvidence(SIGN_IN_LANDING_PATHS);
   const stage = (name: string) => console.warn(`[sign-in] principal=${principal} stage=${name}`);
   const onResponse = (response: Response) => {
     const path = new URL(response.url()).pathname;
@@ -67,10 +71,12 @@ export function observeSignIn(
       )
     )
       return;
-    if (response.status() === 429) {
-      throttled.count += 1;
-      throttled.retryAfter = response.headers()['retry-after'] ?? null;
-    }
+    landing.record({
+      method: response.request().method(),
+      path,
+      status: response.status(),
+      retryAfter: response.headers()['retry-after'] ?? null,
+    });
     const task = response
       .json()
       .catch((): null => null)
@@ -85,7 +91,8 @@ export function observeSignIn(
   page.on('response', onResponse);
   return {
     stage,
-    throttle: () => ({ ...throttled }),
+    beginAttempt: () => { landing.reset(); },
+    landingFailure: () => landing.blocking(),
     stop: async () => {
       page.off('response', onResponse);
       await Promise.all(pending);

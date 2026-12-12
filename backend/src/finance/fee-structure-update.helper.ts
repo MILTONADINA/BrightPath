@@ -12,6 +12,7 @@ import {
   feeStructureWriteScopeWhere,
   resolveFeeStructureUpdateOrganization,
 } from './fee-structure-organization-scope.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
   return value.trim();
@@ -173,14 +174,10 @@ export function updateFinanceFeeStructureSerialized(
             organization_id: organizationId,
             academic_year_id: academicYearId,
             grade_level_id: gradeLevelId,
-            name: {
-              equals: normalized(dto.name ?? current.name),
-              mode: 'insensitive',
-            },
-            category: {
-              equals: normalized(dto.category ?? current.category),
-              mode: 'insensitive',
-            },
+            name: exactInsensitive(normalized(dto.name ?? current.name)),
+            category: exactInsensitive(
+              normalized(dto.category ?? current.category),
+            ),
             is_active: true,
             deleted_at: null,
             id: { not: id },

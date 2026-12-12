@@ -17,8 +17,10 @@ import {
   REPO_ROOT,
   WEB_EGRESS_ALLOWLIST,
   buildInventories,
+  cryptoBindingsOf,
   cryptoUseOf,
   findingKey,
+  scanCryptoSource,
   findingsOf,
   flutterSiteKind,
   webSiteKind,
@@ -266,6 +268,71 @@ describe('INV-SEC-230 cryptography inventory', () => {
       '<TableRow key={row.id || Math.random()}>',
     ];
     for (const src of safe) assert.deepEqual([src, rulesOf(src)], [src, []]);
+  });
+});
+
+describe('INV-SEC-230 crypto scanner resolution', () => {
+  const usesOf = (src) =>
+    src
+      .split('\n')
+      .map((line) => cryptoUseOf(line, false, cryptoBindingsOf(src)))
+      .filter(Boolean)
+      .map((u) => `${u.category}:${u.operation}`);
+
+  it('classifies sign and verify through named imports, aliases, namespaces and require', () => {
+    const cases = [
+      [
+        "import { verify as verifyBytes } from 'node:crypto';\nverifyBytes(null, b, k, s);",
+        ['signature:node-sign-verify'],
+      ],
+      ["import { sign } from 'crypto';\nsign(null, b, k);", ['signature:node-sign-verify']],
+      [
+        "import {\n  createPublicKey,\n  verify as v,\n} from 'node:crypto';\nv(null, b, k, s);",
+        ['signature:node-sign-verify'],
+      ],
+      [
+        "import * as nc from 'node:crypto';\nnc.verify(null, b, k, s);",
+        ['signature:node-sign-verify'],
+      ],
+      [
+        "const { sign: signBytes } = require('node:crypto');\nsignBytes(null, b, k);",
+        ['signature:node-sign-verify'],
+      ],
+      ["const { sign } = require('crypto');\nsign(null, b, k);", ['signature:node-sign-verify']],
+      ["import { createHash as ch } from 'node:crypto';\nch('md5');", ['hash:createHash']],
+    ];
+    for (const [src, expected] of cases) assert.deepEqual([src, usesOf(src)], [src, expected]);
+  });
+
+  it('does not classify look-alikes: other modules, member calls, type imports', () => {
+    const cases = [
+      "import { verify } from 'jsonwebtoken';\nverify(token, key);",
+      "import { verify as verifyBytes } from './local-crypto';\nverifyBytes(a);",
+      "import { sign } from 'node:crypto';\nobj.sign(payload, key);",
+      "import type { verify } from 'node:crypto';\nverify(a);",
+      'function verify(a) { return a; }\nverify(1);',
+    ];
+    for (const src of cases) assert.deepEqual([src, usesOf(src)], [src, []]);
+  });
+
+  it('the real aliased verify in client-support-policy is listed in the committed crypto inventory', () => {
+    const row = committed(CRYPTO_PATH).files.find(
+      (f) => f.file === 'backend/src/common/client-support-policy.helper.ts'
+    );
+    assert.ok(
+      row?.uses.some((u) => u.category === 'signature' && u.operation === 'node-sign-verify'),
+      'verifyBytes call not listed'
+    );
+  });
+
+  it('a file whose only weak shape is a signature comparison still yields a finding', () => {
+    const only = 'export const ok = (signature, expected) => signature === expected;\n';
+    const { row, findings } = scanCryptoSource('backend/src/x.ts', only);
+    assert.equal(row, null);
+    assert.deepEqual(
+      findings.map((f) => f.rule),
+      ['non-constant-time-compare']
+    );
   });
 });
 

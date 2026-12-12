@@ -12,11 +12,43 @@ const MIN_PAUSE_MS = 1_500;
 const MAX_PAUSE_MS = 15_000;
 const STEP_MS = 1_000;
 
-/** Milliseconds to wait before re-reading after `attempt` (0-based) throttled answers; honours Retry-After. */
-export function throttlePauseMs(retryAfter: string | null | undefined, attempt: number): number {
+export type ThrottleWait =
+  | { retry: true; waitMs: number }
+  | { retry: false; waitMs: number; message: string };
+
+/**
+ * Whether to re-read after `attempt` (0-based) throttled answers, and how long to wait first. Honours Retry-After.
+ * A stated wait above the inline cap is NEVER truncated (pressing a retry before the server allows it is a
+ * premature retry): the result is an explicit no-retry that names the wait, and the caller fails visibly.
+ */
+export function throttleWait(retryAfter: string | null | undefined, attempt: number): ThrottleWait {
   const seconds = retryAfter === null || retryAfter === undefined ? Number.NaN : Number(retryAfter);
   const stated = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1_000 : MIN_PAUSE_MS;
-  return Math.min(MAX_PAUSE_MS, Math.max(MIN_PAUSE_MS, stated) + attempt * STEP_MS);
+  if (stated > MAX_PAUSE_MS) {
+    return {
+      retry: false,
+      waitMs: stated,
+      message: `the server asked for a ${Math.round(stated / 1_000)} s wait, above the ${MAX_PAUSE_MS / 1_000} s inline cap; not retrying`,
+    };
+  }
+  return { retry: true, waitMs: Math.min(MAX_PAUSE_MS, Math.max(MIN_PAUSE_MS, stated) + attempt * STEP_MS) };
+}
+
+/** The failing read a shell recovery observed: its HTTP status and Retry-After header, if any. */
+export interface ObservedReadFailure {
+  status: number;
+  retryAfter: string | null;
+}
+
+/** Shell recovery: only an observed 429 is throttling; any other or unobserved failure is never retried into a pass. */
+export function recoveryWait(failure: ObservedReadFailure | null, attempt: number): ThrottleWait {
+  if (failure === null) {
+    return { retry: false, waitMs: 0, message: 'no failing read was observed, so the failure is not known to be a throttle; not retrying' };
+  }
+  if (failure.status !== 429) {
+    return { retry: false, waitMs: 0, message: `the failing read answered HTTP ${failure.status}, not 429; not a throttle, not retrying` };
+  }
+  return throttleWait(failure.retryAfter, attempt);
 }
 
 /** Re-reads allowed after the first throttled answer before the journey reports the throttle itself. */

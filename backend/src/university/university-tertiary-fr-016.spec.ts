@@ -238,4 +238,30 @@ describe('FR-016 faculty versions are immutable, ordered, idempotent and grant n
       take: 101,
     });
   });
+
+  it('FR-002 FR-003 a new faculty version appends one chained MUTATION fact with ids only, and a failed fact fails the draft', async () => {
+    const { prisma, service } = setup();
+    await service.createDraft(ctx, FACULTY, body());
+    const facts = prisma.audit_facts.create.mock.calls.map(
+      ([arg]: [{ data: Record<string, unknown> }]) => arg.data,
+    );
+    expect(facts).toHaveLength(1);
+    expect(facts[0]).toMatchObject({
+      tenant_id: ctx.tenantId,
+      organization_id: SCHOOL_A,
+      fact_class: 'MUTATION',
+      catalogue_operation_id: 'faculty.version.created',
+      principal_type: 'USER',
+    });
+    expect(String(facts[0].target_ref)).toMatch(/:/);
+    expect(facts[0]).not.toHaveProperty('changes');
+
+    const down = setup();
+    down.prisma.audit_facts.create.mockRejectedValueOnce(
+      new Error('fact down'),
+    );
+    await expect(
+      down.service.createDraft(ctx, FACULTY, body()),
+    ).rejects.toMatchObject({ code: 'AUDIT.WRITE.FAILED' });
+  });
 });

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -241,6 +242,7 @@ export function ledgerStore() {
       ),
     },
     audit_logs: audit,
+    ...auditFactsFake(),
   };
   let chain: Promise<unknown> = Promise.resolve();
   const prisma = {

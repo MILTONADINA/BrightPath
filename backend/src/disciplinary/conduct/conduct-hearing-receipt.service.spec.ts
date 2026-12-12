@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -43,6 +44,7 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
 
   const tx = {
     conduct_hearing_receipts: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -71,6 +73,7 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
       findMany: jest.fn(),
       create: tx.conduct_hearing_receipts.create,
     },
+    ...auditFactsFake(),
     audit_logs: tx.audit_logs,
     $transaction: jest.fn(),
   };

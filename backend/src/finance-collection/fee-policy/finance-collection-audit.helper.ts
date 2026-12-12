@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import { appendAuditFact } from '../../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../../audit/integrity/user-mutation-fact.helper';
 
 export type FinanceCollectionAuditResource =
   | 'FinanceFeeItem'
@@ -10,9 +12,13 @@ export type FinanceCollectionAuditResource =
 
 /**
  * Audit fact written on the effect's own transaction (FR-004). It carries
- * opaque identifiers only: no amount, name, reason or personal data.
+ * opaque identifiers only: no amount, name, reason or personal data. With
+ * `chain`, it also appends the chained MUTATION fact for that catalogue
+ * operation in the same transaction (feature 15 FR-002/FR-003), so a failed
+ * fact rolls the effect back. Writers whose catalogue operation is not yet
+ * settled (batch item issue/refuse, batch completion) pass no chain.
  */
-export function writeFinanceCollectionAudit(
+export async function writeFinanceCollectionAudit(
   tx: Prisma.TransactionClient,
   fact: {
     tenantId: string;
@@ -21,8 +27,9 @@ export function writeFinanceCollectionAudit(
     resourceId: string;
     action: string;
   },
+  chain?: { organizationId: string; operation: string; intentId?: string },
 ) {
-  return tx.audit_logs.create({
+  const row = await tx.audit_logs.create({
     data: {
       tenant_id: fact.tenantId,
       user_id: fact.actorId,
@@ -32,6 +39,20 @@ export function writeFinanceCollectionAudit(
       status: 'success',
     },
   });
+  if (chain) {
+    await appendAuditFact(
+      tx,
+      userMutationFact({
+        tenantId: fact.tenantId,
+        organizationId: chain.organizationId,
+        operation: chain.operation,
+        actorId: fact.actorId,
+        intentId: chain.intentId,
+        targetRef: `${fact.resourceType}:${fact.resourceId}`,
+      }),
+    );
+  }
+  return row;
 }
 
 /**

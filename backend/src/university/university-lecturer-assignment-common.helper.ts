@@ -12,6 +12,7 @@ import {
 } from '../academic/tertiary-registration.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface LecturerAssignmentResult {
   status: 'assigned' | 'replayed' | 'ended' | 'already_ended';
@@ -82,7 +83,7 @@ export async function auditLecturerAssignment(
   id: string,
   changes: Prisma.InputJsonObject,
 ): Promise<void> {
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: context.tenantId,
       user_id: context.userId,

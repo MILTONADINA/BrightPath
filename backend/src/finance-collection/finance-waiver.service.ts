@@ -94,6 +94,9 @@ export class FinanceWaiverService {
         resourceType: 'FinanceWaiver',
         resourceId: row.id,
         action: 'finance.waiver.requested',
+        organizationId: row.organization_id,
+        operation: 'finance.waiver.request',
+        intentId: dto.intent_id,
       });
       return toWaiverResponse(row);
     });
@@ -169,6 +172,9 @@ export class FinanceWaiverService {
         resourceType: 'FinanceWaiver',
         resourceId: waiver.id,
         action: `finance.waiver.${status}`,
+        organizationId: waiver.organization_id,
+        operation: 'finance.waiver.decide',
+        intentId: dto.intent_id,
       });
       return toWaiverResponse({
         ...waiver,

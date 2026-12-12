@@ -23,6 +23,7 @@ import {
   commitRow,
   sessionRow,
 } from './attendance-commit-fixture.spec-helper';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -146,6 +147,7 @@ describe(`${TITLE} correction versions are append-only and consume the reviewed 
     attendance_commit_marks: { findFirst: jest.fn() },
     attendance_corrections: { findFirst: jest.fn(), create: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
     $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
       work(prisma),

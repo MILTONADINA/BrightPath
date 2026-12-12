@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { SupportCuesPrismaStore } from './support-cues-prisma.store';
 
 /**
@@ -18,6 +19,7 @@ describe('FR-005 support cue review audit commits atomically', () => {
       support_cues: {
         updateMany: jest.fn().mockResolvedValue({ count: updatedCount }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
@@ -25,6 +27,7 @@ describe('FR-005 support cue review audit commits atomically', () => {
         fn(tx),
       ),
       support_cues: { updateMany: jest.fn() },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     return { prisma, tx };

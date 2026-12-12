@@ -18,6 +18,7 @@ import {
   assertReviewerEligible,
   projectAfterAppeal,
 } from './conduct-appeal.policy';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const APPEAL_DECIDED_MESSAGE = 'The appeal has already been decided';
 
@@ -119,7 +120,7 @@ export class ConductAppealDecisionService {
             reviewer_user_id: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

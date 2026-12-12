@@ -16,6 +16,7 @@ import { assertAssignedSupervisor } from './university-research-drafts.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import { currentDataGrantWhere } from './research-data-grant-lifetime.helper';
 import type { CreatePublicationDto } from './dto/university-research-publication.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -108,7 +109,7 @@ export class UniversityResearchPublicationService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

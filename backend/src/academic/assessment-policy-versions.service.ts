@@ -103,6 +103,7 @@ export class AssessmentPolicyVersionsService {
             'assessment_policy_version',
             row.id,
             { organization_id: dto.organization_id, version: created.version },
+            'academic.assessment_policy.publish',
           );
           return toPolicyVersionDto({
             ...row,

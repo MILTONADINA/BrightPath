@@ -15,6 +15,7 @@ import {
 } from './attendance-status-enablement.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
+import { attendanceMutationFact } from './attendance-audit-fact.helper';
 
 /** The correction this intent appended, or null. A different request on it is a conflict. */
 export async function correctionByIntent(
@@ -125,7 +126,18 @@ export async function appendCorrection(
           resourceType: 'AttendanceCorrection',
           resourceId: correction.id,
         },
-        { tx },
+        {
+          tx,
+          fact: attendanceMutationFact({
+            tenantId,
+            organizationId,
+            operation: 'attendance.mark.correct',
+            actorId,
+            intentId: dto.intent_id,
+            outcomeVersion: correction.version_no,
+            targetRef: `attendance_corrections:${correction.id}`,
+          }),
+        },
       );
       return correction;
     });

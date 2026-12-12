@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { LmsMaterialPublicationService } from './lms-material-publication.service';
 import { currentStaffAuthorityVersion } from './lms-staff-authority.helper';
@@ -66,6 +67,7 @@ function build(row: Record<string, unknown> | null = material()) {
       create: jest.fn().mockResolvedValue({}),
       findFirst: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_roles: {
       findMany: jest.fn(({ where }: any) =>

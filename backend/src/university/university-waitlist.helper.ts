@@ -9,6 +9,7 @@ import type { OfferReleasedSeatDto } from './dto/tertiary-waitlist.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { membershipActive } from './university-learner-access.helper';
 import { readReservedHolders } from './university-complete-reads.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -157,7 +158,7 @@ export async function writeWaitlistOffer(
     },
     data: { status: 'offered' },
   });
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: context.tenantId,
       user_id: context.userId,

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -348,6 +349,7 @@ function v72Partition() {
       }),
       updateMany: update(recordings),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async ({ data }: V72Row) => {
         audits.push(data);

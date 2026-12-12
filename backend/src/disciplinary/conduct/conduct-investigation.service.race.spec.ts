@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConductInvestigationService } from './conduct-investigation.service';
@@ -33,6 +34,7 @@ describe('ConductInvestigationService.assign', () => {
     students: { findFirst: jest.fn() },
     profiles: { findFirst: jest.fn() },
     conduct_investigations: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

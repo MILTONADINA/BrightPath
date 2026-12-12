@@ -9,6 +9,7 @@ import type {
   DefineAssessmentDto,
   PublishAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * PR #562 finding 1 (IdempotencyInterceptor, backend/src/common). A typed academic refusal raised
@@ -142,6 +143,7 @@ function definitionTx(state: { policies: Row[]; auditFails: boolean }) {
       findUnique: jest.fn(async () => null),
       create: jest.fn(async () => ({})),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async () => {
         if (state.auditFails) throw new Error('audit write interrupted');
@@ -174,6 +176,7 @@ function policyTx(versions: Row[]) {
       findUnique: jest.fn(async () => null),
       create: jest.fn(async () => ({})),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   return tx;

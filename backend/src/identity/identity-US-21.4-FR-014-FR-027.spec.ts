@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode, ERROR_STATUS_MAP } from '../common/errors/error-codes';
@@ -147,6 +148,7 @@ function fakePrisma(sessions: Row[] = []) {
         return { count: hit.length };
       }),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn(async ({ data }: Row) => audits.push(data)) },
     // ADR-012 F18: the native custody row of an ended native-bound session
     // (this fake holds no native bind, so it writes none).

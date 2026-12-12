@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssetInventoryController } from './asset-inventory.controller';
 import { AssetInventoryService } from './asset-inventory.service';
@@ -165,6 +166,7 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     asset_class_approval_declarations: declarations,
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   db.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(db));

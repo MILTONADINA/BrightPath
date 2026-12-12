@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -81,6 +82,7 @@ export function fakeResearchPrisma() {
     research_capability_grants: table([]),
     research_data_grants: table([]),
     user_roles: table([]),
+    ...auditFactsFake(),
     audit_logs: table([]),
     $transaction: jest.fn(),
   };

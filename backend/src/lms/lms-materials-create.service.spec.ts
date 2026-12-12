@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
@@ -91,6 +92,7 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
         create: jest.fn().mockResolvedValue({}),
         findFirst: jest.fn(),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
       user_roles: {
         findMany: jest
@@ -669,6 +671,7 @@ function v72RecordingPrisma() {
       create: jest.fn().mockResolvedValue({ id: V72_REC, state: 'recording' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));

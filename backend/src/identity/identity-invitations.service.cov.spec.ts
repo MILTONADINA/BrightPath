@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IdentityInvitationsService } from './identity-invitations.service';
@@ -36,9 +37,11 @@ function service(found: unknown, count = 1, spent: unknown = null) {
       ),
       updateMany: jest.fn().mockResolvedValue({ count }),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
@@ -61,6 +64,7 @@ describe('IdentityInvitationsService.issue and accept', () => {
   it('delegates issue and accept to the unconfigured ports', async () => {
     const prisma = {
       identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
+      ...auditFactsTableFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn(),
     };

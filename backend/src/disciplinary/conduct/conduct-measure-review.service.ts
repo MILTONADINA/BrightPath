@@ -19,6 +19,7 @@ import {
   safetySchools,
   stateOf,
 } from './conduct-measure-review.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const MEASURE_NOT_FOUND = 'Protective measure not found';
 
@@ -138,7 +139,7 @@ export class ConductMeasureReviewService {
             reviewed_at: now,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

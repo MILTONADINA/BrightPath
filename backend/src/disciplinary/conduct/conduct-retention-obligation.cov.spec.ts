@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 jest.mock('./conduct-evidence-custody.helper', () => ({
   ...jest.requireActual('./conduct-evidence-custody.helper'),
   resolveEvidenceScope: jest
@@ -40,6 +41,7 @@ describe('persistRetentionRun', () => {
       conduct_retention_runs: {
         create: jest.fn().mockResolvedValue({ id: 'r1' }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma: any = { $transaction: jest.fn(async (fn: any) => fn(tx)) };

@@ -9,6 +9,7 @@ import {
   type AssetStockModelOutcome,
   type AssetStockModelOutcomeDto,
 } from './dto/asset-stock-model.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** FR-007: each explicit outcome is its own operation and capability. */
 export const OUTCOME_CAPABILITY: Record<
@@ -177,7 +178,7 @@ export async function recordHandoverOutcome(
           created_by: actorId,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           school_id: handover.destination_organization_id,

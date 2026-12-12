@@ -13,6 +13,7 @@ import {
   type RelationshipState,
   type RelationshipTransition,
 } from './learner-relationship.rules';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * Shared write primitives for learner relationships (FR-011, FR-003, FR-004).
@@ -163,7 +164,7 @@ export async function appendRelationshipFacts(
     },
   });
   const action = TRANSITION_AUDIT_ACTION[fact.transition];
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: fact.tenantId,
       user_id: fact.actorUserId,

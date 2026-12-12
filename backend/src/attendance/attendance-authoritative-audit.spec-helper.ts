@@ -34,6 +34,7 @@ interface State {
   commit: CommitRow | null;
   correction: CorrectionRow | null;
   audits: Prisma.audit_logsUncheckedCreateInput[];
+  facts: Record<string, unknown>[];
   transitions: Record<string, unknown>[];
   marks: string[];
 }
@@ -64,10 +65,11 @@ export async function authoritativeAuditHarness(mutation: Mutation) {
     commit: mutation === 'correction' ? commitRow({ committed_at: now }) : null,
     correction: null,
     audits: [],
+    facts: [],
     transitions: [],
     marks: ['UNMARKED', 'UNMARKED'],
   };
-  const failure = { audit: false, commit: false, school: false };
+  const failure = { audit: false, fact: false, commit: false, school: false };
   const correctionDto: CorrectAttendanceMarkDto = {
     intent_id: INTENT,
     learner_id: LEARNER_A,
@@ -159,7 +161,10 @@ export async function authoritativeAuditHarness(mutation: Mutation) {
           return Promise.resolve({ id: 'transition-1', ...data });
         }),
       },
-      $executeRaw: jest.fn(() => {
+      $executeRaw: jest.fn((sql: TemplateStringsArray) => {
+        // The audit chain's per-tenant advisory lock (feature 15 FR-003).
+        if (sql.join('').includes('pg_advisory_xact_lock'))
+          return Promise.resolve(1);
         const policy = current().policy;
         if (policy.status !== 'draft')
           throw new Error('attendance.policy_not_draft');
@@ -171,6 +176,18 @@ export async function authoritativeAuditHarness(mutation: Mutation) {
         });
         return Promise.resolve(1);
       }),
+      audit_facts: {
+        findFirst: jest.fn(() =>
+          Promise.resolve(current().facts.at(-1) ?? null),
+        ),
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+          if (!transactional)
+            throw new Error('audit fact escaped business transaction');
+          if (failure.fact) throw new Error('injected audit fact failure');
+          current().facts.push(data);
+          return Promise.resolve(data);
+        }),
+      },
       audit_logs: {
         create: jest.fn(
           ({ data }: { data: Prisma.audit_logsUncheckedCreateInput }) => {

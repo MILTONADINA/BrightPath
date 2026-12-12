@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchExaminerService } from './university-research-examiner.service';
@@ -63,6 +64,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
     examiner_rules: { findFirst: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },
     examiner_appointments: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -70,6 +72,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
     research_projects: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

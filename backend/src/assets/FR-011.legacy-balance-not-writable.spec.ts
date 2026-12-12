@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,6 +80,7 @@ function harness(opts: {
         _sum: { quantity: opts.held ? new Prisma.Decimal(opts.held) : null },
       }),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: auditCreate },
   };
   const prisma = {

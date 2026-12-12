@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { unconfirmedAcceptTransaction } from './identity-confirmed-email.spec-helper';
 import { digestInvitationContact } from './identity-invitation-token.helper';
@@ -138,6 +139,7 @@ function mockedDeps(s: Scenario, floorMs: number) {
         return s.row;
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async () => {
         calls.audit += 1;

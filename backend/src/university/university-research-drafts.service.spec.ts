@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -79,6 +80,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     research_draft_objects: { updateMany: jest.fn(), create: jest.fn() },
     research_data_grants: { create: jest.fn() },
     research_ethics_approvals: { findMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -98,6 +100,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     research_ethics_approvals: { findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

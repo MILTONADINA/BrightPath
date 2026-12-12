@@ -100,6 +100,9 @@ export class FinanceDisputeService {
         resourceType: 'FinancePaymentDispute',
         resourceId: row.id,
         action: 'finance.dispute.opened',
+        organizationId: row.organization_id,
+        operation: 'finance.dispute.open',
+        intentId: dto.intent_id,
       });
       return toDisputeResponse(row);
     });
@@ -174,6 +177,9 @@ export class FinanceDisputeService {
         resourceType: 'FinancePaymentDispute',
         resourceId: dispute.id,
         action: 'finance.dispute.resolved',
+        organizationId: dispute.organization_id,
+        operation: 'finance.dispute.resolve',
+        intentId: dto.intent_id,
       });
       return toDisputeResponse({
         ...dispute,

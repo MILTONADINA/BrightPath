@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -141,6 +142,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       lms_material_publication_versions: {
         create: jest.fn().mockResolvedValue({}),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
       course_materials: {
         create: jest.fn(({ data }: any) => {

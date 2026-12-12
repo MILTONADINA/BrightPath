@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConductIntakeService } from './conduct-intake.service';
@@ -80,6 +81,7 @@ function fakePrisma(roleRows: Row[]) {
         return Promise.resolve({ id: 'incident-1' });
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(() => {
         writes.push('audit_logs');

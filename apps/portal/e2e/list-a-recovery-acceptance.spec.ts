@@ -3,8 +3,7 @@ import { test, expect, signInMfaStep } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { skipToursLikeAUser } from './list-a-tour';
-import { recoveryLinkOf, sinkMessageIds, waitForNewMail } from './list-a-mail-sink';
-import { capturedInvitationToken, unwrap } from './list-p3-bff';
+import { answerStepUpIfAsked, readInAppLink } from './list-a-in-app-link';
 import {
   expectBffSessionContract,
   readSessionRoles,
@@ -14,19 +13,23 @@ import {
 import type { Page } from '@playwright/test';
 
 /**
- * FIRST_SCHOOL_PORTAL_V1 list A browser journeys for the two ceremonies the BFF
- * mails a link for (roadmap P1 #2; TOTP step-up itself is proven by
- * list-a-identity.spec.ts):
+ * FIRST_SCHOOL_PORTAL_V1 list A browser journeys for the two ceremonies that
+ * hand a one-time link to a person (roadmap P1 #2; TOTP step-up itself is proven
+ * by list-a-identity.spec.ts). Owner ruling O10: email is off, so staff deliver
+ * both links in person and the journeys take each link from the screen that
+ * shows it to the staff member (list-a-in-app-link.ts), not from a mail sink or
+ * the backend's capture file:
  *
  *  - BP-INVITATION-ISSUE-001 + BP-INVITATION-ACCEPT-001 (feature 21 FR-019,
- *    FR-025, FR-026; feature 96 US-96.3): the school administrator invites a
- *    teacher in the portal (password + TOTP step-up), the invitee opens the
- *    setup link read from the local invitation capture, sets a password, is
+ *    FR-025, FR-026; feature 96 US-96.3; INV-SEC-218): the school administrator
+ *    invites a teacher in the portal (password + TOTP step-up), the invitee
+ *    opens the setup link the administrator was shown, sets a password, is
  *    accepted and lands signed in with the invited role.
- *  - BP-IDENTITY-RECOVERY-001 (feature 05 FR-003, FR-011): the same invitee
- *    requests a reset from the sign-in page, opens the mailed link, sets a new
- *    password, signs in with it, and cannot reuse the spent link or the old
- *    password.
+ *  - BP-IDENTITY-RECOVERY-001 (feature 05 FR-003, FR-011) through
+ *    BP-IDENTITY-RECOVERY-ASSIST-001 (INV-SEC-220): the administrator creates a
+ *    reset link for the same invitee on the users view, the invitee opens it,
+ *    sets a new password, signs in with it, and cannot reuse the spent link or
+ *    the old password.
  *
  * Recovery runs on the invitee this file creates, so no seeded password is
  * rotated and the stack needs no re-seed afterwards (bff-recovery.test.mjs
@@ -37,27 +40,18 @@ import type { Page } from '@playwright/test';
  * administrator by live grant, list-a-identity.spec.ts), not the shared
  * administrator, whose list A sign-in budget is spent (harness.check.ts).
  *
- * ONE staging configuration serves both links (docker-compose.staging.yml):
- *  - the invitation is a TENANT message; its effect boundary has no provider
- *    headroom and no signed release profile yet (ADR-007), so with capture off
- *    issuing answers 409. The link is read from the backend's invitation
- *    capture (INVITATION_CAPTURE_ENABLED), exactly as seed/e2e-principals.mjs
- *    and list-p3-guardian.spec.ts read it; nothing is mailed for it;
- *  - the recovery link is a SYSTEM identity message (PASSWORD_RECOVERY_LINK):
- *    it is never captured and reaches the local Mailpit sink only, through
- *    MAIL_SINK_ENABLED and the SYSTEM_EMAIL_* block of staging/bff.env. A
- *    backend boot line "System email configuration denied" means that block is
- *    missing or stale (regenerate bff.env), and no recovery mail is sent.
+ * Both links need the signed staging profile to admit their operations
+ * (identity.invitation.issue and identity.recovery_link.issue); a profile that
+ * does not admit the reset-link operation answers the uniform disabled response
+ * and this file's recovery journey fails there, which is the correct outcome
+ * until the owner signs such a profile.
  *
  * Seed and environment (nothing here reads or prints a credential, a token or a
  * mailbox): the local staging stack seeded by seed.sh + seed/e2e-principals.mjs
  * (SYNTH_STEPUP_EMAIL / _PASSWORD / _TOTP_SECRET in the gitignored
  * deploy/selfhost/seed-credentials.local.env), E2E_LIST_A_JOURNEYS=true, APP_URL
- * the https staging origin (the `__Host-` cookie is Secure), the Mailpit API on
- * loopback (BP_MAILPIT_URL, default http://127.0.0.1:8025) and the staging TLS
- * pin (staging-tls.ts), and docker access to the backend container for the
- * capture (BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, default
- * /tmp/bp-invitations.jsonl). The invitee address is unique per run.
+ * the https staging origin (the `__Host-` cookie is Secure) and the staging TLS
+ * pin (staging-tls.ts). The invitee address is unique per run.
  *
  * NOT_PROVEN: OQ-96-MASK. The identity accept page shows no masked address
  * (feature 96 FR-009 names one, the owner has not decided where it is shown for
@@ -81,7 +75,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     const invitee: Invitee = { email: `e2e-invitee-${RUN}@example.org`, password: strongPassword('Invited'), created: false };
 
-    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the mailed setup link, sets a password, is accepted, lands signed in and holds one teacher grant at the school, read back on the administrator grant list', async ({
+    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the setup link the administrator was shown, sets a password, is accepted, lands signed in and holds one teacher grant at the school, read back on the administrator grant list', async ({
       stepupPage: admin,
       browser,
       baseURL,
@@ -89,10 +83,6 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       await skipToursLikeAUser(admin);
 
       // 1. The administrator issues the invitation after the purpose-bound step-up.
-      const issued = admin.waitForResponse(
-        (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/identity/invitations' && r.status() === 201,
-        { timeout: 60_000 },
-      );
       await admin.goto('/identity/invitations', { waitUntil: 'domcontentloaded' });
       await expect(admin.getByRole('heading', { name: /invite staff/i }).first()).toBeVisible({ timeout: 15_000 });
       await admin.getByLabel('Email address').fill(invitee.email);
@@ -102,15 +92,15 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       await send.click();
       await completeStepUp(admin, 'stepup', ROLE_GRANT_PURPOSE);
       await expect(admin.getByTestId('identity-live-region')).toHaveText(
-        'Invitation recorded. If the address can receive email, the person will get a link.',
+        'Invitation created. Copy the link now and give it to the person. It is shown once.',
         { timeout: 15_000 },
       );
 
-      // 2. The one link is the captured invitation (tenant mail is not sent on staging); the invitee opens it in
-      //    a browser of their own. The path is the backend's INVITATION_SETUP_PATH with the token in the fragment.
-      const invitationId = (unwrap(await (await issued).json()) as { id?: unknown } | null)?.id;
-      expect(typeof invitationId, 'the issue answer carries the invitation id').toBe('string');
-      const link = `/accept#t=${await capturedInvitationToken(invitee.email, String(invitationId))}&purpose=setup`;
+      // 2. The one link is the one the issuing screen shows the administrator (nothing is mailed); the invitee
+      //    opens it in a browser of their own. The path is the backend's INVITATION_SETUP_PATH with the token in
+      //    the fragment.
+      const link = await readInAppLink(admin, 'Invitation link');
+      expect(link).toMatch(/^\/accept#t=[0-9a-f]{64}&purpose=setup$/);
       const context = await browser.newContext({ baseURL });
       try {
         const page = await context.newPage();
@@ -211,37 +201,35 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       test.fixme(true, 'OQ-96-MASK is an open owner question; the full-address absence is asserted in the acceptance journey above.');
     });
 
-    test('BP-IDENTITY-RECOVERY-001: the invitee requests a reset from the sign-in page, sets a new password from the mailed link and signs in with it; the spent link and the old password are refused', async ({
+    test('BP-IDENTITY-RECOVERY-001 and BP-IDENTITY-RECOVERY-ASSIST-001: the administrator creates a reset link for the invitee on the users view, the invitee sets a new password from it and signs in with it; the spent link and the old password are refused', async ({
+      stepupPage: admin,
       browser,
       baseURL,
     }) => {
       // skip-ledger: auth-S1
       test.skip(!invitee.created, 'needs the invitee the invitation journey created');
       const newPassword = strongPassword('Recovered');
-      const known = await sinkMessageIds(invitee.email);
+      await skipToursLikeAUser(admin);
       const context = await browser.newContext({ baseURL });
       try {
         const page = await context.newPage();
         const providerCalls = watchProviderCalls(page);
-        const starts: Array<Record<string, unknown>> = [];
-        page.on('request', (request) => {
-          if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/auth/web-session/recovery/start') {
-            starts.push(request.postDataJSON() as Record<string, unknown>);
-          }
-        });
+        // 1. The administrator finds the invitee on the users view and creates a reset link for them after the
+        //    purpose-bound step-up; the link is shown once to the administrator and nothing is mailed.
+        await admin.goto('/admin/users-roles', { waitUntil: 'domcontentloaded' });
+        await expect(admin.getByRole('heading', { name: /users & roles/i }).first()).toBeVisible({ timeout: 15_000 });
+        await admin.getByLabel('Search users').fill(invitee.email);
+        const row = admin.getByRole('row').filter({ hasText: invitee.email });
+        await expect(row).toHaveCount(1, { timeout: 15_000 });
+        await row.getByRole('button', { name: 'Create reset link' }).click();
+        const dialog = admin.getByRole('dialog', { name: /reset link/i });
+        await dialog.getByRole('button', { name: 'Create link' }).click();
+        await answerStepUpIfAsked(admin, 'stepup', ROLE_GRANT_PURPOSE, dialog.getByLabel('Reset link'));
+        const link = await readInAppLink(admin, 'Reset link');
+        expect(link).toMatch(/^\/auth\/recovery#token=[A-Za-z0-9_-]{43}$/);
+        await dialog.getByRole('button', { name: 'Close' }).click();
 
-        // 1. The request: identity-opaque confirmation, only the mailbox is sent, only through the BFF.
-        await page.goto('/auth', { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /forgot password/i }).click();
-        await page.locator('#reset-email').fill(invitee.email);
-        await page.getByRole('button', { name: /send reset link/i }).click();
-        await expect(page.getByText(/if an account exists|if this address can sign in/i).first()).toBeVisible({ timeout: 15_000 });
-        expect(starts.map((body) => Object.keys(body).join())).toEqual(['email']);
-
-        // 2. The single-use link is read from the local mail sink and opened; the token leaves the address bar.
-        const mail = await waitForNewMail(invitee.email, known);
-        expect(mail.subject).toMatch(/password/i);
-        const link = recoveryLinkOf(mail);
+        // 2. The invitee opens the link in their own browser; the token leaves the address bar.
         await page.goto(link, { waitUntil: 'domcontentloaded' });
         await expect.poll(() => new URL(page.url()).hash.includes('token=')).toBe(false);
         await page.locator('#new-password').fill(newPassword);

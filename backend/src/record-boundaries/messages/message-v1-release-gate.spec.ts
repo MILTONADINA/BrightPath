@@ -4,6 +4,10 @@ import type { ExecutionContext, Type } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { RequestMethod } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { ReleaseCatalogueAdmissionService } from '../../release-catalogue/release-catalogue-admission.service';
+import { ReleaseDisableStateService } from '../../release-control/release-disable-state.service';
+import { v1Db } from './message-v1-disabled.spec-helper';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -51,50 +55,39 @@ const HANDLERS = CONTROLLERS.flatMap((controller) =>
     .filter(
       (name) =>
         name !== 'constructor' &&
-        Reflect.hasMetadata(
-          METHOD_METADATA,
-          controller.prototype[name as never],
-        ),
+        Reflect.hasMetadata(METHOD_METADATA, controller.prototype[name]),
     )
     .map((name) => ({
       controller,
       name,
       method: Reflect.getMetadata(
         METHOD_METADATA,
-        controller.prototype[name as never],
+        controller.prototype[name],
       ) as RequestMethod,
-      handler: controller.prototype[name as never] as () => unknown,
+      handler: controller.prototype[name] as () => unknown,
       path: Reflect.getMetadata(
         PATH_METADATA,
-        controller.prototype[name as never],
+        controller.prototype[name],
       ) as string,
     })),
 );
 
 function ctx(entry: (typeof HANDLERS)[number]): ExecutionContext {
-  return {
-    getHandler: () => entry.handler,
-    getClass: () => entry.controller,
-    getType: () => 'http',
-    switchToHttp: () => ({ getRequest: () => ({}) }),
-  } as never;
+  return new ExecutionContextHost([{}], entry.controller, entry.handler);
 }
 
 function gate() {
-  const catalogue = new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {
-    admittedOperationIds: jest.fn().mockResolvedValue(new Set()),
-  } as never);
-  const state = {
+  const catalogue = new ReleaseCatalogueGateService(
+    RELEASE_CATALOGUE_ENTRIES,
+    new ReleaseCatalogueAdmissionService(v1Db().prisma, ''),
+  );
+  const state = Object.assign(new ReleaseDisableStateService(v1Db().prisma), {
     isDisabled: jest.fn().mockResolvedValue(false),
     isDisabledFresh: jest.fn().mockResolvedValue(false),
-  };
+  });
   return {
     catalogue,
-    guard: new ReleaseOperationGuard(
-      { getAllAndOverride: () => undefined } as never,
-      state as never,
-      catalogue,
-    ),
+    guard: new ReleaseOperationGuard(new Reflector(), state, catalogue),
   };
 }
 
@@ -186,7 +179,9 @@ describe('message routes under the V1 release gate (disabled in V1)', () => {
         app.useGlobalGuards(
           new ReleaseOperationGuard(
             new Reflector(),
-            { isDisabledFresh: async () => false } as never,
+            Object.assign(new ReleaseDisableStateService(v1Db().prisma), {
+              isDisabledFresh: async () => false,
+            }),
             catalogue,
           ),
         );

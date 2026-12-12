@@ -33,6 +33,7 @@ jest.mock('./message-audience-revalidate.helper', () => ({
 }));
 
 import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
+import { RecordBoundariesMessageDispatchService } from './record-boundaries-message-dispatch.service';
 import {
   V1_ACTOR,
   V1_INTENT,
@@ -49,8 +50,8 @@ const TITLE =
 function send(options: V1DbOptions, body = 'hello', files?: string[]) {
   const db = v1Db(options);
   const service = new RecordBoundariesMessageDirectService(
-    db.prisma as never,
-    { resume: jest.fn() } as never,
+    db.prisma,
+    new RecordBoundariesMessageDispatchService(db.prisma),
   );
   const result = service.send(V1_ACTOR, V1_TENANT, ['teacher'], {
     intent_id: V1_INTENT,
@@ -58,7 +59,7 @@ function send(options: V1DbOptions, body = 'hello', files?: string[]) {
     recipient_user_id: V1_RECIPIENT,
     body,
     attachment_file_ids: files,
-  } as never);
+  });
   return { db, result };
 }
 

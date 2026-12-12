@@ -30,7 +30,7 @@ const dto = {
   intent_id: V1_INTENT,
   group_id: V1_SCHOOL,
   body: 'hello group',
-} as never;
+};
 
 /** The refusal code, whether the service throws it or rejects with it. */
 async function refusalCode(roles: string[]): Promise<string | undefined> {
@@ -71,7 +71,7 @@ describe('FR-029 group message refusal (disabled in V1)', () => {
   it(`${TITLE}: a caller-supplied member list is never current authority and no query is issued`, async () => {
     const { prisma } = v1Db();
     const current = await currentRecipients(
-      prisma as never,
+      prisma,
       {
         tenant_id: V1_TENANT,
         organization_id: V1_SCHOOL,

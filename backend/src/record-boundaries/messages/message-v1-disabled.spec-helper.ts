@@ -4,6 +4,8 @@
  * (block read, attachment acceptance, snapshot sanitizer, admission) are the
  * production code.
  */
+import { PrismaService } from '../../prisma/prisma.service';
+jest.mock('../../prisma/prisma.service');
 export const V1_ACTOR = '11111111-1111-4111-8111-111111111111';
 export const V1_TENANT = '22222222-2222-4222-8222-222222222222';
 export const V1_SCHOOL = '33333333-3333-4333-8333-333333333333';
@@ -36,7 +38,7 @@ export function v1Db(options: V1DbOptions = {}) {
     },
     audit_logs: { create: jest.fn(() => Promise.resolve({})) },
   };
-  const prisma = {
+  const prisma = Object.assign(new PrismaService(), {
     ...tx,
     file_records: {
       ...tx.file_records,
@@ -45,6 +47,6 @@ export function v1Db(options: V1DbOptions = {}) {
       ),
     },
     $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
-  };
+  });
   return { prisma, tx, snapshotCreate, blockFind };
 }

@@ -24,7 +24,14 @@ export function markPrincipalBudgetRefusal(req: object, sub: string): void {
   REFUSED_PRINCIPALS.set(req, sub);
 }
 
-type SignalRequest = { user?: { tenant_id?: unknown } | null };
+type SignalRequest = {
+  user?: {
+    sub?: unknown;
+    tenant_id?: unknown;
+    actorSub?: unknown;
+    impersonationSessionId?: unknown;
+  } | null;
+};
 
 export async function recordPrincipalBudgetRefusal(
   deps: { storage: ThrottlerStorage; prisma: PrismaService },
@@ -49,7 +56,17 @@ export async function recordPrincipalBudgetRefusal(
   // request's authorization snapshot (the one principal-resolution boundary
   // every guard shares, INV-TENANCY-001), never a lookup of our own. The
   // snapshot must belong to the refused principal.
-  const claimed = req.user?.tenant_id;
+  // req.user.tenant_id is the tenant of req.user.sub, so it is the refused
+  // principal's tenant only when that principal acts as itself. A support
+  // impersonation session is metered on its REAL actor (actorSub) while
+  // req.user.tenant_id is the TARGET's tenant: never record the actor there.
+  const user = req.user;
+  const actsAsItself =
+    !!user &&
+    user.sub === sub &&
+    !user.actorSub &&
+    !user.impersonationSessionId;
+  const claimed = actsAsItself ? user.tenant_id : undefined;
   let tenantId: string | null | undefined =
     typeof claimed === 'string' && claimed.length > 0 ? claimed : undefined;
   if (tenantId === undefined) {

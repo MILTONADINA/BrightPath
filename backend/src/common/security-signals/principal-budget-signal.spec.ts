@@ -18,7 +18,11 @@ import {
   EnumerationSignalFilter,
   EnumerationSignalInterceptor,
 } from './enumeration-signal.interceptor';
-import { PRINCIPAL_BUDGET_EVENT_TYPE } from './principal-budget-signal.helper';
+import {
+  markPrincipalBudgetRefusal,
+  PRINCIPAL_BUDGET_EVENT_TYPE,
+  PrincipalBudgetException,
+} from './principal-budget-signal.helper';
 import { requestSnapshotReads } from '../../auth/request-snapshot-prisma.spec-helper';
 
 const SECRET = 'test-jwt-secret';
@@ -26,6 +30,7 @@ const URL_ = 'https://proj.supabase.co';
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const PRINCIPAL_A = '00000000-0000-4000-8000-0000000000b1';
 const PRINCIPAL_B = '00000000-0000-4000-8000-0000000000b2';
+const TARGET_TENANT = '00000000-0000-4000-8000-0000000000a2';
 const token = (sub: string) =>
   jwt.sign({ sub, role: 'authenticated' }, SECRET, {
     algorithm: 'HS256',
@@ -218,5 +223,46 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
     );
     const outcomes = await enumerate(PRINCIPAL_A, 45);
     expect(outcomes.slice(40).every((o) => o.status === 429)).toBe(true);
+  });
+
+  // Batch 74 verifier F1: during BFF support impersonation the budget meters
+  // the REAL actor (actorSub), while req.user.tenant_id is the TARGET's
+  // tenant. The event must never put the actor into the target tenant.
+  it('an impersonating support actor is never recorded in the target tenant', async () => {
+    const req = {
+      method: 'GET',
+      path: '/x',
+      ip: '10.0.0.7',
+      headers: {},
+      user: {
+        sub: PRINCIPAL_B,
+        actorSub: PRINCIPAL_A,
+        impersonationSessionId: 'imp-1',
+        tenant_id: TARGET_TENANT,
+      },
+    };
+    markPrincipalBudgetRefusal(req, PRINCIPAL_A);
+    await observe(req, new PrincipalBudgetException());
+    expect(created.filter((r) => r.data.tenant_id === TARGET_TENANT)).toEqual(
+      [],
+    );
+    expect(created.every((r) => r.data.user_id === PRINCIPAL_A)).toBe(true);
+  });
+
+  it('control: a principal acting as itself is recorded under its own tenant', async () => {
+    const req = {
+      method: 'GET',
+      path: '/x',
+      ip: '10.0.0.7',
+      headers: {},
+      user: { sub: PRINCIPAL_A, tenant_id: TARGET_TENANT },
+    };
+    markPrincipalBudgetRefusal(req, PRINCIPAL_A);
+    await observe(req, new PrincipalBudgetException());
+    expect(created).toHaveLength(1);
+    expect(created[0].data).toMatchObject({
+      tenant_id: TARGET_TENANT,
+      user_id: PRINCIPAL_A,
+    });
   });
 });

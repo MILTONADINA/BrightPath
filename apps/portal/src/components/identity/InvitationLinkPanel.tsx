@@ -15,9 +15,8 @@ import { IDENTITY_COPY } from "./identity-copy";
 import { IDENTITY_TARGET_SX } from "./identity-state";
 
 /** The words one one-time-link screen uses; invitation and reset share the panel. */
-type LinkPanelCopy = Pick<
-  typeof IDENTITY_COPY.invite,
-  "linkLabel" | "linkShownOnce" | "linkCopy" | "linkCopied" | "linkHide" | "linkGone"
+type LinkPanelCopy = Readonly<
+  Record<"linkLabel" | "linkShownOnce" | "linkCopy" | "linkCopied" | "linkHide" | "linkGone", string>
 >;
 
 interface InvitationLinkPanelProps {

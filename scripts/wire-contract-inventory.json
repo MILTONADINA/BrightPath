@@ -478,21 +478,21 @@
       "table": "accounting_policy_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:119"
     },
     {
       "model": "accounting_policy_versions",
       "table": "accounting_policy_versions",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:119"
     },
     {
       "model": "accounting_policy_versions",
       "table": "accounting_policy_versions",
       "field": "rate",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:119"
     },
     {
       "model": "activity_assessments",
@@ -674,21 +674,21 @@
       "table": "asset_acquisitions",
       "field": "acquired_on",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:100"
     },
     {
       "model": "asset_acquisitions",
       "table": "asset_acquisitions",
       "field": "purchase_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:100"
     },
     {
       "model": "asset_acquisitions",
       "table": "asset_acquisitions",
       "field": "warranty_expiry",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:100"
     },
     {
       "model": "asset_categories",
@@ -758,28 +758,28 @@
       "table": "assets",
       "field": "current_value",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:26"
     },
     {
       "model": "assets",
       "table": "assets",
       "field": "purchase_date",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:26"
     },
     {
       "model": "assets",
       "table": "assets",
       "field": "purchase_price",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:26"
     },
     {
       "model": "assets",
       "table": "assets",
       "field": "warranty_expiry",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:26"
     },
     {
       "model": "assignment_results",
@@ -898,7 +898,7 @@
       "table": "behavior_incidents",
       "field": "incident_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-appeal-decision.service.ts:70"
+      "serializer": "backend/src/disciplinary/conduct/conduct-appeal-decision.service.ts:71"
     },
     {
       "model": "boarding_roll_calls",
@@ -954,7 +954,7 @@
       "table": "class_subjects",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-structure.helper.ts:229"
+      "serializer": "backend/src/academic/academic-structure.helper.ts:246"
     },
     {
       "model": "clinic_visits",
@@ -1150,42 +1150,42 @@
       "table": "disciplinary_hearings",
       "field": "appeal_deadline",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:48"
+      "serializer": "backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:49"
     },
     {
       "model": "disciplinary_sanctions",
       "table": "disciplinary_sanctions",
       "field": "appeal_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:68"
     },
     {
       "model": "disciplinary_sanctions",
       "table": "disciplinary_sanctions",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:68"
     },
     {
       "model": "disciplinary_sanctions",
       "table": "disciplinary_sanctions",
       "field": "fine_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:68"
     },
     {
       "model": "disciplinary_sanctions",
       "table": "disciplinary_sanctions",
       "field": "served_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:68"
     },
     {
       "model": "disciplinary_sanctions",
       "table": "disciplinary_sanctions",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:68"
     },
     {
       "model": "discipline_actions",
@@ -1325,14 +1325,14 @@
       "table": "finance_fee_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:101"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:102"
     },
     {
       "model": "finance_obligation_batch_items",
       "table": "finance_obligation_batch_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:149"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:150"
     },
     {
       "model": "finance_obligation_batches",
@@ -1731,14 +1731,14 @@
       "table": "invoice_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/fee-structure-update.helper.ts:88"
+      "serializer": "backend/src/finance/fee-structure-update.helper.ts:89"
     },
     {
       "model": "invoice_items",
       "table": "invoice_items",
       "field": "unit_price",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/fee-structure-update.helper.ts:88"
+      "serializer": "backend/src/finance/fee-structure-update.helper.ts:89"
     },
     {
       "model": "invoices",
@@ -2200,7 +2200,7 @@
       "table": "participation_indicator_values",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/analytics/analytics-collection-policy-prisma.store.ts:116"
+      "serializer": "backend/src/analytics/analytics-collection-policy-prisma.store.ts:117"
     },
     {
       "model": "payment_events",
@@ -2718,14 +2718,14 @@
       "table": "research_calendar_intervals",
       "field": "end_day",
       "kind": "Date",
-      "serializer": "backend/src/university/university-research-calendar.service.ts:139"
+      "serializer": "backend/src/university/university-research-calendar.service.ts:140"
     },
     {
       "model": "research_calendar_intervals",
       "table": "research_calendar_intervals",
       "field": "start_day",
       "kind": "Date",
-      "serializer": "backend/src/university/university-research-calendar.service.ts:139"
+      "serializer": "backend/src/university/university-research-calendar.service.ts:140"
     },
     {
       "model": "research_projects",
@@ -3306,7 +3306,7 @@
       "table": "tertiary_registration_fee_obligations",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/university/university-registration-outcome.helper.ts:185"
+      "serializer": "backend/src/university/university-registration-outcome.helper.ts:186"
     },
     {
       "model": "tertiary_registration_policies",
@@ -3327,7 +3327,7 @@
       "table": "tertiary_waitlist_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-waitlist.helper.ts:44"
+      "serializer": "backend/src/university/university-waitlist.helper.ts:45"
     },
     {
       "model": "tertiary_workload_rule_versions",

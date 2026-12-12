@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -33,6 +34,10 @@ const leaves = { tenantId: TENANT, leafIds: [A, B] };
 function tx<T extends Record<string, unknown>>(tables: T) {
   const db: any = { ...tables };
   db.audit_logs = db.audit_logs ?? { create: jest.fn().mockResolvedValue({}) };
+  // Audited writers append a chained audit fact in the same transaction (#894).
+  const facts = auditFactsFake();
+  db.audit_facts = db.audit_facts ?? facts.audit_facts;
+  db.$executeRaw = db.$executeRaw ?? facts.$executeRaw;
   db.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(db));
   return db;
 }

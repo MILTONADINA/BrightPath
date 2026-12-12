@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import type { ExecutionContext } from '@nestjs/common';
 import { unconfirmedAcceptTransaction } from './identity-confirmed-email.spec-helper';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -445,6 +446,7 @@ function deps(reason: InvitationRefusalReason) {
   const audits: Array<Record<string, unknown>> = [];
   const prisma = {
     identity_invitations: { findUnique: jest.fn(() => Promise.resolve(s.row)) },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         audits.push(data);

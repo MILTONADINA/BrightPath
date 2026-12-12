@@ -21,6 +21,7 @@ import {
   noTimeZonePolicy,
 } from './university-research-calendar.helper';
 import type { RecordCalendarIntervalDto } from './dto/university-research-calendar.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -100,7 +101,7 @@ export class UniversityResearchCalendarService {
             recorded_by: userId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

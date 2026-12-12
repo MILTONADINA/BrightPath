@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { RecognitionPrismaStore } from './recognition-prisma.store';
 
@@ -99,6 +100,7 @@ describe('RecognitionPrismaStore', () => {
     const tx = {
       recognition_awards: { create: jest.fn() },
       recognition_audience_history: { create: jest.fn() },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma = {

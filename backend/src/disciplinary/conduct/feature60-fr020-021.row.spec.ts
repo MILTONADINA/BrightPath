@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -81,6 +82,7 @@ function transactionalStore(failAudit: boolean) {
         };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async () => {
         if (failAudit) throw new Error('audit store down');
@@ -319,6 +321,7 @@ describe('feature 60 FR-020 / FR-021 row proofs', () => {
           request_digest: 'x',
         }),
       },
+      ...auditFactsFake(),
       audit_logs: {
         create: jest.fn(async () => {
           if (failAudit) throw new Error('audit store down');

@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
 import type { TimetableVersionExceptionDto } from './dto/timetable-version.dto';
 import { timetableIntentConflict } from './timetable-version-errors.helper';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 export interface TimetableExceptionView {
   id: string;
@@ -148,6 +150,18 @@ export async function writeException(
           },
         },
       });
+      // The chained fact, in the same transaction (feature 15 FR-003).
+      await appendAuditFact(
+        tx,
+        userMutationFact({
+          tenantId,
+          organizationId: org,
+          operation: 'timetable.version.exception_record',
+          actorId,
+          intentId: dto.intent_id,
+          targetRef: `timetable_clash_exceptions:${created.id}`,
+        }),
+      );
       return created;
     });
     return viewOf(row);

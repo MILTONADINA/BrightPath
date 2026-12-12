@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { FinanceWaiverService } from './finance-waiver.service';
@@ -40,6 +41,7 @@ function setup() {
       updateMany: jest.fn(),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),

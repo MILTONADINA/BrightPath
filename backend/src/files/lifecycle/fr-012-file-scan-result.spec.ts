@@ -30,7 +30,7 @@ jest.mock('./file-lifecycle-policy', () => ({
 const POLICY = FILE_CONTENT_POLICY_VERSION;
 const OBJECT_ID = '99999999-9999-4999-8999-999999999999';
 
-describe('FR-012 decision table', () => {
+describe('feature 15 BP-FILE-SCAN-001 FR-012 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): decision table', () => {
   const decide = (
     state: string,
     outcome: any,
@@ -133,7 +133,7 @@ describe('FR-012 decision table', () => {
   });
 });
 
-describe('FR-012 scan-result reconciliation', () => {
+describe('feature 15 BP-FILE-SCAN-001 FR-012 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): scan-result reconciliation', () => {
   let db: FakeLifecycleDb;
   let service: FileScanResultService;
 

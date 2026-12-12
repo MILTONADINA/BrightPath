@@ -17,6 +17,7 @@ import {
   AttendancePolicyConfigurationDto,
   CreatePolicyDraftDto,
 } from './dto/attendance-policy.dto';
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-organization-scope.helper', () => ({
   ...jest.requireActual('./attendance-organization-scope.helper'),
@@ -74,6 +75,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
     },
     $transaction: jest.fn(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsTableFake(),
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
@@ -199,7 +201,8 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       intent_id: OTHER_INTENT,
     });
 
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    // The publish call, then the audit chain lock (feature 15 FR-003).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     const values = prisma.$executeRaw.mock.calls[0].slice(1);
     expect(values).toEqual(
       expect.arrayContaining([TENANT, ORG, VERSION, ACTOR, OTHER_INTENT]),

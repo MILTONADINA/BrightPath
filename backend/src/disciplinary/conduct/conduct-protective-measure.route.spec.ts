@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   ForbiddenException,
@@ -102,6 +103,7 @@ function prismaWith(opts: {
         },
       ),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

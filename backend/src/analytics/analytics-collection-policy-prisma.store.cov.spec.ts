@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import {
   AnalyticsCollectionPolicyPrismaStore,
@@ -18,6 +19,7 @@ function build() {
       deleteMany: jest.fn().mockResolvedValue({ count: 4 }),
     },
     $executeRaw: jest.fn().mockResolvedValue(5),
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma: Record<string, any> = {
@@ -131,7 +133,12 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
   it('commitVersion with empty plan purges nothing', async () => {
     const { tx, store } = build();
     expect(await store.commitVersion(scope, row, [])).toEqual({});
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    // Only the chained audit fact's per-tenant lock (feature 15 FR-003) runs.
+    const purges = tx.$executeRaw.mock.calls.filter(
+      ([sql]: [TemplateStringsArray]) =>
+        !sql.join('').includes('pg_advisory_xact_lock'),
+    );
+    expect(purges).toHaveLength(0);
     const { tx: tx2, store: s2 } = build();
     await s2.commitVersion(scope, row, [
       { projection: 'recognition_audience_history' },

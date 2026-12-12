@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { applyEthicsTransition } from './university-research-ethics-transition.helper';
 import { transitionDigest } from './university-research-ethics.helper';
@@ -29,6 +30,7 @@ function setup(current: unknown) {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       findFirstOrThrow: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {

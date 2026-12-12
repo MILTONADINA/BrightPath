@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConductProtectiveMeasureService } from './conduct-protective-measure.service';
@@ -59,6 +60,7 @@ describe('ConductProtectiveMeasureService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -127,7 +129,9 @@ describe('ConductProtectiveMeasureService', () => {
     ).resolves.toMatchObject({ replayed: false });
     expect([...touched].sort()).toEqual(
       [
+        '$executeRaw',
         '$transaction',
+        'audit_facts',
         'audit_logs',
         'behavior_incidents',
         'conduct_protective_measures',

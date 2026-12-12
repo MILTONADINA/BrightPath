@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
@@ -63,10 +64,8 @@ const METHODS = [
 
 /** The double: a PrismaService whose every listed model method is a jest.fn. */
 export type TvetPrismaDouble = PrismaService &
-  Record<
-    (typeof MODELS)[number],
-    Record<(typeof METHODS)[number], jest.Mock>
-  > & {
+  Record<(typeof MODELS)[number], Record<(typeof METHODS)[number], jest.Mock>> &
+  ReturnType<typeof auditFactsFake> & {
     $transaction: jest.Mock;
   };
 
@@ -78,6 +77,7 @@ export function makeTvetPrisma(): TvetPrismaDouble {
     for (const fn of METHODS) model[fn] = jest.fn();
     prisma[m] = model;
   }
+  Object.assign(prisma, auditFactsFake());
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
   return prisma as never;
 }

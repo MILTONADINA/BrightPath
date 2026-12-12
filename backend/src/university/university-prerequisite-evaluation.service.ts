@@ -19,6 +19,7 @@ import {
   overallOutcome,
   type PrerequisiteEvaluationResult,
 } from './university-prerequisite-evaluation.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * UniversityPrerequisiteEvaluationService — FR-006 / BP-BLUEPRINT-0506-001.
@@ -144,7 +145,7 @@ export class UniversityPrerequisiteEvaluationService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: context.tenantId,
         user_id: context.userId,

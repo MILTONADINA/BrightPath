@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -142,6 +143,8 @@ function memoryPrisma() {
   ) as Record<TableName, MemoryTable>;
   const client: Record<string, unknown> = {};
   const prisma = Object.assign(client, {
+    // Audited writers append a chained audit fact in the same transaction (#894).
+    ...auditFactsFake(),
     ...tables,
     // Raw on-time submission count; learner A has 5, learner B has 2.
     $queryRaw: jest.fn(async (sql: { values: unknown[] }) => [

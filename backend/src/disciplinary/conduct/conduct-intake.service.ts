@@ -14,6 +14,7 @@ import {
   localDateInZone,
   runConductGate,
 } from './conduct-intake.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const INTENT_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -138,7 +139,7 @@ export class ConductIntakeService {
             created_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

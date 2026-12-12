@@ -5,6 +5,7 @@ import type {
   ChangeAssessmentDto,
   DefineAssessmentDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * PR #562 finding 2 (FR-004, US-02.2). A live assignment must be an ACTIVE class section whose
@@ -260,6 +261,7 @@ function makeTx() {
       findUnique: jest.fn(async () => null),
       create: jest.fn(async () => ({})),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   return { tx, creates };

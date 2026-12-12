@@ -102,7 +102,7 @@ function setup(opts: {
   return { service, prisma, storage, holds };
 }
 
-describe('FR-010 read a private file under current authority', () => {
+describe('feature 15 BP-FILE-READ-001 FR-010 NOT_PROVEN (file read clauses proven here; criterion 0188-R02 also needs report publication and delivery evidence): read a private file under current authority', () => {
   it('is denied before any domain read while disabled (OWNER-FILE-001)', async () => {
     const { service, prisma } = setup({ enabled: false });
     await expect(
@@ -178,6 +178,36 @@ describe('FR-010 read a private file under current authority', () => {
       CAPABILITY_TTL_SECONDS * 1000 + 1000,
     );
     expect(env.residual_exposure.non_recallable).toBe(true);
+  });
+
+  it('renewal or a replay after a lost response re-checks authority and issues afresh; after revocation it discloses nothing', async () => {
+    const holds = jest
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
+    const { service, storage } = setup({ mode: 'CAPABILITY', holds });
+    const first = await service.envelope(
+      OBJECT,
+      { variant: 'original' },
+      caller,
+    );
+    // The response was lost: the same request again is a fresh, bounded issue
+    // under a fresh authority check, not a stored capability played back.
+    const renewed = await service.envelope(
+      OBJECT,
+      { variant: 'original' },
+      caller,
+    );
+    expect(first.capability).toBeDefined();
+    expect(renewed.capability).toBeDefined();
+    expect(storage.sign).toHaveBeenCalledTimes(2);
+    expect(holds).toHaveBeenCalledTimes(2);
+    // Authority revoked: renewal is refused and nothing new is issued.
+    await expect(
+      service.envelope(OBJECT, { variant: 'original' }, caller),
+    ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
+    expect(storage.sign).toHaveBeenCalledTimes(2);
   });
 
   it('provider refusal to issue discloses nothing', async () => {
@@ -258,7 +288,7 @@ describe('FR-010 read a private file under current authority', () => {
   });
 });
 
-describe('FR-010 provider failure and variant refusal', () => {
+describe('feature 15 BP-FILE-READ-001 FR-010 NOT_PROVEN (file read clauses proven here; criterion 0188-R02 also needs report publication and delivery evidence): provider failure and variant refusal', () => {
   it('a provider failure on a proxied chunk is PROVIDER_UNAVAILABLE and no bytes leave', async () => {
     const { service, prisma } = setup({ readFails: true });
     await expect(

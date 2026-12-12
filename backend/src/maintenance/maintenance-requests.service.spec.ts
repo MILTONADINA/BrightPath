@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { MaintenanceRequestsService } from './maintenance-requests.service';
@@ -399,6 +400,7 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
       }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
   };
   const db = {

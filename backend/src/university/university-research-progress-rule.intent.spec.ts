@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { UniversityResearchProgressRuleService } from './university-research-progress-rule.service';
@@ -27,6 +28,7 @@ function setup() {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {

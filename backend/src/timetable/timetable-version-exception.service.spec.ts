@@ -118,6 +118,37 @@ describe('FR-003 / US-89.2 collisions are evaluated by NestJS: a reasoned except
     ).toMatchObject({ state: 'draft' });
   });
 
+  // Feature 15 FR-002/FR-003: the chained fact is appended inside the same
+  // transaction callback, ids only; its failure fails the transaction.
+  it('FR-003 appends one chained MUTATION fact in the exception transaction, without the reason', async () => {
+    const { prisma, service } = await build();
+    await service.record(ACTOR, TENANT, SCOPE, DRAFT, body);
+    expect(prisma.audit_facts.create).toHaveBeenCalledTimes(1);
+    const fact = prisma.audit_facts.create.mock.calls[0][0].data;
+    expect(fact).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      fact_class: 'MUTATION',
+      catalogue_operation_id: 'timetable.version.exception_record',
+      intent_id: INTENT,
+      principal_id: ACTOR,
+      target_ref: 'timetable_clash_exceptions:ex-1',
+    });
+    expect(
+      JSON.stringify(fact, (_k, v: unknown) =>
+        typeof v === 'bigint' ? v.toString() : v,
+      ),
+    ).not.toContain(body.reason);
+  });
+
+  it('FR-003 fails the exception transaction when the chained fact write fails', async () => {
+    const { prisma, service } = await build();
+    prisma.audit_facts.create.mockRejectedValue(new Error('injected'));
+    await expect(
+      service.record(ACTOR, TENANT, SCOPE, DRAFT, body),
+    ).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
+  });
+
   it('FR-003 rejects the overlap when there is no collision to excuse', async () => {
     const { prisma, service } = await build();
     prisma.$queryRaw.mockResolvedValue([{ report: [] }]);

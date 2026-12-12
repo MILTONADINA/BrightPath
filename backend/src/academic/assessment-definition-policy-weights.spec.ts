@@ -6,6 +6,7 @@ import type {
   DefineAssessmentDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * PR #548 finding 2 (FR-002, US-02.2). A definition's component is resolved against the bound
@@ -134,6 +135,7 @@ function makeStub(
       findUnique: jest.fn(async () => null),
       create: jest.fn(async () => ({})),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   const prisma = {
@@ -261,6 +263,30 @@ describe('FR-002 definition weights resolve against the bound policy', () => {
       version: 1,
     });
     expect(creates.version).toHaveBeenCalledTimes(1);
+  });
+
+  // Feature 15 FR-002/FR-003: the definition write appends one chained fact
+  // in its transaction; a failed fact write fails the definition.
+  it('define appends one chained MUTATION fact for academic.assessment_definition.define', async () => {
+    const { prisma, tx } = makeStub('30');
+    await define(prisma, 'test', '30');
+    expect(tx.audit_facts.create).toHaveBeenCalledTimes(1);
+    expect(tx.audit_facts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      fact_class: 'MUTATION',
+      catalogue_operation_id: 'academic.assessment_definition.define',
+      principal_id: ACTOR,
+      decision: 'ALLOWED',
+    });
+  });
+
+  it('define fails with AUDIT_WRITE_FAILED when the chained fact write fails', async () => {
+    const { prisma, tx } = makeStub('30');
+    tx.audit_facts.create.mockRejectedValue(new Error('injected'));
+    await expect(define(prisma, 'test', '30')).rejects.toMatchObject({
+      code: 'AUDIT.WRITE.FAILED',
+    });
   });
 
   it('FR-002: supersession refuses a weight of 100 for component test (WEIGHT_POLICY_MISMATCH) and keeps version 1', async () => {

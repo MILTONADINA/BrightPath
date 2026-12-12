@@ -1,5 +1,6 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
+import { expectRouteDenied } from './full-commercial-platform.helpers';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
@@ -156,3 +157,15 @@ declareAssessmentJourneys();
 
 // The administrator's academic setup journeys (list A rows 15-19), same sign-in.
 declareAcademicSetupJourneys();
+
+// List A role boundary for the school administrator (moved from list-a-role-boundaries.spec.ts): this file
+// already signs the administrator in, so the boundary adds no sign-in to the login budget (harness.check.ts).
+declareListAJourney('role boundary school administrator', ['admin'], {}, () =>
+  test.describe('list A role boundaries: school administrator', () => {
+    test('BP-GRANT-ISSUE-001 (platform scope; route guard only, backend refusal NOT_PROVEN here): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
+      adminPage: page,
+    }) => {
+      await expectRouteDenied(page, '/platform-admin/platform-grants', /platform access/i);
+    });
+  })
+);

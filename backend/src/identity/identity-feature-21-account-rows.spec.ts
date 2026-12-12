@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -363,6 +364,7 @@ function world(roles: Array<Record<string, unknown>>) {
         return Promise.resolve(row);
       },
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: ({ data: row }: { data: Record<string, unknown> }) => {
         d.audit_logs.push({ ...row });

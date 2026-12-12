@@ -80,7 +80,18 @@ jobs:
         # backend-clean-no-app-env-v1) admits none, and unit specs must be
         # hermetic. Injected SUPABASE_*/FRONTEND_URL values leaked into specs
         # via ConfigService/process.env and failed 3 specs that the masked canonical battery passed.
-        run: npm run test:cov -- --passWithNoTests --maxWorkers=2
+        #
+        # One jest worker, not two. A self-hosted runner slot is a container capped at
+        # 10 GB (BP_RUNNER_MEMORY, scripts/ops/local-actions-runner.sh). On a cold
+        # ts-jest cache a worker reaches about 5 GB resident, so two workers plus the
+        # parent hit the cap: the slot's kernel log recorded "Memory cgroup out of
+        # memory" kills of ~5 GB jest workers (2026-12-11, PRs #871 and #875), and
+        # jest reported "worker ... was terminated ... signal=SIGKILL" for the suite
+        # it was running. The package.json workerIdleMemoryLimit (2GB) cannot prevent
+        # this: jest compares it with heapUsed, and only between test files. With
+        # workerIdleMemoryLimit set, jest 30 keeps --maxWorkers=1 out of process and
+        # still recycles the worker, so the run does not fall back to in-band.
+        run: npm run test:cov -- --passWithNoTests --maxWorkers=1
         env:
           NODE_OPTIONS: '--max-old-space-size=8192'
 

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -85,6 +86,7 @@ function investigationPrisma(
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };
@@ -222,6 +224,7 @@ describe('US-60.1 triage before investigation', () => {
       },
       conduct_allegations: { findFirst: () => ({ id: 'alg-1' }) },
       conduct_policy_versions: { findFirst: () => POLICY },
+      ...auditFactsFake(),
       audit_logs: { create: () => ({}) },
     };
     const prisma: object = new Proxy(
@@ -229,6 +232,8 @@ describe('US-60.1 triage before investigation', () => {
       {
         get(_target, model) {
           if (typeof model !== 'string' || model === 'then') return undefined;
+          // The chained audit fact's per-tenant lock (feature 15 FR-003).
+          if (model === '$executeRaw') return () => Promise.resolve(0);
           if (model === '$transaction') {
             return (run: (tx: unknown) => unknown) => run(prisma);
           }
@@ -296,6 +301,8 @@ describe('US-60.1 triage before investigation', () => {
       [
         'audit_logs.create',
         'audit_logs.create',
+        'audit_facts.create',
+        'audit_facts.create',
         'conduct_measure_reviews.create',
         'conduct_protective_measures.create',
       ].sort(),
@@ -307,7 +314,11 @@ describe('US-60.1 triage before investigation', () => {
     expect(calls.some(({ model }) => model === 'conduct_evidence_items')).toBe(
       false,
     );
-    expect(JSON.stringify(writes)).not.toContain('learner_status');
+    expect(
+      JSON.stringify(writes, (_k, v: unknown) =>
+        typeof v === 'bigint' ? v.toString() : v,
+      ),
+    ).not.toContain('learner_status');
   });
 
   it('US-60.1: emergency or protective action never updates an allegation or removes evidence', () => {

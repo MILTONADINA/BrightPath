@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -55,6 +56,7 @@ function fakePrisma(opts: { failAudit?: boolean } = {}) {
           return data;
         }),
       },
+      ...auditFactsFake(),
       audit_logs: {
         create: jest.fn(async ({ data }: { data: Row }) => {
           if (opts.failAudit && data.action === 'identity.context.selected') {

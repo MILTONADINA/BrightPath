@@ -84,6 +84,7 @@ export async function supersedeCurrentPolicy(
       version: created.version,
       superseded_version: current.version,
     },
+    'academic.assessment_policy.supersede',
   );
   return toPolicyVersionDto({
     ...row,

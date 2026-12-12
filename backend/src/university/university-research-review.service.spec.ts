@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { UniversityResearchReviewService } from './university-research-review.service';
@@ -35,6 +36,7 @@ describe('FR-006 panel decision feedback (UniversityResearchReviewService)', () 
 
   const mockTx = {
     research_proposal_reviews: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -43,6 +45,7 @@ describe('FR-006 panel decision feedback (UniversityResearchReviewService)', () 
     staff: { findFirst: jest.fn() },
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_reviews: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

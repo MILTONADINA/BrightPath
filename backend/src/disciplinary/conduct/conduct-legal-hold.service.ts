@@ -8,6 +8,7 @@ import {
   loadScopedEvidenceItem,
   resolveEvidenceScope,
 } from './conduct-evidence-custody.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const HOLD_REUSED_MESSAGE = 'intent_id was already used for another request';
 
@@ -72,7 +73,7 @@ export class ConductLegalHoldService {
             placed_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

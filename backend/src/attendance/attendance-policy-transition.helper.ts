@@ -15,6 +15,7 @@ import type {
 import { publishReplayOrRefuse } from './attendance-policy-replay.helper';
 import { PublishPolicyDto } from './dto/attendance-policy.dto';
 import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
+import { attendanceMutationFact } from './attendance-audit-fact.helper';
 
 export interface PolicyPublishTransitionInput {
   readonly actorId: string;
@@ -91,7 +92,18 @@ export async function publishPolicyTransition(
           resourceType: auditNames.resourceType,
           resourceId: row.id,
         },
-        { tx },
+        {
+          tx,
+          fact: attendanceMutationFact({
+            tenantId,
+            organizationId,
+            operation: 'attendance.policy.publish',
+            actorId,
+            intentId: dto.intent_id,
+            outcomeVersion: row.version_no + 1,
+            targetRef: `attendance_policy_versions:${row.id}`,
+          }),
+        },
       );
     });
   } catch (error) {

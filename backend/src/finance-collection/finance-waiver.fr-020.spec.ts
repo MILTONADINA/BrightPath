@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { FinanceWaiverService } from './finance-waiver.service';
@@ -56,6 +57,7 @@ function harness(
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -240,5 +242,52 @@ describe('FR-020 finance waivers', () => {
         }),
       }),
     );
+  });
+
+  it('FR-002 FR-003 appends one chained MUTATION fact per waiver step, with ids only', async () => {
+    const h = harness();
+    await h.service.request(TENANT, scope, REQUESTER, request);
+    h.tx.finance_waivers.findFirst.mockResolvedValueOnce({
+      id: 'w1',
+      invoice_id: INVOICE,
+      organization_id: SCHOOL,
+      amount: new Prisma.Decimal('400.00'),
+      currency: 'KES',
+      status: 'requested',
+      requested_by: REQUESTER,
+      version: 1,
+      decision_intent_id: null,
+    });
+    await h.service.decide('w1', TENANT, scope, APPROVER, {
+      intent_id: '88888888-8888-4888-8888-888888888888',
+      decision: 'apply',
+    });
+    const facts = h.tx.audit_facts.create.mock.calls.map(
+      ([arg]: [{ data: Record<string, unknown> }]) => arg.data,
+    );
+    expect(
+      facts.map((f: Record<string, unknown>) => f.catalogue_operation_id),
+    ).toEqual(['finance.waiver.request', 'finance.waiver.decide']);
+    for (const fact of facts) {
+      expect(fact).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        fact_class: 'MUTATION',
+        target_ref: 'FinanceWaiver:w1',
+      });
+      const text = JSON.stringify(fact, (_k, v: unknown) =>
+        typeof v === 'bigint' ? v.toString() : v,
+      );
+      expect(text).not.toContain('400.00');
+      expect(text).not.toContain('Bursary');
+    }
+  });
+
+  it('FR-003 a failed chained fact fails the waiver request', async () => {
+    const h = harness();
+    h.tx.audit_facts.create.mockRejectedValueOnce(new Error('fact down'));
+    await expect(
+      h.service.request(TENANT, scope, REQUESTER, request),
+    ).rejects.toMatchObject({ response: { code: 'AUDIT.WRITE.FAILED' } });
   });
 });

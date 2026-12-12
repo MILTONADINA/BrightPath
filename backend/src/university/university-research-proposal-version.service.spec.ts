@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
@@ -58,6 +59,7 @@ describe('FR-003 immutable proposal versions (UniversityResearchProposalVersionS
   const mockTx = {
     research_proposal_versions: { findFirst: jest.fn(), create: jest.fn() },
     research_projects: { updateMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 

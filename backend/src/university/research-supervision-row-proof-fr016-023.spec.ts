@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 // BPB-RESEARCH-SUPERVISION row proof - one executable test per spec row
 // FR-016..FR-023 (BP-BLUEPRINT-0604-001 .. 0609-001, 0595-001, 0600-001).
 // Each `it` title carries the requirement id and the row label and drives the
@@ -320,6 +321,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
         research_proposal_versions: {
           findFirst: jest.fn().mockResolvedValue(null),
         },
+        ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
       };
       const prisma = {
@@ -348,6 +350,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
         supervisor_assignments: {
           findFirst: jest.fn().mockResolvedValue(null),
         },
+        ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
         $transaction: jest.fn((fn: (t: unknown) => Promise<unknown>) => {
           const run = chain.then(() => fn(tx));
@@ -434,6 +437,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
           ),
         },
         research_progress_records: { create: jest.fn() },
+        ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
       };
       const prisma = {
@@ -457,6 +461,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
           findFirst: jest.fn().mockResolvedValue(consent),
         },
         research_reminders: { findFirst: jest.fn().mockResolvedValue(null) },
+        ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
         $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
       };

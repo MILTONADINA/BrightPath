@@ -8,6 +8,7 @@ import {
   CollectionVersion,
   CollectionVersionWrite,
 } from './analytics-collection-policy.service';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type VersionRecord = {
   id: string;
@@ -138,7 +139,7 @@ export class AnalyticsCollectionPolicyPrismaStore implements CollectionPolicySto
                 )`),
           );
         }
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: scope.tenantId,
             user_id: row.actorId,

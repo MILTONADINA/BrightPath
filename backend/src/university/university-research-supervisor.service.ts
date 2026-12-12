@@ -24,6 +24,7 @@ import {
 } from './research-supervisor.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -152,7 +153,7 @@ export class UniversityResearchSupervisorService {
         intent_digest: digest,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: userId,

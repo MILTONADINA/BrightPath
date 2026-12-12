@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { TertiaryLeafScope } from './university-tertiary-scope.helper';
 import { scalarText } from '../common/scalar-text.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * Shared primitives for feature 62 FR-016..FR-019 services: intent digests,
@@ -110,7 +111,7 @@ export async function auditTertiary(
   resourceId: string,
   changes: Record<string, unknown> = {},
 ): Promise<void> {
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: scope.tenantId,
       user_id: scope.actorId,

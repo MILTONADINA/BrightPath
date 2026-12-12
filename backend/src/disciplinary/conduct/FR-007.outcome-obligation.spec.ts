@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import {
   ConflictException,
@@ -59,6 +60,7 @@ function build(
     conduct_outcome_obligations: {
       create: jest.fn().mockResolvedValue(created),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {

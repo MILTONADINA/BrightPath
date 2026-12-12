@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 // Shared fixture for the feature 62 g4 row specs (FR-015..FR-019, US-62.6..8).
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { TertiaryCapabilityGrantSource } from './university-tertiary-ports';
@@ -77,6 +78,7 @@ export function tertiaryPrisma(
     registration_checklist_items: delegate(),
     registration_evidence_bindings: delegate(),
     audit_logs: delegate(),
+    ...auditFactsTableFake(),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: 1 }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     // No tenant row: the timezone resolver falls back to UTC.

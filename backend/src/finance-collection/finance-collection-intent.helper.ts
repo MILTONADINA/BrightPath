@@ -1,8 +1,11 @@
+import type { AuditLogWithFactTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { ConflictException, HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { canonicalSemanticDigest } from './contracts/semantic-digest.helper';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 /** Exact two-place decimal money string; never a float (FR-009). */
 export const FINANCE_EXACT_MONEY_PATTERN = /^(0|[1-9]\d{0,12})\.\d{2}$/;
@@ -222,19 +225,24 @@ export function assertWithinHeadroom(
 
 /**
  * Audit fact written on the effect's own transaction (FR-004). It carries
- * opaque identifiers only: no amount, reason or personal data.
+ * opaque identifiers only: no amount, reason or personal data. Beside the
+ * legacy row it appends the chained MUTATION fact for `operation` in the same
+ * transaction (feature 15 FR-002/FR-003), so a failed fact fails the effect.
  */
-export function writeAdjustmentAudit(
-  tx: Prisma.TransactionClient,
+export async function writeAdjustmentAudit(
+  tx: AuditLogWithFactTx,
   fact: {
     tenantId: string;
+    organizationId: string;
     actorId: string;
     resourceType: 'FinanceWaiver' | 'FinancePaymentDispute';
     resourceId: string;
     action: string;
+    operation: string;
+    intentId: string;
   },
 ) {
-  return tx.audit_logs.create({
+  const row = await tx.audit_logs.create({
     data: {
       tenant_id: fact.tenantId,
       user_id: fact.actorId,
@@ -244,4 +252,16 @@ export function writeAdjustmentAudit(
       status: 'success',
     },
   });
+  await appendAuditFact(
+    tx,
+    userMutationFact({
+      tenantId: fact.tenantId,
+      organizationId: fact.organizationId,
+      operation: fact.operation,
+      actorId: fact.actorId,
+      intentId: fact.intentId,
+      targetRef: `${fact.resourceType}:${fact.resourceId}`,
+    }),
+  );
+  return row;
 }

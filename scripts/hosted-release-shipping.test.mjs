@@ -329,14 +329,15 @@ test('the build refuses a missing signed manifest and an invalid artifact signat
   await verify(root, env, BUNDLE);
 });
 
-test('the shipped owner-acceptance location refuses both missing and invalid public receipts', () => {
+test("the shipped owner-acceptance location carries the owner's verified receipt and refuses missing or invalid ones", () => {
   const acceptance = req(join(BUNDLE, 'dist/release-authority/release-control-acceptance.helper'));
   assert.equal(
     acceptance.AMENDMENT_RECEIPT_PATH,
     join(realpathSync(BUNDLE), 'release-control-acceptance/ADR-007-AMENDMENT-4.receipt')
   );
-  assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
-  // Invalid TEST-only public material in the disposable bundle, never the repository.
+  // The owner's receipt (signed 2026-12-11, commit c543aecf4e) ships in the bundle and verifies there.
+  assert.equal(acceptance.releaseControlAmendmentAccepted(), true);
+  // Invalid TEST-only public material over the disposable bundle's copy, never the repository.
   writeFileSync(acceptance.AMENDMENT_RECEIPT_PATH, 'practice-invalid-not-owner-acceptance');
   writeFileSync(acceptance.AMENDMENT_SIGNATURE_PATH, 'practice-invalid-not-a-signature');
   try {
@@ -346,5 +347,5 @@ test('the shipped owner-acceptance location refuses both missing and invalid pub
     unlinkSync(acceptance.AMENDMENT_SIGNATURE_PATH);
   }
   assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
-  console.log('HOSTED_ACCEPTANCE_SHIPPING included=true missing_refused=true invalid_refused=true');
+  console.log('HOSTED_ACCEPTANCE_SHIPPING included=true owner_receipt_verified=true missing_refused=true invalid_refused=true');
 });

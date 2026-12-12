@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 /**
  * In-memory Prisma double for the tertiary offering specs. Tables are plain
  * row arrays keyed by model name. `$transaction` snapshots every table and
@@ -140,12 +141,15 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     },
   });
   const cache = new Map<string, ReturnType<typeof model>>();
+  const auditFacts = auditFactsTableFake().audit_facts;
   const tx = new Proxy<Record<string, ReturnType<typeof model>>>(
     {},
     {
       get: (_t, name: string) => {
         if (name === '$queryRaw') return () => Promise.resolve([]);
         if (name === '$executeRaw') return () => Promise.resolve(1);
+        // The chained audit fact (feature 15 FR-003): empty head, recorded append.
+        if (name === 'audit_facts') return auditFacts;
         // No tenant row: the timezone resolver falls back to UTC.
         if (name === 'tenants')
           return { findUnique: () => Promise.resolve(null) };

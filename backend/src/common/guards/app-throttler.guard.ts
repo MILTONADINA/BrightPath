@@ -13,6 +13,10 @@ import { createHash } from 'node:crypto';
 import { principalAggregateBudget } from './throttler-tiers.helper';
 import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
+import {
+  markPrincipalBudgetRefusal,
+  PrincipalBudgetException,
+} from '../security-signals/principal-budget-signal.helper';
 
 /** Requests whose tracker is a verified principal (not an address), by tracker. */
 const PRINCIPAL_TRACKERS = new WeakMap<object, string>();
@@ -102,16 +106,21 @@ export class AppThrottlerGuard extends ThrottlerGuard {
         'Retry-After',
         Math.max(1, Math.ceil(record.timeToBlockExpire)),
       );
-      await this.throwThrottlingException(props.context, {
-        limit: budget.limit,
-        ttl: budget.ttl,
-        key,
-        tracker: principal,
-        totalHits: record.totalHits,
-        timeToExpire: record.timeToExpire,
-        isBlocked: true,
-        timeToBlockExpire: record.timeToBlockExpire,
-      });
+      // SEC-073: same 429 envelope, plus a marker so the exception filter
+      // records one security event (the principal never rides the exception).
+      markPrincipalBudgetRefusal(req as object, principal);
+      throw new PrincipalBudgetException(
+        await this.getErrorMessage(props.context, {
+          limit: budget.limit,
+          ttl: budget.ttl,
+          key,
+          tracker: principal,
+          totalHits: record.totalHits,
+          timeToExpire: record.timeToExpire,
+          isBlocked: true,
+          timeToBlockExpire: record.timeToBlockExpire,
+        }),
+      );
     }
     return true;
   }

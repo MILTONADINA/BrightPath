@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import {
@@ -52,6 +53,7 @@ const stored = (over: Record<string, unknown> = {}) => ({
 function setup() {
   const tx = {
     research_ethics_approvals: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConductLegalHoldService } from './conduct-legal-hold.service';
@@ -23,6 +24,7 @@ const dto = { intent_id: 'intent-1', reason: 'litigation' } as never;
 describe('ConductLegalHoldService.place', () => {
   const prisma = {
     conduct_legal_holds: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

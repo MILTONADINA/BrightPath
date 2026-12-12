@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   appendConditionEvent,
   conditionEventDigest,
@@ -41,6 +42,7 @@ function db() {
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

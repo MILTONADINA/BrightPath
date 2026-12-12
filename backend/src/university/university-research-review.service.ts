@@ -21,6 +21,7 @@ import {
   reviewView,
   type ResearchReviewView,
 } from './university-research-review.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -122,7 +123,7 @@ export class UniversityResearchReviewService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

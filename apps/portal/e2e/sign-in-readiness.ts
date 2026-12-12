@@ -1,4 +1,6 @@
-import { expect, type Page, type Response } from '@playwright/test';
+import { expect, type Page, type Request, type Response } from '@playwright/test';
+import { createSignInEvidence } from './sign-in-evidence';
+import type { ObservedReadFailure } from './throttle-pacing';
 
 export type SignInLanding = 'landed' | 'challenged' | 'refused';
 
@@ -50,8 +52,18 @@ function keyNames(body: unknown): string {
 export function observeSignIn(
   page: Page,
   principal: string
-): { stage: (name: string) => void; stop: () => Promise<void> } {
+): {
+  stage: (name: string) => void;
+  stop: () => Promise<void>;
+  /** Reset and start request-correlated evidence; call immediately before the password submission. */
+  begin: () => void;
+  /** Forget the landing reads of earlier attempts; call before each navigation made to reach the landing. */
+  beginAttempt: () => void;
+  /** The failing landing read of the CURRENT attempt (status + Retry-After), or null when none is failing. */
+  landingFailure: () => ObservedReadFailure | null;
+} {
   const pending = new Set<Promise<void>>();
+  const landing = createSignInEvidence();
   const stage = (name: string) => console.warn(`[sign-in] principal=${principal} stage=${name}`);
   const onResponse = (response: Response) => {
     const path = new URL(response.url()).pathname;
@@ -61,6 +73,12 @@ export function observeSignIn(
       )
     )
       return;
+    landing.record(response.request(), {
+      method: response.request().method(),
+      path,
+      status: response.status(),
+      retryAfter: response.headers()['retry-after'] ?? null,
+    });
     const task = response
       .json()
       .catch((): null => null)
@@ -72,10 +90,16 @@ export function observeSignIn(
     pending.add(task);
     void task.finally(() => pending.delete(task));
   };
+  const onRequest = (request: Request) => landing.issued(request);
+  page.on('request', onRequest);
   page.on('response', onResponse);
   return {
     stage,
+    begin: () => { landing.begin(); },
+    beginAttempt: () => { landing.beginAttempt(); },
+    landingFailure: () => landing.blocking(),
     stop: async () => {
+      page.off('request', onRequest);
       page.off('response', onResponse);
       await Promise.all(pending);
     },

@@ -120,13 +120,21 @@ describe('FinanceDuePolicyService.record', () => {
       created_by: 'actor',
     });
     expect(data.policy_key).toBe(data.id);
-    expect(writeFinanceCollectionAudit).toHaveBeenCalledWith(tx, {
-      tenantId: T,
-      actorId: 'actor',
-      resourceType: 'FinanceDuePolicy',
-      resourceId: data.id,
-      action: 'finance.due_policy.recorded',
-    });
+    expect(writeFinanceCollectionAudit).toHaveBeenCalledWith(
+      tx,
+      {
+        tenantId: T,
+        actorId: 'actor',
+        resourceType: 'FinanceDuePolicy',
+        resourceId: data.id,
+        action: 'finance.due_policy.recorded',
+      },
+      {
+        organizationId: dto.organization_id,
+        operation: 'finance.due_policy.record',
+        intentId: dto.intent_id,
+      },
+    );
     expect(res.missing_decisions).toEqual(['partial_value']);
   });
 

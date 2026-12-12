@@ -1,8 +1,9 @@
 /**
- * INV-AUTHZ-110 (ADR-007 Amendment 4): production stays refusing until the
- * owner's signed acceptance receipt exists. Absent, malformed, wrong-digest
- * and wrong-signer receipts all leave a verified production boot refusing
- * RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED.
+ * INV-AUTHZ-110 (ADR-007 Amendment 4): production refuses unless the owner's
+ * signed acceptance receipt verifies. The owner signed it on 2026-12-11
+ * (commit c543aecf4e), so the committed receipt verifies; absent, malformed,
+ * wrong-digest and wrong-signer receipts (each in a temporary directory) still
+ * leave a verified production boot refusing RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED.
  *
  * The parser is proved on a REAL owner signature without anyone signing: the
  * owner's TRUST-R4 receipt commit (namespace `git`). The only signer this spec
@@ -15,7 +16,7 @@
  * describe title and assertions.
  */
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -215,17 +216,37 @@ describe('verifySshSignature (owner receipt verification)', () => {
 });
 
 describe('releaseControlAmendmentAccepted (INV-AUTHZ-110)', () => {
-  it('no receipt exists in this tree, so a verified production boot refuses by default', () => {
-    expect(releaseControlAmendmentAccepted()).toBe(false);
+  it("the owner's signed receipt in this tree verifies, so a verified production boot is admitted on this ground", () => {
+    expect(releaseControlAmendmentAccepted()).toBe(true);
     expect(
-      releaseControlAmendmentAccepted({
-        receipt: AMENDMENT_RECEIPT_PATH,
-        signature: AMENDMENT_SIGNATURE_PATH,
-      }),
+      amendmentReceiptVerifies(
+        {
+          receipt: AMENDMENT_RECEIPT_PATH,
+          signature: AMENDMENT_SIGNATURE_PATH,
+        },
+        OWNER_RECEIPT_FINGERPRINT,
+      ),
+    ).toBe(true);
+    expect(releaseControlRuntimeRefusal(productionBoot(), {})).toBeNull();
+  });
+
+  it("the committed receipt's exact bytes and signature are what admit it: a one-byte change or another signer refuses", () => {
+    const receipt = readFileSync(AMENDMENT_RECEIPT_PATH);
+    const signature = readFileSync(AMENDMENT_SIGNATURE_PATH, 'utf8');
+    const changed = Buffer.from(receipt);
+    changed[changed.length - 2] ^= 0x01;
+    expect(
+      releaseControlAmendmentAccepted(receiptDir(changed, signature)),
     ).toBe(false);
-    expect(releaseControlRuntimeRefusal(productionBoot(), {})).toBe(
-      'RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED',
-    );
+    expect(
+      amendmentReceiptVerifies(
+        receiptDir(receipt, signature),
+        practiceSigner().fingerprint,
+      ),
+    ).toBe(false);
+    expect(
+      releaseControlAmendmentAccepted(receiptDir(receipt, signature)),
+    ).toBe(true);
   });
 
   it('absent receipt or absent signature: production refuses', () => {

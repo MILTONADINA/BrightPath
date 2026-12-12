@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -49,6 +50,7 @@ async function harness() {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),

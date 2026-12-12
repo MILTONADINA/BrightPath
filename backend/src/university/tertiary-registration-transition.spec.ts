@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   ForbiddenException,
@@ -185,6 +186,7 @@ function buildPrisma(state: State) {
       count: ({ where }: { where: Row }) =>
         state.aggregates.filter((a) => matches(a, where)).length,
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: ({ data }: { data: Row }) => {
         state.audit.push({ ...data });

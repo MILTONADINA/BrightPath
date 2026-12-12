@@ -23,6 +23,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from './supabase.guard';
+import {
+  RequiresSecurityKeysCapability,
+  SecurityKeysCapabilityGuard,
+} from './security-keys-capability.guard';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import { SecurityKeyVersionsService } from './security-key-versions.service';
 import { SecurityKeyRotationService } from './security-key-rotation.service';
@@ -74,6 +78,8 @@ export class SecurityKeysSupplyChainController {
   }
 
   @Post('keys/rotate')
+  @UseGuards(SecurityKeysCapabilityGuard)
+  @RequiresSecurityKeysCapability('security.keys.rotate.request')
   @HttpCode(201)
   @Throttle(OPERATOR_KEY_THROTTLE)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -92,6 +98,8 @@ export class SecurityKeysSupplyChainController {
   }
 
   @Post('keys/rotations/:id/approve')
+  @UseGuards(SecurityKeysCapabilityGuard)
+  @RequiresSecurityKeysCapability('security.keys.rotate.approve')
   @HttpCode(200)
   @Throttle(OPERATOR_KEY_THROTTLE)
   @ApiHeader({ name: 'Idempotency-Key', required: true })

@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 673,
+    "files": 676,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,9 +27,9 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 26,
-      "random": 495,
+      "random": 499,
       "signature": 10,
-      "webcrypto": 47
+      "webcrypto": 48
     },
     "findings": 6,
     "unreviewed_findings": 0
@@ -95,7 +95,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            16
+            18
           ]
         }
       ],
@@ -4054,9 +4054,9 @@
           "algorithm": "SHA256",
           "count": 3,
           "lines": [
-            263,
-            839,
-            867
+            264,
+            850,
+            878
           ]
         }
       ],
@@ -4651,7 +4651,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            50
+            51
           ]
         }
       ],
@@ -5197,7 +5197,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            56
+            57
           ]
         }
       ],
@@ -5881,6 +5881,24 @@
           "count": 1,
           "lines": [
             123
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/release-authority/boot-baseline-install.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 3,
+          "lines": [
+            98,
+            125,
+            128
           ]
         }
       ],
@@ -6955,7 +6973,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            144
+            145
           ]
         }
       ],
@@ -7067,7 +7085,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            38
+            39
           ]
         }
       ],
@@ -9152,7 +9170,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            85
+            87
           ]
         },
         {
@@ -9161,7 +9179,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            83
+            85
           ]
         }
       ],
@@ -10109,7 +10127,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            125
+            161
           ]
         },
         {
@@ -10118,7 +10136,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            123
+            159
           ]
         }
       ],
@@ -10144,6 +10162,38 @@
           "count": 1,
           "lines": [
             117
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/provisioning-step-up-binding.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            21
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/web-session/status-throttle-retry.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "math-random",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            32
           ]
         }
       ],

@@ -7,7 +7,7 @@
  * envelope. Slice B compares the caller's compatibility options against the
  * envelope, so the bytes and the source identifier come from here only.
  */
-import { normalizeBudgetIdentifier } from '../../../../common/session-custody/budget-identifier.helper';
+import { normalizeMailboxIdentifier } from '../../../../common/session-custody/budget-identifier.helper';
 import type {
   VerificationCodeMessage,
   VerificationCodeTemplate,
@@ -24,7 +24,7 @@ const MAILBOX = /^[^\s@<>,;\r\n]+@[^\s@<>,;\r\n]+\.[^\s@<>,;\r\n]+$/;
 
 /** The one normalized mailbox an onboarding code may be addressed to. */
 export function onboardingVerificationMailbox(email: string): string {
-  return normalizeBudgetIdentifier(email);
+  return normalizeMailboxIdentifier(email);
 }
 
 /** Identifier stamped on the challenge row; the resolver reads it back. */

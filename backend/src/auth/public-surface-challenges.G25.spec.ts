@@ -93,6 +93,12 @@ describe('G2.5 verification challenges cannot write tenant rows on refusal', () 
       mailbox: 'unknown@example.org',
       token: challengeId,
     },
+    {
+      label:
+        'SEC-091 sibling subaddress cannot own the plain-address challenge',
+      mailbox: 'known+1@example.org',
+      token: challengeId,
+    },
   ])(
     '$label returns the same generic refusal without writes',
     async ({ mailbox, token }) => {

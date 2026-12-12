@@ -8,7 +8,7 @@
  * the bytes and the source identifier from this module instead of copies that
  * can drift.
  */
-import { normalizeBudgetIdentifier } from '../../../../common/session-custody/budget-identifier.helper';
+import { normalizeMailboxIdentifier } from '../../../../common/session-custody/budget-identifier.helper';
 import type {
   VerificationCodeMessage,
   VerificationCodeTemplate,
@@ -25,7 +25,7 @@ const MAILBOX = /^[^\s@<>,;\r\n]+@[^\s@<>,;\r\n]+\.[^\s@<>,;\r\n]+$/;
 
 /** The one normalized mailbox a signup code may be addressed to. */
 export function signupVerificationMailbox(email: string): string {
-  return normalizeBudgetIdentifier(email);
+  return normalizeMailboxIdentifier(email);
 }
 
 /** Identifier stamped on the challenge row; the resolver reads it back. */

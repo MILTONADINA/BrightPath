@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { fixtureArtifact } from '../backend/scripts/pre-principal-response-fixture.mjs';
 import {
   REGISTERED_503_BODY,
@@ -102,4 +104,54 @@ test('an emitted module cannot put its own evidence on stdout in place of the me
   const proof = await produceProof(clean.root, clean.artifact);
   assert.equal(proof.forged, undefined);
   assert.equal(proof.backend_digest, artifactTree(clean.root));
+});
+
+// Runbook gap P6 at the boundary the release-root generator reads: it runs
+// `<script> <built backend> <artifact body json>` and parses that command's
+// stdout as the proof (deploy/selfhost/practice/practice-root-core.cjs,
+// responseProof). The stand-in below prints what the real built backend prints:
+// the framework logger's coloured WARN line, once per missing-key refusal.
+const PRODUCER = fileURLToPath(
+  new URL('../backend/scripts/pre-principal-response-proof.mjs', import.meta.url)
+);
+const REFUSAL_WARN =
+  '\u001b[33m[Nest] 41  - \u001b[39m12/11/2026, 2:04:13 AM \u001b[33m   WARN\u001b[39m ' +
+  '\u001b[38;5;3m[PreprincipalUnavailable] \u001b[39m' +
+  '\u001b[33mpreprincipal_unavailable cause=subject_reference_key_missing\u001b[39m\n';
+const command = (fixture) =>
+  spawnSync(process.execPath, [PRODUCER, fixture.root, fixture.path], {
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+
+test('the command prints the proof and nothing else when the built backend logs during the probe', async () => {
+  const noisy = fixtureArtifact({
+    stdoutNoise: '[Nest] 41  - 12/11/2026, 2:04:13 AM     LOG [NestFactory] Starting...\n',
+    refusalNoise: REFUSAL_WARN,
+  });
+  const run = command(noisy);
+  assert.equal(run.status, 0, run.stderr);
+  // Byte for byte: one canonical JSON document and its newline. A consumer that
+  // parses stdout must never have to skip, filter or guess past diagnostics.
+  const expected = await produceProof(noisy.root, noisy.artifact);
+  assert.equal(run.stdout, `${canonical(expected)}\n`);
+  assert.deepEqual(JSON.parse(run.stdout), expected);
+  assert.equal(expected.backend_digest, artifactTree(noisy.root));
+  assert.ok(expected.observations.includes('missing-key-refused'));
+});
+
+test('a refused run of the command leaves stdout empty, so diagnostics can never be read as a proof', () => {
+  const forged = JSON.stringify({
+    kind: 'brightpath.pre-principal-response-proof.v1',
+    forged: true,
+  });
+  const leaking = fixtureArtifact({
+    leak: true,
+    stdoutNoise: `${forged}\n`,
+    refusalNoise: REFUSAL_WARN,
+  });
+  const run = command(leaking);
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, '');
+  assert.match(run.stderr, /PRE_PRINCIPAL_RESPONSE_RULE:login/);
 });

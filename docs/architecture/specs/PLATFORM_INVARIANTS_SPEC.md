@@ -1072,9 +1072,19 @@ An intent replay MUST NOT append another fact. A policy draft creates no audit
 fact (CTO-ATTENDANCE-AUDIT-001). A TransitionRecord is retained independently and
 MUST NOT be treated as the searchable audit row.
 
+Where the mutation is a transition bound to a workflow contract entry, the audit
+row's action MUST be that entry's registered `audit_event` and its resource type
+MUST be the entry's `aggregate_id`. The writer MUST take both from the bound
+entry; it MUST NOT spell a generic verb or a second resource name, because audit
+search and its journey (`BP-AUDIT-SEARCH-001`) find the fact only by the
+registered names. An entry that registers no committed event MUST refuse the
+transition before any write.
+
 **Falsified by:** a PATCH, status change or DELETE of an official record that
 commits with no `audit_logs` row; an audit row written after the transaction
-commits; an audit row that copies a changed personal value.
+commits; an audit row that copies a changed personal value; a contract-bound
+transition whose audit row carries an action or resource type other than its
+entry's `audit_event` and `aggregate_id`.
 
 **Why:** INV-VERIFY-068 rates an unaudited mutation of an official record as high.
 An audit row written after the commit can be lost with the request, and one
@@ -1085,7 +1095,10 @@ status change and DELETE of a student each write their audit row, and the PATCH
 audit names changed fields without the value written);
 `backend/src/attendance/attendance-authoritative-audit.spec.ts` (publication,
 commit and correction bind the searchable fact, replay once, and roll back on
-audit-write or transaction-commit failure; draft creation writes no audit fact).
+audit-write or transaction-commit failure; draft creation writes no audit fact;
+publication carries its contract entry's registered names);
+`backend/src/common/workflow-contract/FR-004.transition-record.spec.ts` (the
+names come from the bound entry and any other event fails closed).
 
 ### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
 
@@ -16348,6 +16361,18 @@ tampered receipt, tampered log, changed gate script, happy path, and no environm
 variable redirecting the gate script), and gate `[66]`, which runs
 `scripts/masterpiece/test_convergence_decision.py` and pins that a non-CURRENT
 ci-local-gates receipt blocks Tier A.
+
+### INV-VERIFY-160 — A local gate run MUST check its preconditions before gate [1] and MUST stop there when one that a later gate needs is missing
+
+**Applies to:** `scripts/ci-local-gates.sh`, its `[preflight]` step, and `scripts/ci-local-gates-preflight.sh`.
+
+**Normative:** Before its first numbered gate, `scripts/ci-local-gates.sh` MUST run `scripts/ci-local-gates-preflight.sh --selftest` and then `scripts/ci-local-gates-preflight.sh`. The preflight MUST check every binary the gates call, the exact pinned versions that a gate compares (deno against `.deno-version`, dart against `scripts/mobile-dart-sdk.sh`, trivy against `scripts/check-container-iac-scan.mjs`), the installed dependency trees, the Docker daemon, a clean working tree and `node scripts/canonical-backend-verification.mjs check`. It MUST read each pin from the same file that the gate reads. It MUST print every missing item in one list, each item naming the gates it breaks, and MUST exit non-zero when the list is not empty. The gate script MUST then record the failure and stop with `GATES: FAILED` before gate [1], unless `CI_LOCAL_GATES_PREFLIGHT=report` is set, in which case it records the failure and runs every gate. An item MAY be required only when its absence makes a named later gate fail; a condition that lets a gate pass silently MUST be printed as a warning and MUST NOT stop the run. The preflight MUST NOT write files, start containers or call `canonical-backend-verification.mjs run`. The selftest MUST run the preflight with an empty tool PATH and MUST fail unless the preflight exits non-zero and names every required tool.
+
+**Falsified by:** a full local gate run that starts gate [1] with a required tool absent, a pinned tool at another version, a dirty tree or a backend receipt that `check` rejects, while `CI_LOCAL_GATES_PREFLIGHT` is unset; a preflight that exits 0 with an empty tool PATH, or whose output does not name a missing required tool; a preflight that stops the run on a condition under which every later gate would still pass; a preflight that writes to the tree or deletes the backend receipt.
+
+**Why:** A full local gate run found a missing tool, a wrong pin or a stale backend receipt only at the gate that first used it. A stale backend receipt surfaced at gate [28], after the portal shards of gate [21], and a missing Flutter or Trivy surfaced near the end, so a run that could never pass spent its whole duration before saying so.
+
+**Enforced by:** the `[preflight]` step of `scripts/ci-local-gates.sh`, which runs `scripts/ci-local-gates-preflight.sh --selftest` before `scripts/ci-local-gates-preflight.sh` (the selftest is the mutation proof: it removes every tool from PATH and requires each required tool to be named), and `scripts/check-gate-mutation-proofs.mjs`, which requires that selftest to run before the plain invocation.
 
 ### INV-VERIFY-090 — Every deployable HTTP route, scheduled job and Edge Function MUST appear in the generated operation catalogue, and a missing or stale catalogue MUST fail the gate
 

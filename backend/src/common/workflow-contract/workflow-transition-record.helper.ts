@@ -20,6 +20,38 @@ export type WorkflowTransitionAuditEvent =
   | 'workflow.transition.conflicted'
   | 'workflow.transition.refused';
 
+/** The event a committed transition is searchable under in audit_logs. */
+export const WORKFLOW_TRANSITION_COMMITTED_EVENT =
+  'workflow.transition.committed' satisfies WorkflowTransitionAuditEvent;
+
+export interface CommittedTransitionAuditNames {
+  readonly action: typeof WORKFLOW_TRANSITION_COMMITTED_EVENT;
+  readonly resourceType: string;
+}
+
+/**
+ * The searchable audit_logs names of a committed transition (INV-TRUTH-036).
+ * The action is the bound entry's registered audit_event and the resource type
+ * is its aggregate_id: the contract is the only vocabulary, so a writer never
+ * spells a second one that audit search and its journey cannot find. An entry
+ * that registers any other event for a commit is refused before any write.
+ */
+export function committedTransitionAuditNames(
+  entry: Pick<WorkflowTransitionEntry, 'audit_event' | 'aggregate_id'>,
+): CommittedTransitionAuditNames {
+  if (
+    entry.audit_event !== WORKFLOW_TRANSITION_COMMITTED_EVENT ||
+    !entry.aggregate_id
+  ) {
+    // A server-side contract error, not a client input: fail closed.
+    throw new Error('workflow.transition_audit_names_unregistered');
+  }
+  return {
+    action: WORKFLOW_TRANSITION_COMMITTED_EVENT,
+    resourceType: entry.aggregate_id,
+  };
+}
+
 const auditLogger = new Logger('WorkflowTransitionAudit');
 
 /**

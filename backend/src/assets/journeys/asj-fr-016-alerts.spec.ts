@@ -7,6 +7,9 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { firstValueFrom, of } from 'rxjs';
+import { ResponseInterceptor } from '../../common/interceptors/response.interceptor';
+import { RESPONSE_DTO_KEY } from '../../common/validation/response-projection';
 import {
   ASSET_JOURNEY_ADMITTED_OPERATIONS,
   ASSET_JOURNEY_OPERATION_KEY,
@@ -22,7 +25,10 @@ import {
   isLowStock,
   type AlertRow,
 } from './asj-alerts.helper';
-import { AssetJourneyAlertsQueryDto } from './dto/asj-alerts.dto';
+import {
+  AssetJourneyAlertsPageDto,
+  AssetJourneyAlertsQueryDto,
+} from './dto/asj-alerts.dto';
 
 const ROW = 'BP-BLUEPRINT-0761-001 FR-016';
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -192,6 +198,65 @@ async function alerts(
 }
 
 describe('FR-016 stock and expiry alerts for the school administrator', () => {
+  it(`${ROW}: the route binds its published page DTO to response projection`, () => {
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        AssetJourneyAlertsController.prototype.list,
+      ),
+    ).toBe(AssetJourneyAlertsPageDto);
+  });
+
+  it(`${ROW}: projection keeps every service field and drops undeclared page, row and meta fields`, async () => {
+    const fake = await makeDb({
+      items: [item()],
+      lots: [lot(addDays(TODAY, 30))],
+    });
+    const page = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 25, NOW);
+    expect(page.data.map((row) => row.kind)).toEqual([
+      'EXPIRING_SOON',
+      'LOW_STOCK',
+    ]);
+    expect(page.meta).toEqual({
+      page: 1,
+      limit: 25,
+      total: 2,
+      hasMore: false,
+      truncated: false,
+    });
+    for (const row of page.data) {
+      expect(Object.keys(row).sort()).toEqual([
+        'days_to_expiry',
+        'expiry',
+        'item_id',
+        'item_name',
+        'kind',
+        'lot',
+        'quantity',
+        'reorder_level',
+        'unit',
+      ]);
+    }
+    const payload = {
+      ...page,
+      internal_note: 'not-for-clients',
+      data: page.data.map((row) => ({ ...row, internal_note: 'row-only' })),
+      meta: { ...page.meta, internal_note: 'meta-only' },
+    };
+    const context = new ExecutionContextHost(
+      [{ method: 'GET', headers: {} }, { statusCode: 200 }],
+      AssetJourneyAlertsController,
+      AssetJourneyAlertsController.prototype.list,
+    );
+    const result = await firstValueFrom(
+      new ResponseInterceptor<typeof payload>().intercept(context, {
+        handle: () => of(payload),
+      }),
+    );
+    expect(result.success).toBe(true);
+    expect(result.data).toStrictEqual(page);
+  });
+
   it(`${ROW}: the controller uses only the authenticated principal tenant`, async () => {
     const fake = await makeDb({ items: [item()] });
     const controller = new AssetJourneyAlertsController(fake.service);

@@ -6,6 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { AssetJourneyAdmissionGuard } from './asj-admission.guard';
 import { AssetJourneyRead } from './asj-decorators';
 import { AssetJourneyAlertsService } from './asj-alerts.service';
@@ -28,7 +29,9 @@ export class AssetJourneyAlertsController {
     summary:
       'Low-stock and 30-day expiry alerts (advisory, no ordering effect)',
   })
-  @ApiResponse({ status: 200, type: AssetJourneyAlertsPageDto })
+  @ProjectedResponse(AssetJourneyAlertsPageDto, {
+    description: 'Paginated advisory low-stock and expiry alerts',
+  })
   @ApiResponse({
     status: 403,
     description: 'Caller is not a school administrator',

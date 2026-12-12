@@ -125398,7 +125398,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Paginated advisory low-stock and expiry alerts",
             "content": {
               "application/json": {
                 "schema": {

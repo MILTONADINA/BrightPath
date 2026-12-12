@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { unitPrisma } from '../auth/role-grants/role-grants.spec-helper';
 import { mockPrismaTransaction } from '../common/testing/prisma-sql.spec-helper';
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { createHash } from 'node:crypto';
 import { reissueIdentityInvitation } from './identity-invitation-reissue.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
@@ -134,6 +135,8 @@ function store(initial: Row[] = [oldRow()]) {
   Object.assign(prisma, { $executeRaw: tx.$executeRaw });
   Object.assign(prisma.identity_invitations, tx.identity_invitations);
   Object.assign(prisma.audit_logs, tx.audit_logs);
+  // The shared revoke (revokeInvitationInTx) dual-writes a chained audit fact (#894).
+  Object.assign(prisma, auditFactsTableFake());
   mockPrismaTransaction(prisma, async (fn) => {
     const snapshot = rows.map((r) => ({ ...r }));
     const auditSnapshot = [...audits];

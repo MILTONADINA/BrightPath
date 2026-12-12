@@ -92,7 +92,18 @@ describe('evidence', () => {
   it('a current role holder sees all items with the recorder', async () => {
     const { svc, tx } = setup();
     h.caseScopeForRoleHolder.mockResolvedValue(scope);
-    g.evaluateCaseRole.mockResolvedValue({ status: 'current' } as never);
+    g.evaluateCaseRole.mockResolvedValue({
+      status: 'current',
+      role: {
+        id: 'role-1',
+        complaint_id: 'c1',
+        principal_id: 'u1',
+        role: 'investigator',
+        created_at: new Date('2026-01-01'),
+        revoked_at: null,
+      },
+      complaint: { id: 'c1', complainant_staff_id: 'staff-c' },
+    });
     tx.employment_investigations.findFirst.mockResolvedValue({ id: 'inv-1' });
     tx.employment_evidence_items.findMany.mockResolvedValue([row]);
     tx.employment_evidence_items.count.mockResolvedValue(1);
@@ -113,7 +124,18 @@ describe('evidence', () => {
   it('a role holder with no investigation yet gets an empty page', async () => {
     const { svc, tx } = setup();
     h.caseScopeForRoleHolder.mockResolvedValue(scope);
-    g.evaluateCaseRole.mockResolvedValue({ status: 'current' } as never);
+    g.evaluateCaseRole.mockResolvedValue({
+      status: 'current',
+      role: {
+        id: 'role-1',
+        complaint_id: 'c1',
+        principal_id: 'u1',
+        role: 'investigator',
+        created_at: new Date('2026-01-01'),
+        revoked_at: null,
+      },
+      complaint: { id: 'c1', complainant_staff_id: 'staff-c' },
+    });
     const out = await svc.evidence('c1', T, 'u1', { limit: 5 });
     expect(out).toMatchObject({ data: [], meta: { total: 0, limit: 5 } });
     expect(tx.employment_evidence_items.findMany).not.toHaveBeenCalled();
@@ -124,8 +146,8 @@ describe('evidence', () => {
     h.caseScopeForRoleHolder.mockResolvedValue(scope);
     g.evaluateCaseRole.mockResolvedValue({
       status: 'conflicted',
-      reason: 'x',
-    } as never);
+      reason: 'subject',
+    });
     h.investigationForSubject.mockResolvedValue({
       id: 'inv-2',
       organization_id: ORG,
@@ -201,7 +223,18 @@ describe('feature 16 investigation row, evidence access (US-16.3)', () => {
     };
     const holder = setup();
     h.caseScopeForRoleHolder.mockResolvedValue(scope);
-    g.evaluateCaseRole.mockResolvedValue({ status: 'current' } as never);
+    g.evaluateCaseRole.mockResolvedValue({
+      status: 'current',
+      role: {
+        id: 'role-1',
+        complaint_id: 'c1',
+        principal_id: 'u1',
+        role: 'investigator',
+        created_at: new Date('2026-01-01'),
+        revoked_at: null,
+      },
+      complaint: { id: 'c1', complainant_staff_id: 'staff-c' },
+    });
     holder.tx.employment_investigations.findFirst.mockResolvedValue({
       id: 'inv-1',
     });
@@ -211,12 +244,12 @@ describe('feature 16 investigation row, evidence access (US-16.3)', () => {
     const conflicted = setup();
     g.evaluateCaseRole.mockResolvedValue({
       status: 'conflicted',
-      reason: 'x',
-    } as never);
+      reason: 'subject',
+    });
     h.investigationForSubject.mockResolvedValue({
       id: 'inv-1',
       organization_id: ORG,
-    } as never);
+    });
     conflicted.tx.employment_evidence_items.findMany.mockResolvedValue([row]);
     const out = await conflicted.svc.evidence('c1', T, 'u1', {});
     expect(

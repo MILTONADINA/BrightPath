@@ -11,7 +11,11 @@
  * This test pins the gap on the production service so that closing it turns
  * the test red and the row can be re-proven.
  */
+import { Test } from '@nestjs/testing';
 import { EmploymentFindingService } from './employment-finding.service';
+import { CreateEmploymentFindingDto } from './dto/employment-finding.dto';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
@@ -65,21 +69,35 @@ function harness() {
   return { prisma, touched, created };
 }
 
+async function serviceOver(prisma: unknown) {
+  const mod = await Test.createTestingModule({
+    providers: [
+      EmploymentFindingService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return mod.get(EmploymentFindingService);
+}
+
 describe('feature 16 finding row (US-16.3)', () => {
   it('feature 16 BP-EMPLOYMENT-FINDING-001 FR-009 NOT_PROVEN (without complaint_id a finding is recorded on the ADMIN role label alone: the service checks no current finding_officer case authority, contrary to FR-009 and FR-020)', async () => {
     const h = harness();
-    const svc = new EmploymentFindingService(h.prisma as never);
+    const scope: ActorOrganizationScope = {
+      tenantWide: true,
+      organizationIds: [],
+    };
+    const svc = await serviceOver(h.prisma);
 
     const finding = await svc.record(
       SUBJECT,
       TENANT,
-      { tenantWide: true, organizationIds: [] } as never,
-      {
+      scope,
+      Object.assign(new CreateEmploymentFindingDto(), {
         intent_id: '00000000-0000-4000-8000-0000000000f1',
         outcome: 'upheld',
         evidence_version_ref: 'evidence/v3',
         notice_ref: 'notice/2026-12-01',
-      } as never,
+      }),
       ADMIN_USER,
     );
 

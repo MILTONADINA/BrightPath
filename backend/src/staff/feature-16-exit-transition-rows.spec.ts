@@ -13,8 +13,13 @@
  * proven on the service.
  */
 import { ConflictException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { EmploymentTransitionService } from './employment-transition.service';
 import { EmploymentExitCustodyService } from './employment-exit-custody.service';
+import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
+import { CreateExitCustodyItemDto } from './dto/employment-exit-custody.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 type Row = Record<string, unknown>;
 
@@ -23,7 +28,10 @@ const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
 const E1 = '00000000-0000-4000-8000-0000000000e1';
 const HR = '00000000-0000-4000-8000-0000000000c1';
 const VERIFIER = '00000000-0000-4000-8000-0000000000c2';
-const SCOPE = { tenantWide: true, organizationIds: [] } as never;
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: true,
+  organizationIds: [],
+};
 
 let n = 0;
 const intent = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -111,6 +119,8 @@ function store() {
         return target[prop as string];
       if (prop === '$transaction')
         return async (fn: (tx: unknown) => Promise<unknown>) => fn(proxy);
+      // Nest probes a provider value for thenables; a double is not one.
+      if (prop === 'then') return undefined;
       throw new Error(`exit path touched an unexpected model: ${String(prop)}`);
     },
   });
@@ -129,19 +139,33 @@ function store() {
 }
 
 const exit = (type: string, extra: Row = {}) =>
-  ({
+  Object.assign(new CreateEmploymentTransitionDto(), {
     transition_type: type,
     intent_id: intent(),
     effective_date: '2026-11-30',
     jurisdiction: 'KE',
     evidence_ref: 'evidence/letter-1',
     ...extra,
-  }) as never;
+  });
+
+async function transitionService(prisma: unknown) {
+  const mod = await Test.createTestingModule({
+    providers: [
+      EmploymentTransitionService,
+      EmploymentExitCustodyService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return {
+    svc: mod.get(EmploymentTransitionService),
+    custody: mod.get(EmploymentExitCustodyService),
+  };
+}
 
 describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
   it('feature 16 BP-EMPLOYMENT-RESIGN-001 FR-013: a resignation is recorded only on verified employee intent under the configured policy, keeps the requested effective date without a guessed notice period, and links its exit duties to that one transition', async () => {
     const s = store();
-    const svc = new EmploymentTransitionService(s.prisma as never);
+    const { svc } = await transitionService(s.prisma);
 
     // No policy for the jurisdiction: refused before any write.
     await expect(
@@ -193,20 +217,25 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
         E1,
         TENANT,
         SCOPE,
-        { ...(dto as Row), transition_type: 'retirement' } as never,
+        Object.assign(new CreateEmploymentTransitionDto(), dto, {
+          transition_type: 'retirement',
+        }),
         HR,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(s.t.employment_transitions).toHaveLength(1);
 
     // Exit duties hang off this transition, one item per duty.
-    const custody = new EmploymentExitCustodyService(s.prisma as never);
+    const { custody } = await transitionService(s.prisma);
     const item = (await custody.open(
       E1,
       fact.id as string,
       TENANT,
       SCOPE,
-      { intent_id: intent(), item_kind: 'asset_return' } as never,
+      Object.assign(new CreateExitCustodyItemDto(), {
+        intent_id: intent(),
+        item_kind: 'asset_return',
+      }),
       HR,
     )) as Row;
     expect(item).toMatchObject({
@@ -218,7 +247,7 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
 
   it('feature 16 BP-EMPLOYMENT-RETIRE-001 FR-015: retirement needs verified intent under the configured policy, an age on the record never ends employment, and the exit writes no payroll, custody or access state of its own', async () => {
     const s = store();
-    const svc = new EmploymentTransitionService(s.prisma as never);
+    const { svc } = await transitionService(s.prisma);
     s.policy('retirement');
 
     // The staff member is past any retirement age; that alone is refused.
@@ -259,7 +288,7 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
 
   it('feature 16 BP-EMPLOYMENT-TERMINATION-001 FR-017: exit types stay distinguishable, a resignation never writes dismissal or severance values, and an involuntary exit has no admitted path so it cannot take effect even with a policy, evidence and a second verifier', async () => {
     const s = store();
-    const svc = new EmploymentTransitionService(s.prisma as never);
+    const { svc } = await transitionService(s.prisma);
     s.policy('resignation');
     s.policy('dismissal');
 
@@ -289,9 +318,9 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
     ]);
     expect(s.staffUpdates).toHaveLength(1);
   });
-  it('feature 16 BP-EMPLOYMENT-DEATH-CLOSE-001 FR-005: an unverified death report ends nothing, and a closure verified by a second authorized person records the fact with its evidence reference while writing no staff, account or pay change', async () => {
+  it('feature 16 BP-EMPLOYMENT-DEATH-CLOSE-001 FR-005 NOT_PROVEN (an unverified death report ends nothing, and a closure whose verified_by differs from the recorder records the fact with its evidence reference while writing no staff, account or pay change; only presence and distinctness of the verifier from the recorder are demonstrated, because employment-transition.rules.ts checks presence and inequality only and never that the verifier holds current authority)', async () => {
     const s = store();
-    const svc = new EmploymentTransitionService(s.prisma as never);
+    const { svc } = await transitionService(s.prisma);
     s.policy('death_closure');
 
     // An unverified message, and a report verified by its own recorder, are refused.
@@ -327,7 +356,7 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
 
   it('feature 16 BP-EMPLOYMENT-CONTRACT-END-001 FR-004 NOT_PROVEN (a contract end is refused without the bound contract date or on another date, but nothing checks a pending renewal, a dispute or the required notice: the contract_end gate reads only staff.contract_end_date and the policy row)', async () => {
     const s = store();
-    const svc = new EmploymentTransitionService(s.prisma as never);
+    const { svc } = await transitionService(s.prisma);
     s.policy('contract_end');
 
     // No bound contract date: a clock or a missing document ends nothing.

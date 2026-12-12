@@ -7,7 +7,14 @@
  * audit_logs throws, so a complaint, notification, outbox or provider write
  * from a report or an escalation fails the test.
  */
+import { Test } from '@nestjs/testing';
 import { EmploymentSafeguardingService } from './employment-safeguarding.service';
+import {
+  EmploymentSafeguardingEscalationDto,
+  EmploymentSafeguardingReportDto,
+} from './dto/employment-safeguarding.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 
 type Row = Record<string, unknown>;
@@ -17,10 +24,23 @@ const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
 const E1 = '00000000-0000-4000-8000-0000000000c1';
 const LEAD = '00000000-0000-4000-8000-0000000000c2';
 const OTHER = '00000000-0000-4000-8000-0000000000c3';
-const SCOPE = { tenantWide: true, organizationIds: [] } as never;
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: true,
+  organizationIds: [],
+};
 
 let n = 0;
 const intent = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+
+async function serviceOver(prisma: unknown) {
+  const mod = await Test.createTestingModule({
+    providers: [
+      EmploymentSafeguardingService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return mod.get(EmploymentSafeguardingService);
+}
 
 function world() {
   const t: Record<string, Row[]> = {
@@ -70,6 +90,8 @@ function world() {
         return target[prop as string];
       if (prop === '$transaction')
         return async (fn: (tx: unknown) => Promise<unknown>) => fn(proxy);
+      // Nest probes a provider value for thenables; a double is not one.
+      if (prop === 'then') return undefined;
       throw new Error(
         `safeguarding touched an unexpected model: ${String(prop)}`,
       );
@@ -87,15 +109,15 @@ const NO_CONTACT = {
 describe('feature 16 safeguarding report row (US-16.1)', () => {
   it('feature 16 BP-EMPLOYMENT-SAFEGUARDING-REPORT-001 FR-016: a safeguarding report is recorded apart from any HR complaint and contacts no external authority, and urgent escalation and evidence custody are explicit acts by a separately authorized human', async () => {
     const w = world();
-    const svc = new EmploymentSafeguardingService(w.prisma as never);
+    const svc = await serviceOver(w.prisma);
 
     const submitted = (await svc.submit(
       TENANT,
-      {
+      Object.assign(new EmploymentSafeguardingReportDto(), {
         intent_id: intent(),
         summary_short: 'Concern about a colleague and a pupil',
         urgency: 'urgent',
-      } as never,
+      }),
       E1,
     )) as { report: Row; effect: Row };
     expect(submitted.report).toEqual({
@@ -113,12 +135,12 @@ describe('feature 16 safeguarding report row (US-16.1)', () => {
 
     const reportId = submitted.report.id as string;
     const escalation = (extra: Row = {}) =>
-      ({
+      Object.assign(new EmploymentSafeguardingEscalationDto(), {
         intent_id: intent(),
         route_ref: 'route/designated-lead',
         reason_ref: 'reason/urgent-risk',
         ...extra,
-      }) as never;
+      });
 
     // The reporter cannot escalate their own report.
     await expect(

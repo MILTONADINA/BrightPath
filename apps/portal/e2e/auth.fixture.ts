@@ -22,7 +22,7 @@ import { createSessionBook, sessionKeyOf } from './session-bookkeeping';
 import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
 import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
-import { THROTTLE_REREADS, throttlePauseMs } from './throttle-pacing';
+import { THROTTLE_REREADS, throttleWait } from './throttle-pacing';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -181,8 +181,10 @@ async function landingAfterThrottle(
       if (landing === 'unsettled') throw failure;
       return landing;
     }
+    const wait = throttleWait(seen.retryAfter, attempt);
+    if (!wait.retry) throw new Error(`Sign-in read throttled: ${wait.message}; the session is kept and no further navigation was made.`);
     console.warn(`[sign-in-throttled] reads=${seen.count} reopening /auth after the stated wait; attempt=${attempt + 1}`);
-    await page.waitForTimeout(throttlePauseMs(seen.retryAfter, attempt));
+    await page.waitForTimeout(wait.waitMs);
     attempt += 1;
     await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   }

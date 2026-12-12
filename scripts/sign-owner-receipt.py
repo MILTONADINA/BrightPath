@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Owner signature receipts for reviewed documents. Owner-only signing.
+
+ADR-007: agents never sign. Agents may run `list` and `show`, NEVER `ACCEPT`
+or `REJECT`. No push, merge, network or API call.
+
+Each item pins the SHA-256 of the exact bytes the owner reviews. `show` prints
+the item, every bound file with its digest, whether it can be signed now, the
+exact text a signature writes and the phrase the owner types. It reads no key
+and no signing configuration.
+
+`ACCEPT` and `REJECT` run only in the owner's own interactive terminal. They
+use, unchanged, the owner-identity helpers of scripts/sign-adr007-amendment-4.py
+(the registered ED25519 key, an allowed-signers file that must verify the
+owner's TRUST-R2 and TRUST-R4 receipt commits, owner name and email,
+gpg.format=ssh, commit.gpgsign=true, a public .pub signing key), ask the owner
+to type the item's phrase, write the change and record it in ONE owner-signed
+local commit, then verify that commit. The commit goes on the current
+`owner/...` branch, otherwise on a new local branch `owner/signature-receipts`
+(never reused). Nothing is pushed.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import importlib.util
+from pathlib import Path
+import re
+import sys
+
+sys.dont_write_bytecode = True
+
+ROOT = Path(__file__).resolve().parents[1]
+_SPEC = importlib.util.spec_from_file_location("a4_signer", ROOT / "scripts" / "sign-adr007-amendment-4.py")
+if _SPEC is None or _SPEC.loader is None:
+    raise SystemExit("REFUSING: cannot load scripts/sign-adr007-amendment-4.py (the reviewed owner-identity checks)")
+A4 = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(A4)
+require, git, git_run = A4.require, A4.git, A4.git_run
+
+BRANCH = "owner/signature-receipts"
+A3 = "docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md"
+PROFILE_R2 = "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md"
+OD_MD = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md"
+OD_JSON = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.json"
+ADR012 = "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md"
+NOTHING = ("It grants no authority, admits or enables nothing, and changes no release profile, "
+           "key, boot policy or hosting.")
+
+
+def adr012_rows(data: bytes) -> str:
+    rows = [line for line in data.decode().splitlines() if re.match(r"^\| O[1-6] \| ", line)]
+    require(len(rows) == 6, "ADR-012 must hold exactly the six decision rows O1-O6")
+    return "\n".join(["| # | Decision | Recommended default |", "| --- | --- | --- |", *rows])
+
+
+def profile_r2_stale(data: bytes) -> list[str]:
+    """Section 5 inputs whose bytes in this checkout differ from the pins the receipt carries."""
+    rows = re.findall(r"^\| [^|\n]+ \| `(?:<set>|origin/dev):([^`]+)` \| `([0-9a-f]{64})` \|$",
+                      data.decode(), flags=re.M)
+    require(len(rows) >= 10, "PROFILE-R2 section 5 pin table not found; refusing")
+    stale = []
+    for path, pinned in rows:
+        target = ROOT / path
+        actual = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else "missing"
+        if actual != pinned:
+            stale.append(path + " pinned " + pinned[:12] + " now " + actual[:12])
+    return stale
+
+
+ITEMS = {
+    "A3": {
+        "title": "ADR-007 Amendment 3 (pre-principal ceremonies and system mail)",
+        "pins": {A3: "19b48ca6c568afb80b8a90d4218cd5410b7e1f598e36b10244f7d6af135376a4"},
+        "refused": {"ACCEPT": "the draft says it is not signing-ready (lines 90-91), and its new PRE_PRINCIPAL ids "
+                              "contradict Amendment 4's 'exactly three' boot baseline; a new amendment carries them"},
+        "modes": {"REJECT": {
+            "phrase": "REJECT ADR-007 AMENDMENT 3", "kind": "edit", "path": A3,
+            "old": "Status: DRAFT — NOT ACCEPTED, NOT SIGNED. CTO-MAIL-ADMISSION-001 permits\n",
+            "new": lambda date: (
+                "Status: REJECTED BY THE OWNER " + date + " — SIGNED. This draft grants no authority;\n"
+                "any of its operations needs a new amendment and a new owner signature.\n\n"
+                "Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. CTO-MAIL-ADMISSION-001 permits\n")}},
+    },
+    "PROFILE-R2": {
+        "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
+        "pins": {PROFILE_R2: "a4e954931414b4abc5a2c1203ac3639e3df517978725e4600838d09912ccace0"},
+        "stale": lambda: profile_r2_stale((ROOT / PROFILE_R2).read_bytes()),
+        "modes": {
+            "ACCEPT": {"phrase": "CONFIRM PROFILE-R2", "kind": "edit", "path": PROFILE_R2,
+                       "old": "Status: DRAFT — NOT SIGNED\n",
+                       "new": lambda date: "Status: SIGNED — PROFILE-R2 CONFIRMED " + date
+                       + " (design acceptance; activates nothing)\n"},
+            "REJECT": {"phrase": "REJECT PROFILE-R2", "kind": "edit", "path": PROFILE_R2,
+                       "old": "Status: DRAFT — NOT SIGNED\n",
+                       "new": lambda date: "Status: SIGNED — PROFILE-R2 REJECTED " + date + "\n"}},
+    },
+    "OWNER-DECISIONS": {
+        "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (ratification)",
+        "pins": {OD_MD: "3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95",
+                 OD_JSON: "d2674bae514e36bbe9029880fb252f64e8900350228cddaa926857ea15835009"},
+        "modes": {"ACCEPT": {
+            "phrase": "RATIFY OWNER DECISIONS 2026-10-07", "kind": "new",
+            "path": "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md",
+            "heading": "OWNER_DECISIONS_2026-10-07 ratification receipt",
+            "status": "SIGNED — OWNER DECISIONS 2026-10-07 RATIFIED (activates nothing)",
+            "statement": lambda: (
+                "The owner ratifies, as the owner's own, every decision recorded under the 2026-10-07 delegation\n"
+                "in these exact bytes. Each named receipt in that record (PROFILE-R1, PROFILE-R2, TRUST-R1 to\n"
+                "TRUST-R4 and the addenda) keeps its own status: this receipt signs none of them."),
+            "files": [OD_MD, OD_JSON]}},
+    },
+    "ADR012-O1-O6": {
+        "title": "ADR-012 native session custody, decisions O1-O6",
+        "pins": {ADR012: "27859e197162e55cdae331ebe08a783965521fa0c8cd6e6019743f166580414e"},
+        "modes": {"ACCEPT": {
+            "phrase": "CONFIRM ADR-012 O1-O6", "kind": "new",
+            "path": "docs/product/owner-decisions/ADR012_O1_O6_RECEIPT.md",
+            "heading": "ADR-012 decisions O1-O6 receipt",
+            "status": "SIGNED — ADR-012 O1-O6 CONFIRMED (decision record; ADR-012 stays Proposed; activates nothing)",
+            "statement": lambda: (
+                "The owner confirms ADR-012 decisions O1-O6 at their recommended defaults, as recorded in these\n"
+                "exact bytes (decided in chat on 2026-11-20). This does not accept ADR-012: acceptance still needs\n"
+                "O11 (the native threat model Accepted, F1-F15 pass, D1-D6 exist). It adds no Custody-Evidence\n"
+                "marker and signs no native release-profile approval.\n\n" + adr012_rows((ROOT / ADR012).read_bytes())),
+            "files": [ADR012]}},
+    },
+}
+
+
+def signature_date() -> str:
+    return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %Z")
+
+
+def checked_pins(item: dict) -> None:
+    require(__debug__, "refusing Python optimized mode; assertions must run")
+    require(git("rev-parse", "--show-toplevel") == str(ROOT), "wrong repository root")
+    for commit in (A4.TRUST_R2, A4.TRUST_R4):
+        git("merge-base", "--is-ancestor", commit, "HEAD")
+    for path, digest in item["pins"].items():
+        target = ROOT / path
+        require(target.is_file() and not target.is_symlink(), path + " is not a regular file")
+        require(hashlib.sha256(target.read_bytes()).hexdigest() == digest,
+                path + " bytes differ from the reviewed digest; a new review is required")
+
+
+def new_bytes(spec: dict, date: str, head: str) -> bytes:
+    """The exact bytes the signature writes at spec['path']."""
+    if spec["kind"] == "edit":
+        data = (ROOT / spec["path"]).read_bytes().decode()
+        require(data.count(spec["old"]) == 1, "the status text to replace is not present exactly once")
+        return data.replace(spec["old"], spec["new"](date)).encode()
+    lines = ["# " + spec["heading"], "", "Status: " + spec["status"],
+             "Signer: Milton Adina (accountable owner, OWNER-DOC-001)",
+             "Signature: this file's introducing commit, SSH-signed with the owner's registered signing key"
+             " (ED25519 " + A4.OWNER_FINGERPRINT + ")",
+             "Provenance: written by `scripts/sign-owner-receipt.py` in the owner's own terminal after the owner"
+             " typed the confirmation phrase; no agent ran the signing command",
+             "Signature date: " + date, "Reviewed source commit: " + head, "",
+             spec["statement"](), "", "| File | SHA-256 |", "| --- | --- |"]
+    lines += ["| `" + p + "` | `" + hashlib.sha256((ROOT / p).read_bytes()).hexdigest() + "` |"
+              for p in spec["files"]]
+    lines += ["", "This receipt binds only the bytes above. " + NOTHING, ""]
+    return "\n".join(lines).encode()
+
+
+def preview(key: str, item: dict, stale: list[str]) -> None:
+    print("Item: " + key + " | " + item["title"])
+    for path, digest in item["pins"].items():
+        print("File: " + path + "\n  sha256 " + digest)
+    print("Signable now: " + ("NO, the receipt is stale:\n  " + "\n  ".join(stale) if stale else "yes"))
+    for mode, reason in item.get("refused", {}).items():
+        print("Not offered: " + mode + " (" + reason + ")")
+    date, head = signature_date(), git("rev-parse", "HEAD")
+    for mode, spec in item["modes"].items():
+        print("--- " + mode + ": type exactly '" + spec["phrase"] + "'; writes " + spec["path"])
+        if spec["kind"] == "edit":
+            print("replaces: " + spec["old"] + "with:\n" + spec["new"](date), end="")
+        else:
+            print(new_bytes(spec, date, head).decode(), end="")
+    print("A signature is ONE owner-signed local commit on " + BRANCH + " (or the current owner/ branch); "
+          "no push, merge or pull request. " + NOTHING)
+
+
+def target_branch() -> tuple[str, bool]:
+    current = git_run("symbolic-ref", "--quiet", "--short", "HEAD")
+    name = current.stdout.strip() if current.returncode == 0 else ""
+    if name.startswith("owner/"):
+        return name, False
+    require(git_run("show-ref", "--verify", "--quiet", "refs/heads/" + BRANCH).returncode == 1,
+            "local branch " + BRANCH + " already exists; switch to it to add this receipt")
+    return BRANCH, True
+
+
+def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
+    spec = item["modes"][mode]
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"),
+            "tree/index must be entirely clean, including untracked files")
+    require(spec["kind"] != "new" or not (ROOT / spec["path"]).exists(),
+            "a receipt already exists at " + spec["path"] + "; refusing to overwrite it")
+    branch, create = target_branch()
+    require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
+            "signing requires the owner's interactive Terminal (stdin, stdout and stderr)")
+    require(A4.config("user.name") == A4.OWNER and A4.config("user.email") == A4.EMAIL,
+            "configure the recorded owner name and email in git first")
+    require(A4.config("gpg.format") == "ssh", "owner git signing must use gpg.format=ssh")
+    require(A4.config("commit.gpgsign") == "true", "configure commit.gpgsign=true")
+    require(A4.config("gpg.ssh.program") in ("", "ssh-keygen", "/usr/bin/ssh-keygen"),
+            "custom SSH signing programs are outside this reviewed script")
+    signing_key = A4.config("user.signingkey")
+    public_path = Path(signing_key).expanduser()
+    require(bool(signing_key) and public_path.is_absolute() and public_path.suffix == ".pub",
+            "user.signingkey must be an absolute public .pub path; never read a private key")
+    require(not public_path.is_symlink() and public_path.resolve() == public_path and public_path.is_file(),
+            "user.signingkey must name a regular public key file without symlinks")
+    allowed = Path(allowed_arg).expanduser()
+    require(allowed.is_absolute() and not allowed.is_symlink() and allowed.resolve() == allowed
+            and allowed.is_file(), "allowed-signers path must be absolute, regular and contain no symlinks")
+    require(git("var", "GIT_AUTHOR_IDENT").startswith(A4.OWNER + " <" + A4.EMAIL + "> ")
+            and git("var", "GIT_COMMITTER_IDENT").startswith(A4.OWNER + " <" + A4.EMAIL + "> "),
+            "environment overrides the owner author/committer identity")
+    # OpenSSH/Git alone read key and signers bytes. An agent must NEVER execute this mode.
+    A4.require_owner_key(public_path)
+    A4.require_owner_signers(allowed)
+    for commit in (A4.TRUST_R2, A4.TRUST_R4):
+        require(A4.verified_commit(commit, allowed),
+                "allowed-signers does not verify the historical receipt " + commit + "; refusing")
+    require(input("Type " + spec["phrase"] + " to sign only this receipt: ") == spec["phrase"],
+            "owner did not confirm")
+    checked_pins(item)
+    require(not item.get("stale") or not item["stale"](), "the receipt became stale; refusing")
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
+    date, head = signature_date(), git("rev-parse", "HEAD")
+    payload = new_bytes(spec, date, head)
+    if create:
+        git("switch", "-c", branch)
+    target = ROOT / spec["path"]
+    target.write_bytes(payload)
+    git("add", "--", spec["path"])
+    require(git("diff", "--cached", "--name-only").splitlines() == [spec["path"]],
+            "unexpected staged file; stop and inspect")
+    message = ("docs(owner): " + key + " " + mode + " receipt (signed by the owner)\n\n"
+               + item["title"] + ": " + mode + " by the owner, typed phrase '" + spec["phrase"] + "'.\n"
+               + "".join("Reviewed " + p + " sha256 " + d + ".\n" for p, d in item["pins"].items())
+               + "Written " + spec["path"] + " sha256 " + hashlib.sha256(payload).hexdigest() + ".\n"
+               + "Reviewed source commit " + head + ". " + NOTHING + "\n")
+    git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + str(public_path), "commit", "-S", "--file=-",
+        input=message)
+    require(A4.verified_commit("HEAD", allowed), "new commit verification failed; DO NOT PUSH")
+    require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines() == [spec["path"]],
+            "commit includes unexpected paths; DO NOT PUSH")
+    require(target.read_bytes() == payload, "receipt changed after signing; DO NOT PUSH")
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
+    print("SIGNED LOCAL COMMIT on " + branch + ": " + git("rev-parse", "HEAD"))
+    print("Not pushed, not merged, no pull request opened.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("item", nargs="?", default="list", choices=("list", *ITEMS))
+    parser.add_argument("mode", nargs="?", default="show", choices=("show", "ACCEPT", "REJECT"))
+    parser.add_argument("--allowed-signers", help="absolute path the owner supplies; required to sign")
+    args = parser.parse_args()
+    if args.item == "list":
+        for key, item in ITEMS.items():
+            print(key + ": " + item["title"] + " | modes: " + ", ".join(item["modes"]))
+        return
+    item = ITEMS[args.item]
+    if args.mode != "show":
+        require(args.mode in item["modes"], args.mode + " is not offered for " + args.item + ": "
+                + item.get("refused", {}).get(args.mode, "no such decision for this item"))
+        require(bool(args.allowed_signers), "signing requires --allowed-signers <absolute owner-supplied path>")
+    checked_pins(item)
+    stale = item["stale"]() if "stale" in item else []
+    if args.mode == "show":
+        preview(args.item, item, stale)
+        print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
+        return
+    require(not stale, args.item + " is stale (" + str(len(stale)) + " pinned inputs changed); "
+            "it needs a reviewed rebind before it can be signed")
+    sign(args.item, item, args.mode, args.allowed_signers)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, AssertionError, OSError, ValueError) as error:
+        print("REFUSING: " + str(error), file=sys.stderr)
+        sys.exit(2)

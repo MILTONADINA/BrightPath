@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { unitPrisma } from '../auth/role-grants/role-grants.spec-helper';
+import { mockPrismaTransaction } from '../common/testing/prisma-sql.spec-helper';
 import { createHash } from 'node:crypto';
 import { reissueIdentityInvitation } from './identity-invitation-reissue.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
@@ -128,19 +130,21 @@ function store(initial: Row[] = [oldRow()]) {
       }),
     },
   };
-  const prisma = {
-    $transaction: async <T>(fn: (t: typeof tx) => Promise<T>): Promise<T> => {
-      const snapshot = rows.map((r) => ({ ...r }));
-      const auditSnapshot = [...audits];
-      try {
-        return await fn(tx);
-      } catch (error) {
-        rows = snapshot;
-        audits = auditSnapshot;
-        throw error;
-      }
-    },
-  };
+  const prisma = unitPrisma();
+  Object.assign(prisma, { $executeRaw: tx.$executeRaw });
+  Object.assign(prisma.identity_invitations, tx.identity_invitations);
+  Object.assign(prisma.audit_logs, tx.audit_logs);
+  mockPrismaTransaction(prisma, async (fn) => {
+    const snapshot = rows.map((r) => ({ ...r }));
+    const auditSnapshot = [...audits];
+    try {
+      return await fn(prisma);
+    } catch (error) {
+      rows = snapshot;
+      audits = auditSnapshot;
+      throw error;
+    }
+  });
   return { prisma, tx, rows: () => rows, audits: () => audits };
 }
 
@@ -170,7 +174,7 @@ const run = (
 ) =>
   reissueIdentityInvitation(
     {
-      prisma: s.prisma as never,
+      prisma: s.prisma,
       ports: over.ports ?? ports(),
       linkOrigin: over.linkOrigin === undefined ? ORIGIN : over.linkOrigin,
       authorizeGuardian: over.authorizeGuardian ?? (() => undefined),

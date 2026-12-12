@@ -1,4 +1,6 @@
 import { HEADERS_METADATA } from '@nestjs/common/constants';
+import { unitPrisma } from '../auth/role-grants/role-grants.spec-helper';
+import { mockPrismaTransaction } from '../common/testing/prisma-sql.spec-helper';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { IdentityInvitationsController } from './identity-invitations.controller';
 import { PlatformAdministratorInvitationsController } from './platform-administrator-invitations.controller';
@@ -64,10 +66,12 @@ function freshPrisma(prior: unknown = null) {
     identity_invitations: { create: jest.fn().mockResolvedValue(created) },
     audit_logs: { create: jest.fn() },
   };
-  const prisma = {
-    identity_invitations: { findFirst: jest.fn().mockResolvedValue(prior) },
-    $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
-  };
+  const prisma = unitPrisma();
+  Object.assign(prisma.identity_invitations, tx.identity_invitations, {
+    findFirst: jest.fn().mockResolvedValue(prior),
+  });
+  Object.assign(prisma.audit_logs, tx.audit_logs);
+  mockPrismaTransaction(prisma, async (work) => work(prisma));
   return { tx, prisma };
 }
 
@@ -75,7 +79,7 @@ describe('INV-SEC-218 in-app invitation link in the issue response', () => {
   it('returns the fragment link once on first issue', async () => {
     const { prisma } = freshPrisma();
     const out = await issueIdentityInvitation(
-      { prisma: prisma as never, ports: ports(), linkOrigin: ORIGIN },
+      { prisma, ports: ports(), linkOrigin: ORIGIN },
       ctx,
       body,
     );
@@ -92,7 +96,7 @@ describe('INV-SEC-218 in-app invitation link in the issue response', () => {
   it('never returns a link on replay of the same intent', async () => {
     const { prisma } = freshPrisma({ ...created, request_digest: 'digest-1' });
     const out = await issueIdentityInvitation(
-      { prisma: prisma as never, ports: ports(), linkOrigin: ORIGIN },
+      { prisma, ports: ports(), linkOrigin: ORIGIN },
       ctx,
       body,
     );
@@ -104,7 +108,7 @@ describe('INV-SEC-218 in-app invitation link in the issue response', () => {
   it('returns no link without a configured origin', async () => {
     const { prisma } = freshPrisma();
     const out = await issueIdentityInvitation(
-      { prisma: prisma as never, ports: ports() },
+      { prisma, ports: ports() },
       ctx,
       body,
     );
@@ -115,7 +119,7 @@ describe('INV-SEC-218 in-app invitation link in the issue response', () => {
   it('keeps the token out of audit rows and the row data', async () => {
     const { prisma, tx } = freshPrisma();
     await issueIdentityInvitation(
-      { prisma: prisma as never, ports: ports(), linkOrigin: ORIGIN },
+      { prisma, ports: ports(), linkOrigin: ORIGIN },
       ctx,
       body,
     );

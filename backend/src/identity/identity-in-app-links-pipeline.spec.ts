@@ -3,8 +3,8 @@ import {
   INestApplication,
   Logger,
   ValidationPipe,
-  type ExecutionContext,
 } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { GUARDS_METADATA, HEADERS_METADATA } from '@nestjs/common/constants';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -339,9 +339,7 @@ describe('INV-SEC-221 InvitationReissueCapabilityGuard', () => {
       user: { sub, tenant_id: TENANT_A },
       organizationScope: { tenantWide: false, organizationIds },
     };
-    const context = {
-      switchToHttp: () => ({ getRequest: () => req }),
-    } as unknown as ExecutionContext;
+    const context = new ExecutionContextHost([req]);
     return guard.canActivate(context).then(() => req.organizationScope);
   };
 

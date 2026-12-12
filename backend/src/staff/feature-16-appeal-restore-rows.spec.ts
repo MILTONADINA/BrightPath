@@ -177,20 +177,8 @@ const restoreDto = (remedies: string[]) =>
 
 async function upheldAppeal(w: ReturnType<typeof world>) {
   const { appeals } = await providersOver(w.prisma);
-  const appeal = (await appeals.open(
-    E2,
-    TENANT,
-    SCOPE,
-    openDto(),
-    H,
-  )) as Row;
-  await appeals.resolve(
-    appeal.id as string,
-    TENANT,
-    SCOPE,
-    resolveDto(),
-    R,
-  );
+  const appeal = (await appeals.open(E2, TENANT, SCOPE, openDto(), H)) as Row;
+  await appeals.resolve(appeal.id as string, TENANT, SCOPE, resolveDto(), R);
   return { appeals, appeal };
 }
 
@@ -280,30 +268,12 @@ describe('feature 16 appeal and restoration rows (US-16.4)', () => {
     const { appeals } = await providersOver(w.prisma);
 
     await expect(
-      appeals.open(
-        E2,
-        TENANT,
-        SCOPE,
-        openDto(),
-        D,
-      ),
+      appeals.open(E2, TENANT, SCOPE, openDto(), D),
     ).rejects.toMatchObject({ response: { code: 'APPEAL_DECIDING_ACTOR' } });
 
-    const appeal = (await appeals.open(
-      E2,
-      TENANT,
-      SCOPE,
-      openDto(),
-      H,
-    )) as Row;
+    const appeal = (await appeals.open(E2, TENANT, SCOPE, openDto(), H)) as Row;
     await expect(
-      appeals.resolve(
-        appeal.id as string,
-        TENANT,
-        SCOPE,
-        resolveDto(),
-        D,
-      ),
+      appeals.resolve(appeal.id as string, TENANT, SCOPE, resolveDto(), D),
     ).rejects.toMatchObject({ response: { code: 'APPEAL_REVIEWER_CONFLICT' } });
 
     await appeals.resolve(

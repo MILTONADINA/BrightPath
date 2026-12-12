@@ -138,13 +138,7 @@ describe('feature 16 transfer row (US-16.5)', () => {
     // Authority only at the source, no consent, no policies: every unmet gate
     // is listed and nothing is written.
     await expect(
-      svc.record(
-        STAFF,
-        TENANT,
-        TENANT_SCOPE,
-        dto(),
-        HR,
-      ),
+      svc.record(STAFF, TENANT, TENANT_SCOPE, dto(), HR),
     ).rejects.toMatchObject({
       code: ErrorCode.EMPLOYMENT_TRANSFER_GATES_MISSING,
       details: {

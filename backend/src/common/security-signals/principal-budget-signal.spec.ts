@@ -19,6 +19,7 @@ import {
   EnumerationSignalInterceptor,
 } from './enumeration-signal.interceptor';
 import { PRINCIPAL_BUDGET_EVENT_TYPE } from './principal-budget-signal.helper';
+import { requestSnapshotReads } from '../../auth/request-snapshot-prisma.spec-helper';
 
 const SECRET = 'test-jwt-secret';
 const URL_ = 'https://proj.supabase.co';
@@ -92,12 +93,16 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
       storage,
       new Reflector(),
     );
+    // The tenant comes from the request's REAL authorization snapshot, built
+    // from these reads; its profile read is counted (one per window).
+    const reads = requestSnapshotReads({ tenantId: TENANT });
     filter = await buildFilter(
       {
+        ...reads,
         profiles: {
-          findUnique: () => {
+          findUnique: (...args: unknown[]) => {
             lookups += 1;
-            return Promise.resolve({ tenant_id: TENANT });
+            return reads.profiles.findUnique(...args);
           },
         },
         security_audit_events: {
@@ -205,6 +210,7 @@ describe('SEC-073 principal budget refusal leaves a security event (INV-SEC-124)
   it('an event write failure never changes the 429 answer', async () => {
     filter = await buildFilter(
       {
+        ...requestSnapshotReads({ tenantId: TENANT }),
         profiles: { findUnique: () => Promise.reject(new Error('db down')) },
         security_audit_events: { create: () => Promise.reject(new Error('x')) },
       },

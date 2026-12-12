@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityResearchReviewCorrectionService } from './university-research-review-correction.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -53,6 +54,7 @@ describe('FR-006 review corrections keep the original outcome (UniversityResearc
 
   const mockTx = {
     research_review_corrections: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -62,6 +64,7 @@ describe('FR-006 review corrections keep the original outcome (UniversityResearc
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_reviews: { findFirst: jest.fn() },
     research_review_corrections: { findFirst: jest.fn(), findMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

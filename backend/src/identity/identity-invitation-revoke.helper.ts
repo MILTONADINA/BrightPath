@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
 import {
   UNCONFIGURED_INVITATION_PORTS,
@@ -187,7 +188,7 @@ export async function revokeInvitationInTx(
       throw isRevokeIntentTaken(error) ? reused() : error;
     });
   if (updated.count !== 1) throw changed();
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: ctx.tenantId,
       user_id: ctx.actorUserId,

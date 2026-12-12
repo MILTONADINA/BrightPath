@@ -6,6 +6,7 @@ import {
 import { FinanceObligationPayerSource } from './finance-obligation-payer.helper';
 import * as issue from './finance-obligation-issue.helper';
 import { semanticDigest } from '../finance-collection-intent.helper';
+import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('../../common/tenant-timezone.util', () => ({
   resolveTenantLocalDate: jest.fn().mockResolvedValue('2026-03-10'),
@@ -56,6 +57,7 @@ function setup(enrolments: Array<{ id: string; student_id: string }> = []) {
     terms: { findFirst: jest.fn() },
     student_enrollments: { findMany: jest.fn().mockResolvedValue(enrolments) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsTableFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -158,6 +160,13 @@ describe('captureBatch', () => {
       action: 'finance.obligation.batch.started',
       resource_id: batch.id,
       user_id: 'a1',
+    });
+    // Feature 15 FR-003: the chained fact rides the same transaction.
+    expect(tx.audit_facts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: 't1',
+      organization_id: 's1',
+      catalogue_operation_id: 'finance.obligation.batch.create',
+      target_ref: `FinanceObligationBatch:${batch.id}`,
     });
   });
 

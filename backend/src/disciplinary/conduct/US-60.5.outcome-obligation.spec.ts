@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { UserRole } from '../../auth/roles.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -36,6 +37,7 @@ function build(grants: string[], sanction: unknown = undefined) {
         created_at: NOW,
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {

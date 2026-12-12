@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /** Shared fixture for the feature-31 attendance commit proofs (real service, doubled DB). */
 export const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -71,6 +72,7 @@ export function commitHarness() {
   const tx = {
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },

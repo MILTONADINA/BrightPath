@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -139,6 +140,7 @@ function buildPrisma(state: State) {
       'perm',
       state,
     ),
+    ...auditFactsFake(),
     audit_logs: table(() => state.audit, 'audit', state),
     students: table(() => state.students, 'stu', state),
     tertiary_registration_policies: table(

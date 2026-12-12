@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchResultService } from './university-research-result.service';
@@ -69,6 +70,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     $queryRaw: jest.fn(),
     research_results: { findFirst: jest.fn(), create: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     capstone_rules: { findFirst: jest.fn() },
     supervisor_assignments: { count: jest.fn() },
@@ -81,6 +83,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     research_projects: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_results: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

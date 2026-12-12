@@ -22,6 +22,8 @@ import { createSessionBook, sessionKeyOf } from './session-bookkeeping';
 import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
 import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
+import { shellReadEvidence } from './shell-read-evidence';
+import { THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -89,7 +91,7 @@ export const authRequirements = Object.fromEntries(
  * injection would skip that lifecycle and the AuthContext would render
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
-export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal) {
+export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal, beforeSubmit?: () => void) {
   const pair = credentialsOf(principal);
 
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
@@ -103,6 +105,7 @@ export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal)
   await emailInput.waitFor({ timeout: 30_000 });
   await emailInput.fill(pair.email);
   await passwordInput.fill(pair.password);
+  beforeSubmit?.();
   await submitBtn.click();
 }
 
@@ -153,13 +156,51 @@ export async function answerSignInChallenge(page: Page, principal: AuthPrincipal
   await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
 }
 
+/**
+ * The landing of a password sign-in. The login POST itself is never throttled (it answered 200 when the session
+ * exists), but the status read that follows it can answer 429 on a fast host (INV-SEC-197: a 429 is never a session
+ * verdict). When the page has not landed and a read was throttled, the harness waits out the stated Retry-After and
+ * reopens /auth ON THE SAME SESSION (it forwards a signed-in session to the role home), up to THROTTLE_REREADS times.
+ * It never signs in again to get around a throttle; a sign-in whose session is really gone falls through to the
+ * original 'refused' or timeout verdict.
+ */
+async function landingAfterThrottle(
+  page: Page,
+  attempts: { beginAttempt: () => void; landingFailure: () => ObservedReadFailure | null }
+): Promise<Awaited<ReturnType<typeof waitForSignInLanding>>> {
+  let attempt = 0;
+  for (;;) {
+    let landing: Awaited<ReturnType<typeof waitForSignInLanding>> | 'unsettled' = 'unsettled';
+    let failure: unknown = null;
+    try {
+      landing = await waitForSignInLanding(page);
+    } catch (error) {
+      failure = error;
+    }
+    if (landing === 'landed' || landing === 'challenged') return landing;
+    // Only the landing read of THIS attempt that is a 429 qualifies; a non-429 or unobserved failure ends recovery.
+    const seen = attempts.landingFailure();
+    if (seen === null || seen.status !== 429 || attempt >= THROTTLE_REREADS) {
+      if (landing === 'unsettled') throw failure;
+      return landing;
+    }
+    const wait = throttleWait(seen.retryAfter, attempt);
+    if (!wait.retry) throw new Error(`Sign-in read throttled: ${wait.message}; the session is kept and no further navigation was made.`);
+    console.warn(`[sign-in-throttled] reopening /auth after the stated wait; attempt=${attempt + 1}`);
+    await page.waitForTimeout(wait.waitMs);
+    attempt += 1;
+    attempts.beginAttempt();
+    await page.goto('/auth', { waitUntil: 'domcontentloaded' });
+  }
+}
+
 async function loginViaUI(page: Page, principal: AuthPrincipal) {
   const diagnostic = observeSignIn(page, principal);
   try {
     diagnostic.stage('form-loading');
-    await submitPasswordSignIn(page, principal);
+    await submitPasswordSignIn(page, principal, diagnostic.begin);
     diagnostic.stage('password-submitted');
-    const landing = await waitForSignInLanding(page);
+    const landing = await landingAfterThrottle(page, diagnostic);
     diagnostic.stage(landing);
     if (landing === 'refused')
       throw new Error(
@@ -382,6 +423,7 @@ async function authenticatedPage(
   options: AuthOptions,
   testInfo: TestInfo
 ) {
+  shellReadEvidence(page); // observe the shell's reads from before the first navigation of the journey
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
     await countedSignIn(page, principal, testInfo);

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -58,6 +59,7 @@ function build(over: { existing?: unknown; triage?: string } = {}) {
         };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({ id: 'audit-1' })) },
   };
   const prisma = {

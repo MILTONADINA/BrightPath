@@ -6,6 +6,7 @@ import {
   DepartmentLeafScope,
   departmentScopeWhere,
 } from './department-scope.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 
 export async function findDepartmentPage(
   prisma: PrismaService,
@@ -19,7 +20,7 @@ export async function findDepartmentPage(
     // scope to `query.schoolId` (404 outside it) before reaching here.
     ...departmentScopeWhere(scope),
     ...(query.name && {
-      name: { equals: query.name, mode: 'insensitive' },
+      name: exactInsensitive(query.name),
     }),
   };
   const [total, withHeads, data] = await prisma.$transaction([

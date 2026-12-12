@@ -14,6 +14,7 @@ import {
   ContestScope,
   ParticipationContestStore,
 } from './participation-contests.service';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Roles that may review a contest for the school (FR-003 human reviewer). */
 
@@ -198,7 +199,7 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
             state: 'OPEN',
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: scope.tenantId,
             user_id: row.raisedBy,
@@ -248,7 +249,7 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
         },
       });
       if (updated.count !== 1) return false;
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: scope.tenantId,
           user_id: reviewerId,

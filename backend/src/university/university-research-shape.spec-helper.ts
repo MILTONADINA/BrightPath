@@ -65,6 +65,8 @@ export function asPrisma(fake: FakePrisma): PrismaService {
       if (name === '$transaction')
         return (run: (tx: unknown) => unknown) => Promise.resolve(run(client));
       if (name === '$queryRaw') return () => Promise.resolve([]);
+      // The chained audit fact's per-tenant lock (feature 15 FR-003).
+      if (name === '$executeRaw') return () => Promise.resolve(0);
       return target[name];
     },
   });

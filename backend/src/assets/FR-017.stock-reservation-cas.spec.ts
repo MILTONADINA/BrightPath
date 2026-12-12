@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { applyStockReservation } from './asset-stock-reservation.helper';
 import { stockBalance } from './asset-stock-balance.helper';
@@ -74,6 +75,7 @@ function fake(initial: Row) {
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'aud' }) },
     $transaction: jest.fn(),
   };

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { LmsAssignmentsService } from './lms-assignments.service';
@@ -445,6 +446,7 @@ describe('LMS old coverage gap contracts', () => {
             .fn()
             .mockResolvedValue([{ role: 'admin', organization_id: null }]),
         },
+        ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
       };
       prismaBase.$transaction = jest.fn((fn: any) => fn(prismaBase));

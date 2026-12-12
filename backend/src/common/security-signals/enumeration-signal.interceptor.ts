@@ -39,6 +39,11 @@ import {
   isEnumerationMissStatus,
   isIdAddressedRead,
 } from './enumeration-signal.helper';
+import {
+  PrincipalBudgetException,
+  recordPrincipalBudgetRefusal,
+} from './principal-budget-signal.helper';
+import { principalAggregateBudget } from '../guards/throttler-tiers.helper';
 
 type ObservedRequest = Parameters<typeof isIdAddressedRead>[0] &
   Parameters<typeof enumerationPrincipal>[0];
@@ -74,6 +79,18 @@ export class EnumerationSignalInterceptor implements NestInterceptor {
 
   /** Shared with the exception filter: guards execute before interceptors. */
   async observeException(req: ObservedRequest, error: unknown): Promise<void> {
+    if (error instanceof PrincipalBudgetException) {
+      try {
+        await recordPrincipalBudgetRefusal(
+          { storage: this.storage, prisma: this.prisma },
+          req,
+          principalAggregateBudget(process.env),
+        );
+      } catch {
+        this.logger.warn('principal budget signal could not be recorded');
+      }
+      return;
+    }
     if (
       !(error instanceof HttpException) ||
       !isEnumerationMissStatus(error.getStatus()) ||

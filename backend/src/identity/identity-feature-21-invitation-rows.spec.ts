@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -120,6 +121,7 @@ function harness() {
       }),
       updateMany: jest.fn((_args: Args) => Promise.resolve({ count: 1 })),
     },
+    ...auditFactsTableFake(),
     audit_logs: {
       create: jest.fn((args: Args) => {
         const type = String(args.data?.resource_type ?? '');

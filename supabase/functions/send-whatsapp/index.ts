@@ -286,12 +286,9 @@ serve(async (req) => {
     let acceptedMappingInDoubt = false;
 
     for (const { raw: recipient, phone: formattedPhone } of recipients) {
-      // Generate external message ID for tracking
-      const externalMessageId = `wa_${tenantId}_${Date.now()}_${
-        Math.random()
-          .toString(36)
-          .substring(7)
-      }`;
+      // Generate external message ID for tracking. The suffix comes from the
+      // CSPRNG so two sends in one millisecond never share an id (INV-SEC-230).
+      const externalMessageId = `wa_${tenantId}_${Date.now()}_${crypto.randomUUID()}`;
 
       // Create delivery-tracking record in `communication_logs` (the table
       // built for provider/recipient_contact/provider_message_id/status), NOT

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ForbiddenException,
   NotFoundException,
@@ -86,6 +87,7 @@ describe('feature 60 FR-002 protective measures', () => {
           };
         }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
       $transaction: jest.fn(async (fn: (c: unknown) => unknown) => fn(prisma)),
     };
@@ -232,6 +234,7 @@ describe('feature 60 FR-003 independent versioned records', () => {
       behavior_incidents: { findFirst: jest.fn(async () => ({ id: 'i1' })) },
       disciplinary_hearings: hearings,
       public_users: { findFirst: jest.fn(async () => ({ id: PRINCIPAL })) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     prisma.$transaction = jest.fn(async (fn: (c: unknown) => unknown) =>
@@ -303,6 +306,7 @@ describe('feature 60 FR-005 witness and evidence partition', () => {
       },
       conduct_purpose_grants: { findMany: jest.fn(async () => grants) },
       conduct_custody_events: { findMany: jest.fn(async () => rows) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     return {
@@ -331,6 +335,7 @@ describe('feature 60 FR-005 witness and evidence partition', () => {
         })),
       },
       disciplinary_hearings: { findMany: jest.fn(async () => []) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     const service = new ConductWitnessStatementService(

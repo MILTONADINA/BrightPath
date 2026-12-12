@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -68,11 +69,13 @@ function fixture(
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(1),
     identity_invitations: { findFirst, updateMany },
+    ...auditFactsTableFake(),
     audit_logs: { create: audit },
   };
   const denialAudit = jest.fn().mockResolvedValue({});
   const prisma = {
     $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    ...auditFactsTableFake(),
     audit_logs: { create: denialAudit },
     access_grants: {
       findMany: jest.fn(

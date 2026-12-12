@@ -7,6 +7,7 @@ import {
 } from './dto/attendance-configured-commit.dto';
 import { COMMIT_SELECT } from './attendance-configured-commit.helper';
 import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
+import { attendanceMutationFact } from './attendance-audit-fact.helper';
 
 /**
  * Write the marks and the commit in one serializable unit. The session's own
@@ -73,7 +74,18 @@ export async function writeCommit(
       resourceType: 'AttendanceCommit',
       resourceId: commit.id,
     },
-    { tx },
+    {
+      tx,
+      fact: attendanceMutationFact({
+        tenantId,
+        organizationId,
+        operation: 'attendance.session.commit',
+        actorId,
+        intentId: dto.intent_id,
+        outcomeVersion: 1,
+        targetRef: `attendance_commits:${commit.id}`,
+      }),
+    },
   );
   return commit;
 }

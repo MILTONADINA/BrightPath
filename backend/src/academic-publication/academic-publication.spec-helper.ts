@@ -200,6 +200,9 @@ export class FakeAcademicDb {
     });
   }
 
+  /** The audit chain's per-tenant advisory lock (feature 15 FR-003). */
+  $executeRaw = (): Promise<number> => Promise.resolve(1);
+
   async $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const snapshot = Object.fromEntries(
       Object.entries(this.tables).map(([k, rows]) => [

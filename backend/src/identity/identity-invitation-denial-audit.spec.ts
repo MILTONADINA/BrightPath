@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -89,6 +90,7 @@ async function harness(rows: ReturnType<typeof invitation>[] = []) {
       create: jest.fn().mockResolvedValue(invitation()),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     access_grants: { create: jest.fn() },
   };
@@ -102,6 +104,7 @@ async function harness(rows: ReturnType<typeof invitation>[] = []) {
       count: jest.fn().mockResolvedValue(0),
     },
     learner_relationships: { findFirst: jest.fn().mockResolvedValue(null) },
+    ...auditFactsTableFake(),
     audit_logs: { create: denialAudit },
     $transaction: jest.fn(
       async (work: (client: typeof tx) => Promise<unknown>) => {

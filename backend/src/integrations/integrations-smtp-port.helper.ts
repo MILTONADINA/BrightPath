@@ -29,12 +29,17 @@ export async function resolveSafeSmtpAddress(host: string): Promise<string> {
   try {
     addresses = await dns.lookup(host, { all: true });
   } catch {
-    return host; // Unresolvable — transport surfaces a generic failure.
+    // INV-SEC-081: no vetted address means no connection; never hand the
+    // transport a name it would resolve a second, unvetted time.
+    throw new Error(`host ${host} did not resolve`);
+  }
+  if (addresses.length === 0) {
+    throw new Error(`host ${host} resolved to no address`);
   }
   for (const { address } of addresses) {
     if (isBlockedAddress(address)) {
       throw new Error(`host ${host} resolves to blocked address ${address}`);
     }
   }
-  return addresses[0]?.address ?? host; // Pin connection to a vetted address.
+  return addresses[0].address; // Pin connection to a vetted address.
 }

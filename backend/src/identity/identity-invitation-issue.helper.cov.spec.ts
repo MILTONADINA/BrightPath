@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 
@@ -122,6 +123,7 @@ describe('issueIdentityInvitation', () => {
         create: jest.fn().mockResolvedValue(created),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma = {
@@ -175,6 +177,7 @@ describe('issueIdentityInvitation', () => {
     };
     const tx = {
       identity_invitations: { create: jest.fn().mockResolvedValue(created) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     const prisma = {

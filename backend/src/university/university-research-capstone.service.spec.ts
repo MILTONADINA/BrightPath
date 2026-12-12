@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -67,6 +68,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     research_defence_records: { count: jest.fn(), create: jest.fn() },
     research_calendar_intervals: { findFirst: jest.fn() },
     decision_vocabularies: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const mockPrisma = {

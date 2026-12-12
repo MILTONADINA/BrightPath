@@ -12,6 +12,7 @@ import type {
   FinanceFeeItemListQueryDto,
   FinanceFeeItemResponseDto,
 } from './finance-fee-item.dto';
+import { exactInsensitive } from '../../common/exact-identifier.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -105,8 +106,8 @@ export async function assertNoOverlap(
       academic_year_id: scope.academicYearId,
       cohort_grade_level_id: scope.cohortGradeLevelId,
       status: 'current',
-      name: { equals: identity.name.trim(), mode: 'insensitive' },
-      category: { equals: identity.category.trim(), mode: 'insensitive' },
+      name: exactInsensitive(identity.name.trim()),
+      category: exactInsensitive(identity.category.trim()),
       ...(scope.termId
         ? { OR: [{ term_id: scope.termId }, { term_id: null }] }
         : {}),

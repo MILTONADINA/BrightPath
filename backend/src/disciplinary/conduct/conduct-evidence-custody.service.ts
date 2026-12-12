@@ -17,6 +17,7 @@ import {
   resolveEvidenceScope,
   toCustodyView,
 } from './conduct-evidence-custody.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface EvidenceRegistered {
   id: string;
@@ -110,7 +111,7 @@ export class ConductEvidenceCustodyService {
             created_at: now,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

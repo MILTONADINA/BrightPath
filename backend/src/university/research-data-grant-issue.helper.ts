@@ -8,6 +8,7 @@ import { draftIntentConflict } from './university-research-drafts.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import { closeExpiredGrants } from './research-data-grant-lifetime.helper';
 import type { CreatePurposeGrantDto } from './dto/university-research-drafts.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -50,7 +51,7 @@ export async function insertDataGrant(
           valid_to: window.validTo,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: tenantId,
           user_id: userId,

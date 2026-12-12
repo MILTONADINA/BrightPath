@@ -16,6 +16,7 @@ import {
   SupportCueReviewRecord,
   SupportCueReviewWrite,
 } from './support-cue-review-intent.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 const OPEN_STATES: SupportCueState[] = ['SUGGESTED', 'UNDER_REVIEW'];
 
@@ -240,7 +241,7 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
           });
         }
         if (reviewerId) {
-          await tx.audit_logs.create({
+          await writeAuditWithFact(tx, {
             data: {
               tenant_id: scope.tenantId,
               user_id: reviewerId,

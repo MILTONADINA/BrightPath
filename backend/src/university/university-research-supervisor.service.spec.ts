@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
@@ -72,6 +73,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     supervisor_conflict_declarations: { findMany: jest.fn() },
     supervisor_assignments: { count: jest.fn(), create: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -79,6 +81,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     research_projects: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     supervisor_assignments: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

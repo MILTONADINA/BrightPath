@@ -12,6 +12,7 @@ import { BrightPathValidationPipe } from '../common/validation/brightpath-valida
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('../teacher/teacher-effective-assignment.helper', () => ({
   loadEffectiveTeachingAssignments: jest.fn(),
@@ -83,6 +84,7 @@ const unique = () =>
 describe('BP-ATTENDANCE-CORRECT-001 FR-010 a correction appends one reasoned version and never overwrites', () => {
   const prisma = {
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
     $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
       work(prisma),

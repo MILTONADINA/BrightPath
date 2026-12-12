@@ -418,6 +418,9 @@ node_test_floor 'hosted release-root production boot and shipping' scripts/hoste
 echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path and SIGN refusals run without a signature."
 node_test_floor 'ADR-007 Amendment 4 signing script (no signature)' scripts/sign-adr007-amendment-4.test.mjs 5
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-110: the owner receipt tool's show path, signed-state and blocked refusals run without a signature."
+node_test_floor 'owner signature receipt tool (no signature)' scripts/sign-owner-receipt.test.mjs 4
+[ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"
 echo "     artifact's digest yields no evidence."
@@ -3186,6 +3189,14 @@ else
 fi
 node_test_floor 'real provider per-account limiter isolation (INV-SEC-196)' \
   deploy/selfhost/tests/provider-account-limiter.test.mjs 1
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[99] Every outbound call and crypto use is in the committed inventory (INV-SEC-230)."
+echo "     A new outbound call site, a new crypto use or an unreviewed weak shape fails until"
+echo "     scripts/security-inventories.mjs --write regenerates docs/security/inventories/."
+node_test_floor 'egress and crypto inventories' scripts/security-inventories.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node scripts/security-inventories.mjs --check
 [ $? -ne 0 ] && fail=1
 
 hr

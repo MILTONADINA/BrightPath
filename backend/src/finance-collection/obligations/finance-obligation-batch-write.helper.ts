@@ -156,13 +156,21 @@ export async function captureBatch(
           }),
         });
       }
-      await writeFinanceCollectionAudit(tx, {
-        tenantId,
-        actorId: actor.actorId,
-        resourceType: 'FinanceObligationBatch',
-        resourceId: batchId,
-        action: 'finance.obligation.batch.started',
-      });
+      await writeFinanceCollectionAudit(
+        tx,
+        {
+          tenantId,
+          actorId: actor.actorId,
+          resourceType: 'FinanceObligationBatch',
+          resourceId: batchId,
+          action: 'finance.obligation.batch.started',
+        },
+        {
+          organizationId: version.organizationId,
+          operation: 'finance.obligation.batch.create',
+          intentId: dto.intent_id,
+        },
+      );
       return batch;
     },
   );

@@ -9,6 +9,7 @@ import type {
   PublishAssessmentPolicyDto,
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * BPA-ACADEMIC-STRUCTURE (feature 02) wired behaviour specs. These run the real service
@@ -241,6 +242,7 @@ function makeTx(seed: Seed) {
         return data;
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async ({ data }: { data: Row }) => {
         created.audits.push(data);

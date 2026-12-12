@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
@@ -65,6 +66,7 @@ function world(roles: Row[]) {
         return row;
       },
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: async ({ data: row }: { data: Row }) => {
         d.audit_logs.push({ ...row });
@@ -524,6 +526,7 @@ describe('BP-GLOBAL-AC-005 FR-006 online-only: no offline queue and a lost respo
           };
         }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     const prisma = {

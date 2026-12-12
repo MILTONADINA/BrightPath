@@ -37,7 +37,7 @@ jest.mock(
 const BYTES = Buffer.concat([Buffer.from(PDF_HEAD), Buffer.alloc(1016, 7)]);
 const SHA = createHash('sha256').update(BYTES).digest('hex');
 
-describe('FR-009 confirm into quarantine only', () => {
+describe('feature 15 BP-FILE-CONFIRM-001 FR-009 NOT_PROVEN (server clauses proven here; the client custody criteria 0064, 0325 and 0327 need the Flutter and portal runs): confirm into quarantine only', () => {
   let db: FakeLifecycleDb;
   let store: FakeObjectStore;
   let confirmations: FileConfirmationService;

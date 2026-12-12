@@ -48,11 +48,12 @@ import type { Locator, Page } from '@playwright/test';
  *                       (seed/e2e-principals-p7.sql kind 45) writes both and
  *                       exports the class name; without them it is NOT VERIFIED.
  *
- * NOT_PROVEN: BP-ENROLMENT-BATCH-001. No backend route carries the capability
- * (no @SchoolCapability('BP-ENROLMENT-BATCH-001') anywhere in backend/src, and no
- * matching path in backend/openapi.json); the only enrolment batch,
- * /enrollments/batches, is BP-LEARNER-ONBOARD-BATCH-001 (learner-batch-scope.helper.ts
- * LEARNER_BATCH_CAPABILITY) and is proven by list-a-learners.spec.ts. Profile row 55
+ * NOT_PROVEN: BP-ENROLMENT-BATCH-001. The backend route exists
+ * (@SchoolCapability('BP-ENROLMENT-BATCH-001') on POST /enrolment-batches,
+ * backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts) but the
+ * portal has no client or screen that calls it, so no browser journey can drive it.
+ * The only enrolment batch screen, /students/roster-batch, is
+ * BP-LEARNER-ONBOARD-BATCH-001 and is proven by list-a-learners.spec.ts. Profile row 55
  * (FIRST_SCHOOL_PORTAL_V1.md:141) requires a batch distinct from row 51 so it can be
  * denied on its own; a journey through the row 51 screen would not prove it.
  */
@@ -109,7 +110,7 @@ async function issueInvitation(page: Page, email: string, { stepUpExpected }: { 
  */
 export function declarePeopleJourneys(): void {
   console.warn(
-    'NOT_PROVEN: BP-ENROLMENT-BATCH-001: no backend route admits it (no @SchoolCapability in backend/src, no path in backend/openapi.json), so no portal screen can drive it.'
+    'NOT_PROVEN: BP-ENROLMENT-BATCH-001: the backend route exists (POST /enrolment-batches, enrolment-batch.controller.ts) but the portal has no client or screen that calls it, so no browser journey can drive it.'
   );
 
   declareListAJourney('staff invitations', ['admin'], {}, () =>

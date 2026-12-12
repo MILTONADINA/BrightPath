@@ -21,6 +21,7 @@ import {
   TENANT,
   commitRow,
 } from './attendance-commit-fixture.spec-helper';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 const COHORT = '33333333-3333-4333-8333-333333333333';
 
@@ -47,6 +48,7 @@ describe('feature 01 FR-016 row proof', () => {
   it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
     const prisma = {
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      ...auditFactsFake(),
       schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
       $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
         work(prisma),
@@ -134,7 +136,12 @@ describe('feature 01 FR-016 row proof', () => {
       // the row itself; `classes` is the lookup that RESOLVES the leaf, so it
       // is tenant-predicated and returns the school. Every other read and
       // write names both predicates explicitly.
-      if (model !== 'attendance_commits' && model !== 'classes') {
+      // The audit chain head read is per tenant by design (feature 15 FR-002).
+      if (
+        model !== 'attendance_commits' &&
+        model !== 'classes' &&
+        !(model === 'audit_facts' && arg.where)
+      ) {
         expect({
           model,
           org: model === 'audit_logs' ? scope.school_id : scope.organization_id,

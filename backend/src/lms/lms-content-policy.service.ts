@@ -20,6 +20,7 @@ import type {
   LmsContentPolicyViewDto,
   LmsContentSourceRulesResponseDto,
 } from './dto/lms-content.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface LmsContentPolicyActor {
   tenantId: string;
@@ -110,7 +111,7 @@ export class LmsContentPolicyService {
             intent_id: dto.intent_id,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: actor.tenantId,
             user_id: actor.userId,

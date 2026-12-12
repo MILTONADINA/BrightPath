@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UserRole } from '../../auth/roles.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -241,6 +242,7 @@ describe('feature 60 FR-014 retention', () => {
           (opts.held ?? []).map((item_id) => ({ item_id })),
         ),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     prisma.$transaction = jest.fn(async (fn: (c: unknown) => unknown) =>

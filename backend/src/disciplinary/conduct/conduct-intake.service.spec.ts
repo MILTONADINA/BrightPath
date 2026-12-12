@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -45,6 +46,7 @@ describe('ConductIntakeService', () => {
   const tx = {
     behavior_incidents: { create: jest.fn() },
     conduct_allegations: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -55,6 +57,7 @@ describe('ConductIntakeService', () => {
       create: tx.conduct_allegations.create,
     },
     behavior_incidents: tx.behavior_incidents,
+    ...auditFactsFake(),
     audit_logs: tx.audit_logs,
     $transaction: jest.fn(),
   };

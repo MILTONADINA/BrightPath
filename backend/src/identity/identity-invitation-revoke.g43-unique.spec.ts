@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
@@ -52,6 +53,7 @@ function prismaWhoseUpdateFails(error: unknown) {
         .mockResolvedValueOnce(null),
       updateMany: jest.fn().mockRejectedValue(error),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: audit },
   };
   const prisma = {

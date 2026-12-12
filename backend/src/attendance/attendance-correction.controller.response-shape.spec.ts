@@ -15,6 +15,7 @@ import { AttendanceCorrectionController } from './attendance-correction.controll
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -37,6 +38,7 @@ describe('INV-CONTRACT-023 attendance correction response matches its published 
     jest.mocked(resolveGrantedAttendanceCohort).mockResolvedValue(ORG);
     const prisma = {
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      ...auditFactsFake(),
       schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
       $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
         work(prisma),

@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { AuditLogTx } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Closed audit vocabulary of the provider paths (features/feature-19, Security). */
 export type ProviderAuditAction =
@@ -16,7 +16,7 @@ export type ProviderAuditAction =
  * reason class in `error_message` (a closed word, never a payload).
  */
 export function writeProviderAudit(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogTx,
   fact: {
     tenantId: string;
     organizationId: string;

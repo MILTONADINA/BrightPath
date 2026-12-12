@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -96,6 +97,7 @@ function prismaWith(opts: Opts = {}) {
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

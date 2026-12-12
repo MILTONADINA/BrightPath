@@ -21,6 +21,7 @@ import {
   toEthicsApproval,
 } from './university-research-ethics.helper';
 import type { CreateResearchDraftDto } from './dto/university-research-drafts.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -136,7 +137,7 @@ export class UniversityResearchDraftsService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

@@ -3,6 +3,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -184,7 +185,7 @@ export async function consumeAccommodations(
         message: 'Registration changed concurrently; re-validate and retry',
       });
     }
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: leaf.tenant_id,
         user_id: input.userId,

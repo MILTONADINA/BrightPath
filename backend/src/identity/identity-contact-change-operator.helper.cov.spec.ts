@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import {
   confirmOperatorEvidence,
@@ -32,6 +33,7 @@ function build(found: unknown, casCount = 1, second = true) {
       findFirst: jest.fn().mockResolvedValue(found),
       updateMany: jest.fn().mockResolvedValue({ count: casCount }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
   };

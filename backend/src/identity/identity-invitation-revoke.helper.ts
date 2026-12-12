@@ -13,6 +13,7 @@ import type {
   IdentityInvitationIssuedDto,
   IdentityInvitationRevokeDto,
 } from './dto/identity-invitation.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 const reused = () =>
   new DomainException(
@@ -140,7 +141,7 @@ export function revokeIdentityInvitation(
           throw isRevokeIntentTaken(error) ? reused() : error;
         });
       if (updated.count !== 1) throw changed();
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           user_id: ctx.actorUserId,

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { UniversityResearchReviewService } from './university-research-review.service';
@@ -43,6 +44,7 @@ function mk() {
       create: jest.fn(),
     },
     staff: { findFirst: jest.fn().mockResolvedValue({ id: 'm1' }) },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));

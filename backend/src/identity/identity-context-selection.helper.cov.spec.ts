@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -39,6 +40,7 @@ function build(
       findFirst: over.findFirst ?? jest.fn().mockResolvedValue(null),
       create: over.create ?? jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: over.auditCreate ?? jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };

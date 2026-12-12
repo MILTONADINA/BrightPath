@@ -582,7 +582,7 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
       expect(boot.catalogue?.ids.has(CONTROL_EXECUTION_ID)).toBe(true);
     });
 
-    it('P5 not admitted by this fixture: mapped controls remain excluded by its narrow allowlist and unresolved authority', async () => {
+    it('P5 not admitted by this fixture: mapped controls remain excluded by its narrow allowlist and resolve no operator session', async () => {
       // Amendment 4 OD-RUNTIME-4 maps the controls, but this fixture's
       // allowlist does not admit them. Mapping alone grants no authority.
       expect(
@@ -601,11 +601,19 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
         .send({});
       expect(res.status).toBe(404);
       // Even if mounted: the installed ControlAuthority resolves no session.
+      // The owner's signed Amendment 4 receipt verifies (commit c543aecf4e), so
+      // the operator-session adapter is installed for this verified boot and
+      // knows its verified context; with no operator session every control
+      // still refuses before any store.
       const authority = moduleRef.get<ControlAuthority>(
         RELEASE_AUTHORITY_CONTROL_AUTHORITY,
       );
       await expect(authority.session('session-1')).resolves.toBeNull();
-      await expect(authority.context()).resolves.toBeNull();
+      await expect(authority.context()).resolves.toEqual(
+        expect.objectContaining({
+          catalogue_digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+        }),
+      );
     });
 
     it('R6 cleared at ingress with the stand-in STAGED cohort row: the op is admitted provisionally', async () => {

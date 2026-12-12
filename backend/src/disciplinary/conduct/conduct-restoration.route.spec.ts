@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   NotFoundException,
@@ -90,6 +91,7 @@ function prismaWith(opts: {
     // Protected history: the restoration path must never write these.
     disciplinary_sanctions: { update: jest.fn(), create: jest.fn() },
     disciplinary_hearings: { update: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

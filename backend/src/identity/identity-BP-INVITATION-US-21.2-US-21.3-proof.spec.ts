@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -123,6 +124,7 @@ function harness() {
       }),
       updateMany: jest.fn(async (_args: Args) => ({ count: 1 })),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn(async (_args: Args) => ({})) },
     ...mirrorTables(TENANT_A),
     access_grants: store.access_grants,

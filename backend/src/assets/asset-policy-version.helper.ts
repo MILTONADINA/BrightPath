@@ -12,6 +12,7 @@ import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { AssetPolicyVersionDto } from './dto/asset-policy-versions.dto';
 import { DomainException, ErrorCode } from '../common/errors';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * FR-002: a linked accounting version must be in the same tenant and school
@@ -169,7 +170,7 @@ export async function publishPolicyVersion(
           published_by: actorId,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           school_id: dto.organizationId,

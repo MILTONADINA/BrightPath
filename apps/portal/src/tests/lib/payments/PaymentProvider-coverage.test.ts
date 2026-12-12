@@ -195,6 +195,33 @@ describe('Payment Providers - Additional Coverage', () => {
         expect(result.provider).toBe('airtel_money');
       });
 
+      it('sends an idempotency key from the CSPRNG, not Math.random (INV-SEC-230)', async () => {
+        mockPost.mockResolvedValue({ data: { transactionId: 'air-123' } });
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+        try {
+          const request = {
+            amount: '3000.00',
+            currency: 'UGX',
+            phoneNumber: '256750000000',
+            reference: 'INV-003',
+            description: 'Test',
+          };
+          await provider.initiate(request);
+          await provider.initiate(request);
+          const keys = mockPost.mock.calls
+            .slice(-2)
+            .map((call) => (call[2] as { headers: Record<string, string> }).headers['idempotency-key']);
+          expect(keys[0]).not.toBe(keys[1]);
+          for (const key of keys) {
+            expect(key).toMatch(/^1700000000000-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+          }
+        } finally {
+          random.mockRestore();
+          now.mockRestore();
+        }
+      });
+
       it('should fail when phone number is missing', async () => {
         const result = await provider.initiate({
           amount: '3000.00',

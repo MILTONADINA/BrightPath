@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LearnerRelationshipsService } from './learner-relationships.service';
@@ -64,6 +65,7 @@ function harness(
         return { count: opts.updated ?? 1 };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async (_a: Args) => calls.push('audit')) },
     learner_relationship_outbox: {
       create: jest.fn(async (_a: Args) => calls.push('outbox')),

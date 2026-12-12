@@ -15,6 +15,7 @@ import {
   CATALOGUE_PUBLICATION_REFUSALS,
   loadManifestDrafts,
 } from './university-catalogue-publication.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface CataloguePublicationResult {
   status: 'published' | 'replayed';
@@ -163,7 +164,7 @@ export class UniversityCataloguePublicationService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: context.userId,

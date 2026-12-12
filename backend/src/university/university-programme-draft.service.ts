@@ -19,6 +19,7 @@ import {
   latestProgrammeByKey,
   type ProgrammeVersionRow,
 } from './university-programme-draft.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface ProgrammeDraftWriteResult {
   status: 'applied' | 'replayed';
@@ -151,7 +152,7 @@ export class UniversityProgrammeDraftService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: context.userId,

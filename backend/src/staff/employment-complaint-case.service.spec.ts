@@ -217,3 +217,21 @@ describe('the case-event read is bounded by the closed event-kind set', () => {
     });
   });
 });
+
+describe('feature 16 grievance row (US-16.2)', () => {
+  it('feature 16 BP-EMPLOYMENT-GRIEVANCE-001 FR-010 NOT_PROVEN (routing writes one routed event to a conflict-free reviewer in the school, creates no finding, sanction or notification, and keeps investigation, decision and appeal as ordered states, but no sentiment or history is recorded with the allegation, the confidentiality and retaliation notices are only returned and never recorded on the case, and routing is gated by the ADMIN role label)', async () => {
+    const { service, tx } = build();
+    const result = await service.route(
+      COMPLAINT,
+      TENANT,
+      TENANT_SCOPE,
+      dto(),
+      ACTOR,
+    );
+    expect(result.notices).toEqual(EMPLOYMENT_CASE_NOTICES);
+    const data = tx.employment_complaint_events.create.mock.calls[0][0].data;
+    expect(data.event_kind).toBe('routed');
+    // The gap: the notices are not part of what is recorded.
+    expect(JSON.stringify(data)).not.toContain('Retaliation');
+  });
+});

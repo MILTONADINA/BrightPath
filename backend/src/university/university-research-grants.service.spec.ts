@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -27,6 +28,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
   };
   const tx = {
     research_data_grants: { create: jest.fn(), updateMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -35,6 +37,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     research_data_grants: { findFirst: jest.fn(), findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ValidationPipe } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -114,6 +115,7 @@ function custodyWorld() {
     },
     assets: { updateMany: jest.fn(), update: jest.fn() },
     asset_ownership_transactions: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };

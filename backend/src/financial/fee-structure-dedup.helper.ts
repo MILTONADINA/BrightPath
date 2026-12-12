@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 
 const text = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
@@ -36,8 +37,8 @@ export async function findExistingFeeStructure(
       ? { organization_id: organizationId }
       : {}),
     academic_year_id: data.academic_year_id as string,
-    name: { equals: String(data.name).trim(), mode: 'insensitive' },
-    category: { equals: String(data.category).trim(), mode: 'insensitive' },
+    name: exactInsensitive(String(data.name).trim()),
+    category: exactInsensitive(String(data.category).trim()),
     grade_level_id: (data.grade_level_id as string) ?? null,
     is_active: true,
     deleted_at: null,

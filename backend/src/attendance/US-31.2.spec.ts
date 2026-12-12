@@ -12,6 +12,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { OpenConfiguredSessionDto } from './dto/attendance-configured-session.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -152,6 +153,7 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
     },
     $transaction: jest.fn(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 

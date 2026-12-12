@@ -9497,7 +9497,7 @@ claiming sliding-window enforcement.
 **Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
 ### INV-SEC-101 — An identifier lookup MUST match the submitted value literally and refuse an ambiguous match
 
-**Applies to:** every backend lookup that selects a row by an email address, phone number or other identifier supplied by a caller or read from an identity, and that matches case-insensitively (Prisma `{ equals, mode: 'insensitive' }`).
+**Applies to:** every backend lookup that selects a row by an email address, phone number, natural-key name (fee-structure, fee-item, notification-template or department name and category) or other identifier supplied by a caller or read from an identity, and that matches case-insensitively (Prisma `{ equals, mode: 'insensitive' }`).
 
 **Normative:** Prisma compiles `{ equals, mode: 'insensitive' }` to `ILIKE`, so `_` and `%` in the value are wildcards. Such a lookup MUST build its filter with `exactInsensitive()` from `backend/src/common/exact-identifier.helper.ts` (which escapes `\`, `%` and `_`), and a lookup whose result selects one subject (recovery, setup link, identity resolution, guardian import) MUST read `take: 2` and refuse when two rows match (`soleMatch()`), never pick one. Role names, currency codes and other server-owned constants are not caller identifiers and are out of scope.
 
@@ -9505,7 +9505,7 @@ claiming sliding-window enforcement.
 
 **Why:** White-box attack plan finding F2 (AUTH-003, 2026-12-03): `RecoveryService.request` matched the address with a case-insensitive LIKE and an unordered `findFirst`, so a mailbox the attacker owns could select a victim's account and receive the victim's recovery token once a real notifier is wired. The login path already avoided this with `lower(email) = lower($1)`; eight other lookups (setup link, create-identity invitation check, guardian import, report-card recipient, rights subject key, import dedup, passkey options, e-mail whitelist) carried the same flaw.
 
-**Enforced by:** `backend/src/common/exact-identifier.attack.spec.ts` (wildcard addresses never select a different stored address on recovery, setup link, create-identity, rights subject key, report-card recipient and guardian import; an exact different-case address still resolves; case-only duplicates are refused) - mutation-proved: removing the escape from `exactInsensitive` fails 10 tests, and restoring the pre-fix `RecoveryService` fails 4. Not yet wired to a gate: the CTO may add a Semgrep rule forbidding `mode: 'insensitive'` beside an `equals` on `email`, `phone` or `email_pattern` outside the helper (sites: `rg "equals: .*mode: 'insensitive'" backend/src`).
+**Enforced by:** `backend/src/common/exact-identifier.attack.spec.ts` (wildcard addresses never select a different stored address on recovery, setup link, create-identity, rights subject key, report-card recipient and guardian import; an exact different-case address still resolves; case-only duplicates are refused) and `backend/src/common/exact-name.attack.spec.ts` (SEC-043: a name containing `_` or `%` never matches a different row on legacy and finance fee-structure create, finance fee-structure update, notification-template save, fee-item overlap and the department name filter; an exact different-case name still matches; tenant predicates kept) - mutation-proved: removing the escape from `exactInsensitive` fails 10 tests, and restoring the pre-fix `RecoveryService` fails 4. Not yet wired to a gate: the CTO may add a Semgrep rule forbidding `mode: 'insensitive'` beside an `equals` on `email`, `phone` or `email_pattern` outside the helper (sites: `rg "equals: .*mode: 'insensitive'" backend/src`).
 
 ### INV-SEC-092 — An anonymous ceremony budget keyed on a client address MUST key on the normalised address, with an IPv6 client counted at its /64
 
@@ -9559,13 +9559,13 @@ claiming sliding-window enforcement.
 
 **Applies to:** every backend egress whose URL or host is supplied or stored by a tenant or caller (payment-gateway `collection_url` request-to-pay and status queries in `backend/src/finance/momo-request-to-pay.helper.ts` and `backend/src/finance/payment-provider-query-http.helper.ts` through `backend/src/finance/provider-egress.helper.ts`; provider webhooks; SMTP and other connection tests; any future fetch of a caller URL), and the shared non-public address list in `backend/src/common/ssrf-guard.ts` that all of them consume.
 
-**Normative:** A write-time validator may only reject IP literals; the destination decision is made at the moment of the request. The backend MUST resolve the host once, refuse unless every answer is a public unicast address, connect only to the vetted address (a pinned lookup, so the client cannot re-resolve into a rebinding answer, and no environment proxy that would resolve on its behalf) and MUST NOT follow a redirect: a 3xx is a refusal, never a hop. A refusal raised before anything is sent is a definite failure. "Non-public" is one authoritative list in `ssrf-guard.ts`: loopback, RFC 1918, link-local and metadata, `0/8`, `100.64/10` shared CGNAT, `192.0.0/24`, the TEST-NETs, `198.18/15`, `224/4` and above; IPv6 unspecified, loopback, IPv4-mapped or compatible forms of any of those, `fe80::/10`, `fc00::/7`, `ff00::/8`, `2001:db8::/32` and the translation prefixes `64:ff9b::/96`, `64:ff9b:1::/48` and `2002::/16`. A consumer may refuse more, never less.
+**Normative:** A write-time validator may only reject IP literals; the destination decision is made at the moment of the request. The backend MUST resolve the host once, refuse unless every answer is a public unicast address, connect only to the vetted address (a pinned lookup, so the client cannot re-resolve into a rebinding answer, and no environment proxy that would resolve on its behalf) and MUST NOT follow a redirect: a 3xx is a refusal, never a hop. A failed or empty resolution is itself a refusal: no egress path may fall back to the raw hostname (or any unvetted name) after a lookup error or an empty answer, because the transport would resolve it a second time (SEC-042). A refusal raised before anything is sent is a definite failure. "Non-public" is one authoritative list in `ssrf-guard.ts`: loopback, RFC 1918, link-local and metadata, `0/8`, `100.64/10` shared CGNAT, `192.0.0/24`, the TEST-NETs, `198.18/15`, `224/4` and above; IPv6 unspecified, loopback, IPv4-mapped or compatible forms of any of those, `fe80::/10`, `fc00::/7`, `ff00::/8`, `2001:db8::/32` and the translation prefixes `64:ff9b::/96`, `64:ff9b:1::/48` and `2002::/16`. A consumer may refuse more, never less.
 
-**Falsified by:** a tenant-chosen hostname resolving to `10.0.0.1` (or any listed range) that receives a request; a provider answer of `302 Location: http://169.254.169.254/...` that is followed; a request whose socket address differs from the vetted answer; any listed address accepted by `isBlockedAddress`.
+**Falsified by:** a tenant-chosen hostname resolving to `10.0.0.1` (or any listed range) that receives a request; a provider answer of `302 Location: http://169.254.169.254/...` that is followed; a request whose socket address differs from the vetted answer; any listed address accepted by `isBlockedAddress`; a lookup that rejects or answers empty followed by a connection attempt to the unresolved hostname.
 
 **Why:** red-team review at dev `d61d06ebcc`: the gateway configure DTO rejected only IP literals and pointed at an egress check that did not exist. `raiseMomoRequestToPay` sent `axios.post(collection_url)` with the gateway bearer, default redirect following and its own DNS lookup, and the MTN/Airtel status queries `fetch`ed `collection_url` the same way, so a tenant admin could pivot the backend onto internal or metadata endpoints. The shared guard also accepted `100.100.100.200` (a cloud metadata address), CGNAT overlay hosts, multicast and NAT64/6to4 forms that embed a private IPv4.
 
-**Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused) and `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed). Mutation-proved: removing the egress vet or the added ranges fails these specs.
+**Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused) and `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed). and `backend/src/integrations/integrations-smtp-port.helper.spec.ts` (SEC-042: a rejected or empty lookup throws, a private answer is refused, a public answer is returned as the pinned address, and the SMTP test creates no transport after a failed or empty lookup). Mutation-proved: removing the egress vet or the added ranges fails these specs; restoring the `catch { return host }` or `?? host` fallback fails the SEC-042 cases.
 
 ### INV-SEC-098 — Every outbound call site MUST be inside the egress guard or on a reviewed constant-destination allowlist, and a caller-chosen URL MUST NOT carry userinfo or reach a bare `fetch`
 
@@ -9578,6 +9578,18 @@ claiming sliding-window enforcement.
 **Why:** red-team item 7 of the security adversarial loop (2026-12-03). The inventory (`docs/evidence/security-07-egress-inventory-20261203.md`) found one tenant-influenced destination still outside the INV-SEC-081 guard: the import worker called `assertSafeFetchUrl` and then `fetch(safeUrl)`. That is a time-of-check gap (the socket re-resolves, so a DNS answer that flips to a private address after the check wins) and `fetch` follows redirects by default, so a public file host could bounce the worker to the metadata endpoint. `assertSafeFetchUrl` also accepted userinfo. Nothing stopped a new unguarded call site from appearing.
 
 **Enforced by:** `backend/src/common/egress-guard.refusal-classes.spec.ts` (one case set per refusal class through the real guard: scheme, userinfo, non-public IPv4 and IPv6 literals, decimal/octal/hex host forms, a name resolving to a non-public address, redirect to a refused address, DNS rebinding via the pinned lookup, and the import worker refusing a metadata-resolving name and a redirect with no bare `fetch`) and `scripts/egress-census.test.mjs` (repo level, since it reads backend/src and supabase/functions; every outbound call site is guard or allowlisted with a reason; per-file site counts are pinned; guarded consumers hold zero raw sites). Mutation-proved: deleting the `169.254.0.0/16` refusal in `ssrf-guard.ts` fails nine refusal cases; deleting the redirect refusal in `providerEgressGet` fails five; dropping the pinned lookup from `vetProviderEgress` fails the rebinding case; adding a bare `fetch` to a new file or to the import worker fails the census.
+
+### INV-SEC-230 — Every outbound network call and every cryptographic use MUST appear in a generated, committed inventory, and every weak cryptographic shape MUST carry a reviewed disposition
+
+**Applies to:** non-test source in `backend/src` (including the queue workers), `supabase/functions`, `apps/portal/src`, `apps/portal/functions`, `apps/portal/public`, `apps/marketing`, `packages/shared/src` and `apps/flutter/lib` (generated Dart outputs aside); the committed inventories `docs/security/inventories/egress-inventory.json` and `docs/security/inventories/crypto-inventory.json`; the scanners in `scripts/lib/security-inventory-scan.mjs` and `scripts/lib/outbound-site-census.mjs`.
+
+**Normative:** Both inventories MUST be produced by `node scripts/security-inventories.mjs --write` from the source, never edited by hand. The egress inventory MUST list every outbound call site with its file, surface, call kind, literal destination hosts, the configuration keys that set the destination, and its review: backend and Edge files through the INV-SEC-098 census allowlist (the same scanner, so the two cannot disagree), web files through `WEB_EGRESS_ALLOWLIST` with a control (same-origin BFF, backend-issued capability, operator configuration, CSP connect-src, not-network or unwired), a reason and a pinned site count, and Flutter files (Dio, dart:io and package:http clients, WebSockets, external URL launches, the Supabase, Firebase Messaging and Sentry SDKs) through `FLUTTER_EGRESS_ALLOWLIST` with a control, a reason, a pinned site count and the build define that sets the destination. The crypto inventory MUST list every hashing, MAC, cipher, key-derivation, signature, random, constant-time compare, TLS-setting and secure key-storage use (in Dart: package:crypto digests and HMACs, pointycastle ciphers, KDFs and signers, `Random` and `Random.secure`, uuid v4/v5, SQLCipher keys, `flutter_secure_storage` and its Keychain accessibility) with its file, category, operation, algorithm and the key-source configuration keys the file reads. Each match of a weak-shape rule (Math.random for a token, nonce, code or idempotency key; a MAC, signature or secret compared with `===`/`!==`; MD5, SHA-1, DES, RC4 or ECB; TLS verification off or a floor below TLS 1.2; key material written as a literal; in Dart, `Random()` for a token, key, nonce or id, a MAC or secret compared with `==`, `md5`/`sha1` digests, ECB, or a `badCertificateCallback` that returns true) MUST have an `accepted` or `open` disposition with a reason in `CRYPTO_FINDING_REVIEW`. A committed inventory that differs from a fresh scan (line numbers aside, and in the crypto inventory repeat calls of a listed kind aside) MUST fail.
+
+**Falsified by:** a new `fetch`, axios request, WebSocket, EventSource, beacon or supabase client in a web file with no `WEB_EGRESS_ALLOWLIST` entry, or an extra site in a listed file; a new outbound site in backend or Edge that the census admits but the inventory does not list; a new crypto file, category, operation or algorithm not in the committed crypto inventory; a new `Math.random()` token, a `signature !== expected` compare, a `createHash('md5')`, a `rejectUnauthorized: false` or a literal signing key without a reviewed disposition; a new `Dio(`, `HttpClient(`, `launchUrl(` or provider SDK call in a Flutter file with no `FLUTTER_EGRESS_ALLOWLIST` entry; a Dart `Random()` nonce or a `badCertificateCallback` returning true without a reviewed disposition; a review entry whose finding no longer exists.
+
+**Why:** roadmap P6 item 53 asked for egress and cryptography inventories built from the code. The repository had the INV-SEC-098 census for backend and Edge call sites, but no inventory of where each call goes and what sets it, nothing for the portal, the Pages proxy or the shared web client, and no cryptography inventory at all: `docs/evidence/defense-p08-pqc-assessment-20261207.md` records that the crypto inventory its finding cited could not be found. The first scan found the portal Airtel Money provider sending a payment idempotency key built from `Math.random()` (with `Math.random` returning a constant, two initiations sent the same key); it now uses `crypto.randomUUID()`, like the M-Pesa and MTN providers. The same scan found the `send-whatsapp` Edge function building its delivery-tracking id from `Math.random()` (two sends in one millisecond could share an id); it now uses `crypto.randomUUID()`.
+
+**Enforced by:** gate `[99]` of `scripts/ci-local-gates.sh`, which runs `scripts/security-inventories.test.mjs` under a test-count floor and then `node scripts/security-inventories.mjs --check`; the same test is also registered with a floor in `.github/workflows/workflow-guard-tests.yml`. The test covers (every egress file reviewed; reviewed site counts pinned; backend and Edge rows equal to the INV-SEC-098 census; both committed inventories equal to a fresh scan; every finding reviewed and no stale review; the web and Flutter call shapes and the TypeScript and Dart crypto shapes recognised; each weak-shape rule fires on its seeded line and not on the safe form; the comparison catches a new crypto kind, a new crypto file and an extra egress site and ignores line drift). The Airtel fix is held by `apps/portal/src/tests/lib/payments/PaymentProvider-coverage.test.ts` (`sends an idempotency key from the CSPRNG, not Math.random`). Mutation-proved: restoring the `Math.random()` key fails both that case and the unreviewed-finding case; adding a bare `fetch` to a portal file fails the reviewed-entry case; restoring the `Math.random()` WhatsApp id fails the unreviewed-finding case; adding a `Dio()` to a Flutter file fails the reviewed-entry case.
 
 ### INV-SEC-125 — Tenant- or provider-influenced outbound HTTP calls MUST have an absolute time bound
 
@@ -11565,13 +11577,13 @@ controls and negative credentials), registered in gate `[28]`;
 
 **Applies to:** `backend/src/common/guards/app-throttler.guard.ts`, `backend/src/common/filters/refusal-log.helper.ts`, `backend/src/common/security-signals/`, `backend/src/teacher/teacher-parents.controller.ts`
 
-**Normative:** Besides the per-route tiers, a verified principal MUST spend one principal-wide bucket shared by every route (`THROTTLE_PRINCIPAL_AGGREGATE`, default 600 per 60 s); anonymous requests stay address-tracked and routes that skip the tiers (the login route) stay skipped. Every rate-limit or budget refusal (status 429) MUST be written to the backend's own log by the global exception filter, naming status, code, method, route template and request id and never a body field, credential, identifier or address. When one principal produces 30 not-found or forbidden answers on id-addressed reads (GET on a route template with a `:param`) within a ROLLING 60 s (two overlapping buckets, the previous weighted by its remaining overlap, so a burst split across a bucket boundary is still seen) across all routes, one server-authoritative `security_audit_events` row (`enumeration_suspected`, tenant and user scoped) MUST be written; detection never refuses a request. A list endpoint that returns personal data MUST answer one bounded page (at most 100, a unique-key order, the cut made in the query), optional paging parameters keeping existing callers working.
+**Normative:** Besides the per-route tiers, a verified principal MUST spend one principal-wide bucket shared by every route (`THROTTLE_PRINCIPAL_AGGREGATE`, default 600 per 60 s); anonymous requests stay address-tracked and routes that skip the tiers (the login route) stay skipped. A refusal by that principal-wide bucket (SEC-073) MUST answer the same registered 429 with `Retry-After` and MUST write one server-authoritative, tenant-scoped `security_audit_events` row (`principal_budget_exceeded`) per window, whose text and metadata carry only the budget numbers and never an identifier, token, address or route; a failed write never changes the 429. Every rate-limit or budget refusal (status 429) MUST be written to the backend's own log by the global exception filter, naming status, code, method, route template and request id and never a body field, credential, identifier or address. When one principal produces 30 not-found or forbidden answers on id-addressed reads (GET on a route template with a `:param`) within a ROLLING 60 s (two overlapping buckets, the previous weighted by its remaining overlap, so a burst split across a bucket boundary is still seen) across all routes, one server-authoritative `security_audit_events` row (`enumeration_suspected`, tenant and user scoped) MUST be written; detection never refuses a request. A list endpoint that returns personal data MUST answer one bounded page (at most 100, a unique-key order, the cut made in the query), optional paging parameters keeping existing callers working. The event's tenant is the refused principal's own server-derived tenant: `req.user.tenant_id` counts only when that principal acts as itself, never during a support impersonation session, whose budget is metered on the real actor while `req.user.tenant_id` is the target's.
 
-**Falsified by:** 121 requests spread over three routes by one principal all admitted when the principal ceiling is lower; a 429 absent from the backend log; 100 random-id reads by one principal that leave no security event; 29 misses just before a bucket boundary and 29 just after it that raise no event; `GET /teacher/parents` answering more than the requested limit, more than 100 rows, or ignoring `limit`.
+**Falsified by:** 121 requests spread over three routes by one principal all admitted when the principal ceiling is lower; a 429 absent from the backend log; 100 random-id reads by one principal that leave no security event; 29 misses just before a bucket boundary and 29 just after it that raise no event; a principal-budget 429 that leaves no `principal_budget_exceeded` row, or one that names an identifier in its text or metadata; `GET /teacher/parents` answering more than the requested limit, more than 100 rows, or ignoring `limit`; a refused support-impersonation request (budget metered on its real actor) that records a security event naming the actor under the target tenant.
 
 **Why:** Round 1b AE-02, AE-03, AE-U2 (2026-12-08): the "per user" meter was per user and per handler (120 x N requests a minute), guard-stage refusals appeared only in the proxy log, a 100-id enumeration left no audit or security record, and `GET /teacher/parents` returned every guardian of the teacher's classes in one answer.
 
-**Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
+**Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/common/security-signals/principal-budget-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
 
 
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
@@ -16660,7 +16672,9 @@ proof: omitting the release-owner write fails it).
 **Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
 `backend/src/release-authority/release-control-acceptance.helper.ts`,
 `backend/src/release-authority/release-authority-control.providers.ts`,
-`scripts/sign-adr007-amendment-4.py` and
+`scripts/sign-adr007-amendment-4.py`, `scripts/sign-owner-receipt.py` (the
+owner's other decision receipts, built on the same owner-only confirmation and
+refusals) and
 `docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md`.
 
 **Normative:** The ADR-007 control authority (operator session plus control
@@ -16684,8 +16698,10 @@ value may stand in for it. A registered
 operator-session source MUST NOT install the authority by itself. Every other
 runtime, including a verified production boot, MUST keep the fail-closed
 authority, so each control operation refuses before the session source or any
-store is consulted. No environment value other than the existing practice
-marker, and no request input, may select installation.
+store is consulted. "Every other runtime" includes a verified production boot
+whose acceptance receipt is absent or does not verify. No environment value
+other than the existing practice marker, and no request input, may select
+installation.
 
 **Falsified by:** a verified production boot, an uninstalled or tampered boot,
 an unmarked runtime, a Vercel runtime or a production-identified target that
@@ -16695,7 +16711,10 @@ wrong-digest, wrong-namespace or wrong-signer receipt.
 
 **Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
 rehearsed only on disposable practice material; production stays refusing until
-the owner signs.
+the owner signs. The owner signed the receipt on 2026-12-11 (commit
+`c543aecf4e`, verified for the pinned fingerprint), so a verified production
+boot installs the authority only while that committed receipt verifies; any
+change to its bytes or signature returns production to refusing.
 
 **Enforced by:** backend Jest runs
 `backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
@@ -16705,7 +16724,8 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 (the committed amendment digest pin, which reads docs/ outside the canonical
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
-`scripts/sign-adr007-amendment-4.test.mjs`.
+`scripts/sign-adr007-amendment-4.test.mjs` and
+`scripts/sign-owner-receipt.test.mjs` (neither signs anything).
 
 ### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 
@@ -17122,3 +17142,31 @@ run by the canonical backend verification; and
 run by `apps/portal` vitest. The two golden-vector tests pin one fixed request
 to the same two digests.
 
+
+### INV-AUTHZ-153 — A key-rotation route MUST decide authority in a guard, so an unauthorized caller never reaches body validation
+
+**Applies to:** `POST /security/keys/rotate` and
+`POST /security/keys/rotations/:id/approve`, and any further operator route
+whose authority depends on the caller alone and that adopts
+`SecurityKeysCapabilityGuard`.
+
+**Normative:** Nest runs guards before pipes. A covered route MUST make its
+capability decision in `SecurityKeysCapabilityGuard`, not in the handler or
+service after the global validation pipe. A caller without the capability MUST
+receive HTTP 403 `SECURITY.CAPABILITY.DENIED` for ANY body, including an empty
+or malformed one or a malformed path id, and MUST NOT receive a validation
+response that names the DTO fields. A covered handler without capability
+metadata MUST be refused (deny by default). The service MAY repeat the check as
+defence in depth.
+
+**Falsified by:** an authenticated caller without the capability sending `{}` to
+a covered route and receiving 400 or a body that lists DTO field names;
+removing the guard from a covered handler without a test failing.
+
+**Why:** the 2026-12-08 authorization round (AZ-R1-03, SEC-054) found
+control-plane routes where any authenticated learner received the DTO field
+list because the capability check ran inside the service after validation.
+
+**Enforced by:**
+`backend/src/auth/security-keys-authority-first.INV-AUTHZ-153.http.spec.ts`
+(real guard, pipe and filter; removing the guard fails 3 of 4 tests).

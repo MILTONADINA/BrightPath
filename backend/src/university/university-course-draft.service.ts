@@ -28,6 +28,7 @@ import {
   type CourseDraftWriteResult,
   type CourseVersionRow,
 } from './university-course-draft.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * UniversityCourseDraftService — FR-020 / BP-TERTIARY-COURSE-VERSION-001.
@@ -175,7 +176,7 @@ export class UniversityCourseDraftService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: context.userId,

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import { hasLiveSubjectCohortAssignment } from './academic-structure.helper';
 import type { DefineAssessmentDto } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * PR #548 finding 1 (FR-004, INV-TENANCY-001). A definer with a subject/cohort assignment in
@@ -204,6 +205,7 @@ function makeTx() {
       findUnique: jest.fn(async () => null),
       create: creates.intent,
     },
+    ...auditFactsFake(),
     audit_logs: { create: creates.audit },
   };
   return { tx, creates };

@@ -281,9 +281,9 @@ selftest() {
     return 1
   fi
   for t in git python3 node npm npx pnpm deno dart flutter java ruby perl semgrep trivy docker shellcheck; do
-    printf '%s\n' "$out" | grep -q "^  - $t " || missing_names="$missing_names $t"
+    grep -q "^  - $t " <<<"$out" || missing_names="$missing_names $t"
   done
-  printf '%s\n' "$out" | grep -q "^  - lua or luajit " || missing_names="$missing_names lua"
+  grep -q "^  - lua or luajit " <<<"$out" || missing_names="$missing_names lua"
   if [ -n "$missing_names" ]; then
     echo "FAIL: preflight selftest: the report did not name:$missing_names"
     printf '%s\n' "$out"

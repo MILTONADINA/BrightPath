@@ -11,6 +11,7 @@ import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { assertConflictCleared } from './conduct-conflict-gate';
 import { assertInvestigationPreconditions } from './conduct-investigation-gate';
 import { intakeRequestDigest } from './conduct-intake.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const INVESTIGATOR_REUSED_MESSAGE =
   'intent_id was already used for another investigator assignment';
@@ -115,7 +116,7 @@ export class ConductInvestigationService {
             policy_version_id: policyVersionId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

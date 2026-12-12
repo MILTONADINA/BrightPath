@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -66,6 +67,7 @@ function build(rows: StoredPolicy[] = []) {
             : null,
       ),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async ({ data }: { data: unknown }) => audit.push(data)),
     },

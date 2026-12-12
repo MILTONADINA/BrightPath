@@ -22,6 +22,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AttendancePolicyService } from './attendance-policy.service';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { PublishPolicyDto } from './dto/attendance-policy.dto';
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-organization-scope.helper', () => ({
   ...jest.requireActual('./attendance-organization-scope.helper'),
@@ -68,6 +69,7 @@ describe('US-94.3 attendance policy publish is admitted against the contract', (
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsTableFake(),
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
@@ -119,7 +121,8 @@ describe('US-94.3 attendance policy publish is admitted against the contract', (
       base_version: 3,
     });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    // The publish call, then the audit chain lock (feature 15 FR-003).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     expect(prisma.transition_records.create).toHaveBeenCalledTimes(1);
     expect(prisma.transition_records.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({
@@ -179,7 +182,8 @@ describe('US-94.3 attendance policy publish is admitted against the contract', (
     });
 
     expect(view.status).toBe('published');
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    // The publish call, then the audit chain lock (feature 15 FR-003).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     expect(prisma.transition_records.create).toHaveBeenCalledTimes(1);
     const reportOnly = warnings.filter((w) =>
       w.startsWith('workflow.transition.report_only'),

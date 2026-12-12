@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
@@ -308,6 +309,7 @@ describe('FR-005 review row and audit row commit together (Prisma store)', () =>
     const tx = {
       support_cues: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       support_cue_reviews: { create: jest.fn().mockResolvedValue({}) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { completeWorkOrderAtomic } from './maintenance-completion.helper';
 import { correctCompletionAtomic } from './maintenance-completion-correction.helper';
@@ -99,6 +100,7 @@ function world(request: Record<string, unknown> = {}) {
       update: jest.fn(),
       updateMany: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };

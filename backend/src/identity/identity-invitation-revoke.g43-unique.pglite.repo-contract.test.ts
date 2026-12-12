@@ -78,12 +78,19 @@ const pending = (id: string, tenant: string, org: string, n: number) =>
 
 function schema(withIndex: boolean): string {
   return [
-    'DROP TABLE IF EXISTS public.audit_logs, public.identity_invitations, public.organizations, public.tenants;',
+    'DROP TABLE IF EXISTS public.audit_facts, public.audit_logs, public.identity_invitations, public.organizations, public.tenants;',
     'CREATE TABLE public.tenants (id uuid PRIMARY KEY);',
     'CREATE TABLE public.organizations (id uuid PRIMARY KEY);',
     `CREATE TABLE public.audit_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
        tenant_id uuid, user_id uuid, action varchar(255) NOT NULL, resource_type text,
        resource_id uuid, school_id uuid, status text, changes jsonb);`,
+    `CREATE TABLE public.audit_facts (audit_event_id uuid PRIMARY KEY, tenant_id uuid NOT NULL,
+       organization_id uuid, sequence bigint NOT NULL, fact_class text NOT NULL,
+       catalogue_operation_id text NOT NULL, intent_id text, outcome_version int NOT NULL,
+       principal_type text NOT NULL, principal_id text NOT NULL, decision text NOT NULL,
+       reason_category text NOT NULL, purpose text, policy_version text, target_ref text,
+       corrects_id uuid, occurred_at timestamptz NOT NULL, prev_hash text NOT NULL,
+       hash text NOT NULL, UNIQUE (tenant_id, sequence));`,
     `INSERT INTO public.tenants VALUES ('${TENANT}'), ('${OTHER_TENANT}');`,
     `INSERT INTO public.organizations VALUES ('${ORG}'), ('${OTHER_ORG}');`,
     invitationsDdl(),
@@ -216,6 +223,40 @@ function pgPrisma(db: PgWorker, faults: { staleSpentLookup?: boolean } = {}) {
         return { count: rows.length };
       },
     },
+    // The revoke path appends a hash-chained audit fact in the same transaction
+    // (audit-fact-writer.helper.ts); real SQL stores it, so ROLLBACK drops it too.
+    audit_facts: {
+      findFirst: async ({ where }: { where: Row }) => {
+        if (Object.keys(where).join() !== 'tenant_id') {
+          throw new Error(
+            `unsupported audit_facts filter ${Object.keys(where).join()}`,
+          );
+        }
+        const rows = await db.send(
+          'query',
+          'SELECT sequence::text AS sequence, hash FROM public.audit_facts WHERE tenant_id = $1 ORDER BY sequence DESC LIMIT 1',
+          [where.tenant_id],
+        );
+        return rows[0]
+          ? { sequence: BigInt(String(rows[0].sequence)), hash: rows[0].hash }
+          : null;
+      },
+      create: async ({ data }: { data: Row }) => {
+        const keys = Object.keys(data).map(ident);
+        await db.send(
+          'query',
+          `INSERT INTO public.audit_facts (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})`,
+          Object.values(data).map((v) =>
+            typeof v === 'bigint'
+              ? v.toString()
+              : v instanceof Date
+                ? v.toISOString()
+                : v,
+          ),
+        );
+        return data;
+      },
+    },
     audit_logs: {
       create: async ({ data }: { data: Row }) => {
         const keys = Object.keys(data).map(ident);
@@ -283,10 +324,19 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
         WHERE revoke_intent_id = $1 ORDER BY tenant_id, id`,
       [INTENT],
     );
-  const audits = async () =>
-    (
-      await db.send('query', 'SELECT count(*)::int AS n FROM public.audit_logs')
-    )[0].n;
+  const audits = async () => {
+    const [logs] = await db.send(
+      'query',
+      'SELECT count(*)::int AS n FROM public.audit_logs',
+    );
+    const [facts] = await db.send(
+      'query',
+      'SELECT count(*)::int AS n FROM public.audit_facts',
+    );
+    // Each revoke writes the legacy row and its hash-chained fact together, or neither.
+    expect(facts.n).toBe(logs.n);
+    return logs.n;
+  };
 
   it('the database refuses a second invitation bound to the same tenant revoke intent', async () => {
     await db.send('exec', schema(true));

@@ -10,6 +10,7 @@ import {
   pageSize,
 } from './asset-stock-model.helper';
 import { AssetEvidencePageQueryDto } from './dto/asset-evidence.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -160,7 +161,7 @@ export async function recordRegistrationAcquisition(
       created_by: input.actorId,
     },
   });
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: input.tenantId,
       school_id: input.organizationId,

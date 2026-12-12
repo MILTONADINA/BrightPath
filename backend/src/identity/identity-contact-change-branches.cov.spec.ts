@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { ForbiddenException } from '@nestjs/common';
 import {
@@ -74,6 +75,7 @@ function prisma() {
     identity_contact_change_code_issues: {
       create: jest.fn().mockResolvedValue({}),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     // ADR-012 F18: the native custody row for an ended native-bound session.
@@ -86,6 +88,7 @@ function prisma() {
       create: tx.identity_contact_change_code_issues.create,
     },
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+    ...auditFactsTableFake(),
     audit_logs: tx.audit_logs,
     user_sessions: tx.user_sessions,
   };

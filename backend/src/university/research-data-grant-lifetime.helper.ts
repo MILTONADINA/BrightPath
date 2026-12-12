@@ -6,6 +6,7 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import type { ResearchProjectInScope } from './university-research-project-scope.helper';
 import { intervalInvalid } from './university-research-calendar.helper';
 import { isUniqueViolation } from './university-research-review.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -114,7 +115,7 @@ export async function revokeDataGrant(
         },
       });
       if (changed.count !== 1) throw grantIntentConflict();
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: tenantId,
           user_id: userId,

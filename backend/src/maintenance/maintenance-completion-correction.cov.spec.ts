@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 jest.mock('./maintenance-asset-binding.helper', () => ({
   findingsDetailJson: jest.fn(() => null),
   schoolLocalInstant: jest.fn(async () => ({
@@ -66,6 +67,7 @@ function build(
             },
       ),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {

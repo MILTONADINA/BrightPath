@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { AnalyticsCollectionPolicyController } from './analytics-collection-policy.controller';
 import { AnalyticsCollectionPolicyPrismaStore } from './analytics-collection-policy-prisma.store';
@@ -28,6 +29,7 @@ function memoryPrisma() {
       deleteMany: jest.fn(async () => ({ count: 5 })),
     },
     $executeRaw: jest.fn(async () => 3),
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   return {

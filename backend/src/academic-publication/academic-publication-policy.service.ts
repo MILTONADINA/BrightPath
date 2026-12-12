@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 import type { AcademicPolicyActor } from './academic-publication-policy-actor.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 
@@ -50,6 +52,17 @@ async function audit(
       status: 'success',
     },
   });
+  // The chained fact, in the same transaction (feature 15 FR-003).
+  await appendAuditFact(
+    db,
+    userMutationFact({
+      tenantId: actor.tenantId,
+      organizationId: actor.organizationId,
+      operation: action,
+      actorId: actor.actorId,
+      targetRef: `academic_publication_policies:${id}`,
+    }),
+  );
 }
 
 @Injectable()

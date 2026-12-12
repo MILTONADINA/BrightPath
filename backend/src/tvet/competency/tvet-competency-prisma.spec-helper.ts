@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
@@ -65,6 +66,7 @@ export function makeTvetCompetencyPrisma() {
     programs: model(),
     competency_award_decisions: model(),
     audit_logs: model(),
+    ...auditFactsFake(),
     $transaction: jest.fn(),
   };
   prisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });

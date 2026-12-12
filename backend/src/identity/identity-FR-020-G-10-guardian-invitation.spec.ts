@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ForbiddenException,
@@ -121,6 +122,7 @@ function issueWorld(rel: Row | null, opts: { bound?: boolean } = {}) {
         };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   const prisma = {
@@ -523,6 +525,7 @@ describe('G-10 guardian acceptance binds one party', () => {
           count: opts.boundCount ?? 1,
         })),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     const prisma = {
@@ -530,6 +533,7 @@ describe('G-10 guardian acceptance binds one party', () => {
         findUnique: jest.fn(async () => row),
       },
       // The generic refusal records its reason class here (FR-026).
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
       $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
     };

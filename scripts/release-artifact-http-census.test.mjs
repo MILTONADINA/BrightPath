@@ -82,9 +82,13 @@ assert.ok(
 // POST /api/v1/platform/tenants/provision
 // The three typed BFF ceremony bindings are not compiled in this BFF-disabled
 // artifact; they are exercised by G3.3's full-surface graph instead.
+// Batch 75: +3 typed bindings, all new compiled routes that were never non-catalogued in a release build:
+// identity.invitation.reissue (BP-INVITATION-REISSUE-001), identity.recovery_link.issue
+// (BP-IDENTITY-RECOVERY-ASSIST-001), asset.alert.list (BP-BLUEPRINT-0761-001, GET /api/v1/assets/stores/alerts):
+// typed 119 -> 122; non-catalogued unchanged at 2782.
 const NON_CATALOGUED_BINDINGS = 2782;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 119;
+const TYPED_CATALOGUE_BINDINGS = 122;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

@@ -462,7 +462,7 @@ function groupSites(lines, kindOf) {
 // Cryptography
 // ---------------------------------------------------------------------------------------------
 
-/** [category, operation, pattern]; the first match on a line wins, so order is specific → general. */
+/** [category, operation, pattern]; every pattern matching a line is a use of that line. */
 export const CRYPTO_PATTERNS = [
   ['tls', 'reject-unauthorized', /\brejectUnauthorized\s*:/],
   ['tls', 'process-tls-override', /NODE_TLS_REJECT_UNAUTHORIZED/],
@@ -570,11 +570,51 @@ const CRYPTO_REQUIRE = new RegExp(
 );
 
 /**
+ * Blanks line and block comments so a commented-out import is not read as a live binding and a
+ * comment inside `import { a, /* c *\/ b }` cannot hide a specifier. String literals ('', "", ``)
+ * are copied through so `'// x'` is not mistaken for a comment; newlines are kept.
+ * Boundary: it does not understand regex literals or `${ }` nesting inside template strings, so a
+ * quote character inside a regex literal can shift string state for the rest of the file.
+ */
+export function stripJsComments(source) {
+  let out = '';
+  for (let i = 0; i < source.length;) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i += 1;
+    } else if (c === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      out += ' ' + source.slice(i, stop).replace(/[^\n]/g, '');
+      i = stop;
+    } else if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== c && (c === '`' || source[j] !== '\n')) {
+        j += source[j] === '\\' ? 2 : 1;
+      }
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+/**
  * Local names under which a file binds node:crypto: `names` maps a local identifier to the
  * exported function it aliases (`import { verify as verifyBytes }`, `const { sign } = require(...)`),
- * `namespaces` holds default, namespace and whole-module bindings (`import * as nc`, `const c = require(...)`).
+ * `namespaces` holds default, namespace and whole-module bindings (`import * as nc`,
+ * `import { default as c }`, `const c = require(...)`, `const { default: c } = require(...)`).
+ * Comments are stripped first (see stripJsComments).
+ * Still NOT resolved: re-exports (`export { verify } from 'node:crypto'`), a binding re-assigned or
+ * passed through another variable, dynamic `import()` results not bound by `const`/`let`/`var`,
+ * shadowing by a local function of the same name, and `import x = require()` (TypeScript).
  */
-export function cryptoBindingsOf(source) {
+export function cryptoBindingsOf(rawSource) {
+  const source = stripJsComments(rawSource);
   const names = new Map();
   const namespaces = new Set();
   const take = (clause) => {
@@ -587,7 +627,9 @@ export function cryptoBindingsOf(source) {
       else if (piece.startsWith('{'))
         for (const spec of piece.slice(1, piece.lastIndexOf('}')).split(',')) {
           const m = spec.trim().match(/^(?!type\s)([\w$]+)(?:\s*(?:as|:)\s*([\w$]+))?$/);
-          if (m) names.set(m[2] ?? m[1], m[1]);
+          if (!m) continue;
+          if (m[1] === 'default' && m[2]) namespaces.add(m[2]);
+          else names.set(m[2] ?? m[1], m[1]);
         }
     }
   };
@@ -617,26 +659,31 @@ function canonicalCryptoLine(line, bindings) {
   return out;
 }
 
-export function cryptoUseOf(line, dart = false, bindings = null) {
-  if (isCommentLine(line)) return null;
+/** Every distinct crypto operation on one line (`verify(null, b, createPublicKey(k), s)` is two). */
+export function cryptoUsesOf(line, dart = false, bindings = null) {
+  if (isCommentLine(line)) return [];
+  const found = [];
   if (dart) {
     const code = stripTrailingComment(line);
     for (const [category, operation, re, algo] of DART_CRYPTO_PATTERNS) {
       const m = code.match(re);
       if (!m) continue;
       const algorithm = typeof algo === 'function' ? algo(m) : algo;
-      return { category, operation, algorithm: algorithm ?? null };
+      found.push({ category, operation, algorithm: algorithm ?? null });
     }
-    return null;
+    return found;
   }
   const code = bindings ? canonicalCryptoLine(line, bindings) : line;
-  for (const [category, operation, re] of CRYPTO_PATTERNS) {
-    if (re.test(code)) {
-      const algorithms = [...code.matchAll(ALGORITHM)].map((m) => m[1].toUpperCase());
-      return { category, operation, algorithm: [...new Set(algorithms)].sort().join('+') || null };
-    }
-  }
-  return null;
+  const algorithms = [...code.matchAll(ALGORITHM)].map((m) => m[1].toUpperCase());
+  const algorithm = [...new Set(algorithms)].sort().join('+') || null;
+  for (const [category, operation, re] of CRYPTO_PATTERNS)
+    if (re.test(code)) found.push({ category, operation, algorithm });
+  return found;
+}
+
+/** The first operation on a line, or null; kept for callers that want a single answer. */
+export function cryptoUseOf(line, dart = false, bindings = null) {
+  return cryptoUsesOf(line, dart, bindings)[0] ?? null;
 }
 
 /**
@@ -1059,13 +1106,13 @@ export function scanCryptoSource(file, source) {
   // `signature === expected`), so findings are collected before the no-uses early exit.
   const findings = findingsOf(file, source);
   lines.forEach((line, i) => {
-    const use = cryptoUseOf(line, dart, bindings);
-    if (!use) return;
-    const key = `${use.category} ${use.operation} ${use.algorithm ?? ''}`;
-    const prev = uses.get(key) ?? { ...use, count: 0, lines: [] };
-    prev.count += 1;
-    prev.lines.push(i + 1);
-    uses.set(key, prev);
+    for (const use of cryptoUsesOf(line, dart, bindings)) {
+      const key = `${use.category} ${use.operation} ${use.algorithm ?? ''}`;
+      const prev = uses.get(key) ?? { ...use, count: 0, lines: [] };
+      prev.count += 1;
+      prev.lines.push(i + 1);
+      uses.set(key, prev);
+    }
   });
   if (uses.size === 0) return { row: null, findings };
   const row = {

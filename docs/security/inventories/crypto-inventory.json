@@ -28,7 +28,7 @@
       "key-storage": 3,
       "mac": 26,
       "random": 499,
-      "signature": 16,
+      "signature": 17,
       "webcrypto": 48
     },
     "findings": 35,
@@ -4769,6 +4769,15 @@
           "count": 1,
           "lines": [
             13
+          ]
+        },
+        {
+          "category": "signature",
+          "operation": "key-generation",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            24
           ]
         },
         {

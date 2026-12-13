@@ -2,7 +2,8 @@
 import { Test } from '@nestjs/testing';
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import type { INestApplication, INestApplicationContext } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import request = require('supertest');
 import { CRON_JOBS } from '../cli/cron-jobs';
 import { runCronCli } from '../cli/run-cron';
@@ -68,6 +69,9 @@ const saved = {
   CRON_SECRET: process.env.CRON_SECRET,
 };
 let db: ReleaseAuthorityDb;
+let stateDb: ReleaseAuthorityDb;
+let stateReader: PrismaClient;
+let disable: ReleaseDisableStateService;
 let installed: ReleaseAuthorityBootSource;
 let installedV2: ReleaseAuthorityBootSource;
 let installedFaults: ReleaseAuthorityBootSource;
@@ -107,6 +111,35 @@ beforeAll(async () => {
   )`;
   await db.prisma
     .$executeRaw`INSERT INTO public.release_control_state (id) VALUES (1)`;
+  // PGlite's wire server has one connection. Isolate the fault fixture from
+  // the admission store, and own its pool so failed reads can be fully closed.
+  stateDb = await startReleaseAuthorityDb();
+  const connectionString = process.env.DATABASE_URL;
+  expect(connectionString).toMatch(
+    /^postgresql:\/\/postgres@127\.0\.0\.1:\d+\/postgres$/,
+  );
+  stateReader = new PrismaClient({
+    adapter: new PrismaPg({ connectionString, max: 1 }, { schema: 'public' }),
+  });
+  await stateReader.$connect();
+  await stateReader.$executeRaw`CREATE TABLE public.release_control_state (
+    id integer PRIMARY KEY, emergency_disabled boolean NOT NULL DEFAULT false
+  )`;
+  await stateReader.$executeRaw`INSERT INTO public.release_control_state (id) VALUES (1)`;
+  await expect(
+    stateReader.release_control_state.findUnique({
+      where: { id: 1 },
+      select: { emergency_disabled: true },
+    }),
+  ).resolves.toEqual({ emergency_disabled: false });
+  const stateModule = await Test.createTestingModule({
+    providers: [
+      ReleaseDisableStateService,
+      { provide: PrismaService, useValue: stateReader },
+    ],
+  }).compile();
+  disable = stateModule.get(ReleaseDisableStateService);
+  await stateModule.close();
   const probe = await createProductionBootProbe(practice.env, db.prisma, {
     artifactRoot: practice.artifact_root,
   });
@@ -156,11 +189,7 @@ beforeAll(async () => {
     new ReleaseAuthorityStore(db.prisma),
     boot,
   );
-  const scheduled = new ScheduledControlPlaneService(
-    db.prisma,
-    boot,
-    new ReleaseDisableStateService(db.prisma),
-  );
+  const scheduled = new ScheduledControlPlaneService(db.prisma, boot, disable);
   fenceInterceptor = new ReleaseAuthorityFenceInterceptor(gate, scheduled);
   const module = await Test.createTestingModule({
     controllers,
@@ -207,6 +236,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (app) await app.close();
+  if (stateReader) await stateReader.$disconnect();
+  if (stateDb) await stateDb.stop();
   if (db) await db.stop();
   for (const [name, value] of Object.entries(saved)) {
     if (value === undefined) delete process.env[name];
@@ -546,14 +577,11 @@ it.each(['disabled', 'unreadable', 'local'] as const)(
   'every scheduled transport refuses %s emergency state, even on replay',
   async (state) => {
     Object.assign(boot, installed);
-    const disable = new ReleaseDisableStateService(db.prisma);
     const service = new ScheduledControlPlaneService(db.prisma, boot, disable);
     if (state === 'disabled')
-      await db.prisma
-        .$executeRaw`UPDATE public.release_control_state SET emergency_disabled = true WHERE id = 1`;
+      await stateReader.$executeRaw`UPDATE public.release_control_state SET emergency_disabled = true WHERE id = 1`;
     if (state === 'unreadable')
-      await db.prisma
-        .$executeRaw`ALTER TABLE public.release_control_state RENAME TO unavailable_disable_state`;
+      await stateReader.$executeRaw`ALTER TABLE public.release_control_state RENAME TO unavailable_disable_state`;
     if (state === 'local') disable.disableLocally();
     try {
       for (const job of CRON_JOBS) {
@@ -578,11 +606,15 @@ it.each(['disabled', 'unreadable', 'local'] as const)(
       }
     } finally {
       if (state === 'disabled')
-        await db.prisma
-          .$executeRaw`UPDATE public.release_control_state SET emergency_disabled = false WHERE id = 1`;
-      if (state === 'unreadable')
-        await db.prisma
-          .$executeRaw`ALTER TABLE public.unavailable_disable_state RENAME TO release_control_state`;
+        await stateReader.$executeRaw`UPDATE public.release_control_state SET emergency_disabled = false WHERE id = 1`;
+      if (state === 'unreadable') {
+        // Drain/close the failed reader before opening the restoration socket.
+        await stateReader.$disconnect();
+        await stateReader.$connect();
+        await stateReader.$executeRaw`ALTER TABLE public.unavailable_disable_state RENAME TO release_control_state`;
+      }
+      disable.clearLocal();
+      await expect(disable.isDisabledFresh()).resolves.toBe(false);
     }
   },
 );

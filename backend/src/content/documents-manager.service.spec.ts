@@ -287,7 +287,7 @@ describe('DocumentsManagerService', () => {
       // Feature 79: requested as an attachment under the safe name.
       expect(createSignedUrl).toHaveBeenCalledWith(
         't1/documents/abc-p.pdf',
-        3600,
+        300,
         { download: 'p.pdf' },
       );
       expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([

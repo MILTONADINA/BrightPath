@@ -1,6 +1,7 @@
 # Threat model: native (Flutter) provider-session custody
 
-- **Status:** Proposed — awaiting owner acceptance
+- **Status:** Accepted
+- **Acceptance terms:** ADR-012 Amendment A2 (`docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md`); acceptance is not activation.
 - **Decision owner:** the owner (acceptance is step O11 of ADR-012)
 - **Drafted:** 2026-11-20, by the CTO under the owner's delegation
 - **Design under review:** `docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md` (Proposed)

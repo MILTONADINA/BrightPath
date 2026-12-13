@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { signedReadLifetime } from '../storage/signed-url-lifetime.helper';
 import type {
   FileObjectStorePort,
   StoredObjectVersion,
@@ -78,7 +79,9 @@ export class SupabaseFileObjectStoreAdapter implements FileObjectStorePort {
     const { data, error } = await this.supabase
       .getClient()
       .storage.from(bucket)
-      .createSignedUrl(path, ttlSeconds, { download: downloadName || true });
+      .createSignedUrl(path, signedReadLifetime(ttlSeconds), {
+        download: downloadName || true,
+      });
     return error || !data?.signedUrl ? undefined : data.signedUrl;
   }
 }

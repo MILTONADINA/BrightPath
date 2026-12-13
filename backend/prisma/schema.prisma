@@ -8302,6 +8302,8 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
+  consumed_refresh_hashes String[] @default([])
+  consumed_refresh_count Int @default(0)
   authority_tenant_generation    BigInt?
   authority_principal_generation BigInt?
   id                  String @id @db.Uuid

@@ -23,11 +23,39 @@ import {
   InvitationReissueCapabilityGuard,
   InvitationReissueGate,
 } from './identity-invitation-gates.guard';
+import { RecoveryAssistGate } from './identity-recovery-assist.gate';
 
 const REQUIREMENT = 'BP-INVITATION-REISSUE-001';
 const resolvedCells = Object.fromEntries(
   GLOBAL_CRITERIA.map((criterion) => [criterion, 'APPLIES' as const]),
 );
+
+describe('INV-AUTHZ-154 recovery-assist release gate', () => {
+  const requirement = 'BP-IDENTITY-RECOVERY-ASSIST-001';
+
+  it('refuses without a release admission', () => {
+    expect(() => new RecoveryAssistGate().canActivate()).toThrow(
+      DomainException,
+    );
+  });
+
+  it('refuses pending cells even when the exact requirement is admitted', () => {
+    const gate = new RecoveryAssistGate({
+      ...EMPTY_RELEASE_ADMISSION,
+      admitted: immutableSet([requirement]),
+    });
+    expect(() => gate.canActivate()).toThrow(DomainException);
+  });
+
+  it('admits the exact requirement only with every cell resolved', () => {
+    const gate = new RecoveryAssistGate({
+      ...EMPTY_RELEASE_ADMISSION,
+      admitted: immutableSet([requirement]),
+      cellOverrides: { [requirement]: resolvedCells },
+    });
+    expect(gate.canActivate()).toBe(true);
+  });
+});
 
 // INV-SEC-221: the non-list-A reissue has independent release admission, while
 // its authorization still requires BOTH original capabilities at the same school.

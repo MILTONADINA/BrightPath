@@ -61,6 +61,7 @@ import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalo
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
 import { BOOT_INSTALLATION_RECEIPT_SCHEMA } from './boot-installation-receipt.helper';
+import { CONTROL_PLANE_V2_ROUTES } from './boot-policy-v2.helper';
 import { readBuildCatalogue } from './build-artifact-identity.helper';
 import { manifestDigest } from './manifest-admission.helper';
 import {
@@ -273,7 +274,7 @@ interface CensusRow {
   response_code: string | null;
   reason: string | null;
   expected: 'ADMITTED' | 'REFUSED';
-  classification: 'CONFORMANT' | 'DESIGNED' | 'GAP' | 'GAP-P10';
+  classification: 'CONFORMANT' | 'DESIGNED' | 'GAP';
   citation: string | null;
   refusal_site: string | null;
 }
@@ -395,11 +396,6 @@ const GAP_OPERATIONS = new Set([
   'public.lead.contact_submit',
   'auth.bff.web_session_status',
   'auth.oauth.provider_callback',
-  'release.authority.admit_artifact',
-  'release.authority.admit_profile',
-  'release.authority.transition',
-  'release.authority.recover',
-  'release.authority.lookup',
   'auth.bff.web_session_elevate',
   'auth.bff.web_session_mfa_challenge',
   'auth.bff.web_session_mfa_verify',
@@ -412,6 +408,12 @@ const DENY_ONLY_CLAUSE =
   'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)';
 const GENERIC_CLAUSE =
   'features/feature-39-typed-offline.md:61,68 (FR-003, FR-010); backend/src/common/guards/release-operation.guard.ts:125-126 (no profile enables generic sync)';
+const SCHEDULED_CLAUSE =
+  'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:17901-17914 (INV-AUTHZ-156)';
+const CONTROL_PLANE_CLAUSE =
+  'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations';
+const CONTROL_PLANE_SITE =
+  'backend/src/release-authority/release-authority-decision.helper.ts:81-87';
 const REGISTRY_SITE =
   'backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235';
 const REFUSAL_SITE =
@@ -443,17 +445,35 @@ function classify(
       refusal_site:
         'backend/src/common/guards/release-operation.guard.ts:86-98',
     };
+  if (
+    entry.operation_class === 'SCHEDULED_JOB' &&
+    reason === 'RELEASE.OPERATION.DISABLED'
+  )
+    return {
+      classification: 'DESIGNED' as const,
+      citation: SCHEDULED_CLAUSE,
+      refusal_site:
+        'backend/src/release-authority/release-authority-gate.service.ts:65; backend/src/release-authority/scheduled-control-plane-admission.helper.ts:72-88',
+    };
+  // P10's six literal bindings refuse at ingress before either channel reaches
+  // identity resolution. A signed all-operations profile cannot upgrade v1 boot
+  // authority; this is not boot-baseline-install.helper.ts's population refusal.
+  if (
+    reason === 'NOT_ENABLED' &&
+    CONTROL_PLANE_V2_ROUTES.some(
+      ([method, path]) => entry.binding === `${method} ${path}`,
+    )
+  )
+    return {
+      classification: 'DESIGNED' as const,
+      citation: CONTROL_PLANE_CLAUSE,
+      refusal_site: CONTROL_PLANE_SITE,
+    };
   if (channel === 'BEARER')
     return {
       classification: 'DESIGNED' as const,
       citation: BEARER_CLAUSE,
       refusal_site: `${REFUSAL_SITE}; ${REGISTRY_SITE}; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163`,
-    };
-  if (entry.catalogue_operation_id === 'platform.tenant.provision')
-    return {
-      classification: 'GAP-P10' as const,
-      citation: 'fb-p10-provision-admission (separate owner job)',
-      refusal_site: `${REFUSAL_SITE}; ${REGISTRY_SITE}`,
     };
   if (
     !GAP_OPERATIONS.has(entry.catalogue_operation_id) ||
@@ -482,6 +502,7 @@ function expected(
 ): CensusRow['expected'] {
   return channel === 'BEARER' ||
     entry.deny_only === true ||
+    entry.operation_class === 'SCHEDULED_JOB' ||
     entry.operation_class === 'GENERIC_SYNC'
     ? 'REFUSED'
     : 'ADMITTED';
@@ -510,9 +531,13 @@ function markdown(rows: CensusRow[]): string {
     '',
     'Applicable channels: authenticated USER/CONTROL_PLANE/RECONCILIATION entries get BFF_SESSION and BEARER; PUBLIC/PRE_PRINCIPAL/PROVIDER_CALLBACK entries get NONE (no user credential). Provider callbacks have no user principal; provider verification is outside this gate census. Public probes are not Bearer-authenticated business requests.',
     '',
-    `First-release membership parses all 55 List A requirement ids from ${PROFILE_PATH}:84-142 and adds the explicitly named session, MFA, provisioning and supporting bindings whose catalogue requirements use TCB/legacy ids. This is a test projection, not release authority. All first-release BFF operations are expected ADMITTED; recorded exceptions remain GAPs, never relabelled expected denials. Non-first-release operations are synthetically enabled to expose adapters even for disabled product features.`,
+    `First-release membership parses all 55 List A requirement ids from ${PROFILE_PATH}:84-142 and adds the explicitly named session, MFA, provisioning and supporting bindings whose catalogue requirements use TCB/legacy ids. This is a test projection, not release authority. All first-release BFF operations retain expected ADMITTED; missing adapters remain GAPs, while the cited v1 control-plane refusal is DESIGNED for this fixture, not proof of v2 admission. Non-first-release operations are synthetically enabled to expose adapters even for disabled product features.`,
     '',
-    'Refusal classification: DESIGNED requires a cited closed decision; missing adapters under the all-enabled test profile are GAPs, even for operations outside V1. GAP-P10 belongs to fb-p10-provision-admission. Bearer rows whose operations also lack an adapter are designed refusals but do not prove a Bearer-specific denial branch; the BFF/NONE row identifies the adapter gap.',
+    'Refusal classification: DESIGNED requires a cited closed decision; missing adapters under the all-enabled test profile are GAPs, even for operations outside V1. P10 installed the six literal v2 control adapters; this v1 fixture now refuses them at ingress as NOT_ENABLED. Bearer rows refused before channel resolution do not prove a Bearer-specific denial branch; the BFF/NONE row identifies any remaining adapter gap.',
+    '',
+    `V2 control-plane operations: ${CONTROL_PLANE_CLAUSE}; refusal at ${CONTROL_PLANE_SITE}, before execution identity resolution on BOTH BFF_SESSION and BEARER. The signed SCHOOL/PUBLICATION profiles do not supply the missing v2 boot authority or its installation receipt. The separate adr007-control-plane-admission.http.spec.ts exercises signed v2 admission and bound step-up; this census performs no boot baseline installation or account-population query.`,
+    '',
+    'Scheduled CONTROL_PLANE entries are not user-channel operations: this fixture installs a pre-v3 boot policy, not signed v3 scheduler authority or an exact-job credential. Both BFF_SESSION and BEARER must receive 404 RELEASE.OPERATION.DISABLED before domain work; a signed user profile does not admit a schedule (INV-AUTHZ-156). The separate scheduled-control-plane.practice.spec.ts exercises v3 machine admission and replay.',
     '',
     'Reproduce from backend: pnpm exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=3. Update mode uses the supported Jest --updateSnapshot flag; JSON AND this table are checked for exact drift. Mutation: PRODUCTION_CENSUS_MUTATE=1 with the same command (without update) removes the first-release attendance.session.open BUSINESS_HTTP mapping in memory and must fail naming that operation. The fixture restores the class on teardown.',
     '',
@@ -537,6 +562,8 @@ function markdown(rows: CensusRow[]): string {
     `- Bearer user-channel refusals: ${BEARER_CLAUSE}. For BUSINESS_HTTP this is the uninstalled Bearer surface mapping, not a missing channel in the signed test profile.`,
     `- Retained release.control.* deny-only routes: ${DENY_ONLY_CLAUSE}.`,
     `- Legacy generic-sync writes/offline pack: ${GENERIC_CLAUSE}.`,
+    `- Unadmitted scheduled control-plane operations: ${SCHEDULED_CLAUSE}.`,
+    `- V1 boot cannot admit the six v2 control-plane bindings: ${CONTROL_PLANE_CLAUSE}; ${CONTROL_PLANE_SITE}.`,
     '',
   ].join('\n');
 }
@@ -754,6 +781,11 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         } else {
           expect([404, 503]).toContain(response.status);
           expect(code).not.toBeNull();
+        }
+        if (entry.operation_class === 'SCHEDULED_JOB') {
+          expect(reached).toBe(false);
+          expect(response.status).toBe(404);
+          expect(code).toBe('RELEASE.OPERATION.DISABLED');
         }
         const row: CensusRow = {
           operation: entry.catalogue_operation_id,

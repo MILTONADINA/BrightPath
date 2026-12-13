@@ -1,0 +1,11 @@
+$ python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --dir backend exec jest src/auth/web-credentials/sec064-provider-assurance.spec.ts src/auth/mfa-policy.guard.spec.ts src/auth/web-credentials/provider-edge-liveness.spec.ts --maxWorkers=3 --no-cache
+OK level=1 swap_rate=0p/s available=73.9GB swap_used=0.7GB
+[Nest] 66464  - 12/13/2026, 1:38:23 AM    WARN [MfaPolicyGuard] Blocked API access for user user-1: this session has no current second-factor proof
+SEC-059 synthetic storage harness: n=30 p50_ms=1.231 p95_ms=1.371; NOT a stack benchmark
+
+Test Suites: 3 passed, 3 total
+Tests:       37 passed, 37 total
+Snapshots:   0 total
+Time:        3.749 s
+Ran all test suites matching src/auth/web-credentials/sec064-provider-assurance.spec.ts|src/auth/mfa-policy.guard.spec.ts|src/auth/web-credentials/provider-edge-liveness.spec.ts.
+exit_code=0

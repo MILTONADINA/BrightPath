@@ -30,14 +30,19 @@ import type {
 } from './release-authority-execution-boundary.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
 import {
+  controlPlaneDefinition,
+  isControlPlaneExecution,
+} from './control-plane-execution.helper';
+import {
   deploymentTargetKey,
   type TaggedProfileScope,
 } from './release-authority.types';
 
 /**
  * Business HTTP, the original three pre-principal ids, dormant A5 setup and
- * the exact OWNER-INVITE-002 publication operation are modelled here. None is
- * enabled by a definition. Every other public, pre-principal, callback, byte,
+ * the exact OWNER-INVITE-002 publication operation plus the six exact v2
+ * control-plane bindings are modelled here. None is enabled by a definition.
+ * Every other public, pre-principal, callback, byte,
  * job and control-plane operation still needs its own installed adapter.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
@@ -284,11 +289,21 @@ export function buildExecutionRegistry(
       entry.catalogue_operation_id,
     );
     const platformInvitation = platformInvitationEntry(entry);
-    if (platformInvitation && !publicationKey) continue;
-    if (prePrincipal && !publicationKey) continue;
-    if (!prePrincipal && !HTTP_OPERATION_CLASSES.has(entry.operation_class))
+    const controlPlane = isControlPlaneExecution(entry);
+    if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
       continue;
-    if (!prePrincipal && !platformInvitation && scopeKindOf(entry) === null)
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !HTTP_OPERATION_CLASSES.has(entry.operation_class)
+    )
+      continue;
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !platformInvitation &&
+      scopeKindOf(entry) === null
+    )
       continue;
     const existing = byBinding.get(entry.binding);
     if (existing) existing.push(entry);
@@ -315,6 +330,14 @@ export function buildExecutionRegistry(
               dependencies,
               publicationKey,
             ),
+          );
+        continue;
+      }
+      if (isControlPlaneExecution(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            controlPlaneDefinition(entry, dependencies, publicationKey),
           );
         continue;
       }

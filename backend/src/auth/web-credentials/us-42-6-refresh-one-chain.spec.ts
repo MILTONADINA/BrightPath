@@ -73,6 +73,8 @@ class SharedSessionDb {
   }
 
   private execute(text: string, values: unknown[]): unknown {
+    // These legacy scenarios model fresh provider tokens; SEC-061 owns replay SQL proof.
+    if (text.includes('bff_consume_refresh')) return [{ ok: true }];
     if (text.includes('bff_read_session'))
       return this.read(values[0] as string);
     if (text.includes('bff_claim_refresh'))

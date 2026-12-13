@@ -148,10 +148,11 @@ async function main() {
   }
   const census = censusSources();
   // 136 = 133 + item 20's two identity bindings + item 39's asset.alert.list.
-  // OWNER-INVITE-002 + A5 setup: measured 148, including the ten Amendment 6
-  // scheduler entries already present on the integration head.
+  // 146 = 136 + the ten scheduler.* SCHEDULED_JOB entries (INV-AUTHZ-156).
+  // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup.
   assert.equal(census.operations.length, 148);
-  // Their conservative controller import closure now measures 302 tables.
+  // asset.alert.list adds stock_movements to the conservative import-closure census;
+  // 302 = 238 + the tables reached by the scheduler.* entries' import closure.
   assert.equal(census.tables.length, 302);
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

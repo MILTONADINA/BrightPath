@@ -1,6 +1,9 @@
 # ADR-007 Amendment 5: pre-principal operations for the first school (rows 4, 6 and 11)
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. Drafted 2026-12-11 by an agent under
+Status: ACCEPTED BY THE OWNER 2026-12-13 CST — SIGNED. Enabling any of its operations
+still needs everything under 'What is still required after signing'.
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. Drafted 2026-12-11 by an agent under
 a delegated decision (`docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md` on PR #872's branch,
 delegated and NOT owner-signed). Only the owner can accept it, by the owner's
 own signed commit. This draft grants no authority, adds no catalogue entry and

@@ -9,6 +9,8 @@
  * Spec: features/feature-73-provider-custody.md FR-008..FR-010, US-73.3.
  */
 
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../storage/signed-url-lifetime.helper';
+
 export const FILE_LIFECYCLE_STATES = [
   'RESERVED',
   'QUARANTINED',
@@ -117,7 +119,8 @@ export const RESUMABLE_TRANSFER_AVAILABLE = false as boolean;
  * explicit here and consumed by files-storage.service) and cannot be recalled. No path recalls
  * buffered, in-flight or delivered bytes.
  */
-export const READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS = 3600;
+export const READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS =
+  SIGNED_URL_MAX_TTL_SECONDS;
 
 /** The residual-lifetime statement surfaced with each issued read URL. */
 export function readCapabilityDisclosure(issuedAt: Date): {

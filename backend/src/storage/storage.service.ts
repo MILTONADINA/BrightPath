@@ -5,10 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import {
-  CreateSignedUrlDto,
-  SIGNED_URL_MAX_TTL_SECONDS,
-} from './dto/create-signed-url.dto';
+import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
+import { signedReadLifetime } from './signed-url-lifetime.helper';
 import { type StorageCaller } from './storage-object-scope.helper';
 import { resolveStorageReference } from './storage-reference.helper';
 
@@ -45,10 +43,7 @@ export class StorageService {
       caller,
       dto,
     );
-    const ttl = Math.min(
-      Math.max(1, Math.trunc(dto.expiresIn ?? SIGNED_URL_MAX_TTL_SECONDS)),
-      SIGNED_URL_MAX_TTL_SECONDS,
-    );
+    const ttl = signedReadLifetime(dto.expiresIn);
 
     const storage = this.supabase.getClient().storage.from(bucket);
     const { data, error } = await storage.createSignedUrl(path, ttl, {

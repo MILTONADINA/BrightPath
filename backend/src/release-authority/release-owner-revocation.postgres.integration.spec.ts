@@ -96,6 +96,8 @@ const SCHEMA = [
   '20261209110100_30_access_grants_release_owner_role',
   '20261118120000_30_platform_grant_revocations',
   '20261209110300_30_release_owner_grant_revocation',
+  // SEC-061 / INV-SEC-235: consumed refresh receipts extend bff_sessions.
+  '20261213080000_sec061_refresh_family',
 ];
 const NIL = '00000000-0000-0000-0000-000000000000';
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

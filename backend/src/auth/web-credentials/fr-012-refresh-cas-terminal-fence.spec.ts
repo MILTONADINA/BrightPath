@@ -76,6 +76,8 @@ class FenceDb {
     const r = this.row;
     const op = /bff_[a-z_]+/.exec(text)?.[0] ?? 'other';
     this.log.push({ op, values });
+    // Fresh-token acknowledgement; replay semantics are exercised with real SQL in SEC-061.
+    if (op === 'bff_consume_refresh') return [{ ok: true }];
     if (op === 'bff_read_session')
       return r.handle_hash === values[0] && r.state === 'ACTIVE' && this.live()
         ? [{ ...r }]

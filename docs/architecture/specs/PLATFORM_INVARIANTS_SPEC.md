@@ -11853,8 +11853,9 @@ controls and negative credentials), registered in gate `[28]`;
 
 ### INV-SEC-232 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
 
-**Applies to:** the shared identity and BFF web-ceremony configuration readers
-and their link/budget stores (SEC-083), using the shared ceiling map in
+**Applies to:** the shared identity, native ceremony and BFF web-ceremony
+configuration readers and their link/budget stores (SEC-083, SEC-110), using the
+shared ceiling map in
 `backend/src/auth/web-ceremonies/ceremony-bounds.config.ts`.
 
 **Normative:** Each count budget MUST be validated against its approved
@@ -11863,7 +11864,10 @@ count-specific ceiling before a configured ceremony can run. In particular,
 AUTH-CEREMONY-LIFETIMES approves three issues per account and purpose and
 permits upward staging calibration only for recovery lifetime and claim
 attempts, not issuance. Claim attempts remain capped at the database ceiling
-of 3; verification failures remain capped at 5. A present out-of-range value
+of 3; verification failures remain capped at 5. The native reader MUST apply
+these same ceilings to `AUTH_CEREMONY_ISSUANCE_LIMIT`,
+`AUTH_CEREMONY_CLAIM_ATTEMPTS` and `AUTH_CEREMONY_VERIFICATION_LIMIT`, respectively.
+A present out-of-range value
 MUST refuse configuration/boot with an error naming the variable, without
 echoing its value, silently clamping, or substituting a default, even if
 another setting is absent. Missing configuration remains fail closed.
@@ -11886,7 +11890,8 @@ clamping configuration or truncating the store below its live-link bound.
 **Enforced by:** `backend/src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts` (ceiling+1/absurd-value refusal,
 all eight settings swept, all accepted issue counts and both link purposes),
 `backend/src/auth/web-ceremonies/ceremony-limits.config.spec.ts`,
-`backend/src/identity/identity-ceremony.config.spec.ts`, and
+`backend/src/identity/identity-ceremony.config.spec.ts`,
+`backend/src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts`, and
 `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
 (oldest-first retirement/legacy convergence), collected by backend Jest.
 Removing the issuance ceiling MUST make the attack suite fail.

@@ -3701,9 +3701,9 @@ require BOTH issue and revoke capabilities at the same school.
 portal BFF lifecycle. Native provider-direct refresh is outside this control
 and must not be represented as covered by this invariant's implementation.
 
-**Normative:** Before provider refresh I/O, atomically record a domain-separated
-keyed digest of the consumed refresh token bound to the verified principal and
-durable BFF family. Keep receipts through the family's absolute expiry; compare
+**Normative:** Before provider refresh I/O, NestJS MUST atomically record a
+domain-separated keyed digest of the consumed refresh token bound to the verified
+principal and durable BFF family. Keep receipts through the family's absolute expiry; compare
 retained key versions across key rotation. A repeat must refuse without another
 token exchange, revoke the whole BrightPath family and its exact provider
 session (including refresh descendants), and commit the existing token-free
@@ -3717,7 +3717,10 @@ the same identity must survive. No token material enters receipts or audit.
 family, revocation of an unrelated family, raw-token receipt/audit storage, or
 reuse permitted after an application/key rotation.
 
-**Enforced by:** `backend/src/auth/sec061-refresh-family.pglite-runner.cjs`
+**Why:** Provider parent-token reuse can otherwise spend already-consumed custody
+again; durable receipts prevent a restart or key rotation from erasing that fence.
+
+**Enforced by:** `backend/src/auth/sec061-refresh-family.spec.ts`
 (real PostgreSQL transitions and production lifecycle, provider HTTP double),
 `backend/src/auth/bff-refresh-family.helper.spec.ts` and
 `backend/src/auth/bff-session-crypto.helper.spec.ts`.

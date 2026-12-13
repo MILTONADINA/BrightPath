@@ -9075,6 +9075,12 @@ metadata although the client only needs a backend-issued byte capability.
 (`test_provider_public_surface`), exercising both actual Caddyfiles with hostile
 Storage requests and signed-transfer preservation controls. The Storage upstream
 in this route test is a stub, not a cryptographic capability acceptance proof.
+Gate `[71]` also directly runs `scripts/selfhost-proxy-surface.test.mjs` with a
+four-pass floor, covering SEC-088/058/060/063 against disposable provider/edge
+stacks, and `scripts/selfhost-proxy-case.test.mjs` with a five-pass floor for the
+source-driven case-boundary census. Both registrations are checked by
+`scripts/script-tests-registered.test.mjs` under INV-VERIFY-062; neither may rely
+on an indirect harness mention as its only registration.
 
 ### INV-SEC-241 — Direct public password exchanges MUST have a persistent identity budget
 
@@ -11748,7 +11754,10 @@ not escape.
 **Normative:** Client code MUST read `import.meta.env.NAME` for each approved
 build input. It MUST NOT materialize the whole environment through aliases,
 default parameters, destructuring, spreading, enumeration, passing the object
-as a value, or computed property access. A production portal build containing
+as a value, or computed property access. The source guard MUST see through
+erased TypeScript wrappers (type assertions, non-null and satisfies expressions),
+including nested wrappers, rather than admitting the same whole-object read
+that their emitted JavaScript performs. A production portal build containing
 a fresh unused `VITE_` canary MUST contain neither its name nor its value in
 any output file or build log. Verification MUST exclude credential files and
 inherited application environment, use the real production build wrapper,
@@ -11766,7 +11775,8 @@ The server-secret canaries in INV-SEC-066 do not exercise public-prefixed inputs
 
 **Enforced by:** existing gate `[76]` of `scripts/ci-local-gates.sh` runs
 `scripts/portal-env-projection-canary.mjs` and its seven-test syntax/artifact
-contract in `scripts/portal-env-projection-canary.test.mjs`. Portal behavior
+contract in `scripts/portal-env-projection-canary.test.mjs` and the erased-wrapper
+regressions in `scripts/portal-env-projection-patrol-b76.test.mjs`. Portal behavior
 regressions are covered by `apps/portal/src/tests/security/env-projection.test.ts`.
 
 ### INV-SEC-067 — A supply-chain exception MUST be registered, owned, compensated and expire to failure
@@ -12160,8 +12170,9 @@ controls and negative credentials), registered in gate `[28]`;
 
 ### INV-SEC-232 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
 
-**Applies to:** the shared identity and BFF web-ceremony configuration readers
-and their link/budget stores (SEC-083), using the shared ceiling map in
+**Applies to:** the shared identity, native ceremony and BFF web-ceremony
+configuration readers and their link/budget stores (SEC-083, SEC-110), using the
+shared ceiling map in
 `backend/src/auth/web-ceremonies/ceremony-bounds.config.ts`.
 
 **Normative:** Each count budget MUST be validated against its approved
@@ -12170,7 +12181,10 @@ count-specific ceiling before a configured ceremony can run. In particular,
 AUTH-CEREMONY-LIFETIMES approves three issues per account and purpose and
 permits upward staging calibration only for recovery lifetime and claim
 attempts, not issuance. Claim attempts remain capped at the database ceiling
-of 3; verification failures remain capped at 5. A present out-of-range value
+of 3; verification failures remain capped at 5. The native reader MUST apply
+these same ceilings to `AUTH_CEREMONY_ISSUANCE_LIMIT`,
+`AUTH_CEREMONY_CLAIM_ATTEMPTS` and `AUTH_CEREMONY_VERIFICATION_LIMIT`, respectively.
+A present out-of-range value
 MUST refuse configuration/boot with an error naming the variable, without
 echoing its value, silently clamping, or substituting a default, even if
 another setting is absent. Missing configuration remains fail closed.
@@ -12193,7 +12207,8 @@ clamping configuration or truncating the store below its live-link bound.
 **Enforced by:** `backend/src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts` (ceiling+1/absurd-value refusal,
 all eight settings swept, all accepted issue counts and both link purposes),
 `backend/src/auth/web-ceremonies/ceremony-limits.config.spec.ts`,
-`backend/src/identity/identity-ceremony.config.spec.ts`, and
+`backend/src/identity/identity-ceremony.config.spec.ts`,
+`backend/src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts`, and
 `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
 (oldest-first retirement/legacy convergence), collected by backend Jest.
 Removing the issuance ceiling MUST make the attack suite fail.
@@ -12489,6 +12504,10 @@ MUST preserve explicit date construction and real asynchronous scheduling, run
 the real regression assertions and fail when the fixture's clock pin is removed.
 A fixed-expiry sweep MUST report its candidates and fail on any failing suite;
 its pattern-bounded scope MUST NOT be presented as an exhaustive absence proof.
+Source-driven candidate discovery MUST remain a structural census, separate from
+the behavioural proof. That proof MUST execute every returned suite and assert
+both the complete passing-suite count and one independent future-clock setup per
+suite; merely listing discovered tests MUST fail the proof (INV-VERIFY-024).
 
 **Falsified by:** a fixture silently becoming expired as the host calendar
 advances; the future attack passing after removal of the clock pin; or a clock
@@ -12502,6 +12521,11 @@ channel cross-surface fixture with three failures in 2040.
 `backend/src/communication/outbox/sec019-future-clock.spec.ts`, collected by the
 backend Jest suite, runs both Node attack tests sequentially. Each child Jest
 run uses at most three workers; the sweep does not select the wiring spec.
+The collected spec MUST also invoke the real outbox enqueue and worker services
+at the independent future instant: a relationship ending before or exactly at
+dispatch is suppressed, one ending after dispatch remains eligible, an unaffected
+recipient still sends, and a subsequent drain cannot resend accepted rows.
+An import-free child-process wrapper alone does not establish product reachability.
 
 **Verification detail:** The Node tests are also directly runnable with
 `node --test backend/test/sec019-future-clock.test.cjs` and
@@ -12509,6 +12533,12 @@ run uses at most three workers; the sweep does not select the wiring spec.
 `backend/test/support/future-clock.cjs` in each Jest realm. Diagnostic local
 passes do not establish a canonical backend receipt. Mutation evidence is in
 `docs/audit/SEC-019-future-clock-20261212.md`.
+`backend/scripts/sec019-fixed-date-candidates.cjs` owns source-pattern inspection
+and its positive/negative census canaries. It is structural discovery, not a
+behavioural product assertion or an exemption. The collected wrapper invokes
+`backend/test/sec019-fixed-date-sweep.test.cjs`, which selftests that census and
+executes all returned product suites under the independent clock. These are
+supporting children of the collected spec, not independently registered gates.
 
 ### INV-VERIFY-161 — Journey read-back MUST cross the boundary it claims to prove
 
@@ -12706,13 +12736,16 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 135-test Chromium inventory with zero retries, and
+origin, runs the full 138-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
 `scripts/verify-portal-security-report.mjs`, and their mutation suite. The
 test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
-`scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 138,
+including the three `portal-session-custody.spec.ts` identities added in
+8937f32e7d. Its mutation proof checks flaky-test refusal independently for the
+isolated custody command and the full default-discovery command. Gate
 `[40]` independently owns the PWA-enabled offline case.
 The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
 only through `scripts/ci/setup-flutter.sh`: the published Flutter release
@@ -17209,7 +17242,15 @@ ci-local-gates receipt blocks Tier A.
 
 **Normative:** A backend jest test (any *.spec.ts or *.test.ts matched by backend's jest testRegex) MUST NOT read a path outside backend/; cross-tree agreement checks live in the repo-level contract harness. A path a spec can compute from `__dirname`, `process.cwd()` (jest's cwd is `backend/`), `path.join`/`path.resolve`, a template literal or a local `const` binding MUST resolve inside `backend/`, and both branches of `a ?? b` and `a || b` MUST. An existence check MUST NOT turn the mount's missing file into a passing assertion (INV-VERIFY-010). A cross-tree comparison MUST move, with its assertions intact, to `backend/src/**/*.repo-contract.test.ts` (gate `[84]`) or `scripts/cross-repo-contracts/*.test.mjs` (gate `[83]`), where the file is read unconditionally and its absence throws. A PostgreSQL fixture suite that runs only under a host database gate MAY take its migration root from an explicitly required `MIGRATIONS_DIR`; it MUST fail when that input is unset rather than resolving the directory from its own location.
 
-**Falsified by:** a jest-collected spec that resolves `join(__dirname, '../../..')` or `resolve(process.cwd(), …)` above `backend/`, or reads a path derived from such a base, whether the canonical run fails with ENOENT or the read is skipped by an `existsSync` guard; a moved assertion that loses, weakens or reorders away an original assertion; a fixture suite that falls back to a mount-relative migration path when its env input is absent.
+Inputs needed by a backend-only behavioural proof MAY be vendored verbatim
+inside `backend/`, provided a gate `[84]` repository contract unconditionally
+compares every copy with its canonical source and fails on missing or differing
+bytes. `scripts/vendor-backend-jest-inputs.mjs --write` refreshes those inputs;
+`backend/src/common/canonical-mount-inputs.repo-contract.test.ts` checks them.
+Repository-relative compiled binding sources MUST resolve against the backend
+source tree inside the mount, not against the mount's parent directory.
+
+**Falsified by:** a jest-collected spec that resolves `join(__dirname, '../../..')` or `resolve(process.cwd(), …)` above `backend/`, or reads a path derived from such a base, whether the canonical run fails with ENOENT or the read is skipped by an `existsSync` guard; a moved assertion that loses, weakens or reorders away an original assertion; a fixture suite that falls back to a mount-relative migration path when its env input is absent; a vendored input missing or differing from its canonical source.
 
 **Why:** PR #619 moved the `supabase/migrations` consensus assertions into `scripts/cross-repo-contracts/` but left `backend/src/grades/scale-trigram-search.pglite.spec.ts` reading the migration, and PR #621 shipped `backend/src/release-catalogue/release-catalogue-finance-bindings.spec.ts` reading `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`; the canonical receipt mounts only `backend/`, so both failed with ENOENT. Sweeping the class found ten further specs reading the register, the profile, PRODUCT-SPEC, the applied migrations or `apps/portal`, five of them behind `existsSync` so the canonical mount passed them vacuously.
 
@@ -18018,8 +18059,15 @@ requirement with every global cell applying
 
 **Normative:** A schedule, local shell, deployment environment, role label or
 credential alone MUST NOT admit a job. Both transports MUST consult the same
-installed signed release authority before claiming work. Cross-tenant jobs
-MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
+installed signed release authority before claiming work. Scheduled execution
+MUST also use HTTP's `ReleaseDisableStateService.isDisabledFresh` emergency-disable
+decision, uncached before claiming work and again immediately before effects.
+A local disable, durable disable or unreadable disable state MUST refuse domain
+work regardless of signed admission. CLI refusal MUST exit non-zero; HTTP
+emergency refusal MUST answer 503 RELEASE.AUTHORITY.UNAVAILABLE.
+The shared disable implementation MUST be included in the operation-gate TCB
+measurement, without increasing the unmeasured-code allowance.
+Cross-tenant jobs MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
 scope and an exact-job scheduler credential, never a caller-selected tenant or
 a tenant-data-reading PUBLICATION baseline. A new boot-policy version MAY
 extend its closed control-plane list using the existing root-signed boot
@@ -18045,6 +18093,8 @@ their paths. Removing that refusal without shared signed admission would let a
 machine credential alone authorize cross-tenant work and unsafe retries.
 
 **Enforced by:** `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts`,
+`backend/src/release-authority/scheduler-emergency-boundary.census.spec.ts`,
 `backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
 `backend/src/release-authority/scheduled-run-receipt.spec.ts`,
 `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts` and the
@@ -18321,8 +18371,8 @@ edit and disposable-key signed-commit verification through the custody verifier)
 gate and fence, and `CONTROL_PLANE_V2_ROUTES` (ADR-007 Amendment 4).
 
 **Normative:** In a release-restricted runtime, the six exact method/template
-bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under the verified v2
-boot policy naming their control operations and the signed profile admitting
+bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under a verified v2 OR v3
+boot policy explicitly listing their control operations and the signed profile admitting
 the invoked build-catalogue id. A matching catalogue entry MUST be
 `RELEASE_CONTROL` / `CONTROL_PLANE`, authenticated as `CONTROL_PLANE`,
 `TCB_ONLY`, not deny-only, and carry the matching literal operation binding.
@@ -18337,6 +18387,10 @@ step-up checks; provisioning retains INV-AUTHZ-152. Membership in this adapter
 MUST NOT itself admit ingress, enable an operation, or consume a step-up.
 Other control-plane entries, prerequisites, callbacks, byte paths and jobs
 MUST remain undeclared by this adapter. V1 MUST NOT open these v2 operations.
+Installing v3 MUST preserve admission of all six listed human operations under
+the same trusted-manifest preconditions as v2. Schema version alone MUST NOT
+authorize an operation absent from the verified policy list. V3's ten machine-only
+scheduler contracts retain their separate exact-job admission path (INV-AUTHZ-156).
 
 **Falsified by:** a signed-profile-admitted provisioning request with its bound
 step-up failing solely because its handler is undeclared; any other catalogue
@@ -18357,4 +18411,7 @@ step-ups and profiles omitting provisioning remain refused.
 `backend/src/release-authority/adr007-control-plane-admission.http.spec.ts`
 (production-mode real Nest HTTP, real gate/fence/BFF/roles/step-up guards,
 signed fixture profiles, mocked stores and domain services), together with
-`signed-profile-opens.point10.spec.ts` and the execution-registry battery.
+`signed-profile-opens.point10.spec.ts` and the execution-registry battery;
+`backend/src/release-authority/installed-v3-human-admission.spec.ts` composes real
+anchored v1/v2/v3 policy verification with ingress and resolved human decisions,
+signed-profile omissions, unlisted adapter drift and the separate scheduler path.

@@ -8,6 +8,7 @@ import {
   BOOT_POLICY_V2_SCHEMA,
   bootRuntimePins,
 } from './boot-policy-v2.helper';
+import { BOOT_POLICY_V3_SCHEMA } from './boot-policy-v3.helper';
 import { controlPlaneOperation } from './control-plane-execution.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
 import type {
@@ -81,7 +82,8 @@ export async function decideAdmission(
   const controlOperation = controlPlaneOperation(operationId);
   if (
     controlOperation &&
-    (verdict.policy.schema !== BOOT_POLICY_V2_SCHEMA ||
+    ((verdict.policy.schema !== BOOT_POLICY_V2_SCHEMA &&
+      verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA) ||
       !verdict.policy.control_plane_operations.includes(controlOperation))
   )
     return deps.deny('NOT_ENABLED');

@@ -203,7 +203,12 @@ export async function resolveCatalogueBindings(): Promise<{
                 operation.surface === 'backend-http' &&
                 operation.id === `backend:${entry.binding}`,
             )
-            .map((operation) => resolve(SRC_ROOT, '..', '..', operation.source))
+            .map((operation) =>
+              resolve(
+                SRC_ROOT,
+                operation.source.replace(/^backend\/src\//, ''),
+              ),
+            )
         : [];
     for (const candidate of operationId
       ? candidateFiles(operationId)

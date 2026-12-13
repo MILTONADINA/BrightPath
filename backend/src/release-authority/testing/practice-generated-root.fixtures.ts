@@ -41,7 +41,7 @@ const BACKEND = resolve(__dirname, '..', '..', '..');
 const SCRIPTS = resolve(BACKEND, 'scripts');
 const CORE = resolve(
   BACKEND,
-  '..',
+  'test/fixtures/canonical-mount',
   'deploy',
   'selfhost',
   'practice',

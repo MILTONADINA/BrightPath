@@ -834,6 +834,10 @@ function portalSecuritySection(source) {
 }
 
 function assertPortalSecurityLane(section) {
+  assert.match(
+    section,
+    /exec playwright test \\\s+apps\/portal\/e2e\/portal-session-custody\.spec\.ts \\\s+--config playwright\.session\.config\.ts --workers=2 --fail-on-flaky-tests/
+  );
   const build = section.indexOf('pnpm --filter @brightpath/portal build');
   const browser = section.search(
     /pnpm --filter @brightpath\/portal exec playwright test \\\s+--reporter=json --fail-on-flaky-tests/
@@ -974,6 +978,11 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ],
     ['JSON reporter removed', '--reporter=json', '--reporter=line'],
     ['flaky acceptance enabled', ' --fail-on-flaky-tests', ''],
+    [
+      'full-suite flaky acceptance enabled',
+      '--reporter=json --fail-on-flaky-tests',
+      '--reporter=json',
+    ],
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
@@ -1034,8 +1043,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
-    135,
-    'the exact portal E2E manifest must bind all 135 default-discovery tests; gate [71] owns the 12 selfhost cases (b80a69716c)'
+    138,
+    'the exact portal E2E manifest must bind all 138 default-discovery tests, including the three custody cases (8937f32e7d); gate [71] owns the 12 selfhost cases'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(

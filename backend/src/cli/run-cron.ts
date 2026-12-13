@@ -42,7 +42,8 @@ export async function runCronCli(
   }
 
   // Amendment 6: boot installs the same signed authority HTTP consults.
-  // No business work is claimed until that authority and the credential admit.
+  // The shared runner also reads HTTP's uncached emergency-disable decision
+  // before claiming work and immediately before effects; refusal exits 1.
   const environment = deps.environment ?? process.env;
   const restricted = isReleaseRestrictedRuntime(environment);
   const context = await deps.createContext();

@@ -9,11 +9,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const backend = join(here, '..', '..', '..');
-const migrations = join(backend, '..', 'supabase', 'migrations');
+const migrations = join(backend, 'test/fixtures/canonical-mount/supabase/migrations');
 // pglite-socket is a dependency of the `prisma` CLI package, resolved from there.
 const viaPrisma = createRequire(
   createRequire(join(backend, 'noop.js')).resolve('prisma/package.json'),
@@ -27,7 +26,17 @@ const { PGLiteSocketServer } = await import(
 );
 
 const wholeChain = process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'boot-sign-in';
-const replay = wholeChain ? await replayChain(migrations) : null;
+// Only the host repo-contract suite replays the whole chain. Its external
+// inputs are explicit and required, never a fallback above the Jest mount.
+async function replayHostChain() {
+  const directory = process.env.MIGRATIONS_DIR;
+  const module = process.env.PGLITE_REPLAY_MODULE;
+  if (!directory || !module)
+    throw new Error('boot-sign-in requires MIGRATIONS_DIR and PGLITE_REPLAY_MODULE');
+  const { replayChain } = await import(pathToFileURL(module).href);
+  return replayChain(directory);
+}
+const replay = wholeChain ? await replayHostChain() : null;
 if (replay) assert.deepEqual(replay.failures, []);
 const db = replay?.db ?? (await PGlite.create());
 // PGlite takes the host's zone; the pg driver adapter then reads `now()` hours off.

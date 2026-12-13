@@ -48,6 +48,7 @@ import { IntegrationsManagementController } from '../integrations/integrations-m
 import { IntegrationsManagementService } from '../integrations/integrations-management.service';
 import { issueBrowserBinding } from '../integrations/provider-custody-cookie.helper';
 import { FilesService } from '../files/files.service';
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../storage/signed-url-lifetime.helper';
 import { FileCategory } from '../files/dto';
 import { FilesStorageService } from '../files/files-storage.service';
 import { FileLifecycleService } from '../files/file-lifecycle.service';
@@ -832,7 +833,7 @@ describe('BP-BLUEPRINT-0446-001 quarantine-first storage lifecycle', () => {
     h.records.get(c.id)!.uploaded_by = 'parent-1';
     const caller = { userId: 'parent-1', roles: ['parent'] };
     const first = await h.files.getFile(c.id, 'tenant-1', caller);
-    expect(first.residualLifetimeSeconds).toBe(3600);
+    expect(first.residualLifetimeSeconds).toBe(SIGNED_URL_MAX_TTL_SECONDS);
     expect(first.expiresAt).toEqual(expect.any(String));
     const issued = h.bucket.createSignedUrl.mock.calls.length;
     // Authority changes: the very next download is refused and mints nothing.
@@ -847,8 +848,10 @@ describe('BP-BLUEPRINT-0446-001 quarantine-first storage lifecycle', () => {
       code: ErrorCode.FILE_NOT_USABLE,
     });
     expect(readCapabilityDisclosure(NOW)).toEqual({
-      expires_at: new Date(NOW.getTime() + 3600_000).toISOString(),
-      residual_lifetime_seconds: 3600,
+      expires_at: new Date(
+        NOW.getTime() + SIGNED_URL_MAX_TTL_SECONDS * 1000,
+      ).toISOString(),
+      residual_lifetime_seconds: SIGNED_URL_MAX_TTL_SECONDS,
       recallable: false,
     });
   });

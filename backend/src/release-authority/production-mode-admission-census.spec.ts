@@ -103,9 +103,11 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (input: object) => mockValidated.has(input),
 }));
 
-const ROOT = resolve(__dirname, '../../..');
+const ROOT = resolve(__dirname, '../..');
+// Verbatim repository inputs, freshness-checked by the gate [84] repo contract.
+const INPUTS = join(ROOT, 'test/fixtures/canonical-mount');
 const INVENTORY = join(
-  ROOT,
+  INPUTS,
   'docs/security/inventories/production-mode-admission-census',
 );
 const updateMode = () =>
@@ -366,7 +368,7 @@ const domainResult: NestInterceptor = {
 };
 
 const PROFILE_PATH = 'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md';
-const profileText = readFileSync(join(ROOT, PROFILE_PATH), 'utf8');
+const profileText = readFileSync(join(INPUTS, PROFILE_PATH), 'utf8');
 const firstReleaseRequirements = new Set(
   [
     ...profileText
@@ -607,7 +609,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     const compiled: CompiledRoute[] = [];
     for (const source of sources) {
       const exports = jest.requireActual<Record<string, unknown>>(
-        join(ROOT, source),
+        join(ROOT, source.replace(/^backend\//, '')),
       );
       for (const controller of discoverReleaseControllers(
         Object.values(exports).filter((value) => typeof value === 'function'),

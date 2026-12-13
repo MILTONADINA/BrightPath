@@ -33,7 +33,7 @@ export const CENSUS: CensusRow[] = (
     readFileSync(
       join(
         __dirname,
-        '../../../docs/security/inventories/flutter-release-calls.json',
+        '../../test/fixtures/canonical-mount/docs/security/inventories/flutter-release-calls.json',
       ),
       'utf8',
     ),

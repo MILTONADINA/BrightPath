@@ -325,7 +325,7 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
       AUTH_RECOVERY_LINK_TTL_SECONDS: '600',
       AUTH_CEREMONY_ISSUANCE_LIMIT: '2',
       AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS: '1200',
-      AUTH_CEREMONY_CLAIM_ATTEMPTS: '5',
+      AUTH_CEREMONY_CLAIM_ATTEMPTS: '2',
       AUTH_CEREMONY_VERIFICATION_LIMIT: '4',
       AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS: '300',
     });
@@ -344,7 +344,7 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
       (c) => c.scope === 'recovery:verify-token',
     );
     expect([otherVerify?.limit, otherVerify?.windowSeconds]).toEqual([4, 300]);
-    expect(other.attempts).toEqual([5]);
+    expect(other.attempts).toEqual([2]);
     await expect(
       services({}).recovery.request(MAILBOX, CTX),
     ).rejects.toMatchObject({ code: ErrorCode.AUTH_CEREMONY_UNAVAILABLE });

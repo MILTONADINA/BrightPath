@@ -1,7 +1,7 @@
 // INV-SEC-235: production custody/transitions, PostgreSQL engine, provider HTTP double.
 require('ts-node/register/transpile-only');
 const assert = require('node:assert/strict');
-const { readFileSync, existsSync } = require('node:fs');
+const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { BffSessionCrypto } = require('./bff-session-crypto.helper');
@@ -11,7 +11,8 @@ const { BffProviderExchange } = require('./bff-provider-exchange.helper');
 const USER = '10000000-0000-4000-8000-000000000061';
 const PROVIDER = '20000000-0000-4000-8000-000000000061';
 const OTHER = '20000000-0000-4000-8000-000000000062';
-const root = resolve(__dirname, '../../..');
+// Verbatim migration inputs; gate [84] checks freshness against the sources.
+const root = resolve(__dirname, '../../test/fixtures/canonical-mount');
 const jwt = () => ['header', Buffer.from(JSON.stringify({ sub: USER, session_id: PROVIDER })).toString('base64url'), 'signature'].join('.');
 
 async function main() {
@@ -27,7 +28,7 @@ async function main() {
       INSERT INTO auth.refresh_tokens VALUES ('${PROVIDER}'), ('${OTHER}');`);
     await db.exec(readFileSync(resolve(root, 'supabase/migrations/20260906020000_durable_bff_sessions.sql'), 'utf8'));
     const migration = resolve(root, 'supabase/migrations/20261213080000_sec061_refresh_family.sql');
-    if (existsSync(migration)) {
+    {
       let sql = readFileSync(migration, 'utf8');
       if (process.env.BP_SEC061_MUTATION === 'reuse-check') {
         const guard = 'IF s.consumed_refresh_hashes && p_hashes THEN';

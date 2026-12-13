@@ -90,6 +90,8 @@ export const TCB_MODULES: Readonly<
     'scheduled-run-context.helper',
     'scheduled-control-plane.service',
     'scheduled-run-receipt.helper',
+    // SEC-109: emergency disable is shared policy, so measure its implementation.
+    '../release-control/release-disable-state.service',
     // Amendment 6's decision inputs and refusal/credential helpers are part of
     // the signed measurement, not new entries in the unmeasured-code ratchet.
     '../common/errors/domain.exception',

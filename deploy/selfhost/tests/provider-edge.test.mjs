@@ -104,14 +104,18 @@ before(async () => {
   mkdirSync(portal);
   writeFileSync(join(portal, 'index.html'), 'portal-fixture');
   const config =
-    readFileSync(join(root, 'Caddyfile'), 'utf8').replaceAll('api-gw:8000', '127.0.0.1:8000') +
+    readFileSync(join(root, 'Caddyfile'), 'utf8')
+      .replaceAll('api-gw:8000', '127.0.0.1:8000')
+      .replaceAll('provider-edge:8081', '127.0.0.1:8000') +
     '\n:8000 {\n header Access-Control-Allow-Origin "{header.Origin}"\n header Access-Control-Allow-Credentials true\n respond "provider-upstream" 200\n}\n';
   const file = join(work, 'Caddyfile');
   writeFileSync(file, config);
-  network = docker('network', 'create', `bp-provider-edge-${process.pid}`);
+  network = docker('network', 'create', `bp-job-provider-edge-${process.pid}`);
   container = docker(
     'run',
     '-d',
+    '--name',
+    `bp-job-provider-edge-${process.pid}`,
     '--network',
     network,
     '-p',
@@ -159,7 +163,6 @@ async function request(path, method = 'GET', suppliedOrigin) {
 }
 test('SEC-060 actual public proxy refuses every unused ceremony and preserves native sign-in, refresh and logout routes', async () => {
   for (const path of [
-    'recover',
     'otp',
     'magiclink',
     'resend',
@@ -180,20 +183,21 @@ test('SEC-060 actual public proxy refuses every unused ceremony and preserves na
     'token?grant_type=password',
     'token?grant_type=refresh_token',
     'logout?scope=local',
+    'recover',
   ]) {
     const response = await request(`/auth/v1/${path}`, 'POST');
     assert.equal(response.status, 200, path);
     assert.equal(await response.text(), 'provider-upstream');
   }
   for (const path of ['settings', 'user', '.well-known/jwks.json'])
-    assert.equal((await request(`/auth/v1/${path}`)).status, 200);
+    assert.equal((await request(`/auth/v1/${path}`)).status, path === '.well-known/jwks.json' ? 200 : 404);
 });
 test('SEC-062 actual public proxy never routes hostile case variants to a dashboard', async () => {
   for (const path of [
     '/AUTH/v1/token',
     '/Storage/v1/bucket',
     '/auth/V1/settings',
-    '/auth/v1/../v1/recover',
+    '/auth/v1/../v1/otp',
   ]) {
     const response = await request(path, 'POST');
     assert.equal(response.headers.get('www-authenticate'), null, path);
@@ -201,21 +205,21 @@ test('SEC-062 actual public proxy never routes hostile case variants to a dashbo
   }
 });
 test('SEC-063 actual public proxy refuses foreign and null origins, while native and exact portal origin still work', async () => {
-  for (const path of ['/auth/v1/token', '/storage/v1/object/sign/private/example']) {
+  for (const path of ['/auth/v1/token', '/storage/v1/object/upload/sign/private/example?token=test-token-1']) {
     for (const foreign of [
       'https://evil.example',
       'null',
       `${portalOrigin}.evil`,
       'http://localhost:8080',
     ]) {
-      for (const method of ['POST', 'OPTIONS']) {
+      for (const method of ['POST', 'PUT', 'OPTIONS']) {
         const response = await request(path, method, foreign);
         assert.equal(response.status, 404, `${path} ${method} ${foreign}`);
         assert.equal(response.headers.get('access-control-allow-origin'), null);
       }
     }
     for (const allowed of [undefined, portalOrigin]) {
-      const response = await request(path, 'POST', allowed);
+      const response = await request(path, path.startsWith('/storage/') ? 'PUT' : 'POST', allowed);
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('access-control-allow-origin'), null);
       assert.equal(response.headers.get('access-control-allow-credentials'), null);

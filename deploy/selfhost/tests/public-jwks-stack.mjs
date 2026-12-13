@@ -115,10 +115,10 @@ export async function createStack() {
   config.name = project;
   delete config['x-logging'];
   for (const name of Object.keys(config.services))
-    if (!['db', 'auth', 'rest', 'storage', 'api-gw', 'backend', 'caddy'].includes(name))
+    if (!['db', 'auth', 'rest', 'storage', 'api-gw', 'backend', 'caddy', 'provider-edge'].includes(name))
       delete config.services[name];
   config.volumes = Object.fromEntries(
-    ['db-data', 'db-config', 'storage-data'].map((name) => [name, { name: `${project}_${name}` }])
+    ['db-data', 'db-config', 'storage-data', 'provider-edge-budgets'].map((name) => [name, { name: `${project}_${name}` }])
   );
   for (const [name, network] of Object.entries(config.networks))
     config.networks[name] = { ...network, name: `${project}_${name}` };
@@ -137,6 +137,7 @@ export async function createStack() {
   );
   config.services.db.volumes.push('db-data:/var/lib/postgresql/data');
   config.services['api-gw'].ports = ['127.0.0.1::8000'];
+  config.services['provider-edge'].build = { context: join(root, 'provider-edge') };
   config.services.storage.volumes = ['storage-data:/var/lib/storage'];
   mkdirSync(join(directory, 'certs'), { mode: 0o700 });
   mkdirSync(join(directory, 'portal-dist'), { mode: 0o700 });
@@ -254,6 +255,7 @@ export async function createStack() {
         'rest',
         'storage',
         'api-gw',
+        'provider-edge',
         'caddy'
       );
       // Transport readiness only; no substituted provider response.

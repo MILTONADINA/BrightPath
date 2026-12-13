@@ -157,6 +157,8 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
 
   caddy:
+    environment:
+      BP_PORTAL_ORIGIN: https://bp-staging.localhost:18443
     networks:
       app:
         aliases: [bp-staging.localhost]

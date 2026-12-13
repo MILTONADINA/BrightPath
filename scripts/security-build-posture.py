@@ -132,7 +132,7 @@ def compose_model(overlay=None):
 def network_problems(model, local=False):
     errors = []
     services = model.get("services", {})
-    required = {"db", "auth", "rest", "storage", "backend", "api-gw", "caddy", "cloudflared", "functions", "functions-loopback", "functions-warm"}
+    required = {"db", "auth", "rest", "storage", "backend", "api-gw", "caddy", "provider-edge", "cloudflared", "functions", "functions-loopback", "functions-warm"}
     if not required.issubset(services):
         return ["network corpus missing a required service"]
     for name, service in services.items():
@@ -153,11 +153,18 @@ def network_problems(model, local=False):
     db_networks = set(services["db"].get("networks", {}))
     if db_networks != {"data"}:
         errors.append("db: must join only data")
-    for name in ("caddy", "cloudflared", "functions-loopback"):
+    for name in ("caddy", "cloudflared", "functions-loopback", "provider-edge"):
         if db_networks.intersection(services[name].get("networks", {})):
             errors.append(f"{name}: shares database network")
     if services["rest"].get("environment", {}).get("PGRST_ADMIN_SERVER_HOST") not in ("localhost", "127.0.0.1"):
         errors.append("rest: administration not loopback")
+    edge = services["provider-edge"]
+    if (edge.get("environment", {}).get("PROVIDER_UPSTREAM") != "http://api-gw:8000"
+            or not edge.get("read_only") or "ALL" not in edge.get("cap_drop", [])):
+        errors.append("provider-edge: fixed private upstream/read-only/dropped capabilities required")
+    if not any(v.get("type") == "volume" and v.get("target") == "/state"
+               and v.get("source") == "provider-edge-budgets" for v in edge.get("volumes", [])):
+        errors.append("provider-edge: durable budget volume required")
     return errors
 
 
@@ -180,8 +187,8 @@ def proxy_problems(envoys, caddies):
             errors.append(f"{name}: Caddy administration not disabled")
         # SEC-060 splits public Auth into separate read/write/storage routes.
         # Repeated uses of a reviewed destination are not a new destination;
-        # the exact set must still contain both and no other upstream.
-        if sorted(set(upstreams(model))) != ["api-gw:8000", "backend:3000"]:
+        # INV-SEC-241 adds the private public-Auth guard; all three are mandatory.
+        if sorted(set(upstreams(model))) != ["api-gw:8000", "backend:3000", "provider-edge:8081"]:
             errors.append(f"{name}: unreviewed proxy upstream")
     return errors
 
@@ -193,18 +200,19 @@ def network_proof(selftest=False):
     envoys = {name: verification.parse_workflow_yaml((SELFHOST / name).read_text()) for name in
               ("volumes/api/envoy/envoy.yaml", "volumes/functions/loopback-envoy.yaml")}
     caddies = {name: json.loads(run([
-        "docker", "run", "--pull=never", "--rm", "--network", "none",
+        "docker", "run", "--name", f"bp-job-proxy-adapt-{os.getpid()}-{index}",
+        "--pull=never", "--rm", "--network", "none",
         "-v", f"{SELFHOST / name}:/etc/caddy/Caddyfile:ro",
         "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
         "caddy", "adapt", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile",
-    ])) for name in ("Caddyfile", "staging/Caddyfile.staging")}
+    ])) for index, name in enumerate(("Caddyfile", "staging/Caddyfile.staging"))}
     for name, model, local in models:
         require(not network_problems(model, local), f"{name}: {network_problems(model, local)}")
     require(not proxy_problems(envoys, caddies), str(proxy_problems(envoys, caddies)))
     if selftest:
         mutations = []
         base = models[0][1]
-        for name in ("db", "rest", "api-gw", "functions-loopback"):
+        for name in ("db", "rest", "api-gw", "functions-loopback", "provider-edge"):
             bad = copy.deepcopy(base)
             bad["services"][name]["ports"] = [{"host_ip": "127.0.0.1", "target": 5432}]
             mutations.append((f"published {name}", network_problems(bad)))
@@ -223,6 +231,15 @@ def network_proof(selftest=False):
         bad = copy.deepcopy(base)
         bad["services"]["caddy"]["networks"]["data"] = {}
         mutations.append(("edge on data", network_problems(bad)))
+        bad = copy.deepcopy(base)
+        bad["services"]["provider-edge"]["networks"]["data"] = {}
+        mutations.append(("provider guard on data", network_problems(bad)))
+        bad = copy.deepcopy(base)
+        bad["services"]["provider-edge"]["volumes"] = []
+        mutations.append(("volatile provider budgets", network_problems(bad)))
+        bad = copy.deepcopy(base)
+        bad["services"]["provider-edge"]["environment"]["PROVIDER_UPSTREAM"] = "http://unreviewed.example"
+        mutations.append(("unreviewed provider guard transport", network_problems(bad)))
         bad = copy.deepcopy(base)
         bad["services"]["rest"]["environment"]["PGRST_ADMIN_SERVER_HOST"] = "0.0.0.0"
         mutations.append(("PostgREST admin", network_problems(bad)))

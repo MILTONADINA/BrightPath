@@ -24,7 +24,7 @@ WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bp-selfhost-regression.XXXXXX
 cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
-BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned test_sec062_provider_prefix_case"
+BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned test_sec062_provider_prefix_case test_provider_public_surface"
 NETWORK_TESTS="test_network_posture"
 HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_backup_drill_ignores_foreign_containers test_backup_drill_signal_removes_own_containers test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_csp_rollout_contract test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
@@ -34,6 +34,11 @@ PORTAL_TESTS="test_portal_csp_rollout_contract test_portal_dist_mount_read_only 
 test_sec062_provider_prefix_case() {
   # Extend the gate [71] Caddy regression harness without starting Docker.
   node --test --test-concurrency=3 "$REPO_ROOT/scripts/selfhost-proxy-case.test.mjs"
+}
+
+test_provider_public_surface() {
+  # SEC-088/058/060/063: isolated real provider; both public Caddy tables.
+  (cd "$REPO_ROOT" && node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs)
 }
 
 test_network_posture() {
@@ -1112,12 +1117,15 @@ portal_probe_start() { # sets PORTAL_CID, STUB_CID, PORTAL_NET; returns non-zero
 :8000 {
 	respond "GOTRUE-STUB {path} limiter-key=[{header.X-BP-Client-IP}]" 200
 }
+:8081 {
+	respond "GOTRUE-STUB {path} limiter-key=[{header.X-BP-Client-IP}]" 200
+}
 CADDY
-  PORTAL_NET="bp-selfhost-portal-$(openssl rand -hex 4)"
+  PORTAL_NET="bp-job-selfhost-portal-$(openssl rand -hex 4)"
   docker network create --internal "$PORTAL_NET" >/dev/null || return 1
-  STUB_CID="$(docker run -d --network "$PORTAL_NET" --network-alias backend --network-alias api-gw \
+  STUB_CID="$(docker run -d --name "$PORTAL_NET-stub" --network "$PORTAL_NET" --network-alias backend --network-alias api-gw --network-alias provider-edge \
     --platform linux/arm64 -v "$stub/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE")" || return 1
-  PORTAL_CID="$(docker run -d --network "$PORTAL_NET" --platform linux/arm64 \
+  PORTAL_CID="$(docker run -d --name "$PORTAL_NET-caddy" --network "$PORTAL_NET" --platform linux/arm64 \
     -v "$SELFHOST_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$dist:/srv/portal:ro" "$CADDY_IMAGE")" || return 1
   for _ in $(seq 1 30); do
     if grep -q 'API-STUB' < <(docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null); then
@@ -1257,8 +1265,8 @@ test_portal_api_routes_to_backend() {
   fi
   portal_get /api api-bare
   grep -q 'API-STUB /api' "$WORK/api-bare.body"
-  portal_get /auth/v1/settings auth 'CF-Connecting-IP: 203.0.113.9'
-  grep -q 'GOTRUE-STUB /auth/v1/settings' "$WORK/auth.body"
+  portal_get /auth/v1/.well-known/jwks.json auth 'CF-Connecting-IP: 203.0.113.9'
+  grep -q 'GOTRUE-STUB /auth/v1/.well-known/jwks.json' "$WORK/auth.body"
   if portal_get /auth/v1/health auth-health 'CF-Connecting-IP: 203.0.113.9'; then
     echo "unused provider health route was proxied" >&2; return 1
   fi
@@ -1333,8 +1341,8 @@ test_sec_f12_auth_requires_client_ip() {
   portal_post '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
   grep -q 'GOTRUE-STUB /auth/v1/token limiter-key=\[203.0.113.7\]' "$WORK/f12-spoof.body" || { cat "$WORK/f12-spoof.body" >&2; return 1; }
   # Storage keeps its own (capability-scoped) access path and is not affected.
-  portal_get /storage/v1/object/x f12-storage
-  grep -q 'GOTRUE-STUB /storage/v1/object/x' "$WORK/f12-storage.body"
+  portal_get '/storage/v1/object/sign/private/x?token=test-token-1' f12-storage
+  grep -q 'GOTRUE-STUB /storage/v1/object/sign/private/x' "$WORK/f12-storage.body"
 }
 
 # ---- DEC-SETTINGS: staging keys the GoTrue limiter on the peer address (no Cloudflare edge) ----
@@ -1343,8 +1351,8 @@ test_dec_settings_staging_gotrue_limiter() {
   python3 - "$SELFHOST_DIR/staging/Caddyfile.staging" <<'PY2'
 import re, sys
 staging = open(sys.argv[1]).read()
-sup = re.search(r"handle @supabase \{(.*?)\n\t\}", staging, re.S)
-assert sup, "no @supabase handler in staging"
+sup = re.search(r"handle @auth_write \{(.*?)\n\t\}", staging, re.S)
+assert sup, "no @auth_write handler in staging"
 body = sup.group(1)
 assert re.search(r"header_up X-BP-Client-IP \{remote_host\}", body), "staging does not key the limiter on the peer address"
 assert "{header.X-BP-Client-IP}" not in body and "{header.CF-Connecting-IP}" not in body, "staging limiter key comes from a client-controlled header"

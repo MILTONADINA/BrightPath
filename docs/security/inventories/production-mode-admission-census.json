@@ -5,8 +5,9 @@
   "request_count": 283,
   "summary": {
     "ADMITTED/OK": 111,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 132,
-    "REFUSED/RELEASE.OPERATION.DISABLED": 40
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 120,
+    "REFUSED/RELEASE.OPERATION.DISABLED": 40,
+    "REFUSED/NOT_ENABLED": 12
   },
   "rows": [
     {
@@ -3585,11 +3586,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP-P10",
-      "citation": "fb-p10-provision-admission (separate owner job)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "platform.tenant.provision",
@@ -3603,11 +3604,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "progression.enrolment.withdraw",
@@ -3891,11 +3892,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP",
-      "citation": null,
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.admit_artifact",
@@ -3909,11 +3910,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.admit_profile",
@@ -3927,11 +3928,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP",
-      "citation": null,
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.admit_profile",
@@ -3945,11 +3946,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.lookup",
@@ -3963,11 +3964,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP",
-      "citation": null,
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.lookup",
@@ -3981,11 +3982,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.recover",
@@ -3999,11 +4000,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP",
-      "citation": null,
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.recover",
@@ -4017,11 +4018,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.transition",
@@ -4035,11 +4036,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
-      "classification": "GAP",
-      "citation": null,
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.authority.transition",
@@ -4053,11 +4054,11 @@
       "observed": "REFUSED",
       "status": 503,
       "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
-      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
-      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
+      "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
     },
     {
       "operation": "release.control.activate_manifest",

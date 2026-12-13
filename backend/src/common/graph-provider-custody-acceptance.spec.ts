@@ -29,6 +29,7 @@ import {
   containsProviderSecret,
 } from '../integrations/provider-custody-oauth-policy.helper';
 import { FilesService } from '../files/files.service';
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../storage/signed-url-lifetime.helper';
 import { FileCategory } from '../files/dto';
 import { FilesStorageService } from '../files/files-storage.service';
 import { FileLifecycleService } from '../files/file-lifecycle.service';
@@ -479,7 +480,7 @@ describe('provider custody acceptance', () => {
     const read = await h2.files.getFile(ok.id, 'tenant-1');
     const calls = h2.bucket.createSignedUrl.mock.calls;
     expect(calls[calls.length - 1][0]).toContain('/promoted/');
-    expect(read.residualLifetimeSeconds).toBe(3600);
+    expect(read.residualLifetimeSeconds).toBe(SIGNED_URL_MAX_TTL_SECONDS);
     expect(read.expiresAt).toEqual(expect.any(String));
   });
 

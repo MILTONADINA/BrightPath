@@ -198,6 +198,67 @@ provider-level `+tag` equivalence is claimed.
 
 ## Hosted provider: owner settings and verification
 
+### DEPLOYMENT-PHASE: SEC-059/061/064/065 continuation (2026-12-13)
+
+No managed-host setting is changed by this work. The deployment owner must
+retain the effective settings receipt below and the full-stack retests; this
+isolated provider proof is not deployment approval.
+
+- SEC-059 was NOT REPRODUCED on base `da1a4e4af1`: the production default
+  already reads provider-owned `auth.sessions` before both Passport scope and
+  global-guard snapshot scope. Keep `NODE_ENV=production`, provider database
+  read access, both verified subject/session predicates, no positive cache,
+  and fail-closed handling. No hosted JWT-lifetime setting substitutes for this
+  backend control. The bound is the next request whose provider read starts
+  after logout completes; each liveness read has a 1000 ms application timeout.
+  This is not a total API latency guarantee or cancellation of in-flight work.
+  The isolated NestJS probe separately asserts next-request refusal within 5 s.
+- SEC-061 (superseding CTO rulings 2026-12-13 01:13/01:40/01:55 CST): the
+  earlier blanket ACCEPTED RESIDUAL disposition is superseded for the
+  NestJS-controlled refresh path. Before activating this artifact, apply
+  `20261213080000_sec061_refresh_family.sql` through the owner migration
+  workflow. The existing durable BFF family row retains domain-separated HMAC
+  receipts under `BFF_HANDLE_KEY_*` and a consumption counter. Consumption
+  commits before provider I/O. Reuse refuses, revokes that BFF family and its
+  exact provider session/refresh descendants, and commits the existing
+  token-free REVOKED security event. JWT-bound local provider sign-out is also
+  attempted over the configured internal transport; durable exact-session
+  deletion remains authoritative when the old JWT has expired. Other sessions
+  of the same principal survive. Receipt retention follows the existing
+  family's absolute expiry and row deletion; retain old HMAC key versions for
+  every unexpired family, not merely the current handle generation. A missing
+  migration/storage ambiguity fails closed, never retries a provider refresh.
+  No new table, audit-chain writer, route, DTO or client contract is added.
+  Keep hosted rotation enabled and reuse interval zero, but do not call those
+  settings an immediate-parent refusal guarantee. Native's SDK and raw refresh
+  still go directly to GoTrue, outside the backend receipt fence; that
+  provider behavior remains a native activation/retest concern. Preserve
+  `docs/evidence/sec061-parent-reuse-20261213.md` as historical provider-only
+  evidence, not the current backend disposition. Provider/JWKS/public-edge live
+  proof belongs to counted rounds on the rebuilt production-mode stack, outside
+  this worker's scope. See `docs/evidence/provider-session-r7-20261213.md`.
+- SEC-064: provider `aal2`/TOTP AMR alone grants no backend MFA or operation
+  authority. BFF purpose-bound operations independently require the current
+  server elevation for the exact purpose, principal, session generation and
+  active factor version. No supported provider TOTP anti-replay setting is
+  established here; do not invent a hosted setting or claim provider same-code refusal. The
+  provider-level same-code retest remains OWED-LIVE, separate from backend proof.
+- SEC-065 was NOT REPRODUCED on the base stand-in: an authenticated provider
+  password update refuses eleven characters and accepts exactly twelve. Keep
+  managed `password_min_length: 12` aligned with the backend policy and retain
+  its effective receipt plus provider refusal proof. No password-policy source
+  or generated `supabase/config.toml` change is needed for this result.
+
+The executable isolated proof is
+`node --test --test-concurrency=1 deploy/selfhost/tests/provider-session-logout.test.mjs`
+from the repository root. It starts only its own `bp-job-fb-psess-<pid>` db/auth
+projection, sends provider-only logout, verifies the same unexpired bearer,
+and calls the unmodified production pre-scope helper through a test-only NestJS
+guard. It is not the complete application bootstrap: local revocation rows are
+empty and the test endpoint is not a product route. Both containers and volumes
+are checked absent after cleanup. Backend unit/mutation proof and limitations
+are recorded in `docs/evidence/provider-session-backend-20261213.md`.
+
 In Supabase Dashboard > Authentication, record a sanitized configuration receipt
 for the exact project and provider version. Dashboard wording can change; the
 Management API configuration keys below disambiguate the controls. Do not put a

@@ -11,6 +11,9 @@ for (const [label, expression] of [
   ['type assertion', '(import.meta as ImportMeta).env'],
   ['non-null expression', 'import.meta!.env'],
   ['satisfies expression', '(import.meta satisfies ImportMeta).env'],
+  ['angle-bracket assertion', '(<ImportMeta>import.meta).env'],
+  ['nested erased wrappers', '((import.meta! as ImportMeta) satisfies ImportMeta).env'],
+  ['computed access behind erased wrappers', '(import.meta as ImportMeta)["env"]'],
 ]) {
   test(`B76 patrol: the source guard refuses a whole env read behind a ${label}`, () => {
     const source = `export const environment = ${expression};`;
@@ -28,3 +31,11 @@ for (const [label, expression] of [
     assert.deepEqual(findings, [1]);
   });
 }
+
+test('erased wrappers preserve statically named property reads and ignore text', () => {
+  assert.deepEqual(findWholeEnvAccesses(`
+    const mode = ((import.meta! as ImportMeta) satisfies ImportMeta).env.MODE;
+    // (import.meta as ImportMeta).env
+    const text = "import.meta!.env";
+  `), []);
+});

@@ -19,7 +19,9 @@ export function findWholeEnvAccesses(source, filename = 'source.ts') {
   const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
   if (file.parseDiagnostics.length) throw new Error(`cannot parse ${filename}`);
   const findings = [];
-  const isImportMeta = (node) => ts.isParenthesizedExpression(node)
+  const isImportMeta = (node) => (ts.isParenthesizedExpression(node)
+    || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)
+    || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node))
     ? isImportMeta(node.expression)
     : ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword;
   const visit = (node) => {

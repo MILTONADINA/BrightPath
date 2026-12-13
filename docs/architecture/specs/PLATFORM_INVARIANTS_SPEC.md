@@ -11441,7 +11441,10 @@ not escape.
 **Normative:** Client code MUST read `import.meta.env.NAME` for each approved
 build input. It MUST NOT materialize the whole environment through aliases,
 default parameters, destructuring, spreading, enumeration, passing the object
-as a value, or computed property access. A production portal build containing
+as a value, or computed property access. The source guard MUST see through
+erased TypeScript wrappers (type assertions, non-null and satisfies expressions),
+including nested wrappers, rather than admitting the same whole-object read
+that their emitted JavaScript performs. A production portal build containing
 a fresh unused `VITE_` canary MUST contain neither its name nor its value in
 any output file or build log. Verification MUST exclude credential files and
 inherited application environment, use the real production build wrapper,
@@ -11459,7 +11462,8 @@ The server-secret canaries in INV-SEC-066 do not exercise public-prefixed inputs
 
 **Enforced by:** existing gate `[76]` of `scripts/ci-local-gates.sh` runs
 `scripts/portal-env-projection-canary.mjs` and its seven-test syntax/artifact
-contract in `scripts/portal-env-projection-canary.test.mjs`. Portal behavior
+contract in `scripts/portal-env-projection-canary.test.mjs` and the erased-wrapper
+regressions in `scripts/portal-env-projection-patrol-b76.test.mjs`. Portal behavior
 regressions are covered by `apps/portal/src/tests/security/env-projection.test.ts`.
 
 ### INV-SEC-067 — A supply-chain exception MUST be registered, owned, compensated and expire to failure

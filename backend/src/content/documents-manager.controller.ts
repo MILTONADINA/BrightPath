@@ -31,6 +31,7 @@ import {
   DocumentResponseDto,
 } from './dto/document-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 import {
   DOCUMENT_READ_ROLES,
   DOCUMENT_WRITE_ROLES,
@@ -80,6 +81,7 @@ export class DocumentsManagerController {
   }
 
   @Get(':id/download')
+  @ReleaseOperationDisabled('documents.download')
   @Roles(...DOCUMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })

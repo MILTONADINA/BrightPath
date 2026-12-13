@@ -31,6 +31,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 import { LmsOfflineIdempotencyGuard } from '../lms/lms-offline-idempotency.guard';
 import { LmsOfflineProfileGuard } from '../lms/lms-offline-profile.guard';
 import {
@@ -99,6 +100,7 @@ export class OfflineController {
   }
 
   @Post('offline/packs/:id/download')
+  @ReleaseOperationDisabled('lms.offline.pack.download')
   @OfflinePackRoute(
     'offline.pack.download',
     'read',

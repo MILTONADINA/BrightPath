@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { StorageReadDto } from './storage-read.dto';
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../signed-url-lifetime.helper';
 
 /** Lifetime actually granted (seconds); a longer request is clamped to it. */
-export const SIGNED_URL_MAX_TTL_SECONDS = 300;
+export { SIGNED_URL_MAX_TTL_SECONDS } from '../signed-url-lifetime.helper';
 /** Published request bound, unchanged for wire compatibility (INV-CONTRACT-032). */
 const REQUEST_MAX_TTL_SECONDS = 3600;
 

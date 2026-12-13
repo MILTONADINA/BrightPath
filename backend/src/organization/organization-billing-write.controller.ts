@@ -23,6 +23,7 @@ import { AuthUser } from '../auth/authenticated-request.interface';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 const BILLING_WRITE_ROLES = [
   UserRole.ADMIN,
@@ -61,6 +62,7 @@ export class OrganizationBillingWriteController {
   }
 
   @Get('billing/invoices/:id/download')
+  @ReleaseOperationDisabled('organization.billing.invoice.download')
   @SkipSubscription()
   @Roles(...BILLING_WRITE_ROLES)
   @ApiOperation({

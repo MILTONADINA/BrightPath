@@ -17428,6 +17428,14 @@ execution identity being manufactured for provisioning; a missing/consumed or
 mismatched step-up reaching the provisioning service; or a profile omitting
 provisioning admitting its ingress.
 
+**Why:** the P10 production-mode HTTP probe found that signed-profile-admitted
+provisioning with a bound step-up was refused because the v2 control handler
+had no installed execution adapter. Declaring control routes too broadly, or
+manufacturing tenant scope to bypass that refusal, would turn an availability
+fix into unauthorized control-plane access. The retained HTTP and registry
+batteries prove the six literal bindings work while unlisted bindings, missing
+step-ups and profiles omitting provisioning remain refused.
+
 **Enforced by:**
 `backend/src/release-authority/adr007-control-plane-admission.http.spec.ts`
 (production-mode real Nest HTTP, real gate/fence/BFF/roles/step-up guards,

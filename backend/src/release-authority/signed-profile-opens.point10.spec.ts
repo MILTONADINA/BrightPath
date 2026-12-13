@@ -343,6 +343,59 @@ describe('Amendment 4 point 10: provisioning beyond the first school', () => {
   describe('only the gate decision of the real request lifts the rule at the guard', () => {
     const enabled = () => [row('ENABLED')];
 
+    it.each([
+      ['a foreign control-plane target', OP, 'foreign-target'],
+      [
+        'a non-control operation with CONTROL_PLANE execution',
+        PLAIN_OPERATIONS[0],
+        deploymentTargetKey(TEST_TARGET),
+      ],
+    ])(
+      'refuses BINDING_MISMATCH for %s',
+      async (_name, operationId, targetKey) => {
+        const entry = definition({
+          operation_id: operationId,
+          scope_kind: 'CONTROL_PLANE',
+          resolve: () =>
+            Promise.resolve({
+              scope: { kind: 'CONTROL_PLANE', target_key: targetKey },
+              surface_channel: body().surface_channel,
+              authentication: 'USER',
+              checks: 'PERMITTED',
+            }),
+        });
+        const bootSource = boot({
+          catalogue: {
+            digest: TEST_CATALOGUE_DIGEST,
+            ids: new Set([OP, ...PLAIN_OPERATIONS]),
+          },
+          execution: registry(entry),
+        });
+        const store = storeOf(enabled());
+        const generation = jest.spyOn(store, 'generation');
+        const deny = jest.fn((reason: string): never => {
+          throw new Error(reason);
+        });
+        const execution = await resolveExecutionBoundary(
+          bootSource.execution,
+          HANDLER,
+          platformRequest(),
+        );
+
+        await expect(
+          decideAdmission(
+            { boot: bootSource, store, deny },
+            operationId,
+            false,
+            execution,
+          ),
+        ).rejects.toThrow(new Error('BINDING_MISMATCH'));
+        expect(deny).toHaveBeenCalledTimes(1);
+        expect(deny).toHaveBeenCalledWith('BINDING_MISMATCH');
+        expect(generation).not.toHaveBeenCalled();
+      },
+    );
+
     it('refuses a handler the execution registry does not declare', async () => {
       await expect(
         admits(enabled(), boot({ execution: registry(null) })),

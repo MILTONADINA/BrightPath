@@ -854,7 +854,7 @@ grant, not just a successful POST. Pending tenant entitlement/trial/SaaS
 activation must use approved admitted lifecycle operations; no default
 subscription tier is granted by this runbook.
 
-## 13. First-school administrator invitation, setup, acceptance and sign-in
+## 13. First-school administrator invitation, setup-complete acceptance and sign-in
 
 Use the invitation mechanism, not a second seed/operator SQL grant. Email is
 off at launch (owner ruling O10). The provisioning call's response carries no
@@ -871,24 +871,39 @@ Idempotency-Key: <not required; the intent id is the replay key>
 ```
 
 The 201 body carries `setup_link` and `link_shown: true` once, over the
-authenticated operator session (INV-SEC-218). The response shape change is a
-recorded owner item: the catalogue admission for the changed 201 body is not yet
-signed, so this call stays refused by the release profile until it is. Hand it to the administrator in
+authenticated operator session (INV-SEC-218). Its exact contract is
+OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md, still unsigned. The typed
+entry grants nothing: until the owner accepts that contract and Amendment 5,
+issues TRUST-R5 and signs the frozen profile/artifact/non-boot manifest and
+target-specific activation receipt, the operation stays disabled. The signing
+order is in `docs/product/receipts/OWNER-SIGNING-SHEET-20261213.md`.
+Hand the link to the administrator in
 person or over an approved private channel; record only that it was handed over
 and when, never the link. A replay of the same intent returns no link; revoke and
 issue a new invitation to get a new one. Open `/accept#t=...&purpose=setup` in the
 intended browser without exporting the fragment. Complete the BFF setup/password
-ceremony, then accept the single-use invitation and sign in. Exact operation
+ceremony: it IS row 11's invitation acceptance. Then sign in freshly. Never
+call the separate identity/invitations/accept route; it remains unlisted and
+non-pre-principal. Exact operation
 boundaries:
 
 ```text
 POST /api/v1/auth/web-session/setup/complete
-POST /api/v1/identity/invitations/accept
 POST /api/v1/auth/web-session/login
 GET /api/v1/auth/web-session/status
 ```
 
-Expected: setup completes; invitation ACCEPTED once; active verified principal
+Invite a first-school administrator with an address that has no account.
+A pre-existing subject not recorded on THIS invitation's claim is never bound,
+profiled or credentialed: the same opaque setup answer is returned, the
+invitation remains pending, and a redacted audit row records existing-subject-
+not-bound. V1 provides no separate proof-of-control acceptance route. Setup
+reserves its provider subject id durably before creation. An interrupted retry
+uses only that recorded id; an expired invitation needs authorized reissue,
+which inherits the recorded claim through explicit restricted-deletion lineage,
+never through a contact lookup (SETUP-EXISTING-SUBJECT).
+
+Expected: setup completes; invitation consumed once; active verified principal
 and exactly one SCHOOL-scoped `school_administrator` grant at the new leaf;
 sign-in issues only the opaque host-only HttpOnly Secure session cookie and
 session-bound CSRF. Refresh/logout remain same-origin; browser JavaScript gets
@@ -897,10 +912,26 @@ through its separately admitted ceremony, not the platform prerequisite class.
 
 Delivery is the in-app port (INV-SEC-219): it needs `BFF_PORTAL_ORIGIN` set to
 the exact https portal origin, otherwise issue withdraws the invitation. Setup
-and accept completion still need separate signed-profile admission (ADR-007
-Amendment 5, not yet accepted); until then production setup completion answers
-404 `RELEASE.OPERATION.DISABLED`. Stop and record that gap; do not enable
-development capture or public signup.
+completion needs Amendment 5 and TRUST-R5 plus the reviewed non-boot PUBLICATION
+manifest, artifact/TCB/profile signatures and exact live-activation receipt.
+The boot-installed baseline stays exactly sign-in, refresh and logout. Until
+that admission production setup completion remains refused by release
+authority; a typed entry is not ENABLED admission. Stop and record that gap; do not enable
+development capture or public signup. OWNER-INVITE-002's proposed in-app-only
+exception to Amendment 5's mail prerequisite requires the owner's signature;
+it admits no system mail and recovery stays disabled.
+
+The executable onboarding acceptance driver is
+`deploy/selfhost/seed/first-school-onboarding.mjs` (`firstSchoolOnboarding`).
+Supply the already elevated operator BFF client, the same-origin anonymous
+transport, fresh invitee `signIn`, exact portal origin/tenant/leaf, new issue and
+setup intents, and the invitee's owner-custody credentials in memory. It consumes
+only the first in-app response, validates origin/purpose, completes setup, signs
+in and verifies status/tenant/CSRF; it never calls separate accept, reads capture
+or email, or prints the link. The synthetic journey-principal seed calls this
+same driver. Do not run that SQL-backed staging seed against a production target.
+Grant-count and school-workflow readbacks below are still required; the driver's
+successful return alone does not establish a working first school.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 
@@ -2112,7 +2143,6 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
           '/api/v1/release-authority/intents/rehearsal-unissued-intent',
           '/api/v1/platform/tenants/provision',
           '/api/v1/auth/web-session/setup/complete',
-          '/api/v1/identity/invitations/accept',
         ]
       : [
           '/api/v1/health',

@@ -9075,6 +9075,12 @@ metadata although the client only needs a backend-issued byte capability.
 (`test_provider_public_surface`), exercising both actual Caddyfiles with hostile
 Storage requests and signed-transfer preservation controls. The Storage upstream
 in this route test is a stub, not a cryptographic capability acceptance proof.
+Gate `[71]` also directly runs `scripts/selfhost-proxy-surface.test.mjs` with a
+four-pass floor, covering SEC-088/058/060/063 against disposable provider/edge
+stacks, and `scripts/selfhost-proxy-case.test.mjs` with a five-pass floor for the
+source-driven case-boundary census. Both registrations are checked by
+`scripts/script-tests-registered.test.mjs` under INV-VERIFY-062; neither may rely
+on an indirect harness mention as its only registration.
 
 ### INV-SEC-241 — Direct public password exchanges MUST have a persistent identity budget
 

@@ -59,3 +59,49 @@ checks signed transfers, persistent identity budgets, uniform recovery and
 Origin refusal against disposable stacks. These checks detect a gate-registration
 regression, not the deployed edge's current state. Containment is to withhold the
 verification claim; recovery is to restore the explicit floor-bound registration.
+
+## Item 4: make the future-clock wrapper reach the real outbox
+
+Before, gate [36]'s exact commands reported:
+
+    node scripts/check-portal-orphan-tests.mjs --selftest
+    node scripts/check-portal-orphan-tests.mjs apps/portal/src
+
+    FAIL: 1 backend suite(s) reach no product:
+      backend/src/communication/outbox/sec019-future-clock.spec.ts
+
+INV-VERIFY-170 now requires the collected spec to drive real enqueue and worker
+services at the independent 2040 instant as well as retaining the historical
+child-process attack. Nest's test module substitutes only the existing Prisma
+double, capability source and sandbox provider. Three cases expire one
+relationship one millisecond before, exactly at, or one millisecond after dispatch.
+The unaffected recipient must still send, accepted rows cannot resend, and the
+durable row creation timestamp must be the future instant. No product code is
+retained as changed.
+
+Mutation command (from backend):
+
+    npx jest --runTestsByPath src/communication/outbox/sec019-future-clock.spec.ts --testNamePattern='SEC-019 real outbox' --maxWorkers=3
+
+Changing only the real relationship predicate from `gt: now` to `gte: now`
+produced the expected expiry-equality failure:
+
+    Tests:       1 failed, 1 skipped, 2 passed, 4 total
+
+The skipped case in that development-only name-filtered run is the slow
+child-process wrapper, not a skipped committed test. Restored the exact product
+predicate and ran the complete spec with no name filter:
+
+    npx jest --runTestsByPath src/communication/outbox/sec019-future-clock.spec.ts --maxWorkers=3
+
+    Test Suites: 1 passed, 1 total
+    Tests:       4 passed, 4 total
+
+The unchanged reachability gate then reported:
+
+    PASS: 7023 backend suites — 0 orphans
+
+Trace: SEC-019 -> INV-VERIFY-170 and gate [36] -> the real service expiry-boundary
+assertions -> refusal of a verification claim when the test becomes orphaned or
+the clock/expiry assertion fails. Recovery is to restore the product-invoking
+proof, not exempt the wrapper or change the classifier.

@@ -12508,6 +12508,11 @@ channel cross-surface fixture with three failures in 2040.
 `backend/src/communication/outbox/sec019-future-clock.spec.ts`, collected by the
 backend Jest suite, runs both Node attack tests sequentially. Each child Jest
 run uses at most three workers; the sweep does not select the wiring spec.
+The collected spec MUST also invoke the real outbox enqueue and worker services
+at the independent future instant: a relationship ending before or exactly at
+dispatch is suppressed, one ending after dispatch remains eligible, an unaffected
+recipient still sends, and a subsequent drain cannot resend accepted rows.
+An import-free child-process wrapper alone does not establish product reachability.
 
 **Verification detail:** The Node tests are also directly runnable with
 `node --test backend/test/sec019-future-clock.test.cjs` and

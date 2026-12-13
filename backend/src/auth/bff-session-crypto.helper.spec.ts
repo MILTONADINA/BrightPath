@@ -24,6 +24,53 @@ const tokens = {
 };
 const refused = 'BFF credential custody refused';
 
+describe('SEC-061 refresh receipts', () => {
+  const first = key();
+  const second = key('k2');
+  const old = new BffSessionCrypto('k1', [first]);
+  const overlap = new BffSessionCrypto('k2', [first, second]);
+
+  it('survives key rotation and binds the token to the principal/family, not the generation', () => {
+    const previous = old.digestRefreshToken('refresh-1', binding);
+    const current = overlap.digestRefreshToken('refresh-1', {
+      ...binding,
+      generation: 1,
+    });
+    expect(current).toHaveLength(2);
+    expect(current[0]).toMatch(/^k2\.[0-9a-f]{64}$/);
+    expect(current[1]).toBe(previous[0]);
+    const expected = createHmac('sha256', first.handleKey)
+      .update(
+        JSON.stringify([
+          'brightpath-bff-refresh-v1',
+          binding.userId,
+          binding.sessionId,
+          'refresh-1',
+        ]),
+      )
+      .digest('hex');
+    expect(previous).toEqual([`k1.${expected}`]);
+    for (const changed of [
+      { userId: 'another-user' },
+      { sessionId: 'another-session' },
+    ])
+      expect(
+        old.digestRefreshToken('refresh-1', { ...binding, ...changed }),
+      ).not.toEqual(previous);
+    expect(old.digestRefreshToken('refresh-2', binding)).not.toEqual(previous);
+    expect(current.join()).not.toContain('refresh-1');
+  });
+
+  it.each(['', 'a'.repeat(16385), null])(
+    'refuses invalid refresh input %#',
+    (value) => {
+      expect(() => old.digestRefreshToken(value as string, binding)).toThrow(
+        refused,
+      );
+    },
+  );
+});
+
 describe('ADR-005 BFF credential custody', () => {
   const first = key();
   const second = key('k2');

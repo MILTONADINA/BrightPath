@@ -161,6 +161,33 @@ export class BffSessionCrypto {
       .digest('hex')}`;
   }
 
+  /** INV-SEC-235: active receipt first; retained versions detect reuse across key rotation. */
+  digestRefreshToken(token: string, binding: BffCredentialBinding): string[] {
+    if (
+      typeof token !== 'string' ||
+      token.length === 0 ||
+      Buffer.byteLength(token) > MAX_TOKEN_BYTES
+    )
+      return refuse();
+    const ids = [
+      this.#active,
+      ...[...this.#keys.keys()].filter((id) => id !== this.#active),
+    ];
+    return ids.map(
+      (id) =>
+        `${id}.${createHmac('sha256', this.#keys.get(id)!.handleKey)
+          .update(
+            JSON.stringify([
+              'brightpath-bff-refresh-v1',
+              binding.userId,
+              binding.sessionId,
+              token,
+            ]),
+          )
+          .digest('hex')}`,
+    );
+  }
+
   /** Browser-readable request proof, not a credential or the stored digest. */
   csrfToken(handle: string, origin: string): string {
     this.digestHandle(handle); // Validate canonical encoding and retained key.

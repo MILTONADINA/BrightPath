@@ -6,6 +6,7 @@ import {
 import { PendingMigrationException } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
 import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
+import { BffRefreshReuseException } from './bff-refresh-family.helper';
 import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
@@ -287,6 +288,17 @@ describe('BFF private password/refresh/logout orchestration', () => {
       new Date(now + 2000),
     );
     expect(store.finishRefresh.mock.calls[0][2]).toEqual(new Date(now + 2500));
+  });
+
+  it('SEC-061 clears cookies when claimRefresh refuses an already-revoked family', async () => {
+    store.claimRefresh.mockRejectedValue(new BffRefreshReuseException());
+    const onEnded = jest.fn();
+    await expect(
+      lifecycle.refresh('old-handle', onEnded),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(provider.refresh).not.toHaveBeenCalled();
+    expect(store.revoke).not.toHaveBeenCalled();
   });
 
   it('does not exchange credentials after a losing refresh claim', async () => {

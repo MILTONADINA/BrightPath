@@ -1,5 +1,12 @@
 # SEC-061 settings-only parent-reuse reproduction — owner decision required
 
+Superseded disposition notice (r7, 2026-12-13): preserve this provider-only
+reproduction as background. The later CTO 01:13/01:40/01:55 instructions
+authorize durable backend refresh-consumption fencing and supersede the stop
+and blanket accepted-residual statements below for NestJS-mediated refresh.
+See `provider-session-r7-20261213.md` and the DEPLOYMENT-PHASE section of
+`docs/ops/PROVIDER_AUTH_SETTINGS.md`. This notice claims no new live run.
+
 Continuation disposition: SEC-061-RESIDUAL, ACCEPTED RESIDUAL for launch under
 the CTO's 2026-12-13 01:10 CST ruling. Do no more SEC-061 work. Compensating
 controls: portal BFF holds provider tokens server-side (ADR-005); native uses

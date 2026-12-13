@@ -142,14 +142,30 @@ isolated provider proof is not deployment approval.
   after logout completes; each liveness read has a 1000 ms application timeout.
   This is not a total API latency guarantee or cancellation of in-flight work.
   The isolated NestJS probe separately asserts next-request refusal within 5 s.
-- SEC-061-RESIDUAL (CTO ruling 2026-12-13 01:10 CST): immediate-parent reuse
-  with rotation enabled and reuse interval zero is an ACCEPTED RESIDUAL for
-  launch, not a fixed replay finding. Keep the configured rotation/zero interval;
-  neither that setting nor `ALLOW_REUSE=false` proves parent refusal. The
-  compensating controls named by the ruling are ADR-005 server-side portal BFF
-  token custody and native platform secure storage. Preserve the historical
-  reproduction in `docs/evidence/sec061-parent-reuse-20261213.md`; no further
-  SEC-061 probe or provider replacement is authorized by this continuation.
+- SEC-061 (superseding CTO rulings 2026-12-13 01:13/01:40/01:55 CST): the
+  earlier blanket ACCEPTED RESIDUAL disposition is superseded for the
+  NestJS-controlled refresh path. Before activating this artifact, apply
+  `20261213080000_sec061_refresh_family.sql` through the owner migration
+  workflow. The existing durable BFF family row retains domain-separated HMAC
+  receipts under `BFF_HANDLE_KEY_*` and a consumption counter. Consumption
+  commits before provider I/O. Reuse refuses, revokes that BFF family and its
+  exact provider session/refresh descendants, and commits the existing
+  token-free REVOKED security event. JWT-bound local provider sign-out is also
+  attempted over the configured internal transport; durable exact-session
+  deletion remains authoritative when the old JWT has expired. Other sessions
+  of the same principal survive. Receipt retention follows the existing
+  family's absolute expiry and row deletion; retain old HMAC key versions for
+  every unexpired family, not merely the current handle generation. A missing
+  migration/storage ambiguity fails closed, never retries a provider refresh.
+  No new table, audit-chain writer, route, DTO or client contract is added.
+  Keep hosted rotation enabled and reuse interval zero, but do not call those
+  settings an immediate-parent refusal guarantee. Native's SDK and raw refresh
+  still go directly to GoTrue, outside the backend receipt fence; that
+  provider behavior remains a native activation/retest concern. Preserve
+  `docs/evidence/sec061-parent-reuse-20261213.md` as historical provider-only
+  evidence, not the current backend disposition. Provider/JWKS/public-edge live
+  proof belongs to counted rounds on the rebuilt production-mode stack, outside
+  this worker's scope. See `docs/evidence/provider-session-r7-20261213.md`.
 - SEC-064: provider `aal2`/TOTP AMR alone grants no backend MFA or operation
   authority. BFF purpose-bound operations independently require the current
   server elevation for the exact purpose, principal, session generation and

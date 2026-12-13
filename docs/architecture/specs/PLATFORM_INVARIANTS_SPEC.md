@@ -3695,6 +3695,33 @@ require BOTH issue and revoke capabilities at the same school.
 
 **Enforced by:** `backend/src/identity/identity-invitation-reissue.spec.ts` (atomicity, replay, stale version, quota, ceiling, separation of duty, guardian gate, intent reuse, scope; one mutation per guard); `backend/src/identity/identity-invitation-reissue-admission.spec.ts` (independent requirement admission, pending cells, and both original capabilities at the same school); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (real interceptors, guard order and the two-capability guard); `backend/src/identity/identity-invitation-revoke.g43-idempotency.spec.ts`, `backend/src/identity/identity-invitation-revoke.g43-unique.spec.ts` and `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts` (the shared revoke core).
 
+### INV-SEC-235 — A backend-consumed refresh token cannot be spent twice
+
+**Applies to:** every NestJS-mediated provider refresh, currently the ADR-005
+portal BFF lifecycle. Native provider-direct refresh is outside this control
+and must not be represented as covered by this invariant's implementation.
+
+**Normative:** Before provider refresh I/O, atomically record a domain-separated
+keyed digest of the consumed refresh token bound to the verified principal and
+durable BFF family. Keep receipts through the family's absolute expiry; compare
+retained key versions across key rotation. A repeat must refuse without another
+token exchange, revoke the whole BrightPath family and its exact provider
+session (including refresh descendants), and commit the existing token-free
+security revocation event. A storage ambiguity never permits provider retry.
+Use the existing durable session row, not a process-local cache. Provider-local
+admin sign-out is supplementary to durable exact-session deletion, because an
+expired JWT cannot call GoTrue's JWT-bound sign-out endpoint. Other sessions of
+the same identity must survive. No token material enters receipts or audit.
+
+**Falsified by:** a second successful backend spend, survival of the replayed
+family, revocation of an unrelated family, raw-token receipt/audit storage, or
+reuse permitted after an application/key rotation.
+
+**Enforced by:** `backend/src/auth/sec061-refresh-family.pglite-runner.cjs`
+(real PostgreSQL transitions and production lifecycle, provider HTTP double),
+`backend/src/auth/bff-refresh-family.helper.spec.ts` and
+`backend/src/auth/bff-session-crypto.helper.spec.ts`.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

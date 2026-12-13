@@ -310,6 +310,12 @@ describePg(
         sql = sql.replace(...replacement);
       }
       await owner.query(sql);
+      await owner.query(
+        await readFile(
+          resolve(migrationsDir, '20261213080000_sec061_refresh_family.sql'),
+          'utf8',
+        ),
+      );
       databaseUrl = base;
       poolA = new Pool({
         connectionString: base.toString(),

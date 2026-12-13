@@ -1,5 +1,11 @@
 # Provider-session continuation: bounded proof, not deployment closure
 
+Current disposition notice (2026-12-13, r7): the SEC-061 accepted-residual
+statements below are historical and superseded by the CTO's 01:13/01:40/01:55
+instructions. The backend refresh-consumption fix and current verification are
+recorded in `provider-session-r7-20261213.md`. The earlier command outcomes
+below remain unchanged; they are not new runs claimed by r7.
+
 Base: `da1a4e4af1`, branch `feature/fb-provider-session-20261212`.
 Disposition: verification-only implementation; no production/backend policy fix
 is invented for behavior already present on the supplied base. No endpoint,

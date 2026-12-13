@@ -49,10 +49,9 @@ const facts: Fact[] = [];
 const reads = requestSnapshotReads({ tenantId: 'tenant-a' });
 const db = {
   ...reads,
-  profiles: {
-    ...reads.profiles,
-    findMany: jest.fn(async () => [{ tenant_id: 'tenant-a' }]),
-  },
+  $queryRaw: jest.fn(async (_sql: TemplateStringsArray, _email: string) => [
+    { tenant_id: 'tenant-a' },
+  ]),
   control_plane_audit_facts: {
     findMany: jest.fn(async ({ where, skip = 0, take }: ReadArgs) => {
       // Evaluate the submitted JSON path predicate, not a hard-coded tenant.
@@ -189,7 +188,7 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
       fact(null, 'login', 4),
     );
     jest.clearAllMocks();
-    db.profiles.findMany.mockResolvedValue([{ tenant_id: 'tenant-a' }]);
+    db.$queryRaw.mockResolvedValue([{ tenant_id: 'tenant-a' }]);
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
@@ -280,15 +279,12 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
       },
       {},
     );
-    expect(db.profiles.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          email: { equals: 'owner@school.test', mode: 'insensitive' },
-          tenant_id: { not: null },
-        },
-        take: 2,
-        distinct: ['tenant_id'],
-      }),
+    expect(db.$queryRaw).toHaveBeenCalledWith(
+      expect.any(Array),
+      'owner@school.test',
+    );
+    expect(db.$queryRaw.mock.calls[0][0].join('?')).toMatch(
+      /SELECT DISTINCT tenant_id FROM public\.profiles\s+WHERE email ILIKE \? AND tenant_id IS NOT NULL\s+LIMIT 2/,
     );
     expect(facts).toHaveLength(1);
     const res = await get().expect(200);
@@ -311,7 +307,7 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
       },
       {},
     );
-    expect(db.profiles.findMany).not.toHaveBeenCalled();
+    expect(db.$queryRaw).not.toHaveBeenCalled();
     expect(facts).toHaveLength(1);
     expect(facts[0].details.tenant_id).toBeNull();
     expect(facts[0].details.identifier_hash).toBeNull();
@@ -321,9 +317,7 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
 
   it('attribution failure preserves the platform fact without disclosing it to a tenant', async () => {
     facts.splice(0);
-    db.profiles.findMany.mockRejectedValueOnce(
-      new Error('synthetic lookup failure'),
-    );
+    db.$queryRaw.mockRejectedValueOnce(new Error('synthetic lookup failure'));
     await recordLockoutEvent(
       { storage: new MemoryThrottlerStorage(), prisma: asPrisma(db) },
       {
@@ -337,6 +331,9 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
     );
     expect(facts).toHaveLength(1);
     expect(facts[0].details.tenant_id).toBeNull();
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      'lockout tenant attribution unavailable',
+    );
     const res = await get().expect(200);
     expect(res.body.data).toEqual([]);
   });
@@ -356,7 +353,7 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
     'unknown or ambiguous attribution stays platform-only (%j)',
     async ({ tenants }) => {
       facts.splice(0);
-      db.profiles.findMany.mockResolvedValue(tenants);
+      db.$queryRaw.mockResolvedValue(tenants);
       await recordLockoutEvent(
         { storage: new MemoryThrottlerStorage(), prisma: asPrisma(db) },
         {
@@ -369,12 +366,9 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
         {},
       );
       expect(facts[0].details.tenant_id).toBeNull();
-      expect(db.profiles.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            email: { equals: 'owner+tag@school.test', mode: 'insensitive' },
-          }),
-        }),
+      expect(db.$queryRaw).toHaveBeenCalledWith(
+        expect.any(Array),
+        'owner+tag@school.test',
       );
       const res = await get().expect(200);
       expect(res.body.data).toEqual([]);

@@ -36,6 +36,7 @@ import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import { keyedHash } from '../../auth-ceremonies/ceremony-hash.helper';
+import { exactInsensitive } from '../exact-identifier.helper';
 import { hashKeyOf } from './login-familiar-address.helper';
 import {
   normalizeBudgetIdentifier,
@@ -57,7 +58,7 @@ export interface LockoutEventInput {
 }
 
 async function lockoutTenant(
-  prisma: Pick<PrismaService, 'profiles'>,
+  prisma: Pick<PrismaService, '$queryRaw'>,
   identifier: string | null,
 ): Promise<string | null> {
   if (!identifier) return null;
@@ -65,18 +66,14 @@ async function lockoutTenant(
     // Attribution only, never authentication or a response difference. Exact
     // mailbox identity (tags preserved); ambiguous/unknown tenants stay private
     // platform facts. No tenant supplied by the anonymous caller is consulted.
-    const tenants = await prisma.profiles.findMany({
-      where: {
-        email: {
-          equals: normalizeMailboxIdentifier(identifier),
-          mode: 'insensitive',
-        },
-        tenant_id: { not: null },
-      },
-      select: { tenant_id: true },
-      distinct: ['tenant_id'],
-      take: 2,
-    });
+    const email = exactInsensitive(normalizeMailboxIdentifier(identifier));
+    // Prisma distinct + take deduplicates after an unbounded fetch. DISTINCT
+    // must happen in PostgreSQL before LIMIT, including duplicate profiles.
+    const tenants = await prisma.$queryRaw<Array<{ tenant_id: string }>>`
+      SELECT DISTINCT tenant_id FROM public.profiles
+      WHERE email ILIKE ${email.equals} AND tenant_id IS NOT NULL
+      LIMIT 2
+    `;
     return tenants.length === 1 ? tenants[0].tenant_id : null;
   } catch {
     logger.warn('lockout tenant attribution unavailable');
@@ -89,7 +86,7 @@ export async function recordLockoutEvent(
     readonly storage: ThrottlerStorage;
     readonly prisma?: Pick<
       PrismaService,
-      'control_plane_audit_facts' | 'profiles'
+      'control_plane_audit_facts' | '$queryRaw'
     >;
   },
   input: LockoutEventInput,

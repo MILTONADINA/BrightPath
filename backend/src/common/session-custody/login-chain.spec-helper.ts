@@ -220,7 +220,7 @@ export function loginChain(
   );
   const factsPrisma = new PrismaService();
   jest
-    .spyOn(factsPrisma.profiles, 'findMany')
+    .spyOn(factsPrisma, '$queryRaw')
     .mockImplementation(() => prismaPromise(() => Promise.resolve([])));
   const facts = options.prisma?.control_plane_audit_facts;
   jest

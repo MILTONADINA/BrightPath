@@ -648,9 +648,11 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    // Amendment 4 adds nine decided controls/prerequisites and shifts the
-    // finance boundary; none is added to the NOT_PROVEN exception set.
-    expect(GUARD_IDS.length).toBe(51);
+    // security.lockouts.read grows the catalogue to 134; finance.provider.initiate
+    // now enters the first half. No NOT_PROVEN exemption is added.
+    expect(GUARD_IDS.length).toBe(52);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.provider.initiate');
+    expect(GUARD_IDS).toContain('finance.provider.initiate');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

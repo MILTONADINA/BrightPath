@@ -19,7 +19,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = 'scripts/sign-owner-receipt.py';
 const A4 = 'scripts/sign-adr007-amendment-4.py';
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
-const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6'];
+const DRAFTS = {
+  'OWNER-INVITE-002': 'docs/product/owner-decisions/OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md',
+  'TRUST-R5': 'docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md',
+  'A5-MANIFEST': 'docs/product/receipts/A5-PUBLICATION-MANIFEST.draft.md',
+  'A5-ACTIVATION': 'docs/product/receipts/A5-ACTIVATION-STEP.draft.md',
+};
+const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', ...Object.keys(DRAFTS)];
 const SIGNED = /^Already signed by the owner: /m;
 const A5 = 'docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md';
 
@@ -33,6 +39,20 @@ test('signed receipt uses the dated feature namespace, never the current owner b
 
 receiptBranchCases(SCRIPT, ['A5', 'ACCEPT'], 'ACCEPT ADR-007 AMENDMENT 5', [A5]);
 
+for (const [item, path] of Object.entries(DRAFTS)) {
+  for (const mode of ['ACCEPT', 'REJECT']) {
+    test(`${item} ${mode} uses the real owner ceremony only in a throwaway repository`, () => {
+      const s = signingFixture([path]);
+      const decision = pins()[item].modes[mode];
+      const out = s.sign(SCRIPT, [item, mode], decision.phrase);
+      s.signedCommit(out, chicagoBranch(), [path]);
+      assert.match(readFileSync(join(s.repo, path), 'utf8'),
+        new RegExp(`^Status: ${mode === 'ACCEPT' ? 'ACCEPTED' : 'REJECTED'} BY THE OWNER`, 'm'));
+      assert.match(run(s.repo, [item, 'show']).stdout, SIGNED);
+    });
+  }
+}
+
 function privateClone() {
   const dir = mkdtempSync(join(tmpdir(), 'bp-sign-owner-clone-'));
   const wt = join(dir, 'clone');
@@ -41,7 +61,7 @@ function privateClone() {
   const commit = (msg) =>
     git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
       'commit', '-q', '--allow-empty', '-m', msg);
-  for (const file of [SCRIPT, A4]) cpSync(join(root, file), join(wt, file));
+  for (const file of [SCRIPT, A4, ...Object.values(DRAFTS)]) cpSync(join(root, file), join(wt, file));
   git('add', '-A');
   commit('test copy: working scripts');
   return { wt, git, commit };
@@ -74,6 +94,7 @@ test('every unsigned item pinned digest equals the file in this tree; items and 
   assert.deepEqual(Object.keys(items['PROFILE-R2'].modes), ['ACCEPT', 'REJECT']);
   assert.deepEqual(Object.keys(items['OWNER-DECISIONS'].modes), ['ACCEPT']);
   assert.deepEqual(Object.keys(items['ADR012-O1-O6'].modes), ['ACCEPT']);
+  for (const item of Object.keys(DRAFTS)) assert.deepEqual(Object.keys(items[item].modes), ['ACCEPT', 'REJECT']);
   for (const item of Object.values(items)) {
     for (const mode of Object.values(item.modes)) assert.match(mode.phrase, /^[A-Z0-9 .-]+$/);
   }

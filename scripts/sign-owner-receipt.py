@@ -118,6 +118,25 @@ def signed_state(item: dict) -> str:
     return ""
 
 
+def reviewed_draft_item(title: str, path: str, digest: str, phrase: str) -> dict:
+    """Use the existing owner-only edit ceremony, never a runtime signature."""
+    old = "Status: DRAFT — NOT ACCEPTED, NOT SIGNED."
+    def outcome(mode: str, date: str) -> str:
+        return ("Status: " + mode + " BY THE OWNER " + date
+                + " — SIGNED (document decision only; activates nothing).\n\n"
+                + "Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED.")
+    return {
+        "title": title,
+        "pins": {path: digest},
+        "modes": {
+            "ACCEPT": {"phrase": "ACCEPT " + phrase, "kind": "edit", "path": path,
+                       "old": old, "new": lambda date: outcome("ACCEPTED", date)},
+            "REJECT": {"phrase": "REJECT " + phrase, "kind": "edit", "path": path,
+                       "old": old, "new": lambda date: outcome("REJECTED", date)},
+        },
+    }
+
+
 ITEMS = {
     "A3": {
         "title": "ADR-007 Amendment 3 (pre-principal ceremonies and system mail)",
@@ -191,6 +210,24 @@ ITEMS = {
             "files": [ADR012]}},
     },
 }
+ITEMS.update({
+    "OWNER-INVITE-002": reviewed_draft_item(
+        "Exact platform administrator-invitation contract (not runtime activation)",
+        "docs/product/owner-decisions/OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md",
+        "bb024001233ae8080feabaaa67bce56757617ea462b6d2f507c722d7d5ea0f9f", "OWNER-INVITE-002"),
+    "TRUST-R5": reviewed_draft_item(
+        "Amendment 5 successor to TRUST-R4 (four named ids; activates nothing)",
+        "docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md",
+        "c0bfbd3bb24cc9393c5d6f9d565053f84479ff9d494bfc25c5eccff983e3dbfe", "TRUST-R5"),
+    "A5-MANIFEST": reviewed_draft_item(
+        "A5 publication manifest procedure ONLY (not an artifact or manifest signature)",
+        "docs/product/receipts/A5-PUBLICATION-MANIFEST.draft.md",
+        "47dd4601552a81c1bf0243b48513bdb95c9099176a2b9ae2bd195398720d7b21", "A5 MANIFEST PROCEDURE"),
+    "A5-ACTIVATION": reviewed_draft_item(
+        "A5 activation procedure ONLY (not target-specific live-activation approval)",
+        "docs/product/receipts/A5-ACTIVATION-STEP.draft.md",
+        "6faf66677a8c034f395df755271cc49c0354b89d800ab02e962d06fea94ab30e", "A5 ACTIVATION PROCEDURE"),
+})
 
 
 def signature_date() -> str:

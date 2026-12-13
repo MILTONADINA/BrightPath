@@ -26,7 +26,7 @@ export function chicagoBranch() {
   return `feature/owner-signature-receipts-${part('year')}${part('month')}${part('day')}`;
 }
 
-export function signingFixture() {
+export function signingFixture(extraFiles = []) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bp-owner-signing-')));
   const repo = join(dir, 'repo');
   mkdirSync(repo);
@@ -45,7 +45,7 @@ export function signingFixture() {
     'user.signingkey': publicPath, 'commit.gpgsign': 'true', 'core.hooksPath': '/dev/null',
     'gpg.ssh.allowedSignersFile': allowed,
   })) git('config', name, value);
-  for (const file of [A4, OWNER, AMENDMENT, A5]) {
+  for (const file of [A4, OWNER, AMENDMENT, A5, ...extraFiles]) {
     mkdirSync(join(repo, dirname(file)), { recursive: true });
     cpSync(join(root, file), join(repo, file));
   }

@@ -71,6 +71,9 @@ describe('SEC-100 / INV-STORAGE-055', () => {
       delete process.env.VERCEL;
       delete process.env.VERCEL_ENV;
       const context = new ExecutionContextHost([], controller, handler);
+      expect(() =>
+        new ReleaseAdmissionGuard(new Reflector()).canActivate(context),
+      ).toThrow(NotFoundException);
       try {
         new ReleaseAdmissionGuard(new Reflector()).canActivate(context);
       } catch (error) {

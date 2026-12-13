@@ -167,6 +167,9 @@ describe('SEC-091 mailbox aliases share budgets, never identity or delivery', ()
       (email) =>
         passwordLoginCharges(passwordConfig, email, CTX.source)[2].subject,
     ];
+    expect(builders.map((build) => VARIANTS.map(build))).toEqual(
+      builders.map((build) => VARIANTS.map(() => build('a@x.test'))),
+    );
     for (const build of builders) {
       expect(VARIANTS.map(build)).toEqual(
         VARIANTS.map(() => build('a@x.test')),

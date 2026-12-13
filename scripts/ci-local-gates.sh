@@ -2454,6 +2454,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
+    deploy/selfhost/tests/provider-session-logout.test.mjs) ;; # INV-SEC-146, floor below
     deploy/selfhost/tests/provider-account-limiter.test.mjs) ;; # INV-SEC-196, gate [98]
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
@@ -2481,6 +2482,8 @@ node_test_floor 'private bucket bootstrap and portable data preflight (INV-STORA
 node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'provider edge public routing, origin and provider settings (INV-SEC-146)' deploy/selfhost/tests/provider-edge.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'provider-only logout and password policy (INV-SEC-146)' deploy/selfhost/tests/provider-session-logout.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node_test_floor 'public proxy case-boundary census (INV-SEC-231)' scripts/selfhost-proxy-case.test.mjs 5
 [ $? -ne 0 ] && fail=1

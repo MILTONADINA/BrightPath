@@ -62,6 +62,7 @@ if (!wholeChain) {
       readFileSync(join(here, 'release-control-runtime.pglite.sql'), 'utf8'),
     );
     for (const name of [
+      '20261213080000_sec061_refresh_family',
       '20261110124409_42_session_elevations',
       '20261120150000_42_session_elevations_platform_scope',
       '20261209042939_bff_session_authority_snapshot',

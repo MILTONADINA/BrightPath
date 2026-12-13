@@ -17972,8 +17972,18 @@ list because the capability check ran inside the service after validation.
 
 **Applies to:** `BP-IDENTITY-RECOVERY-ASSIST-001`, `POST /identity/users/:userId/recovery-link`, `resolveRecoveryAssistTarget`, the closed `STAFF_ASSIST_OPERATION_IDS` set, and its release-catalogue entry.
 
-The incomplete-read refusal applies independently to SCHOOL and PLATFORM
-grant reads. An empty PLATFORM result whose page budget was exhausted MUST
+An account-wide ceiling MUST read EVERY authority source the authorization
+guards honour for that target in the tenant, never a subset: live SCHOOL
+role grants, PLATFORM grants AND live `user_roles` rows. Every `user_roles`
+row MUST be grantable by the actor at its own organization; a NULL organization
+requires tenant-wide grantor authority evaluated at tenant root, not at an
+in-scope school. Prisma reads MUST explicitly predicate tenant and target id.
+Unreadable or incomplete authority sets MUST refuse with the existing 403,
+before any recovery-link row or link retirement. This applies both before
+issuance and in the same in-transaction resolution (SEC-112).
+
+The incomplete-read refusal applies independently to SCHOOL, PLATFORM and
+`user_roles` reads. An empty PLATFORM result whose page budget was exhausted MUST
 NOT establish absence of a privileged grant. The hidden-platform-operator
 attack in `backend/src/identity/identity-recovery-assist.service.spec.ts`
 fills the bounded pages with revoked grants followed by an unread live one;

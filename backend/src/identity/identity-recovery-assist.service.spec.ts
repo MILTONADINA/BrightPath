@@ -56,7 +56,19 @@ const ctx = (actorUserId = ADMIN, organizationIds = [SCHOOL_A]) => ({
 });
 
 function build() {
-  const db = grantStoreFake();
+  const db = Object.assign(grantStoreFake(), {
+    user_roles: table(
+      [
+        {
+          user_id: ADMIN,
+          tenant_id: TENANT_A,
+          role: 'admin',
+          organization_id: SCHOOL_A,
+        },
+      ],
+      [],
+    ),
+  });
   seedGrant(db, { principal_id: ADMIN, role: 'school_administrator' });
   seedGrant(db, { principal_id: ADMIN_2, role: 'school_administrator' });
   seedGrant(db, { principal_id: STAFF, role: 'teacher' });
@@ -92,6 +104,7 @@ function build() {
   );
   wire(prisma.audit_logs, 'findFirst', db.audit_logs.findFirst);
   wire(prisma.audit_logs, 'create', db.audit_logs.create);
+  wire(prisma.user_roles, 'findMany', db.user_roles.findMany);
   const linkRows = table([], []);
   const updateMany = jest.fn().mockResolvedValue({ count: 1 });
   wire(prisma.bff_ceremony_links, 'create', linkRows.create);
@@ -127,6 +140,19 @@ const issue = (
   c = ctx(),
   intent = randomUUID(),
 ) => t.service.issue(c, target, { intent_id: intent });
+
+async function expectCeilingRefusal(t: ReturnType<typeof build>) {
+  const result: unknown = await issue(t, STAFF).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(result).toMatchObject({
+    status: 403,
+    message: 'This action is not permitted.',
+  });
+  expect(t.linkRows.rows).toHaveLength(0);
+  expect(t.updateMany).not.toHaveBeenCalled();
+}
 
 async function refusal(promise: Promise<unknown>) {
   const error: unknown = await promise.then(
@@ -185,6 +211,54 @@ describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
     expect(t.updateMany).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['tenant-wide administrator', 'admin', null],
+    ['sibling-school teacher', 'teacher', SCHOOL_A2],
+    ['in-school principal', 'principal', SCHOOL_A],
+    ['unknown authority', 'unrecognized', SCHOOL_A],
+  ])(
+    'SEC-112 refuses target user_roles authority: %s',
+    async (_name, role, organizationId) => {
+      const t = build();
+      t.db.user_roles.rows.push({
+        user_id: STAFF,
+        tenant_id: TENANT_A,
+        role,
+        organization_id: organizationId,
+      });
+      await expectCeilingRefusal(t);
+    },
+  );
+
+  it('SEC-112 refuses an unreadable user_roles set', async () => {
+    const t = build();
+    t.db.user_roles.findMany.mockRejectedValueOnce(
+      new Error('role read unavailable'),
+    );
+    await expectCeilingRefusal(t);
+  });
+
+  it('SEC-112 refuses an incomplete user_roles set, even when every returned role is grantable', async () => {
+    const t = build();
+    for (let i = 0; i < 201; i += 1) {
+      t.db.user_roles.rows.push({
+        id: `role-${i}`,
+        user_id: STAFF,
+        tenant_id: TENANT_A,
+        role: 'teacher',
+        organization_id: SCHOOL_A,
+      });
+    }
+    t.db.user_roles.rows.push({
+      id: 'role-hidden',
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'principal',
+      organization_id: SCHOOL_A,
+    });
+    await expectCeilingRefusal(t);
+  });
+
   it('returns the fragment link once, delivers nothing, and writes an id-only audit fact', async () => {
     const t = build();
     const res = await issue(t, STAFF);
@@ -207,6 +281,86 @@ describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
       school_id: SCHOOL_A,
       status: 'success',
     });
+  });
+
+  it('SEC-112 allows grantable user_roles, ignores foreign rows, and reads the whole target tenant without a school filter', async () => {
+    const t = build();
+    for (const role of ['teacher', 'school_admin']) {
+      t.db.user_roles.rows.push({
+        user_id: STAFF,
+        tenant_id: TENANT_A,
+        role,
+        organization_id: SCHOOL_A,
+      });
+    }
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_B,
+      role: 'owner',
+      organization_id: null,
+    });
+    await expect(issue(t, STAFF)).resolves.toMatchObject({ link_shown: true });
+    expect(t.linkRows.rows).toHaveLength(1);
+    expect(t.db.user_roles.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: TENANT_A, user_id: STAFF },
+      select: { role: true, organization_id: true },
+      orderBy: { id: 'asc' },
+      take: 201,
+    });
+  });
+
+  it('SEC-112 permits a tenant-root row only with tenant-root grantor authority', async () => {
+    const t = build();
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: null,
+    });
+    const root = {
+      ...ctx(),
+      scope: { tenantWide: true, organizationIds: [] },
+    };
+    await expect(issue(t, STAFF, root)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(t.linkRows.rows).toHaveLength(0);
+    t.db.user_roles.rows[0].organization_id = null;
+    await expect(issue(t, STAFF, root)).resolves.toMatchObject({
+      link_shown: true,
+    });
+    expect(t.linkRows.rows).toHaveLength(1);
+  });
+
+  it('SEC-112 refuses an incomplete actor role set rather than use a partial grantor ceiling', async () => {
+    const t = build();
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: SCHOOL_A,
+    });
+    for (let i = 0; i < 200; i += 1) {
+      t.db.user_roles.rows.push({
+        user_id: ADMIN,
+        tenant_id: TENANT_A,
+        role: 'admin',
+        organization_id: SCHOOL_A,
+      });
+    }
+    await expectCeilingRefusal(t);
+  });
+
+  it('SEC-112 never borrows an unrelated legacy role for a grantor ceiling', async () => {
+    const t = build();
+    t.db.user_roles.rows[0].role = 'teacher';
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: SCHOOL_A,
+    });
+    await expectCeilingRefusal(t);
   });
 
   it('retires every live link of the purpose when a new one is issued', async () => {
@@ -380,6 +534,54 @@ describe('SEC-107 the target is re-checked inside the issuing transaction', () =
     );
   const issued = (t: ReturnType<typeof build>) =>
     t.auditRows.filter((r) => r.action === 'identity.recovery_link.issued');
+
+  it.each([
+    ['tenant-wide administrator', 'admin', null],
+    ['sibling-school teacher', 'teacher', SCHOOL_A2],
+    ['in-school principal', 'principal', SCHOOL_A],
+  ])(
+    'SEC-112 rechecks user_roles inside the transaction: %s',
+    async (_name, role, organizationId) => {
+      const t = build();
+      duringIssue(t, () => {
+        t.db.user_roles.rows.push({
+          user_id: STAFF,
+          tenant_id: TENANT_A,
+          role,
+          organization_id: organizationId,
+        });
+      });
+      await expectCeilingRefusal(t);
+      expect(issued(t)).toHaveLength(0);
+    },
+  );
+
+  it('SEC-112 refuses an unreadable in-transaction user_roles read with 403, not 503', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      t.db.user_roles.findMany.mockRejectedValueOnce(
+        new Error('role read unavailable'),
+      );
+    });
+    await expectCeilingRefusal(t);
+    expect(issued(t)).toHaveLength(0);
+  });
+
+  it('SEC-112 refuses a user_roles set that becomes incomplete inside the transaction', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      for (let i = 0; i < 201; i += 1) {
+        t.db.user_roles.rows.push({
+          user_id: STAFF,
+          tenant_id: TENANT_A,
+          role: 'teacher',
+          organization_id: SCHOOL_A,
+        });
+      }
+    });
+    await expectCeilingRefusal(t);
+    expect(issued(t)).toHaveLength(0);
+  });
 
   it('refuses an account promoted to platform operator after the first check: no link, no issued fact, one denial', async () => {
     const t = build();

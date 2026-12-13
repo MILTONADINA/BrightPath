@@ -706,9 +706,9 @@ describe('FilesService', () => {
       });
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
-      // 1h TTL. Document is an attachment category → forced download
+      // 5-minute TTL. Document is an attachment category → forced download
       // disposition (SEC: defense-in-depth vs XSS).
-      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 3600, {
+      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 300, {
         download: 'issued-file.pdf',
       });
       // The permanent public link is never persisted.
@@ -1663,11 +1663,11 @@ describe('FilesService', () => {
       expect(signedPath).not.toBe(PATH);
       expect(read.lifecycleState).toBe('USABLE');
       expect(read.signedUrl).toBe('https://storage.example/sign/promoted');
-      expect(read.residualLifetimeSeconds).toBe(3600);
+      expect(read.residualLifetimeSeconds).toBe(300);
       expect(Date.parse(read.expiresAt!) - Date.now()).toBeLessThanOrEqual(
-        3600 * 1000,
+        300 * 1000,
       );
-      expect(lastSign[1]).toBe(3600);
+      expect(lastSign[1]).toBe(300);
 
       // FR-010: authority is re-checked on each request: once the row is
       // deleted the next read is refused and no new capability is minted.

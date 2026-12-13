@@ -158,7 +158,7 @@ describe('DocumentsManagerController', () => {
 
     // 1. Hostile client name: quotes, CR/LF, a path and a double extension.
     const hostile = '../"evil";\r\nX-Injected: 1.pdf.exe';
-    prisma.documents.findFirst.mockResolvedValueOnce({
+    prisma.documents.findFirst.mockResolvedValue({
       ...base,
       file_name: hostile,
       safe_name: null,
@@ -168,7 +168,7 @@ describe('DocumentsManagerController', () => {
     expect(Object.keys(served)).toEqual(['url']);
     expect(served.url).toBe('https://storage.example.test/signed?token=t');
     const [, ttl, options] = createSignedUrl.mock.calls[0];
-    expect(ttl).toBe(3600);
+    expect(ttl).toBe(300);
     expect(options.download).toBe(deriveSafeName(hostile));
     expect(options.download).toMatch(/^[A-Za-z0-9._-]+$/);
     expect(options.download).not.toMatch(/[\r\n";]/);
@@ -178,7 +178,7 @@ describe('DocumentsManagerController', () => {
       tenant_id: 't1',
       deleted_at: null,
     });
-    prisma.documents.findFirst.mockResolvedValueOnce({
+    prisma.documents.findFirst.mockResolvedValue({
       ...base,
       file_name: 'ignored.pdf',
       safe_name: 'Term_2_report.pdf',

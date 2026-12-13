@@ -86,7 +86,7 @@ describe('FR-011 document download: receipt first, then sign', () => {
     // Feature 79 FR-004/FR-007: an attachment download under the stored safe name.
     expect(createSignedUrl).toHaveBeenCalledWith(
       't1/documents/abc-p.pdf',
-      3600,
+      300,
       {
         download: 'p.pdf',
       },
@@ -111,6 +111,21 @@ describe('FR-011 document download: receipt first, then sign', () => {
       NotFoundException,
     );
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('SEC-100 rechecks current scope after the receipt and before minting', async () => {
+    prisma.documents.findFirst
+      .mockResolvedValueOnce(ROW)
+      .mockResolvedValueOnce(null);
+    await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.documents.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.documents.findFirst.mock.calls[1][0]).toEqual(
+      prisma.documents.findFirst.mock.calls[0][0],
+    );
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(createSignedUrl).not.toHaveBeenCalled();
   });
 

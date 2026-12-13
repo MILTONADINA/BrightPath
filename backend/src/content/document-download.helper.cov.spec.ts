@@ -33,7 +33,7 @@ describe('signedDocumentUrl', () => {
       'https://signed',
     );
     expect(s.from).toHaveBeenCalledWith('docs-bucket');
-    expect(s.createSignedUrl).toHaveBeenCalledWith('t1/a b.pdf', 3600, {
+    expect(s.createSignedUrl).toHaveBeenCalledWith('t1/a b.pdf', 300, {
       download: 'a.pdf',
     });
   });
@@ -49,7 +49,7 @@ describe('signedDocumentUrl', () => {
     );
     expect(s.createSignedUrl).toHaveBeenCalledWith(
       't1/a b.pdf',
-      3600,
+      300,
       undefined,
     );
   });

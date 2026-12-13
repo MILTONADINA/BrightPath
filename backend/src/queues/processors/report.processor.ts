@@ -7,6 +7,8 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { isProfileAdmitted } from '../job-gate.helper';
 import { QUEUE_NAMES } from '../queue.constants';
+import { assertReportExportAdmitted } from '../report-export-policy.helper';
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../../storage/signed-url-lifetime.helper';
 import { QueueJob } from './queue-job.interface';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
 import { createClient } from '@supabase/supabase-js';
@@ -28,8 +30,8 @@ interface GenerateBulkReportsData {
   tenantId: string;
 }
 
-/** Signed-URL lifetime for report-card PDFs (7 days) — see the R80 SEC note. */
-const REPORT_CARD_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
+/** Legacy signing remains bounded even behind the closed export policy. */
+const REPORT_CARD_URL_TTL_SECONDS = SIGNED_URL_MAX_TTL_SECONDS;
 
 /**
  * Report Queue Processor
@@ -58,6 +60,7 @@ export class ReportProcessor {
   }
 
   async process(job: QueueJob): Promise<unknown> {
+    assertReportExportAdmitted();
     // OWNER-EXPORT-001: a report job mints a signed URL for a generated
     // document, an export path that the restricted profile does not admit.
     // The drain gate refuses it upstream; refuse here too, before any read.
@@ -126,9 +129,12 @@ export class ReportProcessor {
       // time-limited SIGNED url instead of getPublicUrl so the link is not a
       // permanent, enumerable, world-readable URL — and keeps working once the
       // 'report-cards' bucket is made PRIVATE (owner action). Mirrors R71 files.
+      assertReportExportAdmitted();
       const { data: urlData, error: signError } = await this.supabase.storage
         .from('report-cards')
-        .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
+        .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS, {
+          download: true,
+        });
 
       // R76: a failed sign previously fell through to pdfUrl='' — the job
       // COMPLETED with a dead download link and was never retried. Throw so the
@@ -224,11 +230,14 @@ export class ReportProcessor {
           });
 
         if (!error) {
+          assertReportExportAdmitted();
           // R80 SEC: signed url, not getPublicUrl (PII — see the single path).
           const { data: urlData, error: signError } =
             await this.supabase.storage
               .from('report-cards')
-              .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
+              .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS, {
+                download: true,
+              });
           if (signError || !urlData?.signedUrl) {
             this.logger.error(
               `Failed to sign report URL for student ${res.studentId}:`,

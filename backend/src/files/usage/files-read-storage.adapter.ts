@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { FILE_QUARANTINE_BUCKET } from '../lifecycle/file-lifecycle-policy';
+import { signedReadLifetime } from '../../storage/signed-url-lifetime.helper';
 
 /**
  * Provider boundary for private-object reads (FR-010). The service depends on
@@ -46,7 +47,9 @@ export class SupabaseFileReadStorage implements FileReadStorage {
       .storage.from(FILE_QUARANTINE_BUCKET)
       // `download: true` forces an attachment disposition: hostile names or
       // executable content are never rendered inline (BP-BLUEPRINT-0404-R01).
-      .createSignedUrl(serverPath, ttlSeconds, { download: true });
+      .createSignedUrl(serverPath, signedReadLifetime(ttlSeconds), {
+        download: true,
+      });
     if (error || !data?.signedUrl) return null;
     return data.signedUrl;
   }

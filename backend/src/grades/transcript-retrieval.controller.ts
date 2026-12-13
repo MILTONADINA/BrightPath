@@ -28,6 +28,7 @@ import {
 import { TranscriptRetrievalService } from './transcript-retrieval.service';
 import { TranscriptCustodyService } from './transcript-custody.service';
 import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 import {
   TranscriptCustodyRecordResponseDto,
   TranscriptRetrievalCapabilityResponseDto,
@@ -70,6 +71,7 @@ export class TranscriptRetrievalController {
   }
 
   @Get(':id/download')
+  @ReleaseOperationDisabled('transcript.download')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({
     summary:

@@ -2482,6 +2482,10 @@ node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'provider edge public routing, origin and provider settings (INV-SEC-146)' deploy/selfhost/tests/provider-edge.test.mjs 7
 [ $? -ne 0 ] && fail=1
+node_test_floor 'public proxy case-boundary census (INV-SEC-231)' scripts/selfhost-proxy-case.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'public proxy hostile HTTP and preservation (SEC-088, SEC-058, SEC-060, SEC-063)' scripts/selfhost-proxy-surface.test.mjs 4
+[ $? -ne 0 ] && fail=1
 node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' scripts/probe-provider-auth.test.mjs 6
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is

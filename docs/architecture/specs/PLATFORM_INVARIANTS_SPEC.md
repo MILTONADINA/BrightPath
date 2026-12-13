@@ -9075,6 +9075,12 @@ metadata although the client only needs a backend-issued byte capability.
 (`test_provider_public_surface`), exercising both actual Caddyfiles with hostile
 Storage requests and signed-transfer preservation controls. The Storage upstream
 in this route test is a stub, not a cryptographic capability acceptance proof.
+Gate `[71]` also directly runs `scripts/selfhost-proxy-surface.test.mjs` with a
+four-pass floor, covering SEC-088/058/060/063 against disposable provider/edge
+stacks, and `scripts/selfhost-proxy-case.test.mjs` with a five-pass floor for the
+source-driven case-boundary census. Both registrations are checked by
+`scripts/script-tests-registered.test.mjs` under INV-VERIFY-062; neither may rely
+on an indirect harness mention as its only registration.
 
 ### INV-SEC-241 — Direct public password exchanges MUST have a persistent identity budget
 
@@ -12498,6 +12504,10 @@ MUST preserve explicit date construction and real asynchronous scheduling, run
 the real regression assertions and fail when the fixture's clock pin is removed.
 A fixed-expiry sweep MUST report its candidates and fail on any failing suite;
 its pattern-bounded scope MUST NOT be presented as an exhaustive absence proof.
+Source-driven candidate discovery MUST remain a structural census, separate from
+the behavioural proof. That proof MUST execute every returned suite and assert
+both the complete passing-suite count and one independent future-clock setup per
+suite; merely listing discovered tests MUST fail the proof (INV-VERIFY-024).
 
 **Falsified by:** a fixture silently becoming expired as the host calendar
 advances; the future attack passing after removal of the clock pin; or a clock
@@ -12511,6 +12521,11 @@ channel cross-surface fixture with three failures in 2040.
 `backend/src/communication/outbox/sec019-future-clock.spec.ts`, collected by the
 backend Jest suite, runs both Node attack tests sequentially. Each child Jest
 run uses at most three workers; the sweep does not select the wiring spec.
+The collected spec MUST also invoke the real outbox enqueue and worker services
+at the independent future instant: a relationship ending before or exactly at
+dispatch is suppressed, one ending after dispatch remains eligible, an unaffected
+recipient still sends, and a subsequent drain cannot resend accepted rows.
+An import-free child-process wrapper alone does not establish product reachability.
 
 **Verification detail:** The Node tests are also directly runnable with
 `node --test backend/test/sec019-future-clock.test.cjs` and
@@ -12518,6 +12533,12 @@ run uses at most three workers; the sweep does not select the wiring spec.
 `backend/test/support/future-clock.cjs` in each Jest realm. Diagnostic local
 passes do not establish a canonical backend receipt. Mutation evidence is in
 `docs/audit/SEC-019-future-clock-20261212.md`.
+`backend/scripts/sec019-fixed-date-candidates.cjs` owns source-pattern inspection
+and its positive/negative census canaries. It is structural discovery, not a
+behavioural product assertion or an exemption. The collected wrapper invokes
+`backend/test/sec019-fixed-date-sweep.test.cjs`, which selftests that census and
+executes all returned product suites under the independent clock. These are
+supporting children of the collected spec, not independently registered gates.
 
 ### INV-VERIFY-161 — Journey read-back MUST cross the boundary it claims to prove
 
@@ -12715,13 +12736,16 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 135-test Chromium inventory with zero retries, and
+origin, runs the full 138-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
 `scripts/verify-portal-security-report.mjs`, and their mutation suite. The
 test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
-`scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 138,
+including the three `portal-session-custody.spec.ts` identities added in
+8937f32e7d. Its mutation proof checks flaky-test refusal independently for the
+isolated custody command and the full default-discovery command. Gate
 `[40]` independently owns the PWA-enabled offline case.
 The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
 only through `scripts/ci/setup-flutter.sh`: the published Flutter release

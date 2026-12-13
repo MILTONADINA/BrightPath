@@ -11,6 +11,7 @@ import {
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import type { RequestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { APP_ROLES } from '../auth/app-roles';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   attachAuthorizationSnapshot,
   buildRequestAuthorizationSnapshot,
@@ -102,12 +103,10 @@ export function snapshot(): RequestAuthorizationSnapshot {
 /** Exercise the existing exact-session and earliest-authentication cutoff reader. */
 export class NativeFixtureAuth implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<Record<string, unknown>>();
+    const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     req.user = {
       sub: 'actor-1',
       tenant_id: TENANT,
-      school_id: SCHOOL,
-      aal: 'aal2',
     };
     const db = Object.assign(
       Object.create(PrismaService.prototype) as PrismaService,
@@ -138,7 +137,11 @@ export class NativeFixtureAuth implements CanActivate {
       NOW.getTime() / 1000,
       state.tenant,
     );
-    attachSnapshot(req, { ...snapshot(), sessionRevoked });
+    const liveSnapshot: RequestAuthorizationSnapshot = {
+      ...snapshot(),
+      sessionRevoked,
+    };
+    attachSnapshot(req, liveSnapshot);
     attachAuthorizationSnapshot(
       req,
       buildRequestAuthorizationSnapshot({

@@ -119,3 +119,50 @@ returned exit 0; the command's success marker was
 No backend source module is touched, so module coverage and changed-source-line
 coverage are not applicable; no coverage threshold or exclusion was changed.
 The existing invariant's meaning is unchanged, so no new clause is introduced.
+
+## G2.1 — shrink-only unmapped-route ratchet
+
+INV-VERIFY-090 / INV-AUTHZ-028 require the committed baseline to equal the
+remaining unmapped set. The gate itself identified precisely the ten bindings
+listed in the G5.5 measurement as `STALE_UNMAPPED_BASELINE`. Only those rows
+were removed; other unmapped cron routes remain in the baseline.
+
+The initial gate command was copied from section [6]:
+`node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 9`.
+The same verbatim function, memory guard and `nice -n 10` wrapper described above
+were used for both reruns.
+
+```text
+Before: FAIL: release catalogue unmapped-route ratchet (exit 1, 7/9, floor 9):
+Round 1: PASS (9/9, floor 9)
+Round 2: PASS (9/9, floor 9)
+```
+
+The suite's printed `CONTROL_AUTHORITY_BINDING_MISMATCH` is an intentional
+hostile fixture in its first test, not a real-tree failure; the initial
+real-tree failure was the ten stale baseline rows.
+
+A Node assertion over `git show 9547095e1d:backend/release-catalogue-unmapped.baseline`
+and the exact zero-context baseline diff verified zero additions and ten
+deletions and emitted:
+
+```text
+BASELINE_SHRINK_PROVED before=3101 after=3091 added=0 removed=10
+```
+
+Independent checker commands (exit 0):
+
+```sh
+nice -n 10 node scripts/check-release-catalogue.mjs --selftest
+nice -n 10 node scripts/check-release-catalogue.mjs
+```
+
+Verbatim output:
+
+```text
+release-catalogue selftest: PASS (10 cases)
+release-catalogue: entries=146 failures=0 catalogue_unmapped_binding_total=3091 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)
+```
+
+No catalogue entry was added or edited, so route/DTO generation and the G3.4
+catalogue-addition pin do not apply to this change.

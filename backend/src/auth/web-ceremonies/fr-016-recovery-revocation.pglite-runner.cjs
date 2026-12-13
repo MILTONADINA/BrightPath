@@ -196,6 +196,13 @@ async function main() {
       'utf8',
     ),
   );
+  // claimRefresh now durably consumes custody before the provider exchange.
+  await pg.exec(
+    readFileSync(
+      resolve(root, 'supabase/migrations/20261213080000_sec061_refresh_family.sql'),
+      'utf8',
+    ),
+  );
   const links = readFileSync(
     resolve(root, 'supabase/migrations/20261110124522_42_web_ceremonies.sql'),
     'utf8',

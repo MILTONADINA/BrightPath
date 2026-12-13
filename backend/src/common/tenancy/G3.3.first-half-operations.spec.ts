@@ -666,7 +666,9 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // and shifts existing finance bindings to the second-half partition.
     // Final-batch integration: with both additions N=146; measured 58 guard-decided ids, every one
     // still checked guard-decided or NOT_PROVEN by the cases in this file.
-    expect(GUARD_IDS.length).toBe(58);
+    // OWNER-INVITE-002 + A5 setup make N=148: one more existing guard-decided
+    // binding enters the first half; neither new publication binding is exempted.
+    expect(GUARD_IDS.length).toBe(59);
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

@@ -36,7 +36,7 @@ import {
 export interface CeremonyProviderConfig {
   /** GoTrue service-role key (SUPABASE_SERVICE_ROLE_KEY): admin API only. */
   readonly serviceRoleKey: string;
-  readonly mail: CeremonyLinkMailPort;
+  readonly mail?: CeremonyLinkMailPort;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,7 +53,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   readonly #origin: string;
   readonly #transport: typeof fetch;
   readonly #serviceRoleKey: string;
-  readonly #mail: CeremonyLinkMailPort;
+  readonly #mail?: CeremonyLinkMailPort;
 
   constructor(
     origin: string,
@@ -156,6 +156,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     const email = user.email;
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
+    if (!this.#mail) throw ceremonyUnavailable();
     await this.#mail.sendLink({ to: email, purpose, url, issuanceId });
   }
 
@@ -169,11 +170,14 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   override async createEmailPasswordSubject(input: {
     email: string;
     password: string;
+    subjectId?: string;
   }): Promise<{ subjectId: string }> {
     const email = input.email;
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
     if (!bounded(input.password, MAX_PASSWORD)) throw ceremonyUnavailable();
+    if (input.subjectId !== undefined && !UUID.test(input.subjectId))
+      throw ceremonyUnavailable();
     const created = await this.admin(
       { identifier: email },
       '/admin/users',
@@ -182,10 +186,13 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
         email,
         password: input.password,
         email_confirm: true,
+        ...(input.subjectId ? { id: input.subjectId } : {}),
       },
     );
     const subjectId = created.id;
     if (!bounded(subjectId, 64) || !UUID.test(subjectId))
+      throw ceremonyUnavailable();
+    if (input.subjectId !== undefined && input.subjectId !== subjectId)
       throw ceremonyUnavailable();
     return { subjectId };
   }

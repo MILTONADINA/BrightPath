@@ -330,4 +330,47 @@ describe('INV-SEC-221 invitation reissue', () => {
     await run(s, { authorizeGuardian: guard });
     expect(guard).not.toHaveBeenCalled();
   });
+
+  it('INV-AUTHZ-170: expired reissue inherits only the recorded setup claim through explicit lineage', async () => {
+    const subjectId = '44444444-4444-4444-8444-444444444444';
+    const s = store([oldRow({ expires_at: new Date('2000-01-01') })]);
+    await run(s, {
+      ports: ports({
+        separationOfDutyClear: async () => {
+          // Model a claim that committed after the earlier read but before the
+          // revoke CAS: replacement must use the post-CAS locked-row read.
+          s.rows()[0].setup_claim_subject_id = subjectId;
+          s.rows()[0].setup_claimed_at = NOW;
+          return true;
+        },
+      }),
+    });
+    expect(s.rows()[1]).toMatchObject({
+      reissued_from: OLD,
+      setup_claim_subject_id: subjectId,
+      setup_claimed_at: NOW,
+    });
+    expect(s.tx.identity_invitations.findFirst).toHaveBeenCalledWith({
+      where: { id: OLD, tenant_id: TENANT, organization_id: ORG },
+      select: { setup_claim_subject_id: true, setup_claimed_at: true },
+    });
+  });
+
+  it('a missing locked predecessor fails closed and rolls back the revoke', async () => {
+    const s = store();
+    await expect(
+      run(s, {
+        ports: ports({
+          separationOfDutyClear: async () => {
+            s.tx.identity_invitations.findFirst
+              .mockResolvedValueOnce(null)
+              .mockResolvedValueOnce(null);
+            return true;
+          },
+        }),
+      }),
+    ).rejects.toThrow();
+    expect(s.rows()).toHaveLength(1);
+    expect(s.rows()[0].state).toBe('pending');
+  });
 });

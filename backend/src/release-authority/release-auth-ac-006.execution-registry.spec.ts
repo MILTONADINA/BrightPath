@@ -24,6 +24,13 @@ import {
   type AuthorizationSnapshot,
 } from '../auth-ceremonies/authorization-snapshot.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
+import { PlatformAdministratorInvitationsController } from '../identity/platform-administrator-invitations.controller';
+import { IdentityInvitationsController } from '../identity/identity-invitations.controller';
+import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
+import {
+  decideCatalogueGate,
+  buildGateIndex,
+} from '../release-catalogue/release-catalogue-gate.helper';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
@@ -199,6 +206,82 @@ const denied = (result: Promise<unknown>) =>
   });
 
 describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
+  it('INV-AUTHZ-170: first-school adapters are exact, publication-bound, and remain disabled without a signed admitted manifest', async () => {
+    const controllers = discoverReleaseControllers([
+      PlatformAdministratorInvitationsController,
+      IdentityInvitationsController,
+      RecoveryCeremonyController,
+    ]);
+    const platform = PlatformAdministratorInvitationsController.prototype.issue;
+    const setup = RecoveryCeremonyController.prototype.completeSetup;
+    const absent = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      controllers,
+    );
+    expect(absent.definitions.has(platform)).toBe(false);
+    expect(absent.definitions.has(setup)).toBe(false);
+    const registry = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      controllers,
+      TARGET_KEY,
+    );
+    const definition = registry.definitions.get(platform);
+    expect(definition).toBeDefined();
+    expect(
+      await definition?.resolve(
+        attestedRequest({}, true, { tenantId: null, leafSchoolId: null }),
+      ),
+    ).toMatchObject({
+      scope: { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      authentication: 'USER',
+    });
+    expect(await definition?.resolve({})).toBeNull();
+    for (const principal of [
+      { absent: true },
+      { userActive: false },
+      { revoked: true },
+    ]) {
+      expect(
+        await definition?.resolve(attestedRequest({}, true, principal)),
+      ).toBeNull();
+    }
+    expect(await definition?.resolve(attestedRequest({}, false))).toBeNull();
+    expect(
+      await registry.definitions.get(setup)?.resolve({
+        tenant_id: 'foreign',
+        body: { school_id: 'foreign' },
+      }),
+    ).toMatchObject({
+      scope: { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      authentication: 'PUBLIC',
+    });
+    expect(
+      registry.definitions.has(IdentityInvitationsController.prototype.accept),
+    ).toBe(false);
+    for (const binding of [
+      'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+      'POST /api/v1/auth/web-session/setup/complete',
+    ]) {
+      expect(
+        decideCatalogueGate({
+          binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+    }
+    const entry = RELEASE_CATALOGUE_ENTRIES.find((row) =>
+      row.binding.endsWith('/administrator-invitations'),
+    );
+    if (!entry) throw new Error('missing platform invitation entry');
+    const forged = buildExecutionRegistry(
+      [{ ...entry, catalogue_operation_id: 'identity.other.invitation_issue' }],
+      controllers,
+      TARGET_KEY,
+    );
+    expect(forged.definitions.has(platform)).toBe(false);
+  });
+
   it('declares only handlers the typed catalogue binds and translates their dependencies', () => {
     const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
     expect(

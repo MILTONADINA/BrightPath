@@ -332,9 +332,11 @@ export async function domainProof(t, domain) {
     // 135 = 133 + item 20's identity.invitation.reissue and identity.recovery_link.issue (batch 75, BP-INVITATION-REISSUE-001,
     // BP-IDENTITY-RECOVERY-ASSIST-001). An added catalogued operation must move this pin deliberately.
     // 136 = 135 + asset.alert.list (item 39's scoped, advisory-only stores read).
-    assert.equal(census.operations.length, 136);
+    // OWNER-INVITE-002 + A5 setup: measured 148, including the ten Amendment 6
+    // scheduler entries already present on the integration head. No table or proof floor is reduced.
+    assert.equal(census.operations.length, 148);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
-    assert.equal(census.tables.length, 238);
+    assert.equal(census.tables.length, 302);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);
     const publicTables = (

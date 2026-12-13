@@ -163,6 +163,18 @@ async function createReplacement(
 ) {
   const { row } = input;
   try {
+    // Re-read AFTER revoke's successful CAS acquired the predecessor row lock.
+    // A setup claim reserved between the earlier read and that CAS must not
+    // be lost from the replacement lineage; a later reservation sees revoked.
+    const claim = await tx.identity_invitations.findFirst({
+      where: {
+        id: input.invitationId,
+        tenant_id: ctx.tenantId,
+        organization_id: row.organization_id,
+      },
+      select: { setup_claim_subject_id: true, setup_claimed_at: true },
+    });
+    if (!claim) throw invitationNotIssued();
     const created = await writePendingInvitation(
       tx,
       ctx,
@@ -189,6 +201,11 @@ async function createReplacement(
         ),
         relationshipId: row.relationship_id,
         contactDigest: row.intended_contact_digest,
+        setupClaim: {
+          subjectId: claim.setup_claim_subject_id ?? null,
+          claimedAt: claim.setup_claimed_at ?? null,
+          predecessorId: input.invitationId,
+        },
       },
     );
     await tx.audit_logs.create({

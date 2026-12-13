@@ -23,6 +23,13 @@ export const INVITATION_REFUSAL_REASONS = [
 export type InvitationRefusalReason =
   (typeof INVITATION_REFUSAL_REASONS)[number];
 
+// Setup's opaque success is an audit outcome, not an invitee refusal reason.
+const INVITATION_AUDIT_REASONS = [
+  ...INVITATION_REFUSAL_REASONS,
+  'existing_subject_not_bound',
+] as const;
+type InvitationAuditReason = (typeof INVITATION_AUDIT_REASONS)[number];
+
 const refusalLogger = new Logger('IdentityInvitationRefusal');
 
 /** The one public message; it never names a reason, email or tenant. */
@@ -39,9 +46,9 @@ export function genericInvitationRefusal(): DomainException {
 
 /** The redacted internal audit label: reason class only, no identifiers. */
 export function invitationRefusalAuditLabel(
-  reason: InvitationRefusalReason,
+  reason: InvitationAuditReason,
 ): string {
-  if (!INVITATION_REFUSAL_REASONS.includes(reason)) {
+  if (!INVITATION_AUDIT_REASONS.includes(reason)) {
     return 'identity.invitation.refused:unknown_token';
   }
   return `identity.invitation.refused:${reason}`;
@@ -65,7 +72,7 @@ export async function recordInvitationRefusal(
   args: {
     tenantId: string | null;
     invitationId: string | null;
-    reason: InvitationRefusalReason;
+    reason: InvitationAuditReason;
   },
 ): Promise<void> {
   if (!args.tenantId) return;

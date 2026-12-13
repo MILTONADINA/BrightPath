@@ -11,7 +11,7 @@ import {
   storedProfileStillTrusted,
   type AdmissionContext,
 } from './manifest-admission.helper';
-import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
+import { INSTALLED_PRE_PRINCIPAL_EXECUTION_IDS as PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   resolveCohort,
   selectProfile,

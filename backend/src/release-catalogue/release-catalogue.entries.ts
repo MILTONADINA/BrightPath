@@ -2849,14 +2849,95 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
 
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
   //
-  // One entry per profile row (P2 CTO decision OPEN-2), each bound to the one
-  // route that performs that row's effect at one leaf school. Row 11
-  // (BP-INVITATION-ACCEPT-001) has no entry: its handler predicates no session
-  // tenant or school (the tenant may be null and the hash-bound token selects
-  // the invitation), and ADR-007 classes invitation accept as PRE_PRINCIPAL,
-  // which the BUSINESS_HTTP execution adapter cannot model. Listing is not
+  // The tenant/school rows retain their exact P2 bindings. OWNER-INVITE-002
+  // adds the separate platform bootstrap binding, and Amendment 5 row 11 is
+  // setup-complete, never the separate identity/invitations/accept handler.
+  // Both new publication adapters are dormant until signed admission. Listing is not
   // enabling: each binding is served only when the active manifest admits its
   // exact operation id.
+  {
+    // OWNER-INVITE-002 / INV-AUTHZ-170: listed, initially DISABLED. Not one of
+    // Amendment 4's boot/control-plane bypass operations.
+    catalogue_operation_id: 'identity.platform_administrator.invitation_issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-ISSUE-001',
+    acceptance_ids: ['BP-INVITATION-ISSUE-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'recent-reauth',
+      'aal2',
+      'validated-tenant-leaf',
+      'invitation-quota',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-tenant-issue-and-redacted-platform-refusal-no-link',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'same intent returns metadata without the link; authorized revoke and reissue replaces a lost link and preserves only recorded setup lineage',
+    purpose:
+      'a live platform operator invites exactly one school administrator under OWNER-INVITE-002',
+    resource_scope:
+      'deployment-target publication admission; the handler independently validates one target tenant and its leaf school before any effect',
+    duty_separation:
+      'non-impersonating AAL2 operator; no self-invitation or caller-selected ceiling; the ceiling is school_administrator only',
+    projection:
+      'id, state, expires_at, version and link_shown; setup_link only in the first no-store authenticated 201, never in replay, logs or response caches',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.platform_administrator.invitation_issue',
+  },
+  {
+    // Amendment 5 row 11. A non-boot signed PUBLICATION manifest is required;
+    // the boot baseline remains exactly the original three operations.
+    catalogue_operation_id: 'auth.bff.setup_complete',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/setup/complete',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-ACCEPT-001',
+    acceptance_ids: ['BP-INVITATION-ACCEPT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'same-origin-fetch-metadata',
+      'ceremony-throttle',
+      'unexpired-invitation-claim',
+      'claim-owned-provider-subject',
+      'current-inviter-ceiling',
+      'manifest-admission',
+    ],
+    audit_policy:
+      'claim-completion-and-existing-subject-not-bound-no-identifiers-in-answer',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'same unexpired claim resumes only its recorded subject and grants once; expired claims require authorized lineage-preserving reissue',
+    purpose:
+      'complete invitation account setup and row 11 acceptance in one ceremony; never a separate invitation accept HTTP request',
+    resource_scope:
+      'fixed deployment publication; only the hashed invitation selects its server-owned tenant, school and intended grant',
+    duty_separation:
+      'pre-existing subjects are not bound or credentialed; no contact-derived recovery; fresh sign-in and separately admitted MFA follow setup',
+    projection:
+      'the opaque completion message only; no session, cookie, subject, grant, tenant, school or contact in the response',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'MANIFEST_ADMITTED',
+    semantic_digest: 'sem.v1:auth.bff.setup_complete',
+  },
   {
     catalogue_operation_id: 'identity.invitation.issue',
     operation_class: 'BUSINESS_HTTP',

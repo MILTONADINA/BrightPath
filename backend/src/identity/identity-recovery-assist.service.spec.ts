@@ -139,6 +139,50 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
+  it('refuses an incomplete tenant-wide school read before issuing any link', async () => {
+    const t = build();
+    for (let i = 0; i < 200; i += 1) {
+      seedGrant(t.db, {
+        id: `school-${String(i).padStart(5, '0')}`,
+        principal_id: STAFF,
+        role: 'teacher',
+      });
+    }
+    await expect(issue(t, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(t.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { role: 'unknown-role', organization_id: SCHOOL_A },
+    { role: 'teacher', organization_id: null },
+  ])(
+    'refuses malformed grant result %j without issuing a link',
+    async (malformed) => {
+      const t = build();
+      const valid = seedGrant(t.db, { principal_id: STAFF, role: 'teacher' });
+      // A corrupted adapter result cannot turn an unrecognized grant into
+      // authority. Keep a valid in-scope row so the target is not a 404.
+      t.db.access_grants.findMany.mockResolvedValueOnce([
+        valid,
+        { ...valid, id: 'malformed', ...malformed },
+      ]);
+      await expect(issue(t, STAFF)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(t.linkRows.rows).toHaveLength(0);
+      expect(t.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('preserves a non-HTTP read failure without recording it as a request denial', async () => {
+    const t = build();
+    const failure = new Error('profile read failed');
+    jest.mocked(t.prisma.profiles.findFirst).mockRejectedValueOnce(failure);
+    await expect(issue(t, STAFF)).rejects.toBe(failure);
+    expect(t.auditRows).toHaveLength(0);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(t.updateMany).not.toHaveBeenCalled();
+  });
+
   it('returns the fragment link once, delivers nothing, and writes an id-only audit fact', async () => {
     const t = build();
     const res = await issue(t, STAFF);

@@ -21,6 +21,7 @@ import { AssetJourneyAlertsService } from './asj-alerts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   addDays,
+  calendarDay,
   expiryWarningDays,
   isLowStock,
   type AlertRow,
@@ -198,6 +199,42 @@ async function alerts(
 }
 
 describe('FR-016 stock and expiry alerts for the school administrator', () => {
+  it.each([null, undefined, '', 'not-a-day', '2026-99-99'])(
+    `${ROW}: invalid calendar input %s never becomes an expiry day`,
+    (value) => {
+      expect(calendarDay(value)).toBeNull();
+    },
+  );
+
+  it.each(['not-a-day', '2026-99-99'])(
+    `${ROW}: rejects invalid addDays input %s`,
+    (value) => {
+      expect(() => addDays(value, 30)).toThrow('today must be YYYY-MM-DD');
+      expect(expiryWarningDays(value, TODAY)).toBeNull();
+      expect(expiryWarningDays(TODAY, value)).toBeNull();
+    },
+  );
+
+  it(`${ROW}: ignores invalid expiry rows without dropping valid alerts`, async () => {
+    const fake = await makeDb({});
+    // Exercise the service's defensive handling of invalid adapter results;
+    // the ordinary predicate-aware fake correctly excludes these in SQL.
+    fake.db.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        lot('not-a-day'),
+        lot('2026-99-99'),
+        lot(addDays(TODAY, -1)),
+        lot(addDays(TODAY, 31)),
+        lot(TODAY, { lot: 'VALID' }),
+      ]);
+    const page = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 25, NOW);
+    expect(page.data.map((row) => [row.lot, row.days_to_expiry])).toEqual([
+      ['VALID', 0],
+    ]);
+    expect(page.meta.total).toBe(1);
+  });
+
   it(`${ROW}: the route binds its published page DTO to response projection`, () => {
     expect(
       Reflect.getMetadata(

@@ -1,7 +1,10 @@
 import { HEADERS_METADATA } from '@nestjs/common/constants';
 import { unitPrisma } from '../auth/role-grants/role-grants.spec-helper';
 import { mockPrismaTransaction } from '../common/testing/prisma-sql.spec-helper';
-import { issueIdentityInvitation } from './identity-invitation-issue.helper';
+import {
+  issueIdentityInvitation,
+  writePendingInvitation,
+} from './identity-invitation-issue.helper';
 import { IdentityInvitationsController } from './identity-invitations.controller';
 import { PlatformAdministratorInvitationsController } from './platform-administrator-invitations.controller';
 import { IdentityInvitationIssuedWithLinkDto } from './dto/identity-invitation.dto';
@@ -58,6 +61,7 @@ function ports() {
     withinInviterCeiling: jest.fn().mockResolvedValue(true),
     separationOfDutyClear: jest.fn().mockResolvedValue(true),
     deliver: jest.fn().mockResolvedValue('sent'),
+    grantOnAcceptance: jest.fn(),
   };
 }
 
@@ -76,6 +80,23 @@ function freshPrisma(prior: unknown = null) {
 }
 
 describe('INV-SEC-218 in-app invitation link in the issue response', () => {
+  it('refuses a pending write with neither contact nor copied digest before any write', async () => {
+    const { prisma, tx } = freshPrisma();
+    const { contact_email: _contact, ...withoutContact } = body;
+    await expect(
+      writePendingInvitation(prisma, ctx, withoutContact, {
+        token: 'test-token-1',
+        expiresAt: created.expires_at,
+        digest: 'digest-1',
+        relationshipId: null,
+      }),
+    ).rejects.toThrow(
+      'A pending invitation needs a contact or a contact digest',
+    );
+    expect(tx.identity_invitations.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
   it('returns the fragment link once on first issue', async () => {
     const { prisma } = freshPrisma();
     const out = await issueIdentityInvitation(

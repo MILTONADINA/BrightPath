@@ -9824,13 +9824,15 @@ as specified by feature 34 FR-002 and FR-003.
 (browser storage, SharedPreferences, SQLite, logs, URLs, queued mutation bodies) may hold them. A
 store that is still non-conformant is named individually in `KNOWN_NON_CONFORMANCES` with its reason
 and reported as known, never as a pass. When a known store is fixed, its entry MUST leave the list,
-so the store becomes a new violation if the persistence returns. In FIRST_SCHOOL_PORTAL_V1 every user
-operation names the BFF_SESSION channel only. A Bearer-class or second channel, or a missing
-channel, fails, and Bearer-class operations stay disabled until the custody decision is accepted.
+so the store becomes a new violation if the persistence returns. Portal operations name BFF_SESSION only. Native operations name BEARER only, and only
+those listed by the signed native release profile may be enabled. Each operation names exactly
+one channel per surface. A missing or second channel fails. A Bearer-class operation stays
+disabled while no native release profile is approved.
 
 **Falsified by:** a provider session persisted in a client store that is neither reported as a
-violation nor named as a known non-conformance; a fixed store still listed as known; or a V1
-operation naming a channel other than BFF_SESSION, while the tests below pass.
+violation nor named as a known non-conformance; a fixed store still listed as known; or a portal operation naming a channel other than BFF_SESSION, a native operation naming
+a channel other than BEARER, a missing or second channel on either surface, or a Bearer-class
+operation enabled without an approved native release profile, while the tests below pass.
 
 **Why:** 2026-11-19: the proofs that enforce feature 34 FR-002/FR-003 were cited by no clause, and
 the workflow that runs them (`workflow-guard-tests.yml`) installed no backend dependencies, so every
@@ -18114,3 +18116,36 @@ Markdown table. Its update mode is Jest's `--updateSnapshot`; the normal mode
 rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
 proof, restored at teardown. The signed profiles and authentication/store
 doubles are synthetic local test evidence, not activation authority.
+
+### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
+
+**Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting
+with ADR012-A2. This clause grants no acceptance or release authority.
+
+**Normative:** `show` MUST print every exact old/new replacement and every new
+file's complete bytes without writing, inspecting keys or signing. Acceptance
+MUST retain the existing owner identity, registered-key, historical-signature,
+interactive phrase, reviewed-digest, clean-tree and no-push checks. Every pinned
+file and every old-text occurrence MUST be validated before any write; each
+old text MUST occur exactly once. A missing, repeated or changed input, an
+existing receipt or a changed confirmation snapshot MUST refuse with no
+decision-file write. A multi-file decision MUST write only its reviewed paths
+in ONE owner-signed local commit, verify that commit and each committed blob,
+and restore the original decision files and index if writing, staging or
+committing fails before a commit is created. A verification failure after a
+commit MUST stop with DO NOT PUSH, never silently rewrite signed history.
+Rejection of ADR012-A2 MUST change only the amendment status. Signing tests
+MUST use only disposable repositories, disposable keys and local configuration;
+no production test bypass or owner-key access is permitted.
+
+**Falsified by:** `show` omitting an edit or writing a file; a late missing or
+duplicate old text leaving an earlier edit behind; a changed pin accepted;
+a wrong key accepted; a partial write after an injected write/stage/commit
+failure; or a signed commit missing any declared edit or containing an extra path.
+
+**Why:** ADR012-A2 accepts three designs and changes channel policy together.
+An incomplete receipt would claim custody acceptance against inconsistent files.
+
+**Enforced by:** `scripts/sign-owner-receipt.test.mjs` (full preview, pin and
+old-text refusals, rollback fault injection, wrong-key refusal, rejection-only
+edit and disposable-key signed-commit verification through the custody verifier).

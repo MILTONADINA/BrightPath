@@ -1,6 +1,8 @@
 # ADR-012: Native provider-session custody (refresh-only, one authority, one secure adapter)
 
-- **Status:** Proposed — owner decisions O1-O11 recorded 2026-11-20 (recommended defaults); ADR acceptance follows O11 (threat model Accepted, F1-F15 pass, D1-D6 exist)
+- **Status:** Accepted
+Custody-Evidence: INV-SEC-022
+- **Acceptance terms:** ADR-012 Amendment A2 (`docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md`); acceptance is not activation.
 - **Decision owner:** the owner. The CTO drafted this under the owner's 2026-11-18 delegation.
 - **Supersedes:** the ADR-010 native session-custody draft (`ADR-010-NATIVE-SESSION-CUSTODY.md`, Proposed, on the unmerged branch `feature/par-p4a-20261110`)
 - **Source decisions:** `docs/product/owner-decisions/OWNER-NATIVE-001.md` items 1-8 (CTO policy answers, reversible by the owner)

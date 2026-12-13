@@ -6185,6 +6185,38 @@ route-wide ratchet;
 `backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts`
 enumerates every compiled binding and proves refusal outside the catalogue.
 
+### INV-CONTRACT-045 — Global response shaping MUST preserve primitive handler results
+
+**Applies to:** global backend response interceptors and their projection or
+semantic-shaping helpers for JSON success responses.
+
+**Normative:** A handler's JSON string, number, boolean or null result MUST
+survive global response shaping without a type error and retain its exact
+value under the standard `{ success: true, data: value }` envelope. Object
+membership tests (`in`), object-only property inspection and object spreads
+on an unknown handler result MUST first establish a non-null object. Truthiness
+or a TypeScript assertion alone MUST NOT establish that runtime precondition.
+Existing object envelopes, list counts and HTTP error statuses MUST remain
+unchanged.
+
+**Falsified by:** an HTTP handler returning `'0001'`, `42` or `true` reaching
+the global chain and answering 500 because list detection applies `in` to the
+primitive; or `false`, `0`, `''` or null losing its value during wrapping.
+
+**Why:** SEC-050's admission-number service returned the intended string, but
+the global interceptor threw after the handler succeeded. Every truthy
+primitive-returning route shared the defect; changing a tenant-scoped counter
+would not repair the response boundary. The source-bound sweep and local
+evidence are recorded in `docs/audit/SEC-050-primitive-responses.md`.
+
+**Enforced by:**
+`backend/src/common/interceptors/response-primitives.SEC-050.http.spec.ts`
+drives all seven scalar/null cases and the real admission-number controller
+and service through the real global ResponseInterceptor and HttpExceptionFilter,
+with database/authentication doubles. Its object/list/envelope/error cases
+protect existing contracts. Removing the object guard must make the truthy
+primitive and admission-number HTTP cases fail.
+
 ### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
 
 **Applies to:** backend and edge finance reads, writes, pages, reports,

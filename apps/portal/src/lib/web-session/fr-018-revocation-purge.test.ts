@@ -13,6 +13,7 @@ import {
   canPrincipalAccessCustodyStore,
   isCustodyStoreLocked,
   resetCustodyRegistryForTest,
+  registerCustodyStore,
 } from "./custody-quarantine";
 import { purgeLocalPrivateState } from "./local-private-state";
 import { withSignIn } from "@/lib/web-session/bff-preprincipal-wire.fixture";
@@ -20,7 +21,7 @@ import { withSignIn } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 const USER_A = "20000000-0000-4000-8000-00000000000a";
 const USER_B = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "Q".repeat(43);
-const RESUME_KEY = "brightpath:student-import:resume";
+const RESUME_KEY = "onboarding_draft_policy-required-fixture";
 
 /** ADR-007 §7: sign-in answers the subject reference; its status read answers the principal. */
 const signingIn = (rest: (url: string, init?: RequestInit) => Promise<Response>) =>
@@ -58,6 +59,7 @@ describe("FR-018 local private state purge on revocation", () => {
     localStorage.clear();
     sessionStorage.clear();
     resetCustodyRegistryForTest();
+    registerCustodyStore({ name: RESUME_KEY, kind: "sessionStorage-prefix" });
     idb = fakeIndexedDb();
     caches = fakeCaches(["workbox-runtime", "api-responses"]);
     vi.stubGlobal("indexedDB", idb.factory);

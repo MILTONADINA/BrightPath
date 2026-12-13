@@ -17396,3 +17396,65 @@ issuance and retirement MUST both remain untouched.
 **Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
 
 **Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).
+
+### INV-SEC-250 — Document navigation MUST NOT abort an otherwise successful portal refresh
+
+**Applies to:** Feature 42 FR-013, ADR-005 rotation, the portal BFF session
+transport and replacement-document status reads (SEC-097).
+
+**Normative:** The bodyless same-origin refresh request MUST use Fetch
+keepalive so its HttpOnly successor cookie can arrive after the initiating
+document navigates. Before dispatch, a tab may persist only a non-authorizing
+deadline, with no principal, handle or CSRF proof. A replacement document may
+retry only status 401s within that original deadline (at most 30 seconds,
+further bounded by the configured request timeout); it MUST NOT retry refresh,
+extend the deadline, authenticate from the hint, or bypass ordinary status
+validation. Missing, invalid, expired or unavailable hints fail closed. Other
+status classes retain their existing refusal/unavailability/throttle contracts.
+The backend rotation CAS, historical-handle refusal and terminal fences remain
+unchanged: no old-handle grace or provider replay is introduced.
+
+**Falsified by:** navigating after the server claims rotation but before its
+response loses the successor cookie or admits an anonymous state despite a
+successful bounded response; accepting an old handle, replaying refresh, or
+granting authority from a forged scheduling hint.
+
+**Enforced by:** `apps/portal/e2e/portal-session-custody.spec.ts` under
+`playwright.session.config.ts` (real Chromium navigation and HttpOnly cookie
+delivery against an isolated loopback transport fixture; separately mutating
+keepalive and status coordination fails),
+`apps/portal/src/lib/web-session/navigation-refresh.test.ts` (deadline,
+invalid hints, lost response and non-401 boundaries), and the existing
+`supabase/migrations/tests/bff_session_stale_handle.test.mjs` AUTH-028 tests
+(actual durable SQL rejects historical-handle reads and refresh claims).
+
+### INV-SEC-251 — Sign-out MUST remove portal tenant payloads, not merely mark their storage locked
+
+**Applies to:** Feature 42 FR-018 and every principal-bound browser-store
+entry on logout, revocation, terminal reauthentication or principal change
+(SEC-071, including BC-R1b-01).
+
+**Normative:** Both Web Storage areas MUST remove all import-resume pointers,
+bulk-import job ids, support display/end-intent residue, user-keyed tours,
+onboarding drafts, resource-bound refund/attendance/employment intents, exam
+view caches, and queued client security-audit payloads. A next principal MUST
+not inherit the previous principal's draft. Device-only colour/accessibility
+preferences remain. The pending-logout reconciliation flag MUST survive an
+unconfirmed revocation. The online-only student-import resume pointer is
+explicitly logout-discardable under SEC-071; it MUST NOT be exempted as
+undecided custody. No production portal payload store currently has an approved
+policy-required custody classification. The quarantine mechanism remains for
+future separately approved custody, with its preservation/lock tests using an
+explicit synthetic registration rather than real student data.
+
+**Falsified by:** a signed-out user's tenant/student id, admission number,
+support target or user-keyed draft/tour remaining readable in browser storage;
+a private browser-store catalogue key omitted from classification; or deleting
+device preferences or a pending revocation obligation.
+
+**Enforced by:** `apps/portal/e2e/portal-session-custody.spec.ts` (real browser
+Web Storage, IndexedDB and Cache Storage after sign-out, plus same-tab principal
+replacement), `apps/portal/src/lib/web-session/private-storage-coverage.test.ts`
+(complete fixed-key catalogue and dynamic private namespaces), and existing
+FR-018/G5.8 purge and registered-custody tests. Removing the private namespaces
+or reinstating student-resume custody separately fails the browser attack.

@@ -4,9 +4,9 @@
  * fenced generation, and the next principal cannot access it.
  *
  * Current state (portal is online-only, LB-18): the retired legacy offline
- * queue is NOT custody (LB-18 purges it; it held Bearer headers). The only
- * registered store is the undecided student-import resume record (see
- * DEFAULT_CUSTODY_STORES), and NO custody policy is approved. The rule is:
+ * queue is NOT custody (LB-18 purges it; it held Bearer headers). The
+ * default registry is empty (SEC-071 / INV-SEC-251): online-only import resume
+ * pointers are logout-discardable private data, not unsynced custody. The rule is:
  *
  * - a registered custody store is never discarded by the local purge;
  * - with no approved policy it is locked for EVERY principal (including the
@@ -60,13 +60,11 @@ export function listCustodyStores(): CustodyStoreDescriptor[] {
 }
 
 /**
- * Stores whose classification is undecided are treated as policy-required:
- * the student-import resume record may reference an in-flight import intent,
- * so it is preserved and locked rather than discarded (open question).
+ * No portal store has an approved policy-required custody classification.
+ * SEC-071 explicitly requires deleting the student-import resume pointer on
+ * sign-out. Future policy-required stores still use the quarantine mechanism.
  */
-export const DEFAULT_CUSTODY_STORES: readonly CustodyStoreDescriptor[] = [
-  { name: 'brightpath:student-import:resume', kind: 'sessionStorage-prefix' },
-];
+export const DEFAULT_CUSTODY_STORES: readonly CustodyStoreDescriptor[] = [];
 
 function registerDefaults(): void {
   for (const store of DEFAULT_CUSTODY_STORES) registerCustodyStore(store);

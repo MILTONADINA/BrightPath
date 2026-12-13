@@ -17,6 +17,7 @@ export const BROWSER_KEYS = {
   forceRefreshed: ['windowSession', 'page-has-been-force-refreshed'],
   custodyQuarantine: ['optionalLocal', 'bp.custody.quarantine.v1'],
   pendingLogout: ['optionalSession', 'bp.web-session.pending-logout'],
+  pendingRefresh: ['optionalSession', 'bp.web-session.pending-refresh-until'],
   supportSessionId: ['session', 'impersonation_session_id'],
   supportTargetName: ['session', 'impersonation_target_name'],
   supportExpiresAt: ['session', 'impersonation_expires_at'],

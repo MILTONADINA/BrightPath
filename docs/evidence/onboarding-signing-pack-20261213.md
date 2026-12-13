@@ -1,5 +1,8 @@
 # First-school signing pack continuation — 2026-12-13
 
+Later bounded-round evidence: [round H](onboarding-signing-pack-round-h-20261213.md).
+The execution and status statements below belong to their named predecessor runs.
+
 ## Current continuation (worker job 20261213-062414)
 
 Status: BLOCKED — mandatory migration regression and broader module verification are red. This is local

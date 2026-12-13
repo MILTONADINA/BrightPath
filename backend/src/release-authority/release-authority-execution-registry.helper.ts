@@ -29,15 +29,19 @@ import type {
 } from './release-authority-execution-boundary.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
 import {
+  controlPlaneDefinition,
+  isControlPlaneExecution,
+} from './control-plane-execution.helper';
+import {
   deploymentTargetKey,
   type TaggedProfileScope,
 } from './release-authority.types';
 
 /**
  * Business HTTP operations, plus exactly the three `PRE_PRINCIPAL` operation
- * ids below, are modelled by this installed adapter. Every other public,
- * pre-principal, callback, byte, job and control-plane operation needs an
- * adapter that is not installed here, so it stays undeclared and refuses.
+ * ids below and the six exact v2 control-plane bindings, are modelled here.
+ * Every other public, pre-principal, callback, byte, job and control-plane
+ * operation stays undeclared and refuses.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
   new Set(['BUSINESS_HTTP']);
@@ -229,10 +233,15 @@ export function buildExecutionRegistry(
     const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
       entry.catalogue_operation_id,
     );
-    if (prePrincipal && !publicationKey) continue;
-    if (!prePrincipal && !HTTP_OPERATION_CLASSES.has(entry.operation_class))
+    const controlPlane = isControlPlaneExecution(entry);
+    if ((prePrincipal || controlPlane) && !publicationKey) continue;
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !HTTP_OPERATION_CLASSES.has(entry.operation_class)
+    )
       continue;
-    if (!prePrincipal && scopeKindOf(entry) === null) continue;
+    if (!prePrincipal && !controlPlane && scopeKindOf(entry) === null) continue;
     const existing = byBinding.get(entry.binding);
     if (existing) existing.push(entry);
     else byBinding.set(entry.binding, [entry]);
@@ -249,6 +258,14 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
+      if (isControlPlaneExecution(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            controlPlaneDefinition(entry, dependencies, publicationKey),
+          );
+        continue;
+      }
       if (PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id)) {
         if (publicationKey)
           definitions.set(

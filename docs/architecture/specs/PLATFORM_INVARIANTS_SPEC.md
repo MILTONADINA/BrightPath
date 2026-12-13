@@ -17396,3 +17396,40 @@ issuance and retirement MUST both remain untouched.
 **Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
 
 **Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).
+
+
+### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
+
+**Applies to:** the installed execution registry, release-authority operation
+gate and fence, and `CONTROL_PLANE_V2_ROUTES` (ADR-007 Amendment 4).
+
+**Normative:** In a release-restricted runtime, the six exact method/template
+bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under the verified v2
+boot policy naming their control operations and the signed profile admitting
+the invoked build-catalogue id. A matching catalogue entry MUST be
+`RELEASE_CONTROL` / `CONTROL_PLANE`, authenticated as `CONTROL_PLANE`,
+`TCB_ONLY`, not deny-only, and carry the matching literal operation binding.
+The installed handler MUST resolve a live, unrevoked, tenant-less and
+school-less BFF principal to runtime `CONTROL_PLANE` scope for the installed
+deployment target. This runtime scope is NOT a new signed-profile scope:
+selection uses that target's existing `PUBLICATION` scope and the unchanged
+surface/channel, dependency, trust, window, uniqueness and fence checks.
+Request fields MUST NOT select a tenant, school, target or credential channel.
+Every route retains its own session/CSRF, live operator and operation-bound
+step-up checks; provisioning retains INV-AUTHZ-152. Membership in this adapter
+MUST NOT itself admit ingress, enable an operation, or consume a step-up.
+Other control-plane entries, prerequisites, callbacks, byte paths and jobs
+MUST remain undeclared by this adapter. V1 MUST NOT open these v2 operations.
+
+**Falsified by:** a signed-profile-admitted provisioning request with its bound
+step-up failing solely because its handler is undeclared; any other catalogue
+class or unlisted control binding becoming declared; a tenant-bearing
+execution identity being manufactured for provisioning; a missing/consumed or
+mismatched step-up reaching the provisioning service; or a profile omitting
+provisioning admitting its ingress.
+
+**Enforced by:**
+`backend/src/release-authority/adr007-control-plane-admission.http.spec.ts`
+(production-mode real Nest HTTP, real gate/fence/BFF/roles/step-up guards,
+signed fixture profiles, mocked stores and domain services), together with
+`signed-profile-opens.point10.spec.ts` and the execution-registry battery.

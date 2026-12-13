@@ -24499,6 +24499,87 @@
         ]
       }
     },
+    "/api/v1/security/lockouts": {
+      "get": {
+        "operationId": "SecurityLockoutsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityLockoutsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Operation not permitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read redacted sign-in and recovery lockout events in your tenant",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
     "/api/v1/security/mfa/{userId}/status": {
       "get": {
         "operationId": "SecurityMfaController_getMfaStatus",
@@ -228069,6 +228150,67 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "SecurityLockoutEventDto": {
+        "type": "object",
+        "properties": {
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "route_class": {
+            "type": "string",
+            "enum": [
+              "login",
+              "ceremony"
+            ]
+          },
+          "ceiling": {
+            "type": "string",
+            "enum": [
+              "pair",
+              "address",
+              "ceiling",
+              "global"
+            ]
+          },
+          "window_seconds": {
+            "type": "number",
+            "description": "Budget window, not a claim of current lock state"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "route_class",
+          "ceiling",
+          "window_seconds"
+        ]
+      },
+      "SecurityLockoutsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityLockoutEventDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "limit",
+          "has_more"
         ]
       },
       "EnableMfaDto": {

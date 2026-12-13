@@ -328,7 +328,15 @@ describe('v1 native Bearer production HTTP envelope', () => {
         'Authorization',
         'Bearer test-token-1',
       );
-      expect(response.status).toBe(503);
+      // INV-AUTHZ-156: unadmitted schedules use the disabled-operation
+      // contract, before native identity resolution (INV-SEC-257).
+      const scheduled = entry.operation_class === 'SCHEDULED_JOB';
+      expect(response.status).toBe(scheduled ? 404 : 503);
+      expect(response.body.code).toBe(
+        scheduled
+          ? 'RELEASE.OPERATION.DISABLED'
+          : 'RELEASE_AUTHORITY_UNAVAILABLE',
+      );
       expect(handlerCalls).toBe(0);
     },
   );

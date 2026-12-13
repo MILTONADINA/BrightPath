@@ -11,7 +11,7 @@ type Profile = { email: string; tenant_id: string | null };
 type Query = { text: string; values: unknown[] };
 type EngineResult = {
   rows: Record<string, unknown>[];
-  fields: { name: string; dataTypeID: number }[];
+  error?: string;
 };
 
 async function attribute(identifier: string, profiles: Profile[]) {
@@ -21,20 +21,41 @@ async function attribute(identifier: string, profiles: Profile[]) {
   // every emitted statement is executed by the existing PGlite engine harness.
   Object.defineProperty(pool, 'query', {
     value: async ({ text, values }: Query) => {
-      const result: EngineResult = JSON.parse(
+      const results: EngineResult[] = JSON.parse(
         execFileSync(
           process.execPath,
-          [join(__dirname, 'lockout-attribution.pglite-runner.mjs')],
+          [join(__dirname, '../../queues/scale-pglite-runner.mjs')],
           {
-            input: JSON.stringify({ text, values, profiles }),
+            input: JSON.stringify([
+              {
+                sql: 'CREATE TABLE public.profiles (id uuid PRIMARY KEY, email text, tenant_id text)',
+              },
+              ...profiles.map((profile, index) => ({
+                sql: 'INSERT INTO public.profiles (id, email, tenant_id) VALUES ($1, $2, $3)',
+                values: [
+                  `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+                  profile.email,
+                  profile.tenant_id,
+                ],
+              })),
+              { sql: text, values },
+            ]),
             encoding: 'utf8',
           },
         ),
       );
+      for (const step of results) {
+        if (step.error) throw new Error(step.error);
+      }
+      const result = results.at(-1);
+      if (!result) throw new Error('missing PostgreSQL result');
+      const fields = Object.keys(result.rows[0] ?? { tenant_id: null }).map(
+        (name) => ({ name, dataTypeID: name === 'id' ? 2950 : 25 }),
+      );
       emitted.push({ text, rowCount: result.rows.length });
       return {
-        fields: result.fields,
-        rows: result.rows.map((row) => result.fields.map((f) => row[f.name])),
+        fields,
+        rows: result.rows.map((row) => fields.map((f) => row[f.name])),
         rowCount: result.rows.length,
       };
     },

@@ -147,7 +147,8 @@ async function main() {
     docker('pull', 'postgres:17-alpine');
   }
   const census = censusSources();
-  assert.equal(census.operations.length, 133);
+  // SEC-090/092: measured lockout-read binding adds one operation, no tables.
+  assert.equal(census.operations.length, 134);
   assert.equal(census.tables.length, 237);
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

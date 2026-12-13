@@ -16,6 +16,8 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
+  'security.lockouts.read': 'GET /api/v1/security/lockouts',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':

@@ -136,6 +136,8 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // SEC-090/092: read-only lockout disclosure; no second mutation actor.
+  'security.lockouts.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

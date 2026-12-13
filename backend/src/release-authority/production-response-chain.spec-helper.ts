@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CommonModule } from '../common/common.module';
 import { ReleaseAuthorityModule } from './release-authority.module';
-import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 
 function globalInterceptors(module: object): Provider[] {
   const providers = Reflect.getMetadata(
@@ -27,7 +27,7 @@ export function productionInterceptors(): Provider[] {
   // the root fence only if the real bootstrap registers it; never repair the
   // chain in the test. CommonModule precedes ReleaseAuthorityModule in AppModule.
   const rootFence =
-    /\{ provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor \}/.test(
+    /\{ provide: APP_INTERCEPTOR, useClass: BffResponseFenceInterceptor \}/.test(
       source,
     );
   return [
@@ -35,7 +35,7 @@ export function productionInterceptors(): Provider[] {
       ? [
           {
             provide: APP_INTERCEPTOR,
-            useExisting: ReleaseAuthorityFenceInterceptor,
+            useClass: BffResponseFenceInterceptor,
           },
         ]
       : []),

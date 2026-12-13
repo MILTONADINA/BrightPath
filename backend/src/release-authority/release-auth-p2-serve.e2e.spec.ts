@@ -50,7 +50,7 @@ import {
   type Type,
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
-import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request = require('supertest');
@@ -469,7 +469,7 @@ async function bootServeApp(
       // INV-SEC-236: AppModule, not ReleaseAuthorityModule, owns global order.
       {
         provide: APP_INTERCEPTOR,
-        useExisting: ReleaseAuthorityFenceInterceptor,
+        useClass: BffResponseFenceInterceptor,
       },
       {
         provide: CRON_AUTHENTICATION_HEALTH,

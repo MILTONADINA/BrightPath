@@ -33,7 +33,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
@@ -250,7 +250,7 @@ async function bootApp(
       // INV-SEC-236: mirror AppModule's outermost fence registration.
       {
         provide: APP_INTERCEPTOR,
-        useExisting: ReleaseAuthorityFenceInterceptor,
+        useClass: BffResponseFenceInterceptor,
       },
       {
         provide: CRON_AUTHENTICATION_HEALTH,

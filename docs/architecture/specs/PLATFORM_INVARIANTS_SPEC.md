@@ -12150,12 +12150,13 @@ preservation suites named in `INV-SEC-080` and `INV-SEC-124`.
 **Applies to:** the production/release-restricted Nest global interceptor chain,
 including BFF login, refresh, logout, recovery, setup, MFA and purpose step-up.
 
-**Normative:** The release-authority fence MUST enter before every response
-transform and durable idempotency completion, and MUST encode, bound and (for
-safe methods) recheck the final projected/enveloped representation before its
-first byte. No response transformer may subsequently envelope or serialize the
-fence's transport object. Framework-owned stream objects MUST retain their
-identity through application response projection so the fence can refuse
+**Normative:** For BFF session routes, the release-authority fence MUST enter
+before every response transform and durable idempotency completion, and MUST
+encode, bound and (for safe methods) recheck the final projected/enveloped
+representation before its first byte. No response transformer may subsequently
+envelope or serialize the fence's transport object. Framework-owned stream
+objects MUST retain their identity through application response projection so
+the fence can refuse
 unmeasured streams; their logger, options and stream state are never DTO data.
 Raw-response, passthrough-write, getter/toJSON and undeclared-stream refusals
 MUST remain effective, including staged-cookie removal on refusal. Production
@@ -12178,7 +12179,39 @@ operation or release profile.
 **Enforced by:** `backend/src/release-authority/production-bff-response.http.spec.ts`,
 `backend/src/release-authority/production-ceremony-response.http.spec.ts`,
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
-`backend/src/app.module.spec.ts` (single outermost global registration).
+`backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
+
+### INV-SEC-260 — BFF response fencing MUST preserve scheduler composition
+
+**Applies to:** the root and imported-module release response interceptors.
+
+**Normative:** The outer final-wire fence MUST apply only to routes carrying
+server-owned BFF route metadata. Other operations MUST retain the imported
+application fence at its original position inside the common response
+transforms. In particular, CONTROL_PLANE scheduled work MUST reach the
+scheduler's own outcome classifier and closed-counter projection unchanged;
+the BFF fence MUST pass its responses through without changing their outcome,
+ok flag or counters. A schema-pending job MUST remain SCHEMA_PENDING with
+ok=false, matching the durable terminal audit fact. Replaying its receipt MUST
+repeat no work and MUST preserve its outcome and exact closed counters.
+
+**Falsified by:** the production module chain reporting schema-pending work as
+SUCCEEDED or ok=true; a terminal fact disagreeing with the run outcome; lost,
+added or altered closed counters; repeated work on replay; or removing the
+BFF final-wire fence without breaking the session-bound CSRF HTTP assertions.
+
+**Why:** F03 round 2 found that moving the general fence outside the common
+response interceptor made the scheduler classify an API envelope instead of
+its raw job result. The BFF ordering correction must not change scheduler
+semantics or acquire authority over other response paths.
+
+**Enforced by:**
+`backend/src/release-authority/production-scheduler-response.http.spec.ts`
+(real CommonModule and ReleaseAuthorityModule composition with durable PGlite
+audit facts, exact counters and replay),
+`backend/src/release-authority/production-bff-response.http.spec.ts`,
+`backend/src/release-authority/release-response-scope.interceptor.spec.ts`
+and `backend/src/app.module.spec.ts`.
 
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
 

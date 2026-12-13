@@ -31,7 +31,7 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { APP_ROLES } from '../auth/app-roles';
@@ -419,7 +419,7 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
         // INV-SEC-236: mirror AppModule's outermost fence registration.
         {
           provide: APP_INTERCEPTOR,
-          useExisting: ReleaseAuthorityFenceInterceptor,
+          useClass: BffResponseFenceInterceptor,
         },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: LearnerBatchService, useValue: handlerService },

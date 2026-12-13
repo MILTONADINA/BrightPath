@@ -80,12 +80,6 @@ const paths = [
   ],
   [
     'post',
-    '/auth/web-session/setup/complete',
-    completed,
-    { message: LINK_COMPLETED_MESSAGE },
-  ],
-  [
-    'post',
     '/auth/web-session/elevate',
     {
       purpose: 'PLATFORM_RELEASE_CONTROL',
@@ -136,6 +130,7 @@ const paths = [
 describe('INV-SEC-236 production global-chain recovery, setup, elevation and MFA response shapes', () => {
   const env = { ...process.env };
   let app: INestApplication;
+  const completeCeremony = jest.fn(async () => undefined);
   beforeAll(async () => {
     process.env.NODE_ENV = 'production';
     const authority = passthroughAuthority(controllers, true);
@@ -185,7 +180,7 @@ describe('INV-SEC-236 production global-chain recovery, setup, elevation and MFA
             },
             recovery: {
               startRecovery: async () => undefined,
-              complete: async () => undefined,
+              complete: completeCeremony,
             },
             elevation: { elevate: async () => ({ expiresAt }) },
             mfa: {
@@ -242,4 +237,32 @@ describe('INV-SEC-236 production global-chain recovery, setup, elevation and MFA
       expect(res.headers['set-cookie']).toBeUndefined();
     },
   );
+  // Setup is a catalogued Amendment 5 pre-principal operation (auth.bff.setup_complete): only a
+  // trusted signed PUBLICATION manifest admits it (INV-AUTHZ-170). The synthetic passthrough never
+  // overrides a real definition, so here the production chain must refuse it before the handler.
+  it('refuses unadmitted post /auth/web-session/setup/complete before the handler (INV-AUTHZ-170)', async () => {
+    const callsBefore = completeCeremony.mock.calls.length;
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/web-session/setup/complete')
+      .set({
+        Origin: origin,
+        'Sec-Fetch-Site': 'same-origin',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Dest': 'empty',
+        Cookie: `${BFF_COOKIE}=${handle}`,
+        'X-BP-CSRF': policy.csrfToken(handle),
+      })
+      .send(completed)
+      .expect(503);
+    expect(res.body).toEqual({
+      statusCode: 503,
+      error: 'Service Unavailable',
+      code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+      message:
+        'This BrightPath release is not authorized to serve product traffic.',
+    });
+    expect(res.text).not.toMatch(/logger|options|stream/);
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(completeCeremony.mock.calls.length).toBe(callsBefore);
+  });
 });

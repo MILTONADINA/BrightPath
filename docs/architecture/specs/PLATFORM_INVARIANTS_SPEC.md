@@ -11422,7 +11422,7 @@ not escape.
 
 **Enforced by:** gate `[76]` — `scripts/secret-canary-scan.mjs` in its `build` mode, with its proofs in the gate's row test and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the dependency-audit job of `.github/workflows/security.yml`.
 
-### INV-SEC-231 — Portal environment reads MUST project only statically named approved inputs
+### INV-SEC-234 — Portal environment reads MUST project only statically named approved inputs
 
 **Applies to:** portal/PWA production source and its shared TypeScript dependencies.
 

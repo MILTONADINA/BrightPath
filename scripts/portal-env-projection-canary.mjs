@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** SEC-072 / INV-SEC-231: unused public-prefixed inputs must not reach artifacts. */
+/** SEC-072 / INV-SEC-234: unused public-prefixed inputs must not reach artifacts. */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';

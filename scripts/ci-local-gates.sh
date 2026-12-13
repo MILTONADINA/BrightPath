@@ -2829,7 +2829,7 @@ node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-pub
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
-echo "     SEC-072 / INV-SEC-231: an unused public-prefixed input must not be serialized."
+echo "     SEC-072 / INV-SEC-234: an unused public-prefixed input must not be serialized."
 node_test_floor 'portal environment projection canary and syntax policy' \
   scripts/portal-env-projection-canary.test.mjs 7
 [ $? -ne 0 ] && fail=1

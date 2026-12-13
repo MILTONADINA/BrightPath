@@ -3,7 +3,7 @@
 ## Boundary and acceptance criterion
 
 Batch 76, roadmap item 51. Base source: ff7bdd46c941b134c60f2c8e954773bf3287f458.
-Requirement: INV-SEC-231 in PLATFORM_INVARIANTS_SPEC.md. This is local
+Requirement: INV-SEC-234 in PLATFORM_INVARIANTS_SPEC.md. This is local
 implementation/build evidence, not release approval or a production credential
 rotation receipt. No live provider was contacted and no credential file was read.
 

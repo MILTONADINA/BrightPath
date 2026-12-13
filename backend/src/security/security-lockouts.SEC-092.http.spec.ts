@@ -298,6 +298,27 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
     expect(JSON.stringify(res.body)).not.toContain('owner');
   });
 
+  it('a refusal with no identifier stays platform-only without an attribution lookup', async () => {
+    facts.splice(0);
+    await recordLockoutEvent(
+      { storage: new MemoryThrottlerStorage(), prisma: asPrisma(db) },
+      {
+        routeClass: 'login',
+        ceiling: 'address',
+        identifier: null,
+        address: '203.0.113.7',
+        windowSeconds: 60,
+      },
+      {},
+    );
+    expect(db.profiles.findMany).not.toHaveBeenCalled();
+    expect(facts).toHaveLength(1);
+    expect(facts[0].details.tenant_id).toBeNull();
+    expect(facts[0].details.identifier_hash).toBeNull();
+    const res = await get().expect(200);
+    expect(res.body.data).toEqual([]);
+  });
+
   it('attribution failure preserves the platform fact without disclosing it to a tenant', async () => {
     facts.splice(0);
     db.profiles.findMany.mockRejectedValueOnce(

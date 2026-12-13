@@ -1,5 +1,10 @@
 # SEC-090 / SEC-092: bounded lockout admission and tenant visibility
 
+Round-2 maintenance and current integration status are recorded in
+[SEC-090-SEC-092-ROUND2.md](SEC-090-SEC-092-ROUND2.md). The original worker
+observations and delegation list below are retained as historical evidence;
+the round-2 record supersedes that list for completed contract/census work.
+
 ## Scope and authority
 
 Bounded worker task: SEC-090 and SEC-092 from PLAN-FINAL-BATCH. The base is

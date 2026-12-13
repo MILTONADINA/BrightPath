@@ -20489,6 +20489,11 @@ model identity_invitations {
   consumed_at             DateTime? @db.Timestamptz(6)
   consumed_by_subject     String?   @db.Uuid
   accept_intent_id        String?   @db.Uuid
+  setup_claim_subject_id  String?   @db.Uuid
+  setup_claimed_at        DateTime? @db.Timestamptz(6)
+  reissued_from           String?   @db.Uuid
+  setup_predecessor       identity_invitations? @relation("invitation_setup_lineage", fields: [reissued_from], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  setup_successors        identity_invitations[] @relation("invitation_setup_lineage")
   revoked_at              DateTime? @db.Timestamptz(6)
   revoked_by              String?   @db.Uuid
   revoke_intent_id        String?   @db.Uuid

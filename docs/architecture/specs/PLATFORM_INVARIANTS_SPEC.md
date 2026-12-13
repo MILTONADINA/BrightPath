@@ -13987,6 +13987,15 @@ to `main` pull request, and no other head MAY target `main`. The retired
 `fix/*`, `chore/*`, `release/*`, and `hotfix/*` prefixes, and every other
 prefix, MUST be rejected on every base. Every main advance MUST then be
 reconciled through a canonical `main` to `dev` pull request.
+Owner receipt tools `scripts/sign-owner-receipt.py` and
+`scripts/sign-adr007-amendment-4.py` MUST share the local branch name
+`feature/owner-signature-receipts-<YYYYMMDD>`, dated in `America/Chicago`.
+They MUST reuse the current `feature/owner-signature-receipts-*` branch, but
+MUST NOT reuse a current `owner/*` branch. Otherwise they MUST attach the
+dated branch at the reviewed HEAD; a pre-existing dated branch MUST be
+ancestor-or-equal to HEAD or signing MUST refuse without changing refs or files.
+Branch selection MUST NOT change signed payloads, identity checks, confirmation
+phrases or the no-push/no-merge/no-pull-request boundary; show remains read-only.
 Automated dependency updates MAY use `dependabot/*` targeting `dev` only through
 the authenticated route below. Every Dependabot ecosystem entry MUST target
 `dev` and use a `monthly` interval. The four version-update entries MUST
@@ -14295,6 +14304,9 @@ or ruleset state cannot be read.
 
 **Falsified by:** a missing `dev` remote branch; workflow triggers or release
 instructions naming a nonexistent `develop`; a direct feature push to `main`;
+an owner receipt committed on `owner/*`, a receipt branch dated outside
+`America/Chicago`, or signing that rewinds HEAD or overwrites an unrelated
+dated receipt branch;
 an unprotected integration branch; a permanent catch-all `feature` branch; a
 one-parent squash/rebase used for a permanent-branch transition; a second
 release/reconciliation cycle that cannot pass without history rewrite; an
@@ -14354,6 +14366,10 @@ transaction hostile scenarios executed by
 `scripts/test-verification-workflow-guards.py`, which also enforces the exact
 scan-workflow trigger set and reviewed Dependabot cadence and limits with
 hostile mutations.
+The owner receipt branch contract is exercised end-to-end by
+`scripts/sign-owner-receipt.test.mjs` and
+`scripts/sign-adr007-amendment-4.test.mjs`, using
+`scripts/owner-signing-fixture.mjs` with throwaway repositories and SSH keys.
 The signed CAS transaction is implemented by `scripts/branch-governance-maintenance.mjs`.
 The bootstrap additionally enforces the source contract through
 `scripts/check-governance-bootstrap-source.mjs`, with hostile cases in

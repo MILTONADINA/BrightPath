@@ -637,3 +637,28 @@ it.each(CRON_JOBS)(
     expect(workCalls).toBe(before);
   },
 );
+
+it('SEC-109 admits HTTP-first execution and durably replays it without repeating the handler', async () => {
+  Object.assign(boot, installedFaults);
+  const job = CRON_JOBS[0];
+  const before = workCalls;
+  const first = await request(app.getHttpServer())
+    .get(job.vercelPath)
+    .set('Authorization', 'Bearer test-token-1');
+  expect(first.status).toBe(200);
+  expect(first.body).toMatchObject({ ok: true, outcome: 'SUCCEEDED' });
+  expect(first.body).not.toHaveProperty('replayed');
+  expect(workCalls).toBeGreaterThan(before);
+  const after = workCalls;
+  const replay = await request(app.getHttpServer())
+    .get(job.vercelPath)
+    .set('Authorization', 'Bearer test-token-1');
+  expect(replay.status).toBe(200);
+  expect(replay.body).toMatchObject({
+    ok: true,
+    outcome: 'SUCCEEDED',
+    replayed: true,
+    receipt_id: first.body.receipt_id,
+  });
+  expect(workCalls).toBe(after);
+});

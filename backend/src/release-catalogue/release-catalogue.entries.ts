@@ -4033,6 +4033,41 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  {
+    catalogue_operation_id: 'security.lockouts.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/security/lockouts',
+    client_versions: [],
+    requirement_id: 'BP-IDENTITY-LOCKOUT-READ-001',
+    acceptance_ids: ['BP-IDENTITY-LOCKOUT-READ-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SECURITY_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-wide-security-role',
+      'audit-disclosure',
+      'tenant-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'tenant-audit-disclosure-receipt-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'read-only; retry the bounded page after connectivity returns',
+    purpose:
+      'detect sign-in and recovery budget refusals in the session tenant',
+    resource_scope: 'only facts attributed server-side to the session tenant',
+    duty_separation:
+      'read only; no unlock, settings change or impersonated read',
+    projection:
+      'time, route class, ceiling and window only; no identifiers or hashes',
+    effect_time_revalidation: ['PROFILE'],
+    semantic_digest: 'sem.v1:security.lockouts.read',
+  },
 ];
 
 /**

@@ -17214,3 +17214,96 @@ list because the capability check ran inside the service after validation.
 **Enforced by:**
 `backend/src/auth/security-keys-authority-first.INV-AUTHZ-153.http.spec.ts`
 (real guard, pipe and filter; removing the guard fails 3 of 4 tests).
+
+### INV-SEC-252 — One unfamiliar address MUST NOT fill the shared account failure allowance by waiting out short pair windows
+
+**Applies to:** sign-in admission through `LoginBudgetGuard`, the unfamiliar
+source and account counters, and their Retry-After and give-back paths.
+
+**Normative:** In addition to INV-SEC-123's short pair budget and unchanged
+account ceiling (25 per adjacent half-day bucket sum, at most 50 per rolling
+24 hours), each unfamiliar (normalized budget identifier, trusted client
+address) pair MUST have a sub-budget over the SAME two half-day buckets whose
+sum is at most the smaller of five and the configured short pair allowance.
+The sub-budget MUST be checked before charging the account-wide counter.
+One address MUST therefore be unable to spend the shared allowance by waiting
+for short windows to expire; the correct-password owner at a second, otherwise
+unexhausted address remains admissible after that single-source attack.
+Successful attempts and requests refused at either rolling budget MUST return
+their rolling charges; refused retries MUST NOT prolong the rolling lock.
+Familiar addresses keep their existing pair-only policy. Recovery completion
+keeps lifting the account ceiling; it does not grant arbitrary guesses.
+Retry-After MUST name the first bucket roll that opens a slot in the refusing
+rolling budget, assuming no new admitted failures, including the second roll
+when the current bucket remains full after returning the refused charge.
+An earlier short-pair or address refusal MUST NOT hide an already exhausted
+rolling budget behind its shorter Retry-After; this check reads counters
+without charging them.
+The event's window MUST describe the refusing budget, not the short pair
+window when the longer source sub-budget refused.
+
+**Falsified by:** six batches of five failed guesses from one address, fifteen
+minutes apart, refusing a correct-password owner at another address; more than
+five admitted failures from one unfamiliar pair in an adjacent bucket sum;
+more than 50 distributed guesses per rolling 24 hours; returning Retry-After
+90 seconds when the full current bucket keeps the next bucket locked for
+another 12 hours; or refused retries moving the actual opening later.
+
+**Why:** SEC-090 reproduced locally against the unchanged production guards;
+the earlier chain double incorrectly retained password-budget counts across
+windows and concealed the single-source attack. This clause supplements
+INV-SEC-123's source bound and corrects its next-bucket Retry-After description.
+It does not claim to distinguish an owner from a distributed attacker before
+credential verification: distributed exhaustion still requires a familiar
+address or verified recovery. No live reproduction is asserted.
+
+**Enforced by:**
+`backend/src/common/session-custody/SEC-090.lockout-abuse.spec.ts`,
+`backend/src/common/session-custody/login-budget-account-ceiling.spec.ts`,
+`backend/src/common/session-custody/login-budget-abuse.spec.ts` and the
+existing recovery ceiling-lift tests.
+
+### INV-SEC-253 — Tenant-wide security authority MUST have an identifier-free read of its own attributed lockout events
+
+**Applies to:** `GET /security/lockouts`, its release-catalogue binding and
+the existing `recordLockoutEvent` writer for login and ceremony refusals.
+
+**Normative:** The backend MUST expose a read-only, bounded page (1–100 events,
+page 1–1000) of lockout events to an authenticated principal with an explicit
+live tenant-wide security role row. School-local grants, role implications,
+scope borrowed from another role, missing scope, impersonation and caller-
+selected tenants MUST NOT admit the read. Authority MUST be checked before
+pipes and before the existing audit-disclosure guard, whose receipt MUST
+precede the fact query. The query MUST predicate the exact lockout action,
+resource type and server-attributed tenant in storage BEFORE pagination.
+Projection MUST allowlist only occurrence time, login/ceremony route class,
+pair/address/account/global ceiling and budget-window seconds. It MUST NOT
+return identifiers, fact ids, addresses, hashes, tenant ids or arbitrary
+metadata. Ordering MUST include a unique tie-breaker; has_more MUST derive
+only from the tenant-filtered bounded query.
+
+The existing refusal writer MAY resolve tenant attribution through a bounded,
+exact-mailbox profile lookup, preserving local-part tags (budget equivalence
+is not identity equivalence). Only a unique tenant match may be recorded as
+attributed. Unknown, ambiguous, absent or unavailable attribution MUST stay
+platform-only; lookup failure MUST NOT prevent the existing platform fact.
+Anonymous outcomes remain identity-opaque. Existing fact deduplication bounds
+remain in force; this is event visibility, not a claim of current lock state,
+complete per-attempt telemetry, or historical attribution of legacy facts.
+Release activation remains governed by the exact typed catalogue operation
+and manifest, never by the existence of this route.
+
+**Falsified by:** no registered product read; school-local or implied authority
+reading facts; a malformed query reaching validation before authority; a
+foreign/unattributed event in a tenant page; a spoofed tenant selecting data;
+an identifier/hash or arbitrary metadata escaping projection; or a failed
+attribution lookup dropping the platform fact.
+
+**Why:** SEC-092 found only platform-restricted operational signals and no
+product route for the existing lockout audit facts. Attribution augments the
+existing writer; it adds no new audit-fact writer or chain-lock call site.
+
+**Enforced by:**
+`backend/src/security/SEC-092.lockout-visibility.spec.ts` and
+`backend/src/security/security-lockouts.SEC-092.http.spec.ts` (real role and
+disclosure guards, writer-to-read, two tenants and adversarial metadata).

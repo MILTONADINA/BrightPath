@@ -156,8 +156,14 @@ describe('BPA-SESSION-CUSTODY FR-006 login budget guard', () => {
       guard.canActivate(ctx(LOGIN, { email: 'x@school.test' }).context),
     ).resolves.toBe(true);
     // CTO-LOGIN-BUDGET-001: the strict budget is the (identifier, address) pair.
-    const idCall = storage.calls.filter((c) => c.key.includes(':pair:')).pop();
+    const idCall = storage.calls
+      .filter((c) => c.key.includes(':pair:') && !c.key.endsWith(':unfamiliar'))
+      .pop();
     expect(idCall?.ttl).toBe(600_000);
+    const sourceCall = storage.calls
+      .filter((c) => c.key.endsWith(':unfamiliar'))
+      .pop();
+    expect(sourceCall?.ttl).toBe(43_200_000);
   });
 
   it('FR-006 denial is identity-opaque: same code, message and body for any identifier; no identifier in keys or logs', async () => {

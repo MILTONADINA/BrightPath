@@ -412,6 +412,8 @@ const DENY_ONLY_CLAUSE =
   'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)';
 const GENERIC_CLAUSE =
   'features/feature-39-typed-offline.md:61,68 (FR-003, FR-010); backend/src/common/guards/release-operation.guard.ts:125-126 (no profile enables generic sync)';
+const SCHEDULED_CLAUSE =
+  'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:17901-17914 (INV-AUTHZ-156)';
 const REGISTRY_SITE =
   'backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235';
 const REFUSAL_SITE =
@@ -442,6 +444,16 @@ function classify(
       citation: GENERIC_CLAUSE,
       refusal_site:
         'backend/src/common/guards/release-operation.guard.ts:86-98',
+    };
+  if (
+    entry.operation_class === 'SCHEDULED_JOB' &&
+    reason === 'RELEASE.OPERATION.DISABLED'
+  )
+    return {
+      classification: 'DESIGNED' as const,
+      citation: SCHEDULED_CLAUSE,
+      refusal_site:
+        'backend/src/release-authority/release-authority-gate.service.ts:65; backend/src/release-authority/scheduled-control-plane-admission.helper.ts:72-88',
     };
   if (channel === 'BEARER')
     return {
@@ -482,6 +494,7 @@ function expected(
 ): CensusRow['expected'] {
   return channel === 'BEARER' ||
     entry.deny_only === true ||
+    entry.operation_class === 'SCHEDULED_JOB' ||
     entry.operation_class === 'GENERIC_SYNC'
     ? 'REFUSED'
     : 'ADMITTED';
@@ -514,6 +527,8 @@ function markdown(rows: CensusRow[]): string {
     '',
     'Refusal classification: DESIGNED requires a cited closed decision; missing adapters under the all-enabled test profile are GAPs, even for operations outside V1. GAP-P10 belongs to fb-p10-provision-admission. Bearer rows whose operations also lack an adapter are designed refusals but do not prove a Bearer-specific denial branch; the BFF/NONE row identifies the adapter gap.',
     '',
+    'Scheduled CONTROL_PLANE entries are not user-channel operations: this fixture installs a pre-v3 boot policy, not signed v3 scheduler authority or an exact-job credential. Both BFF_SESSION and BEARER must receive 404 RELEASE.OPERATION.DISABLED before domain work; a signed user profile does not admit a schedule (INV-AUTHZ-156). The separate scheduled-control-plane.practice.spec.ts exercises v3 machine admission and replay.',
+    '',
     'Reproduce from backend: pnpm exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=3. Update mode uses the supported Jest --updateSnapshot flag; JSON AND this table are checked for exact drift. Mutation: PRODUCTION_CENSUS_MUTATE=1 with the same command (without update) removes the first-release attendance.session.open BUSINESS_HTTP mapping in memory and must fail naming that operation. The fixture restores the class on teardown.',
     '',
     '| Operation | Class | Scope | Channel | Observed (reason) | Expected | Refusal decision / citation / exact site |',
@@ -537,6 +552,7 @@ function markdown(rows: CensusRow[]): string {
     `- Bearer user-channel refusals: ${BEARER_CLAUSE}. For BUSINESS_HTTP this is the uninstalled Bearer surface mapping, not a missing channel in the signed test profile.`,
     `- Retained release.control.* deny-only routes: ${DENY_ONLY_CLAUSE}.`,
     `- Legacy generic-sync writes/offline pack: ${GENERIC_CLAUSE}.`,
+    `- Unadmitted scheduled control-plane operations: ${SCHEDULED_CLAUSE}.`,
     '',
   ].join('\n');
 }
@@ -754,6 +770,11 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         } else {
           expect([404, 503]).toContain(response.status);
           expect(code).not.toBeNull();
+        }
+        if (entry.operation_class === 'SCHEDULED_JOB') {
+          expect(reached).toBe(false);
+          expect(response.status).toBe(404);
+          expect(code).toBe('RELEASE.OPERATION.DISABLED');
         }
         const row: CensusRow = {
           operation: entry.catalogue_operation_id,

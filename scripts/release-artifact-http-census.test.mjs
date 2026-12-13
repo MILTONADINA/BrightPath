@@ -86,9 +86,14 @@ assert.ok(
 // identity.invitation.reissue (BP-INVITATION-REISSUE-001), identity.recovery_link.issue
 // (BP-IDENTITY-RECOVERY-ASSIST-001), asset.alert.list (BP-BLUEPRINT-0761-001, GET /api/v1/assets/stores/alerts):
 // typed 119 -> 122; non-catalogued unchanged at 2782.
-const NON_CATALOGUED_BINDINGS = 2782;
+// INV-AUTHZ-156 / ADR-007 Amendment 6: the ten existing scheduler bindings
+// (nine GET /internal/cron/* routes and GET /internal/jobs/drain) are now typed
+// SCHEDULED_JOB / CONTROL_PLANE entries, not new compiled routes. The measured
+// transfer is exactly non-catalogued 2782 -> 2772 and typed 122 -> 132; see
+// docs/evidence/scheduler-census-20261213.md for the binding-by-binding proof.
+const NON_CATALOGUED_BINDINGS = 2772;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 122;
+const TYPED_CATALOGUE_BINDINGS = 132;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

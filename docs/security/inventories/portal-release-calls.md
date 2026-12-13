@@ -89,19 +89,19 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | default / (shared application shell) | AuthIdentityController_getIdentityById | GET /api/v1/auth/identity/:userId | — | no | UNCATALOGUED | apps/portal/src/lib/auth/usernameAuth.ts:82 |
 | default / (shared application shell) | AuthIdentityController_getIdentityByUsername | GET /api/v1/auth/identity/by-username | — | no | UNCATALOGUED | apps/portal/src/lib/auth/usernameAuth.ts:82 |
 | default / (shared application shell) | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| default / (shared application shell) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| default / (shared application shell) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| default / (shared application shell) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| default / (shared application shell) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| default / (shared application shell) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| default / (shared application shell) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| default / (shared application shell) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| default / (shared application shell) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| default / (shared application shell) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| default / (shared application shell) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| default / (shared application shell) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | default / (shared application shell) | ApiCohortExportController_request | POST /api/v1/exports | — | no | UNCATALOGUED | apps/portal/src/lib/cohort-exports/api.ts:45 |
-| default / (shared application shell) | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:116 |
-| default / (shared application shell) | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:145 |
-| default / (shared application shell) | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:93 |
+| default / (shared application shell) | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:113 |
+| default / (shared application shell) | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:136 |
+| default / (shared application shell) | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:165 |
 | default / (shared application shell) | ElevationCeremonyController_elevate | POST /api/v1/auth/web-session/elevate | auth.bff.web_session_elevate | no | NOT-ENABLED | apps/portal/src/lib/web-session/bff-elevation.ts:105 |
 | default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-elevation.ts:97 |
 | default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-principal-data.ts:124 |
@@ -189,15 +189,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | SettingsIntegrationsExtController_findCountryById | GET /api/v1/settings/countries/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/country-and-signup.ts:80 |
 | ProtectedRoute / (shared protected boundary) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/auth/securityAuditLogger.ts:77 |
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
-| ProtectedRoute / (shared protected boundary) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ProtectedRoute / (shared protected boundary) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ProtectedRoute / (shared protected boundary) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ProtectedRoute / (shared protected boundary) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedRoute / (shared protected boundary) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ProtectedRoute / (shared protected boundary) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ProtectedRoute / (shared protected boundary) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ProtectedRoute / (shared protected boundary) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ProtectedRoute / (shared protected boundary) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedRoute / (shared protected boundary) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ProtectedRoute / (shared protected boundary) | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | ProtectedRoute / (shared protected boundary) | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | ProtectedRoute / (shared protected boundary) | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -330,15 +330,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | RoleBasedLayout / (shared protected layout) | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| RoleBasedLayout / (shared protected layout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| RoleBasedLayout / (shared protected layout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| RoleBasedLayout / (shared protected layout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| RoleBasedLayout / (shared protected layout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleBasedLayout / (shared protected layout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| RoleBasedLayout / (shared protected layout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| RoleBasedLayout / (shared protected layout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| RoleBasedLayout / (shared protected layout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| RoleBasedLayout / (shared protected layout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleBasedLayout / (shared protected layout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | RoleBasedLayout / (shared protected layout) | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | RoleBasedLayout / (shared protected layout) | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | RoleBasedLayout / (shared protected layout) | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -355,15 +355,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsSubscriptionController_getPlanFeatures | GET /api/v1/entitlements/plans/:planId/features | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:137 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | BillingPlansController_getPlanTier | GET /api/v1/billing/plans/:planId/tier | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:175 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:189 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -380,15 +380,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsSubscriptionController_getPlanFeatures | GET /api/v1/entitlements/plans/:planId/features | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:137 |
 | PublicPageLayout / (shared PublicPageLayout) | BillingPlansController_getPlanTier | GET /api/v1/billing/plans/:planId/tier | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:175 |
 | PublicPageLayout / (shared PublicPageLayout) | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:189 |
-| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PublicPageLayout / (shared PublicPageLayout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -399,15 +399,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDefinitionsPage / /academic/assessment-definitions | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -420,15 +420,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:55 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentAssignmentsController_holders | GET /api/v1/academic/assessment-assignments/holders | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionValueFields.tsx:42 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_versions | GET /api/v1/academic/assessments/:id/versions | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentVersionHistory.tsx:33 |
-| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -438,15 +438,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentPolicyManager / /academic/assessment-policies | AcademicAssessmentPolicyController_publish | POST /api/v1/academic/assessment-policies | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:81 |
 | AcademicCalendarManager / /academic/calendar | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicCalendarManager / /academic/calendar | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| AcademicCalendarManager / /academic/calendar | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcademicCalendarManager / /academic/calendar | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcademicCalendarManager / /academic/calendar | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcademicCalendarManager / /academic/calendar | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicCalendarManager / /academic/calendar | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcademicCalendarManager / /academic/calendar | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcademicCalendarManager / /academic/calendar | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcademicCalendarManager / /academic/calendar | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcademicCalendarManager / /academic/calendar | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicCalendarManager / /academic/calendar | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -455,30 +455,30 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:82 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_createDraft | POST /api/v1/academic/calendars | academic.calendar.draft | yes | OK | apps/portal/src/lib/api/academic-versions.ts:93 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:98 |
-| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:111 |
 | CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_publish | POST /api/v1/academic/cohorts | academic.cohort.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:124 |
-| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -487,15 +487,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicDataManager / /academic/data | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicDataManager / /academic/data | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |
 | AcademicDataManager / /academic/data | AcademicCoursesController_findAllCourses | GET /api/v1/academic/courses | — | no | UNCATALOGUED | apps/portal/src/lib/api/classes.ts:208 |
-| AcademicDataManager / /academic/data | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcademicDataManager / /academic/data | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcademicDataManager / /academic/data | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcademicDataManager / /academic/data | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicDataManager / /academic/data | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcademicDataManager / /academic/data | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcademicDataManager / /academic/data | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcademicDataManager / /academic/data | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcademicDataManager / /academic/data | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicDataManager / /academic/data | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicDataManager / /academic/data | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicDataManager / /academic/data | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -538,15 +538,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:98 |
 | EnrollmentsManager / /academic/enrollments/:classId? | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | EnrollmentsManager / /academic/enrollments/:classId? | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -679,15 +679,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -702,69 +702,69 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:91 |
 | GradeLevelsManager / /academic/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeLevelsManager / /academic/grade-levels | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelsManager / /academic/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeLevelsManager / /academic/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:129 |
 | StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_publish | POST /api/v1/academic/assignments | academic.assignment.assign | yes | OK | apps/portal/src/lib/api/academic-versions.ts:143 |
-| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AcceptInvitation / /accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcceptInvitation / /accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcceptInvitation / /accept | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcceptInvitation / /accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcceptInvitation / /accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcceptInvitation / /accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcceptInvitation / /accept | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcceptInvitation / /accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcceptInvitation / /accept | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AcceptInvitation / /accept-invitation | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcceptInvitation / /accept-invitation | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcceptInvitation / /accept-invitation | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcceptInvitation / /accept-invitation | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcceptInvitation / /accept-invitation | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcceptInvitation / /accept-invitation | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcceptInvitation / /accept-invitation | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcceptInvitation / /accept-invitation | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcceptInvitation / /accept-invitation | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept-invitation | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcceptInvitation / /accept-invitation/:token | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -848,15 +848,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
 | AcademicStructure / /admin/academic-structure | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AcademicStructure / /admin/academic-structure | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| AcademicStructure / /admin/academic-structure | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcademicStructure / /admin/academic-structure | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcademicStructure / /admin/academic-structure | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcademicStructure / /admin/academic-structure | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicStructure / /admin/academic-structure | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcademicStructure / /admin/academic-structure | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcademicStructure / /admin/academic-structure | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcademicStructure / /admin/academic-structure | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcademicStructure / /admin/academic-structure | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicStructure / /admin/academic-structure | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicStructure / /admin/academic-structure | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -866,15 +866,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicYearManagement / /admin/academic-years | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicYearManagement / /admin/academic-years | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AcademicYearManagement / /admin/academic-years | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| AcademicYearManagement / /admin/academic-years | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AcademicYearManagement / /admin/academic-years | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AcademicYearManagement / /admin/academic-years | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AcademicYearManagement / /admin/academic-years | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AcademicYearManagement / /admin/academic-years | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AcademicYearManagement / /admin/academic-years | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AcademicYearManagement / /admin/academic-years | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AcademicYearManagement / /admin/academic-years | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AcademicYearManagement / /admin/academic-years | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AcademicYearManagement / /admin/academic-years | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicYearManagement / /admin/academic-years | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -941,30 +941,30 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AuditLogViewer / /admin/audit-logs | SecurityMfaMethodsController_verifyMethod | POST /api/v1/security/mfa/methods/:mfaId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:84 |
 | AuditLogViewer / /admin/audit-logs | SecurityMfaMethodsController_removeMethod | DELETE /api/v1/security/mfa/methods/:mfaId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:88 |
 | AuditLogViewer / /admin/audit-logs | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| AuditLogViewer / /admin/audit-logs | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AuditLogViewer / /admin/audit-logs | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AuditLogViewer / /admin/audit-logs | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AuditLogViewer / /admin/audit-logs | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditLogViewer / /admin/audit-logs | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AuditLogViewer / /admin/audit-logs | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AuditLogViewer / /admin/audit-logs | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AuditLogViewer / /admin/audit-logs | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AuditLogViewer / /admin/audit-logs | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditLogViewer / /admin/audit-logs | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AuditLogViewer / /admin/audit-logs | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AuditSearch / /admin/audit-search | AuditSearchSnapshotController_search | GET /api/v1/audit/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:105 |
 | AuditSearch / /admin/audit-search | AuditSearchSnapshotController_createSnapshot | POST /api/v1/audit/search/snapshots | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:122 |
-| AuditSearch / /admin/audit-search | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AuditSearch / /admin/audit-search | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AuditSearch / /admin/audit-search | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AuditSearch / /admin/audit-search | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AuditSearch / /admin/audit-search | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AuditSearch / /admin/audit-search | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AuditSearch / /admin/audit-search | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AuditSearch / /admin/audit-search | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AuditSearch / /admin/audit-search | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditSearch / /admin/audit-search | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AuditSearch / /admin/audit-search | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AuditSearch / /admin/audit-search | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -984,15 +984,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /admin/classes | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | ClassesManagement / /admin/classes | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | ClassesManagement / /admin/classes | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| ClassesManagement / /admin/classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ClassesManagement / /admin/classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ClassesManagement / /admin/classes | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ClassesManagement / /admin/classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /admin/classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ClassesManagement / /admin/classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ClassesManagement / /admin/classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ClassesManagement / /admin/classes | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ClassesManagement / /admin/classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /admin/classes | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /admin/classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ClassesManagement / /admin/classes | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1139,15 +1139,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | SettingsIntegrationsController_findWhatsappSettings | GET /api/v1/settings/integrations/whatsapp | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/integrations.ts:130 |
 | AdminDashboard / /admin/dashboard | SettingsIntegrationsController_findSmsSettings | GET /api/v1/settings/integrations/sms | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/integrations.ts:37 |
 | AdminDashboard / /admin/dashboard | StaffController_findAll | GET /api/v1/staff | — | no | UNCATALOGUED | apps/portal/src/lib/api/staff/crud.ts:133 |
-| AdminDashboard / /admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AdminDashboard / /admin/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AdminDashboard / /admin/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AdminDashboard / /admin/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AdminDashboard / /admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AdminDashboard / /admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AdminDashboard / /admin/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AdminDashboard / /admin/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AdminDashboard / /admin/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AdminDashboard / /admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1279,15 +1279,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
 | Enrollment / /admin/enrollment | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Enrollment / /admin/enrollment | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| Enrollment / /admin/enrollment | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Enrollment / /admin/enrollment | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Enrollment / /admin/enrollment | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Enrollment / /admin/enrollment | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Enrollment / /admin/enrollment | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Enrollment / /admin/enrollment | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Enrollment / /admin/enrollment | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Enrollment / /admin/enrollment | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Enrollment / /admin/enrollment | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Enrollment / /admin/enrollment | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Enrollment / /admin/enrollment | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Enrollment / /admin/enrollment | EntitlementsQuotaController_checkQuota | GET /api/v1/entitlements/quota/check | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/quotaService.ts:29 |
 | Enrollment / /admin/enrollment | EntitlementsQuotaController_incrementUsage | POST /api/v1/entitlements/quota/increment | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/quotaService.ts:49 |
 | Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
@@ -1330,15 +1330,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentManager / /admin/enrollments | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:92 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsClassQueriesController_findByClass | GET /api/v1/enrollments/class/:classSectionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:98 |
 | EnrollmentManager / /admin/enrollments | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:98 |
-| EnrollmentManager / /admin/enrollments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| EnrollmentManager / /admin/enrollments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| EnrollmentManager / /admin/enrollments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| EnrollmentManager / /admin/enrollments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| EnrollmentManager / /admin/enrollments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| EnrollmentManager / /admin/enrollments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| EnrollmentManager / /admin/enrollments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| EnrollmentManager / /admin/enrollments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| EnrollmentManager / /admin/enrollments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentManager / /admin/enrollments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| EnrollmentManager / /admin/enrollments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1350,15 +1350,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:91 |
 | GradeLevelManagement / /admin/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeLevelManagement / /admin/grade-levels | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeLevelManagement / /admin/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeLevelManagement / /admin/grade-levels | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1366,15 +1366,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| RoleGrantsPage / /admin/role-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| RoleGrantsPage / /admin/role-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| RoleGrantsPage / /admin/role-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| RoleGrantsPage / /admin/role-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RoleGrantsPage / /admin/role-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| RoleGrantsPage / /admin/role-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| RoleGrantsPage / /admin/role-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| RoleGrantsPage / /admin/role-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| RoleGrantsPage / /admin/role-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RoleGrantsPage / /admin/role-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1397,15 +1397,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SchoolSettings / /admin/school-settings | CommunicationSettingsController_getSettings | GET /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/tenant-wide-refusal.ts:35 |
 | SchoolSettings / /admin/school-settings | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SchoolSettings / /admin/school-settings | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SchoolSettings / /admin/school-settings | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SchoolSettings / /admin/school-settings | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SchoolSettings / /admin/school-settings | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SchoolSettings / /admin/school-settings | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SchoolSettings / /admin/school-settings | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SchoolSettings / /admin/school-settings | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SchoolSettings / /admin/school-settings | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1420,15 +1420,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:191 |
 | SubjectCatalog / /admin/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SubjectCatalog / /admin/subjects | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| SubjectCatalog / /admin/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SubjectCatalog / /admin/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SubjectCatalog / /admin/subjects | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SubjectCatalog / /admin/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalog / /admin/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SubjectCatalog / /admin/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SubjectCatalog / /admin/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SubjectCatalog / /admin/subjects | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SubjectCatalog / /admin/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalog / /admin/subjects | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalog / /admin/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1436,15 +1436,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | UsersRoles / /admin/users-roles | UserRolesController_updateAccount | PUT /api/v1/user-roles/:id/account | — | no | UNCATALOGUED | apps/portal/src/components/admin/EditUserRoleDialog.tsx:63 |
 | UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:129 |
 | UsersRoles / /admin/users-roles | IdentityRecoveryAssistController_issue | POST /api/v1/identity/users/:userId/recovery-link | identity.recovery_link.issue | no | NOT-ENABLED | apps/portal/src/lib/api/identity/identity-links-api.ts:49 |
-| UsersRoles / /admin/users-roles | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| UsersRoles / /admin/users-roles | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| UsersRoles / /admin/users-roles | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| UsersRoles / /admin/users-roles | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| UsersRoles / /admin/users-roles | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| UsersRoles / /admin/users-roles | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| UsersRoles / /admin/users-roles | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| UsersRoles / /admin/users-roles | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| UsersRoles / /admin/users-roles | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| UsersRoles / /admin/users-roles | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| UsersRoles / /admin/users-roles | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | UsersRoles / /admin/users-roles | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1510,15 +1510,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | ConfiguredSessionMark / /attendance/configured/mark | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | ConfiguredSessionMark / /attendance/configured/mark | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /attendance/configured/mark | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1687,15 +1687,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | MarkAttendance / /attendance/mark/:classId | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MarkAttendance / /attendance/mark/:classId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | MarkAttendance / /attendance/mark/:classId | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | MarkAttendance / /attendance/mark/:classId | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | MarkAttendance / /attendance/mark/:classId | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -1707,15 +1707,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendancePolicyAdmin / /attendance/policy | AttendancePolicyController_publish | POST /api/v1/attendance/policies/:id/publish | attendance.policy.publish | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:146 |
 | AttendancePolicyAdmin / /attendance/policy | AttendancePolicyController_current | GET /api/v1/attendance/policies/current | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance-configured.ts:157 |
 | AttendancePolicyAdmin / /attendance/policy | AttendancePolicyController_list | GET /api/v1/attendance/policies | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance-configured.ts:170 |
-| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AttendancePolicyAdmin / /attendance/policy | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1734,29 +1734,29 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | AttendanceSessionDetail / /attendance/session/:id | AttendanceSessionsController_getSession | GET /api/v1/attendance/sessions/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance.ts:291 |
-| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AttendanceStatsDashboard / /attendance/stats | AttendanceStatsController_getSchoolStats | GET /api/v1/attendance/stats/school | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendanceStats.ts:58 |
-| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AttendanceStatsDashboard / /attendance/stats | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1770,15 +1770,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceTracker / /attendance/tracker | AttendanceController_findAllRecords | GET /api/v1/attendance/records | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendance.ts:84 |
 | AttendanceTracker / /attendance/tracker | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AttendanceTracker / /attendance/tracker | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| AttendanceTracker / /attendance/tracker | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AttendanceTracker / /attendance/tracker | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AttendanceTracker / /attendance/tracker | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AttendanceTracker / /attendance/tracker | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AttendanceTracker / /attendance/tracker | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AttendanceTracker / /attendance/tracker | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AttendanceTracker / /attendance/tracker | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AttendanceTracker / /attendance/tracker | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AttendanceTracker / /attendance/tracker | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceTracker / /attendance/tracker | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AttendanceTracker / /attendance/tracker | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AttendanceTracker / /attendance/tracker | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1797,15 +1797,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Auth / /auth | MfaCeremonyController_remove | POST /api/v1/auth/mfa/remove | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | Auth / /auth | MfaCeremonyController_replace | POST /api/v1/auth/mfa/replace | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | Auth / /auth | AuthIdentityController_triggerReauth | POST /api/v1/auth/identity/:userId/reauth | — | no | UNCATALOGUED | apps/portal/src/lib/auth/usernameAuth.ts:144 |
-| Auth / /auth | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Auth / /auth | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Auth / /auth | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Auth / /auth | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Auth / /auth | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Auth / /auth | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Auth / /auth | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Auth / /auth | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Auth / /auth | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Auth / /auth | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Auth / /auth | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Auth / /auth | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Auth / /auth | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Auth / /auth | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | Auth / /auth | RecoveryCeremonyController_startRecovery | POST /api/v1/auth/web-session/recovery/start | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:187 |
 | Auth / /auth | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:233 |
@@ -1828,15 +1828,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MfaCeremonyPage / /auth/mfa | MfaCeremonyController_enrol | POST /api/v1/auth/mfa/enroll | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | MfaCeremonyPage / /auth/mfa | MfaCeremonyController_remove | POST /api/v1/auth/mfa/remove | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | MfaCeremonyPage / /auth/mfa | MfaCeremonyController_replace | POST /api/v1/auth/mfa/replace | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
-| MfaCeremonyPage / /auth/mfa | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| MfaCeremonyPage / /auth/mfa | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| MfaCeremonyPage / /auth/mfa | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| MfaCeremonyPage / /auth/mfa | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| MfaCeremonyPage / /auth/mfa | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| MfaCeremonyPage / /auth/mfa | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| MfaCeremonyPage / /auth/mfa | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| MfaCeremonyPage / /auth/mfa | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| MfaCeremonyPage / /auth/mfa | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| MfaCeremonyPage / /auth/mfa | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | MfaCeremonyPage / /auth/mfa | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:233 |
 | MfaCeremonyPage / /auth/mfa | WebSessionMfaCeremonyController_replace | POST /api/v1/auth/web-session/mfa/replace | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:233 |
@@ -1848,15 +1848,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | MfaCeremonyPage / /auth/mfa | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | MfaCeremonyPage / /auth/mfa | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ResetPassword / /auth/recovery | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ResetPassword / /auth/recovery | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ResetPassword / /auth/recovery | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ResetPassword / /auth/recovery | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /auth/recovery | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ResetPassword / /auth/recovery | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ResetPassword / /auth/recovery | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ResetPassword / /auth/recovery | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ResetPassword / /auth/recovery | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /auth/recovery | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:219 |
 | ResetPassword / /auth/recovery | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:220 |
@@ -1864,15 +1864,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ResetPassword / /auth/recovery | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ResetPassword / /auth/recovery | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| SetupAccount / /auth/setup | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SetupAccount / /auth/setup | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SetupAccount / /auth/setup | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SetupAccount / /auth/setup | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SetupAccount / /auth/setup | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SetupAccount / /auth/setup | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SetupAccount / /auth/setup | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SetupAccount / /auth/setup | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SetupAccount / /auth/setup | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SetupAccount / /auth/setup | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SetupAccount / /auth/setup | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SetupAccount / /auth/setup | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SetupAccount / /auth/setup | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:219 |
 | SetupAccount / /auth/setup | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:220 |
@@ -1895,15 +1895,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /classes | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | ClassesManagement / /classes | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | ClassesManagement / /classes | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| ClassesManagement / /classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ClassesManagement / /classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ClassesManagement / /classes | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ClassesManagement / /classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassesManagement / /classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ClassesManagement / /classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ClassesManagement / /classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ClassesManagement / /classes | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ClassesManagement / /classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /classes | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassesManagement / /classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ClassesManagement / /classes | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1917,15 +1917,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:191 |
 | SubjectCatalogManager / /curriculum/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SubjectCatalogManager / /curriculum/subjects | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1939,15 +1939,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | DashboardPage / /dashboard | EntitlementsSubscriptionController_getPlanFeatures | GET /api/v1/entitlements/plans/:planId/features | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:137 |
 | DashboardPage / /dashboard | BillingPlansController_getPlanTier | GET /api/v1/billing/plans/:planId/tier | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:175 |
 | DashboardPage / /dashboard | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:189 |
-| DashboardPage / /dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| DashboardPage / /dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| DashboardPage / /dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| DashboardPage / /dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| DashboardPage / /dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| DashboardPage / /dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| DashboardPage / /dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| DashboardPage / /dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| DashboardPage / /dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| DashboardPage / /dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| DashboardPage / /dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | DashboardPage / /dashboard | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | DashboardPage / /dashboard | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | DashboardPage / /dashboard | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -1958,15 +1958,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_get | GET /api/v1/finance/settlements/:id | finance.settlement.get | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:105 |
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_prepare | POST /api/v1/finance/corrections | finance.correction.prepare | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:115 |
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_decide | POST /api/v1/finance/corrections/:id/approve | finance.correction.approve | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:130 |
-| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1974,56 +1974,56 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceSettlementsController_decide | POST /api/v1/finance/corrections/:id/approve | finance.correction.approve | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:130 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceCorrectionsController_list | GET /api/v1/finance/corrections | finance.correction.list | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:151 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceCorrectionsController_get | GET /api/v1/finance/corrections/:id | finance.correction.get | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:157 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | LedgerReportsPage / /finance/adjustments/reports | FinanceLedgerReportsController_view | GET /api/v1/finance/ledger-reports/:kind | finance.report.view | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:171 |
-| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | FinanceSettlementsController_record | POST /api/v1/finance/settlements/manual | finance.settlement.record_manual | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:98 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2032,15 +2032,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_publishFeePolicy | POST /api/v1/finance/fee-policy-drafts/:id/publish | finance.fee_policy.publish | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:128 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:80 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_createFeePolicy | POST /api/v1/finance/fee-policy-drafts | finance.fee_policy_draft.create | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:91 |
-| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2048,15 +2048,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_list | GET /api/v1/finance/fee-items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/fee-item-api.ts:27 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_create | POST /api/v1/finance/fee-items | finance.fee_item.create | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:35 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_supersede | POST /api/v1/finance/fee-items/:id/supersede | finance.fee_item.supersede | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:47 |
-| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2066,15 +2066,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_resume | POST /api/v1/finance/obligation-batches/:id/resume | finance.obligation.batch.resume | yes | OK | apps/portal/src/pages/finance/collection/collection-batch-api.ts:63 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_read | GET /api/v1/finance/obligation-batches/:id | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:75 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_items | GET /api/v1/finance/obligation-batches/:id/items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:86 |
-| ReversalsPage / /finance/collection/reversals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ReversalsPage / /finance/collection/reversals | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ReversalsPage / /finance/collection/reversals | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ReversalsPage / /finance/collection/reversals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReversalsPage / /finance/collection/reversals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ReversalsPage / /finance/collection/reversals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ReversalsPage / /finance/collection/reversals | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ReversalsPage / /finance/collection/reversals | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ReversalsPage / /finance/collection/reversals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReversalsPage / /finance/collection/reversals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2082,15 +2082,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_list | GET /api/v1/finance/reversals | finance.reversal.list | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:112 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_request | POST /api/v1/finance/reversals | finance.reversal.record | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:81 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_decide | POST /api/v1/finance/reversals/:id/decision | finance.reversal.decide | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:97 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2143,15 +2143,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FinanceDashboard / /finance/dashboard | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | FinanceDashboard / /finance/dashboard | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | FinanceDashboard / /finance/dashboard | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| FinanceDashboard / /finance/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| FinanceDashboard / /finance/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| FinanceDashboard / /finance/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| FinanceDashboard / /finance/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceDashboard / /finance/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| FinanceDashboard / /finance/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| FinanceDashboard / /finance/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| FinanceDashboard / /finance/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| FinanceDashboard / /finance/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceDashboard / /finance/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceDashboard / /finance/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FinanceDashboard / /finance/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2338,43 +2338,43 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
 | InvoicesPage / /finance/invoices | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | InvoicesPage / /finance/invoices | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| InvoicesPage / /finance/invoices | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| InvoicesPage / /finance/invoices | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| InvoicesPage / /finance/invoices | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| InvoicesPage / /finance/invoices | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoicesPage / /finance/invoices | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| InvoicesPage / /finance/invoices | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| InvoicesPage / /finance/invoices | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| InvoicesPage / /finance/invoices | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| InvoicesPage / /finance/invoices | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoicesPage / /finance/invoices | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoicesPage / /finance/invoices | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | InvoicesPage / /finance/invoices | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | InvoicesPage / /finance/invoices | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PaymentsReceipts / /finance/payments | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
-| PaymentsReceipts / /finance/payments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PaymentsReceipts / /finance/payments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PaymentsReceipts / /finance/payments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PaymentsReceipts / /finance/payments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PaymentsReceipts / /finance/payments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PaymentsReceipts / /finance/payments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PaymentsReceipts / /finance/payments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PaymentsReceipts / /finance/payments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PaymentsReceipts / /finance/payments | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PaymentsReceipts / /finance/payments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PaymentsReceipts / /finance/payments-receipts | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
-| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PaymentsReceipts / /finance/payments-receipts | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2383,15 +2383,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FinanceReports / /finance/reports | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | FinanceReports / /finance/reports | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | FinanceReports / /finance/reports | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
-| FinanceReports / /finance/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| FinanceReports / /finance/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| FinanceReports / /finance/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| FinanceReports / /finance/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| FinanceReports / /finance/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| FinanceReports / /finance/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| FinanceReports / /finance/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| FinanceReports / /finance/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| FinanceReports / /finance/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceReports / /finance/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| FinanceReports / /finance/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FinanceReports / /finance/reports | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2532,15 +2532,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscriptions.ts:261 |
 | StudentFinancialSummary / /finance/student-summary | FinanceAnalyticsController_monthlyRevenue | GET /api/v1/finance/analytics/monthly-revenue | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscriptions.ts:98 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReportsController_reportByTerm | GET /api/v1/finance/reports/by-term | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/term-report-pages.ts:230 |
-| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| StudentFinancialSummary / /finance/student-summary | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | StudentFinancialSummary / /finance/student-summary | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2672,15 +2672,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | AssessmentDetail / /grades/assessment/:id | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AssessmentDetail / /grades/assessment/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AssessmentDetail / /grades/assessment/:id | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | AssessmentDetail / /grades/assessment/:id | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | AssessmentDetail / /grades/assessment/:id | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -2694,15 +2694,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationBulkController_confirm | POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:208 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationGradesController_draftCohort | GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort | publication.grade.draft.cohort.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:249 |
 | ClassGradeEntry / /grades/class-entry | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:39 |
-| ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ClassGradeEntry / /grades/class-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ClassGradeEntry / /grades/class-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ClassGradeEntry / /grades/class-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ClassGradeEntry / /grades/class-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ClassGradeEntry / /grades/class-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ClassGradeEntry / /grades/class-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2722,15 +2722,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | GpaProjectionController_current | GET /api/v1/grades/gpa-projections/students/:studentId/current | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:144 |
 | GradesManager / /grades/manager | GpaProjectionController_publish | POST /api/v1/grades/gpa-projections/students/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:149 |
 | GradesManager / /grades/manager | TranscriptReadinessController_check | GET /api/v1/grades/transcript-readiness/:operation | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:158 |
-| GradesManager / /grades/manager | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradesManager / /grades/manager | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradesManager / /grades/manager | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradesManager / /grades/manager | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradesManager / /grades/manager | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradesManager / /grades/manager | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradesManager / /grades/manager | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradesManager / /grades/manager | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradesManager / /grades/manager | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradesManager / /grades/manager | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradesManager / /grades/manager | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradesManager / /grades/manager | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2793,15 +2793,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |
 | GradeScaleSnapshotPage / /grading/scale | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeScaleSnapshotPage / /grading/scale | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2864,15 +2864,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeVerificationPage / /grading/verification | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |
 | GradeVerificationPage / /grading/verification | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeVerificationPage / /grading/verification | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| GradeVerificationPage / /grading/verification | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeVerificationPage / /grading/verification | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeVerificationPage / /grading/verification | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeVerificationPage / /grading/verification | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeVerificationPage / /grading/verification | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeVerificationPage / /grading/verification | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeVerificationPage / /grading/verification | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeVerificationPage / /grading/verification | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeVerificationPage / /grading/verification | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeVerificationPage / /grading/verification | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -2888,15 +2888,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | IdentityAcceptInvitationPage / /identity/accept | MfaCeremonyController_remove | POST /api/v1/auth/mfa/remove | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | IdentityAcceptInvitationPage / /identity/accept | MfaCeremonyController_replace | POST /api/v1/auth/mfa/replace | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/web-session.ts:99 |
 | IdentityAcceptInvitationPage / /identity/accept | IdentityInvitationsController_accept | POST /api/v1/identity/invitations/accept | — | no | UNCATALOGUED | apps/portal/src/lib/api/identity/identity-api.ts:96 |
-| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | IdentityAcceptInvitationPage / /identity/accept | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:233 |
 | IdentityAcceptInvitationPage / /identity/accept | WebSessionMfaCeremonyController_replace | POST /api/v1/auth/web-session/mfa/replace | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:233 |
@@ -2955,15 +2955,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | IdentityInvitationsPage / /identity/invitations | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | IdentityInvitationsPage / /identity/invitations | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | IdentityInvitationsPage / /identity/invitations | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| IdentityInvitationsPage / /identity/invitations | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | IdentityInvitationsPage / /identity/invitations | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3240,15 +3240,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | InvoiceDetail / /invoice/:id | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| InvoiceDetail / /invoice/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| InvoiceDetail / /invoice/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| InvoiceDetail / /invoice/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| InvoiceDetail / /invoice/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| InvoiceDetail / /invoice/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| InvoiceDetail / /invoice/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| InvoiceDetail / /invoice/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| InvoiceDetail / /invoice/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| InvoiceDetail / /invoice/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoiceDetail / /invoice/:id | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| InvoiceDetail / /invoice/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | InvoiceDetail / /invoice/:id | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | InvoiceDetail / /invoice/:id | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | InvoiceDetail / /invoice/:id | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -3260,30 +3260,30 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformAdminDashboard / /platform-admin | PlatformController_getQuotaBreaches | GET /api/v1/platform/quota-breaches | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/dashboard.ts:199 |
 | PlatformAdminDashboard / /platform-admin | PlatformRevenueController_getDashboardTenants | GET /api/v1/platform/dashboard/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:113 |
 | PlatformAdminDashboard / /platform-admin | PlatformRevenueController_getPaymentIssues | GET /api/v1/platform/dashboard/payment-issues | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:120 |
-| PlatformAdminDashboard / /platform-admin | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PlatformAdminDashboard / /platform-admin | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PlatformAdminDashboard / /platform-admin | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PlatformAdminDashboard / /platform-admin | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PlatformAdminDashboard / /platform-admin | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PlatformAdminDashboard / /platform-admin | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PlatformAdminDashboard / /platform-admin | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PlatformAdminDashboard / /platform-admin | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PlatformAdminDashboard / /platform-admin | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PlatformAdminDashboard / /platform-admin | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | AuditSearchSnapshotController_search | GET /api/v1/audit/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:105 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | AuditSearchSnapshotController_createSnapshot | POST /api/v1/audit/search/snapshots | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:122 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3292,15 +3292,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformController_getQuotaBreaches | GET /api/v1/platform/quota-breaches | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/dashboard.ts:199 |
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformRevenueController_getDashboardTenants | GET /api/v1/platform/dashboard/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:113 |
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformRevenueController_getPaymentIssues | GET /api/v1/platform/dashboard/payment-issues | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:120 |
-| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformAdminDashboard / /platform-admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3308,15 +3308,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformGrantsPage / /platform-admin/platform-grants | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3324,15 +3324,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformGrantsPage / /platform-admin/platform-grants | RoleGrantsController_issuePlatform | POST /api/v1/access/role-grants/platform | — | no | UNCATALOGUED | apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:29 |
 | PlatformGrantsPage / /platform-admin/platform-grants | RoleGrantsController_revokePlatform | POST /api/v1/access/role-grants/platform/:id/revocations | — | no | UNCATALOGUED | apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:29 |
 | Subscriptions / /platform-admin/subscriptions | PlatformTenantsController_getSubscriptionSummary | GET /api/v1/platform/subscriptions/summary | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/subscription-summary.ts:22 |
-| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Subscriptions / /platform-admin/subscriptions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Subscriptions / /platform-admin/subscriptions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3343,28 +3343,28 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Tenants / /platform-admin/tenants | PlatformTenantsController_getTenants | GET /api/v1/platform/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/tenant-pages.ts:9 |
 | Tenants / /platform-admin/tenants | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Tenants / /platform-admin/tenants | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| Tenants / /platform-admin/tenants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Tenants / /platform-admin/tenants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Tenants / /platform-admin/tenants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Tenants / /platform-admin/tenants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Tenants / /platform-admin/tenants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Tenants / /platform-admin/tenants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Tenants / /platform-admin/tenants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Tenants / /platform-admin/tenants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Tenants / /platform-admin/tenants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Tenants / /platform-admin/tenants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Tenants / /platform-admin/tenants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Tenants / /platform-admin/tenants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | Tenants / /platform-admin/tenants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3384,15 +3384,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantById | GET /api/v1/platform/tenants/:id | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3532,15 +3532,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
@@ -3548,15 +3548,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3564,15 +3564,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_readExit | GET /api/v1/access/exits/:id | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:225 |
 | ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_scheduleExit | POST /api/v1/access/exits | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:236 |
 | ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_check | POST /api/v1/access/permissions/check | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:54 |
-| AccessGrants / /principal/access/grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| AccessGrants / /principal/access/grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| AccessGrants / /principal/access/grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| AccessGrants / /principal/access/grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| AccessGrants / /principal/access/grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| AccessGrants / /principal/access/grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| AccessGrants / /principal/access/grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| AccessGrants / /principal/access/grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| AccessGrants / /principal/access/grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AccessGrants / /principal/access/grants | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AccessGrants / /principal/access/grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AccessGrants / /principal/access/grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3783,15 +3783,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | PrincipalDashboard / /principal/dashboard | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | PrincipalDashboard / /principal/dashboard | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| PrincipalDashboard / /principal/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PrincipalDashboard / /principal/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PrincipalDashboard / /principal/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PrincipalDashboard / /principal/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalDashboard / /principal/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PrincipalDashboard / /principal/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PrincipalDashboard / /principal/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PrincipalDashboard / /principal/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PrincipalDashboard / /principal/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalDashboard / /principal/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PrincipalDashboard / /principal/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -3856,43 +3856,43 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeRelease / /principal/grade-release | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | GradeRelease / /principal/grade-release | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | GradeRelease / /principal/grade-release | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| GradeRelease / /principal/grade-release | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeRelease / /principal/grade-release | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeRelease / /principal/grade-release | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeRelease / /principal/grade-release | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeRelease / /principal/grade-release | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeRelease / /principal/grade-release | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeRelease / /principal/grade-release | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeRelease / /principal/grade-release | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeRelease / /principal/grade-release | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeRelease / /principal/grade-release | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeRelease / /principal/grade-release | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeRelease / /principal/grade-release | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeRelease / /principal/grade-release | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| PrincipalReports / /principal/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| PrincipalReports / /principal/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| PrincipalReports / /principal/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| PrincipalReports / /principal/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| PrincipalReports / /principal/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| PrincipalReports / /principal/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| PrincipalReports / /principal/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| PrincipalReports / /principal/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| PrincipalReports / /principal/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalReports / /principal/reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| PrincipalReports / /principal/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | PrincipalReports / /principal/reports | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PrincipalReports / /principal/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ReportProjectionView / /principal/reports/projections/:projection | ReportProjectionController_view | GET /api/v1/reports/:projection | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-reports.ts:107 |
 | ReportProjectionView / /principal/reports/projections/:projection | ReportTemplatesController_getReportTemplates | GET /api/v1/reports/templates | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-reports.ts:107 |
-| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4067,21 +4067,21 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Reports / /reports | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | Reports / /reports | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| Reports / /reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Reports / /reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Reports / /reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Reports / /reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Reports / /reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Reports / /reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Reports / /reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Reports / /reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Reports / /reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Reports / /reports | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Reports / /reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Reports / /reports | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | Reports / /reports | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | Reports / /reports | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
-| Reports / /reports | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:116 |
-| Reports / /reports | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:145 |
-| Reports / /reports | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:93 |
+| Reports / /reports | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:113 |
+| Reports / /reports | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:136 |
+| Reports / /reports | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:165 |
 | Reports / /reports | (no generated operation) | GET /api/v1/reports/transcript-data/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/pdf/pdf-generator/academic.ts:134 |
 | Reports / /reports | (no generated operation) | GET /api/v1/reports/timetable-data/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/pdf/pdf-generator/academic.ts:196 |
 | Reports / /reports | (no generated operation) | GET /api/v1/reports/report-card-data/:dynamic/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/pdf/pdf-generator/academic.ts:25 |
@@ -4091,15 +4091,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Reports / /reports | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | Reports / /reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ResetPassword / /reset-password | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ResetPassword / /reset-password | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ResetPassword / /reset-password | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ResetPassword / /reset-password | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ResetPassword / /reset-password | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ResetPassword / /reset-password | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ResetPassword / /reset-password | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ResetPassword / /reset-password | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ResetPassword / /reset-password | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ResetPassword / /reset-password | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ResetPassword / /reset-password | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ResetPassword / /reset-password | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ResetPassword / /reset-password | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178 |
 | ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:219 |
 | ResetPassword / /reset-password | (no generated operation) | GET /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-ceremonies-client.ts:220 |
@@ -4171,15 +4171,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagementDashboard / /security/sessions | SecurityMfaMethodsController_verifyMethod | POST /api/v1/security/mfa/methods/:mfaId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:84 |
 | SessionManagementDashboard / /security/sessions | SecurityMfaMethodsController_removeMethod | DELETE /api/v1/security/mfa/methods/:mfaId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:88 |
 | SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
-| SessionManagementDashboard / /security/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SessionManagementDashboard / /security/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SessionManagementDashboard / /security/sessions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SessionManagementDashboard / /security/sessions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SessionManagementDashboard / /security/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagementDashboard / /security/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SessionManagementDashboard / /security/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SessionManagementDashboard / /security/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SessionManagementDashboard / /security/sessions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SessionManagementDashboard / /security/sessions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SessionManagementDashboard / /security/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagementDashboard / /security/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SessionManagementDashboard / /security/sessions | WebNativeCredentialsController_list | GET /api/v1/auth/web-session/sessions | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-sessions-client.ts:190 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | POST /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-sessions-client.ts:235 |
@@ -4253,15 +4253,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagement / /settings/sessions | SecurityMfaMethodsController_removeMethod | DELETE /api/v1/security/mfa/methods/:mfaId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:88 |
 | SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SessionManagement / /settings/sessions | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| SessionManagement / /settings/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| SessionManagement / /settings/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| SessionManagement / /settings/sessions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| SessionManagement / /settings/sessions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| SessionManagement / /settings/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| SessionManagement / /settings/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| SessionManagement / /settings/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| SessionManagement / /settings/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| SessionManagement / /settings/sessions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| SessionManagement / /settings/sessions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| SessionManagement / /settings/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| SessionManagement / /settings/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | SessionManagement / /settings/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | SessionManagement / /settings/sessions | WebNativeCredentialsController_list | GET /api/v1/auth/web-session/sessions | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-sessions-client.ts:190 |
 | SessionManagement / /settings/sessions | (no generated operation) | POST /api/v1/auth/web-session:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-sessions-client.ts:235 |
@@ -4447,21 +4447,21 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
 | Students / /students | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Students / /students | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| Students / /students | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| Students / /students | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| Students / /students | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| Students / /students | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| Students / /students | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| Students / /students | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| Students / /students | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| Students / /students | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| Students / /students | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Students / /students | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| Students / /students | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | Students / /students | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
 | Students / /students | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
 | Students / /students | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
-| Students / /students | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:116 |
-| Students / /students | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:145 |
-| Students / /students | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:93 |
+| Students / /students | FeatureFlagsController_getAllFlags | GET /api/v1/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:113 |
+| Students / /students | (no generated operation) | GET /api/v1/platform/feature-flags | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:136 |
+| Students / /students | FeatureFlagsController_updateFlag | PATCH /api/v1/feature-flags/:key | — | no | UNCATALOGUED | apps/portal/src/lib/featureFlags.ts:165 |
 | Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Students / /students | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4471,15 +4471,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | LearnerOnboardPage / /students/onboard | LearnerOnboardController_onboard | POST /api/v1/schools/:organizationId/learner-onboarding | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-onboard.ts:84 |
 | LearnerOnboardPage / /students/onboard | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-onboard.ts:98 |
-| LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| LearnerOnboardPage / /students/onboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| LearnerOnboardPage / /students/onboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| LearnerOnboardPage / /students/onboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| LearnerOnboardPage / /students/onboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| LearnerOnboardPage / /students/onboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| LearnerOnboardPage / /students/onboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LearnerOnboardPage / /students/onboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4498,15 +4498,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_items | GET /api/v1/enrollments/batches/:batchId/items | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:202 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_cancel | POST /api/v1/enrollments/batches/:batchId/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:212 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchSupersedeController_supersede | POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:226 |
-| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4562,15 +4562,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAssessments / /teacher/assessments | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
 | TeacherAssessments / /teacher/assessments | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TeacherAssessments / /teacher/assessments | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| TeacherAssessments / /teacher/assessments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| TeacherAssessments / /teacher/assessments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| TeacherAssessments / /teacher/assessments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| TeacherAssessments / /teacher/assessments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAssessments / /teacher/assessments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| TeacherAssessments / /teacher/assessments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| TeacherAssessments / /teacher/assessments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| TeacherAssessments / /teacher/assessments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| TeacherAssessments / /teacher/assessments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAssessments / /teacher/assessments | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAssessments / /teacher/assessments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4648,15 +4648,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAttendance / /teacher/attendance | TimetableEntriesController_getAvailableSlots | GET /api/v1/timetables/available-slots | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:76 |
 | TeacherAttendance / /teacher/attendance | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TeacherAttendance / /teacher/attendance | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
-| TeacherAttendance / /teacher/attendance | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| TeacherAttendance / /teacher/attendance | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| TeacherAttendance / /teacher/attendance | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| TeacherAttendance / /teacher/attendance | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherAttendance / /teacher/attendance | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| TeacherAttendance / /teacher/attendance | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| TeacherAttendance / /teacher/attendance | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| TeacherAttendance / /teacher/attendance | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| TeacherAttendance / /teacher/attendance | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAttendance / /teacher/attendance | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherAttendance / /teacher/attendance | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | TeacherAttendance / /teacher/attendance | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4722,15 +4722,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | ConfiguredSessionMark / /teacher/attendance/configured | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | ConfiguredSessionMark / /teacher/attendance/configured | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| ConfiguredSessionMark / /teacher/attendance/configured | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4826,15 +4826,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/dashboard | StudentsPagesController_classSection | GET /api/v1/students/:id/class-section | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:37 |
 | TeacherHome / /teacher/dashboard | TimetableEntriesController_checkSlotConflicts | POST /api/v1/timetables/check-slot-conflicts | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:57 |
 | TeacherHome / /teacher/dashboard | TimetableEntriesController_getAvailableSlots | GET /api/v1/timetables/available-slots | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:76 |
-| TeacherHome / /teacher/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| TeacherHome / /teacher/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| TeacherHome / /teacher/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| TeacherHome / /teacher/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| TeacherHome / /teacher/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| TeacherHome / /teacher/dashboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| TeacherHome / /teacher/dashboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| TeacherHome / /teacher/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4883,15 +4883,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeEntry / /teacher/grade-entry | StudentsPagesController_classSection | GET /api/v1/students/:id/class-section | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:37 |
 | GradeEntry / /teacher/grade-entry | TimetableEntriesController_checkSlotConflicts | POST /api/v1/timetables/check-slot-conflicts | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:57 |
 | GradeEntry / /teacher/grade-entry | TimetableEntriesController_getAvailableSlots | GET /api/v1/timetables/available-slots | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:76 |
-| GradeEntry / /teacher/grade-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeEntry / /teacher/grade-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeEntry / /teacher/grade-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeEntry / /teacher/grade-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntry / /teacher/grade-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeEntry / /teacher/grade-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeEntry / /teacher/grade-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeEntry / /teacher/grade-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeEntry / /teacher/grade-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntry / /teacher/grade-entry | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntry / /teacher/grade-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeEntry / /teacher/grade-entry | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -4899,15 +4899,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:39 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | TeacherAssessmentsController_saveGrades | POST /api/v1/teacher/assessments/:assessmentId/grades | — | no | UNCATALOGUED | apps/portal/src/lib/api/teacher/assessments-and-grades.ts:99 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | TeacherAssessmentsController_getAssessmentRoster | GET /api/v1/teacher/assessments/:assessmentId/roster | — | no | UNCATALOGUED | apps/portal/src/lib/api/teacher/grade-roster-pagination.ts:32 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -5008,15 +5008,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/home | StudentsPagesController_classSection | GET /api/v1/students/:id/class-section | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:37 |
 | TeacherHome / /teacher/home | TimetableEntriesController_checkSlotConflicts | POST /api/v1/timetables/check-slot-conflicts | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:57 |
 | TeacherHome / /teacher/home | TimetableEntriesController_getAvailableSlots | GET /api/v1/timetables/available-slots | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:76 |
-| TeacherHome / /teacher/home | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:156 |
-| TeacherHome / /teacher/home | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:169 |
-| TeacherHome / /teacher/home | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:181 |
-| TeacherHome / /teacher/home | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:197 |
-| TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:78 |
-| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:87 |
-| TeacherHome / /teacher/home | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:87 |
+| TeacherHome / /teacher/home | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
+| TeacherHome / /teacher/home | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
+| TeacherHome / /teacher/home | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
+| TeacherHome / /teacher/home | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:199 |
+| TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:79 |
+| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/login | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/home | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| TeacherHome / /teacher/home | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | TeacherHome / /teacher/home | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |

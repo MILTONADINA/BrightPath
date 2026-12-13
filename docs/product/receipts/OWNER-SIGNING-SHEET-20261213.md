@@ -1,6 +1,9 @@
 # Owner signing sheet — first-school onboarding, 2026-12-13
 
-Status: UNSIGNED. No agent signs, activates, deploys or reads an owner's key.
+Status: remaining packet UNSIGNED. No agent signs, activates, deploys or reads an owner's key.
+
+The merged integration head includes the owner's existing A5 acceptance,
+commit `1a1a1f2b28`. This packet does not create or repeat that signature.
 
 Run from the reviewed BrightPath checkout in your own interactive terminal.
 `OWNER_ALLOWED_SIGNERS_FILE` is the absolute path to your existing
@@ -12,13 +15,13 @@ REJECT.
 
 ## Exact order
 
-1. Amendment 5: approve the four named pre-principal ids and setup-complete as
+1. Amendment 5: inspect the existing owner acceptance of the four named pre-principal ids and setup-complete as
    row 11 acceptance. This does not admit separate invitation accept, mail,
    legacy setup/recovery, or change the three-operation boot baseline.
 
    ```sh
    python3 scripts/sign-owner-receipt.py A5 show
-   python3 scripts/sign-owner-receipt.py A5 ACCEPT --allowed-signers "$OWNER_ALLOWED_SIGNERS_FILE"
+   # Already signed by the owner; do not run ACCEPT again.
    ```
 
 2. TRUST-R5: the bounded TRUST-R4 successor for those four ids. It does not

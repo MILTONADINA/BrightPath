@@ -196,6 +196,14 @@ async function main() {
       'utf8',
     ),
   );
+  // claimRefresh now consumes the parent receipt before provider exchange.
+  // Exercise that real migration too; absence must not masquerade as revocation.
+  await pg.exec(
+    readFileSync(
+      resolve(root, 'supabase/migrations/20261213080000_sec061_refresh_family.sql'),
+      'utf8',
+    ),
+  );
   const links = readFileSync(
     resolve(root, 'supabase/migrations/20261110124522_42_web_ceremonies.sql'),
     'utf8',

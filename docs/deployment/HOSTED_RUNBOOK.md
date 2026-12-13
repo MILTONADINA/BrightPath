@@ -872,8 +872,9 @@ Idempotency-Key: <not required; the intent id is the replay key>
 
 The 201 body carries `setup_link` and `link_shown: true` once, over the
 authenticated operator session (INV-SEC-218). Its exact contract is
-OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md, still unsigned. The typed
-entry grants nothing: until the owner accepts that contract and Amendment 5,
+OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md, still unsigned. Amendment 5
+already carries the owner's acceptance in commit `1a1a1f2b28`; no agent repeats
+that signature. The typed entry grants nothing: until the owner accepts that contract,
 issues TRUST-R5 and signs the frozen profile/artifact/non-boot manifest and
 target-specific activation receipt, the operation stays disabled. The signing
 order is in `docs/product/receipts/OWNER-SIGNING-SHEET-20261213.md`.

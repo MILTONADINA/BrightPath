@@ -1955,6 +1955,39 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-070 — A cached allocation replay MUST identify the replay without repeating the effect
+
+**Applies to:** allocation intent replays and the shared idempotency response
+cache serving money mutations with a top-level boolean `replayed` marker.
+
+**Normative:** A sequential replay MUST return the original allocation result
+and `replayed: true`, whether served by the domain intent lookup or the shared
+response cache. A completed cache hit MUST NOT invoke the handler, append
+another allocation or audit fact, or change invoice paid/balance/status columns.
+The cache MUST preserve every other result field and its stored original
+response. Responses without a top-level boolean replay marker MUST retain
+their original shape and value; the cache MUST NOT invent such a field.
+Existing principal, scope, request-content and replay-window refusals remain
+authoritative and MUST precede any replay response.
+
+**Falsified by:** a completed cached allocation returned with `replayed: false`;
+a replay adding an allocation/audit fact; rewriting the cached original; or a
+non-marker response gaining a replay field.
+
+**Why:** R3-money-01's service-level replay flag was already correct, but the
+shared interceptor could bypass that branch and return the first response's
+`replayed: false`. Invoice columns alone do not prove absence of a second
+ledger effect, because allocation deliberately leaves those columns unchanged.
+
+**Enforced by:**
+`backend/src/common/interceptors/idempotency.interceptor.spec.ts` and
+`backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts`
+(R3-money-01), using the production controller, allocation service and shared
+interceptor against runner-owned PostgreSQL 17. The focused database command
+is `node scripts/run-pg-effect-fences.mjs --ledger-regression`; its complete
+result check rejects a missing database case or skipped tests. These are
+component proofs, not canonical backend receipts or release approval.
+
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 
 **Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,

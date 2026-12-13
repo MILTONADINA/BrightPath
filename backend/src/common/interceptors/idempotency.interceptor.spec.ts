@@ -408,6 +408,50 @@ describe('IdempotencyInterceptor', () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    it.each([false, true])(
+      'R3-money-01 marks a cached response replayed without changing its result (stored flag %s)',
+      async (replayed) => {
+        const stored = { id: 'allocation-1', amount: '30.00', replayed };
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({
+          response: completed(stored),
+          expires_at: future(),
+        });
+        const handle = jest.fn(() => of({ id: 'second-effect' }));
+        const result = await lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'idempotency-key': 'idem-0001' }),
+            { handle },
+          ),
+        );
+        expect(result).toEqual({ ...stored, replayed: true });
+        expect(stored.replayed).toBe(replayed);
+        expect(handle).not.toHaveBeenCalled();
+        expect(update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([null, undefined, 'result', 7, false, [], { replayed: 'false' }])(
+      'preserves a cached response without a boolean replay marker: %p',
+      async (stored) => {
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({
+          response: completed(stored),
+          expires_at: future(),
+        });
+        const handle = jest.fn(() => of('second-effect'));
+        expect(
+          await lastValueFrom(
+            interceptor.intercept(
+              mockExecutionContext('POST', { 'idempotency-key': 'idem-0001' }),
+              { handle },
+            ),
+          ),
+        ).toEqual(stored);
+        expect(handle).not.toHaveBeenCalled();
+      },
+    );
+
     it('replays only the exact actor/scope/body/query/params tuple', async () => {
       installStatefulStore();
       const baseInputs: RequestInputs = {

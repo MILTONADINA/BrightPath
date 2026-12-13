@@ -214,6 +214,17 @@ export class IdempotencyInterceptor implements NestInterceptor {
         if (res.state === 'stale') throw staleIdempotencyKey();
         if (res.state === 'completed') {
           this.logger.debug(`Idempotency cache hit: ${storageKey}`);
+          // The handler's first result may declare replay provenance. This
+          // cache hit bypasses its domain replay branch (INV-MONEY-070).
+          const response = res.response;
+          if (
+            typeof response === 'object' &&
+            response !== null &&
+            'replayed' in response &&
+            typeof response.replayed === 'boolean'
+          ) {
+            return of({ ...response, replayed: true });
+          }
           return of(res.response);
         }
         if (res.state === 'in_progress') {

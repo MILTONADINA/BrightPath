@@ -20,6 +20,8 @@ import {
   exactInsensitive,
   soleMatch,
 } from './exact-identifier.helper';
+import { recordLockoutEvent } from './session-custody/budget-lockout-event.helper';
+import { MemoryThrottlerStorage } from './session-custody/login-chain.spec-helper';
 
 // AUTH-003 / F2: Prisma compiles `{ equals, mode: 'insensitive' }` to ILIKE, so
 // '_' and '%' in a submitted address were wildcards. These tests attack each
@@ -119,6 +121,44 @@ describe('exact identifier helper', () => {
     expect(soleMatch([1, 2])).toBeNull();
     expect(soleMatch([1])).toBe(1);
   });
+});
+
+describe('INV-SEC-101 lockout tenant attribution', () => {
+  it.each([...WILDCARD_ADDRESSES, 'ALICE+different@school.org'])(
+    'unknown mailbox %s cannot attribute a victim tenant',
+    async (identifier) => {
+      const create = jest.fn().mockResolvedValue({ id: 'fact-1' });
+      const query = jest.fn(
+        async (_sql: TemplateStringsArray, email: string) =>
+          ilike(email, VICTIM.email) ? [{ tenant_id: VICTIM.tenant_id }] : [],
+      );
+      await recordLockoutEvent(
+        {
+          storage: new MemoryThrottlerStorage(),
+          prisma: await prismaOf({
+            $queryRaw: query,
+            control_plane_audit_facts: { create },
+          }),
+        },
+        {
+          routeClass: 'login',
+          ceiling: 'pair',
+          identifier,
+          address: '203.0.113.7',
+          windowSeconds: 900,
+        },
+        {},
+      );
+      expect(query).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            details: expect.objectContaining({ tenant_id: null }),
+          }),
+        }),
+      );
+    },
+  );
 });
 
 describe('F2 recovery lookup (RecoveryService.request)', () => {

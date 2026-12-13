@@ -3,6 +3,7 @@
 // a looser budget fails here, a stricter one is kept by the owner's rule (never loosened).
 import { RateLimitService } from '../cache/rate-limit.service';
 import {
+  emailVerificationIdentifier,
   spendVerificationAttempt,
   VERIFY_MAX_ATTEMPTS,
   VERIFY_WINDOW_SEC,
@@ -30,6 +31,65 @@ function harness() {
 }
 
 describe('email verification verify budget (feature 05, FR-013)', () => {
+  it('admits four distinct leading-plus mailboxes independently for matched verification', async () => {
+    const { rateLimit } = harness();
+    const addresses = [
+      '+alice@school.test',
+      '+bob@school.test',
+      '+carol@school.test',
+      '+dave@school.test',
+    ];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const admitted: boolean[] = [];
+      for (const [index, address] of addresses.entries()) {
+        admitted.push(
+          (
+            await spendVerificationAttempt(
+              rateLimit,
+              emailVerificationIdentifier(address),
+              `challenge-${attempt}-${index}`,
+              true,
+            )
+          ).allowed,
+        );
+      }
+      expect(admitted).toEqual([true, true, true, true]);
+    }
+    for (const [index, address] of addresses.entries()) {
+      expect(
+        await spendVerificationAttempt(
+          rateLimit,
+          emailVerificationIdentifier(address),
+          `challenge-exhausted-${index}`,
+          true,
+        ),
+      ).toMatchObject({ allowed: false, remaining: 0 });
+    }
+  });
+
+  it('shares the matched-verification budget between spellings of the same leading-plus mailbox', async () => {
+    const { rateLimit } = harness();
+    const admitted: boolean[] = [];
+    for (const [index, address] of [
+      '+Alice@School.Test',
+      '+alice@school.test',
+      '＋ＡＬＩＣＥ＠ＳＣＨＯＯＬ．ＴＥＳＴ',
+      '+ALICE@SCHOOL.TEST',
+    ].entries()) {
+      admitted.push(
+        (
+          await spendVerificationAttempt(
+            rateLimit,
+            emailVerificationIdentifier(address),
+            `challenge-spelling-${index}`,
+            true,
+          )
+        ).allowed,
+      );
+    }
+    expect(admitted).toEqual([true, true, true, false]);
+  });
+
   it('SEC-091 shares matched verification attempts across tagged challenges without changing their handles', async () => {
     const { rateLimit, calls } = harness();
     const results: boolean[] = [];

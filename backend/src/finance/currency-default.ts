@@ -1,5 +1,6 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import {
   isSupportedCurrencyCode,
   normalizeCurrencyCode,
@@ -72,10 +73,7 @@ export function sameExplicitCurrency(
  */
 export function exactCurrencyWhere(currency: string, context = 'payment') {
   return {
-    currency: {
-      equals: requireExplicitCurrency(currency, context),
-      mode: 'insensitive' as const,
-    },
+    currency: exactInsensitive(requireExplicitCurrency(currency, context)),
   };
 }
 

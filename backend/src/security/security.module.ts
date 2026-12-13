@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
+import { SecurityLockoutsController } from './security-lockouts.controller';
+import { SecurityLockoutsService } from './security-lockouts.service';
+import { SecurityLockoutsGuard } from './security-lockouts.guard';
 import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityDevicesController } from './security-devices.controller';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
@@ -51,6 +54,7 @@ export const SECURITY_FAMILY_CONTROLLERS = familyControllersInBuild(
   controllers: [
     SecurityController,
     SecurityEventsController,
+    SecurityLockoutsController,
     SecurityMfaController,
     SecurityDevicesController,
     SecurityMfaMethodsController,
@@ -66,6 +70,8 @@ export const SECURITY_FAMILY_CONTROLLERS = familyControllersInBuild(
   ],
   providers: [
     SecurityService,
+    SecurityLockoutsService,
+    SecurityLockoutsGuard,
     SecurityWriteService,
     SecuritySessionsService,
     SecurityMfaService,

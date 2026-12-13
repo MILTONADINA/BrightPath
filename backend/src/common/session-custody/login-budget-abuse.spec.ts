@@ -130,6 +130,11 @@ describe('CTO-LOGIN-BUDGET-001 sign-in budgets through the real guard chain', ()
 
   it('AE-01: Retry-After reports the true remaining time, not the window length', async () => {
     const chain = loginChain();
+    // A familiar source has only the short pair lock. Unfamiliar sources also
+    // need a truthful opening for the longer sub-budget (SEC-090).
+    expect(await chain.attempt(ATTACKER, VICTIM, true)).toEqual({
+      admitted: true,
+    });
     for (let i = 0; i < 6; i += 1) await chain.attempt(ATTACKER, VICTIM);
     const first = await chain.attempt(ATTACKER, VICTIM);
     expect(Number(first.retryAfter)).toBeLessThanOrEqual(900);

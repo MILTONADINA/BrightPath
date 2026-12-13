@@ -564,14 +564,18 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     expect(handlerService.options).not.toHaveBeenCalled();
   });
 
-  it('reports the catalogue gap: no TENANT-scoped BUSINESS_HTTP entry exists', () => {
+  it('pins the tenant business read separately from this school-scoped read', () => {
     const businessHttp = RELEASE_CATALOGUE_ENTRIES.filter(
       (entry) => entry.operation_class === 'BUSINESS_HTTP',
     );
     expect(businessHttp.length).toBeGreaterThan(0);
+    // SEC-090/092 adds the first TENANT business read; re-measured from the
+    // merged catalogue, not a new grant or a change to this school boundary.
     expect(
-      businessHttp.filter((entry) => entry.scope_kind === 'TENANT'),
-    ).toEqual([]);
+      businessHttp
+        .filter((entry) => entry.scope_kind === 'TENANT')
+        .map((entry) => [entry.catalogue_operation_id, entry.binding]),
+    ).toEqual([['security.lockouts.read', 'GET /api/v1/security/lockouts']]);
     expect(
       businessHttp.find(
         (entry) => entry.catalogue_operation_id === CATALOGUE_ID,

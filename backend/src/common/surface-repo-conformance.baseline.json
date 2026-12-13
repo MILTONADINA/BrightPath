@@ -6,7 +6,8 @@
     "tailwindPaths: pre-existing portal Tailwind debt (FR-007). providerClientPaths: the transitional portal direct-Supabase clients CLAUDE.md rule 3 records as a release blocker (FR-009).",
     "surfaceFindings: PWA manifest shortcuts/share_target and a Cache Storage writer that O-27-2 (PWA subset not claimed, no caching worker) leaves unapproved (FR-005).",
     "contractFindings: no projection records the OpenAPI digest it was generated from, packages/shared carries no generated projection, and this read-only check cannot reproduce a tree (FR-011).",
-    "projectionTreeDigests: reviewed digest of each generated tree listed in .openapi-generator/FILES; a regeneration or hand edit changes it and must be re-reviewed."
+    "projectionTreeDigests: reviewed digest of each generated tree listed in .openapi-generator/FILES; a regeneration or hand edit changes it and must be re-reviewed.",
+    "SEC-090/092 landing: canonical Dart 7.20.0 regeneration adds only security.lockouts.read and its declared response models/imports. Re-measured the FILES-based digest with readProjectionIdentity after reviewing the whole generated diff and passing pinned regeneration/check; no debt entry, floor or ceiling changes."
   ],
   "tailwindPaths": [
     "apps/portal/src/pages/admin/BackendHealthDashboard.tsx",
@@ -41,6 +42,6 @@
     "contract_projection_stale|dart:tree"
   ],
   "projectionTreeDigests": {
-    "dart": "sha256:f3a9e75442ed7c20211f54b49db49781895a9e5cf8a3e281f2a3782d0230a229"
+    "dart": "sha256:46cbd7eb387ab55ff740eea089aaa138dd38a8c8f68d7b217770c6e4ac2e424f"
   }
 }

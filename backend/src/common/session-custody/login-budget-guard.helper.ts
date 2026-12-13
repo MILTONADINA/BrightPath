@@ -20,17 +20,15 @@ import { createHash } from 'node:crypto';
 import { clientAddressKey } from '../guards/client-address-key.helper';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import { recordCharge, type BudgetRank } from './budget-ledger.helper';
+import { type RollingStorage } from './rolling-counter.helper';
 import {
-  recordRollingRelease,
-  rollingHit,
-  type RollingStorage,
-} from './rolling-counter.helper';
-import { isFamiliarAddress } from './login-familiar-address.helper';
+  chargeUnfamiliarCeilings,
+  unfamiliarRetryAfter,
+} from './unfamiliar-ceiling-helper';
 import { normalizeBudgetIdentifier } from './budget-identifier.helper';
 import {
   classifyBudgetRoute,
   identifierBudgetKey,
-  unfamiliarBudgetKey,
   type BudgetCeilings,
   type BudgetCounts,
   type BudgetRouteClass,
@@ -198,6 +196,8 @@ export interface BudgetStep {
   readonly counts: BudgetCounts;
   /** True time left on the counter of the step that decided the verdict. */
   readonly retryAfterSeconds: number;
+  /** A longer source sub-budget may decide before the account ceiling. */
+  readonly windowSeconds?: number;
 }
 
 /**
@@ -219,6 +219,7 @@ export async function chargeBudgetAttempt(
   const idMs = ceilings.identifierWindowSeconds * 1000;
   let counts: BudgetCounts = { identifier: 0, address: 0, global: 0 };
   let retry = 1;
+  let windowSeconds: number | undefined;
   const charge = async (
     rank: BudgetRank,
     key: string,
@@ -228,6 +229,7 @@ export async function chargeBudgetAttempt(
   ): Promise<void> => {
     const h = await hit(storage, req, rank, key, windowMs, limit);
     retry = h.retryAfterSeconds;
+    windowSeconds = undefined;
     counts = { ...counts, ...into(h.total) };
   };
   /**
@@ -239,21 +241,18 @@ export async function chargeBudgetAttempt(
    */
   const chargeUnfamiliar = async (name: string): Promise<void> => {
     const store = storage as RollingStorage;
-    if (await isFamiliarAddress(store, name, req)) return;
-    const key = unfamiliarBudgetKey(name);
-    const bucketMs = ceilings.identifierCeilingWindowSeconds * 1000;
-    const h = await rollingHit(store, key, bucketMs, LOGIN_BUDGET_THROTTLER);
-    recordRollingRelease(
-      req,
+    const step = await chargeUnfamiliarCeilings(
       store,
-      'ceiling',
-      key,
-      bucketMs,
+      req,
+      name,
+      pairBudgetKey(routeClass, name, req),
+      ceilings,
       LOGIN_BUDGET_THROTTLER,
-      h.windowStart,
     );
-    retry = h.secondsToRoll;
-    counts = { ...counts, identifierCeiling: h.current + h.previous };
+    if (!step) return;
+    retry = step.retryAfterSeconds;
+    windowSeconds = ceilings.identifierCeilingWindowSeconds * 2;
+    counts = { ...counts, ...step.counts };
   };
   const steps: Array<() => Promise<void> | null> = [
     () =>
@@ -301,9 +300,28 @@ export async function chargeBudgetAttempt(
     const pending = step();
     if (pending === null) continue;
     await pending;
-    if (!verdictOf(counts).allowed) break;
+    if (!verdictOf(counts).allowed) {
+      if (
+        routeClass === 'login' &&
+        identifier !== null &&
+        windowSeconds === undefined &&
+        (counts.identifier > ceilings.identifierLimit ||
+          counts.address > ceilings.addressLimitPerMinute)
+      ) {
+        const opening = await unfamiliarRetryAfter(
+          storage,
+          req,
+          identifier,
+          pairBudgetKey(routeClass, identifier, req),
+          ceilings,
+          LOGIN_BUDGET_THROTTLER,
+        );
+        retry = Math.max(retry, opening);
+      }
+      break;
+    }
   }
-  return { counts, retryAfterSeconds: retry };
+  return { counts, retryAfterSeconds: retry, windowSeconds };
 }
 
 /** One fixed, identity-opaque refusal message for every exhausted ceiling. */

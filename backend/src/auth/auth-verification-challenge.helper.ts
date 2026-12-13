@@ -1,7 +1,10 @@
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
-import { signupVerificationCodeIdentifier } from '../communication/email/system-email/resolvers/signup-verification-code.template';
+import {
+  SIGNUP_VERIFICATION_CODE_IDENTIFIER_PREFIX,
+  signupVerificationCodeIdentifier,
+} from '../communication/email/system-email/resolvers/signup-verification-code.template';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
@@ -47,6 +50,14 @@ export function emailVerificationIdentifier(email: string): string {
   return signupVerificationCodeIdentifier(email);
 }
 
+function verificationBudgetIdentifier(identifier: string): string {
+  const prefix = SIGNUP_VERIFICATION_CODE_IDENTIFIER_PREFIX;
+  // The namespace must not turn a mailbox's leading + into a subaddress tag.
+  return identifier.startsWith(prefix)
+    ? `${prefix}${normalizeBudgetIdentifier(identifier.slice(prefix.length))}`
+    : normalizeBudgetIdentifier(identifier);
+}
+
 /**
  * Spend one verify attempt. The per-challenge budget is spent for EVERY guess,
  * before the caller looks the challenge up, so a wrong code answers the same
@@ -69,7 +80,7 @@ export async function spendVerificationAttempt(
   );
   if (!matched) return perChallenge;
   const perIdentifier = await rateLimit.check(
-    `email-verify-attempt-identifier:${normalizeBudgetIdentifier(identifier)}`,
+    `email-verify-attempt-identifier:${verificationBudgetIdentifier(identifier)}`,
     VERIFY_MAX_ATTEMPTS,
     VERIFY_WINDOW_SEC,
   );
@@ -100,7 +111,7 @@ export async function spendVerificationIssue(
   identifier: string,
 ): Promise<boolean> {
   const result = await rateLimit.check(
-    `email-verify-issue-identifier:${normalizeBudgetIdentifier(identifier)}`,
+    `email-verify-issue-identifier:${verificationBudgetIdentifier(identifier)}`,
     ISSUE_MAX_PER_WINDOW,
     ISSUE_WINDOW_SEC,
   );

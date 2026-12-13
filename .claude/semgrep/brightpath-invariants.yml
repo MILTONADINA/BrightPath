@@ -3,6 +3,21 @@
 # Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
 # existing code-quality gates.
 rules:
+  - id: brightpath-no-unescaped-insensitive-equals
+    languages: [ts, javascript]
+    severity: ERROR
+    message: >
+      INV-SEC-101: Prisma insensitive equals compiles to ILIKE. Build the filter
+      with exactInsensitive() so backslash, percent and underscore stay literal.
+    paths:
+      include: ["backend/src"]
+      exclude: ["**/*.spec.*", "**/*.test.*", "**/*.spec-helper.ts", "**/tests/**"]
+    patterns:
+      - pattern-either:
+          - pattern: "{ ..., equals: $VALUE, mode: 'insensitive', ... }"
+          - pattern: "{ ..., equals: $VALUE, mode: 'insensitive' as const, ... }"
+      - pattern-not: "{ ..., equals: escapeLikeLiteral(...), ... }"
+
   - id: brightpath-no-direct-unzipper
     languages: [ts, javascript]
     severity: ERROR

@@ -5,12 +5,10 @@
  * INV-VERIFY-024-TOPOLOGY: read AppModule's fence registration without importing
  * ConfigModule.forRoot (which would read local environment files).
  */
-import { Logger, type INestApplication, type Provider } from '@nestjs/common';
-import { MODULE_METADATA } from '@nestjs/common/constants';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { Logger, type INestApplication } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
 import request = require('supertest');
 import { BffWebSessionController } from '../auth/bff-web-session.controller';
 import { BFF_WEB_SESSION_RUNTIME } from '../auth/bff-web-session.runtime';
@@ -23,10 +21,10 @@ import {
 } from '../auth/bff-subject-reference.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
-import { CommonModule } from '../common/common.module';
+
 import { SentryService } from '../common/monitoring/sentry.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
-import { ReleaseAuthorityModule } from './release-authority.module';
+import { productionInterceptors } from './production-response-chain.spec-helper';
 import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -65,42 +63,6 @@ const issued = () => ({
   principal,
   absoluteExpiresAt: new Date(Date.now() + 3600_000),
 });
-
-function globalInterceptors(module: object): Provider[] {
-  const providers: Provider[] = Reflect.getMetadata(
-    MODULE_METADATA.PROVIDERS,
-    module,
-  );
-  return providers.filter(
-    (provider) =>
-      typeof provider === 'object' &&
-      'provide' in provider &&
-      provider.provide === APP_INTERCEPTOR,
-  );
-}
-
-function productionInterceptors(): Provider[] {
-  const source = readFileSync(join(__dirname, '..', 'app.module.ts'), 'utf8');
-  // Nest registers root providers before imported-module providers. Include
-  // the root fence only if the real bootstrap registers it; never repair the
-  // chain in the test. CommonModule precedes ReleaseAuthorityModule in AppModule.
-  const rootFence =
-    /\{ provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor \}/.test(
-      source,
-    );
-  return [
-    ...(rootFence
-      ? [
-          {
-            provide: APP_INTERCEPTOR,
-            useExisting: ReleaseAuthorityFenceInterceptor,
-          },
-        ]
-      : []),
-    ...globalInterceptors(CommonModule),
-    ...globalInterceptors(ReleaseAuthorityModule),
-  ];
-}
 
 function cookieOf(res: { headers: Record<string, unknown> }): string {
   const values = res.headers['set-cookie'];
@@ -173,7 +135,11 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
         },
         {
           provide: SentryService,
-          useValue: { setUser: () => undefined, clearUser: () => undefined },
+          useValue: {
+            setUser: () => undefined,
+            clearUser: () => undefined,
+            captureException: () => undefined,
+          },
         },
         { provide: ReleaseAuthorityStore, useValue: authority.store },
         { provide: RELEASE_AUTHORITY_BOOT, useValue: authority.boot },
@@ -211,6 +177,21 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
 
   it('login returns session-bound CSRF, not serialized StreamableFile internals', async () => {
     assertSession(await login());
+  });
+
+  it('bounds the final envelope, not just the smaller session payload, and discards its cookie', async () => {
+    // The raw two-field session payload is 124 bytes; the envelope exceeds 160.
+    authority.setBound(160);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/web-session/login')
+      .set(browser)
+      .send({ email: 'operator@example.org', password: 'test-password' })
+      .expect(503);
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(signals).toHaveBeenCalledWith(
+      'release_authority_denied_total{reason=RESPONSE_BOUND_EXCEEDED}',
+    );
+    expect(res.text).not.toMatch(/csrfToken|subjectReference|logger|stream/);
   });
 
   it('refresh preserves the same session contract and logout remains bodyless', async () => {

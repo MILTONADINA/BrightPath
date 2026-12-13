@@ -192,6 +192,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import { ReleaseAuthorityFenceInterceptor } from './release-authority/release-authority-fence.interceptor';
 import { ReleaseAdmissionSetModule } from './release-authority/release-admission-set.provider';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
@@ -493,6 +494,10 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // authenticate (tenant-active.guard.ts) but reach only retained paths that
     // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS authorize (deny by default).
     { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
+    // INV-SEC-236: root interceptors precede imported-module interceptors.
+    // Enter the fence first so it freezes the FINAL projected/enveloped bytes
+    // on unwind, after all response transforms and idempotency completion.
+    { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).

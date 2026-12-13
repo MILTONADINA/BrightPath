@@ -1,9 +1,5 @@
 import { Module } from '@nestjs/common';
-import {
-  APP_INTERCEPTOR,
-  DiscoveryModule,
-  DiscoveryService,
-} from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
@@ -82,12 +78,12 @@ import {
     ScheduledControlPlaneService,
     ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
-    { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
     releaseAuthorityOperatorSessionSourceProvider(),
     ...releaseAuthorityControlProviders(),
   ],
   controllers: [ReleaseAuthorityControlController],
   exports: [
+    ReleaseAuthorityFenceInterceptor,
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
     ScheduledControlPlaneService,

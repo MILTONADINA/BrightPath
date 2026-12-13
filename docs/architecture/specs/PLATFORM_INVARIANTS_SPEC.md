@@ -12145,6 +12145,41 @@ guard, real BFF intake, actual handler metadata, Nest memory storage and the
 production PostgreSQL storage/SQL on an isolated PGlite engine), plus the
 preservation suites named in `INV-SEC-080` and `INV-SEC-124`.
 
+### INV-SEC-236 — Release response fencing MUST freeze the final wire representation, never framework internals
+
+**Applies to:** the production/release-restricted Nest global interceptor chain,
+including BFF login, refresh, logout, recovery, setup, MFA and purpose step-up.
+
+**Normative:** The release-authority fence MUST enter before every response
+transform and durable idempotency completion, and MUST encode, bound and (for
+safe methods) recheck the final projected/enveloped representation before its
+first byte. No response transformer may subsequently envelope or serialize the
+fence's transport object. Framework-owned stream objects MUST retain their
+identity through application response projection so the fence can refuse
+unmeasured streams; their logger, options and stream state are never DTO data.
+Raw-response, passthrough-write, getter/toJSON and undeclared-stream refusals
+MUST remain effective, including staged-cookie removal on refusal. Production
+sign-in and refresh MUST carry the opaque subject reference and session-bound
+CSRF in the standard envelope; logout MUST preserve its bodyless 204 contract.
+Other ceremonies MUST preserve their declared answer, not a transport object.
+
+**Falsified by:** a successful cookie response without usable CSRF; an envelope
+containing framework internals; a bound satisfied only before the envelope is
+added; application serialization after the final fence; an unmeasured stream
+escaping because projection erased its identity; or a refused response issuing
+the staged session cookie.
+
+**Why:** Production rehearsal F03 returned HTTP 200 and a secure cookie while
+the envelope serialized `StreamableFile` as `logger`, `options`, `stream`.
+Development bypassed the admitted-response fence and did not expose this order
+defect. This clause preserves ADR-005 and ADR-007 section 7; it admits no new
+operation or release profile.
+
+**Enforced by:** `backend/src/release-authority/production-bff-response.http.spec.ts`,
+`backend/src/release-authority/production-ceremony-response.http.spec.ts`,
+`backend/src/release-authority/adr007-response-ownership.spec.ts` and
+`backend/src/app.module.spec.ts` (single outermost global registration).
+
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
 
 **Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under

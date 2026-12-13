@@ -193,10 +193,11 @@ describe('third round: sign-in budgets, familiar and unfamiliar addresses', () =
         before.map(([, r]) => r.count),
       );
       expect(after.map(([, r]) => r.count)).toEqual([25]);
-      // The true time to the next bucket roll is what the caller is told.
+      // One roll keeps the full current bucket as the previous one. Tell the
+      // caller when the sum actually opens, not just when the bucket changes.
       now = B0 + HALF_DAY - 90_000;
       const refused = await chain.attempt(stranger(999), VICTIM);
-      expect(Number(refused.retryAfter)).toBeLessThanOrEqual(90);
+      expect(Number(refused.retryAfter)).toBe(HALF_DAY / 1000 + 90);
     });
 
     it('an unknown account and a known account are indistinguishable from outside', async () => {

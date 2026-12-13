@@ -656,6 +656,7 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
+
     // Amendment 4 adds nine decided controls/prerequisites and shifts the
     // finance boundary; none is added to the NOT_PROVEN exception set.
     // Owner ruling O10 added two catalogue entries (reissue, staff recovery
@@ -667,6 +668,10 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Final-batch integration: with both additions N=146; measured 58 guard-decided ids, every one
     // still checked guard-decided or NOT_PROVEN by the cases in this file.
     expect(GUARD_IDS.length).toBe(58);
+    // SEC-090/092 landing grows N from 146 to 147; floor(N/2) stays 73,
+    // so the measured boundary remains finance.credit.request and 58 guard-decided ids.
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.request');
+    expect(GUARD_IDS).toContain('finance.credit.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

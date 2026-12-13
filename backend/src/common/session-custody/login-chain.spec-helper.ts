@@ -146,26 +146,31 @@ export class MemoryThrottlerStorage implements ThrottlerStorage {
 /** auth_abuse_budgets twin: reads the statement text to tell charge from give-back. */
 export function memoryAbuseBudgetPrisma(): PrismaService {
   const rows = new Map<string, number>();
-  const clock = Date.now();
   return prismaSqlDouble(
     (sql) => {
       const key = String(sql.values[0]);
       const windowSeconds = Number(sql.values[2]);
-      const n = (rows.get(key) ?? 0) + 1;
-      rows.set(key, n);
+      const windowMs = windowSeconds * 1000;
+      const start = Math.floor(Date.now() / windowMs) * windowMs;
+      const id = `${key}|${start}`;
+      const n = (rows.get(id) ?? 0) + 1;
+      rows.set(id, n);
       const left = Math.max(
         1,
-        windowSeconds - Math.floor((Date.now() - clock) / 1000),
+        Math.ceil((start + windowMs - Date.now()) / 1000),
       );
       return [
-        { count: n, window_start: new Date(0), retry_after_seconds: left },
+        { count: n, window_start: new Date(start), retry_after_seconds: left },
       ];
     },
     (sql) => {
       const key = String(sql.values[0]);
-      const n = rows.get(key) ?? 0;
-      if (n > 1) rows.set(key, n - 1);
-      else rows.delete(key);
+      const start = sql.values[1];
+      if (!(start instanceof Date)) throw new Error('Missing budget window');
+      const id = `${key}|${start.getTime()}`;
+      const n = rows.get(id) ?? 0;
+      if (n > 1) rows.set(id, n - 1);
+      else rows.delete(id);
       return 1;
     },
   );
@@ -214,6 +219,9 @@ export function loginChain(
     ABUSE_BUDGET_CONFIG,
   );
   const factsPrisma = new PrismaService();
+  jest
+    .spyOn(factsPrisma, '$queryRaw')
+    .mockImplementation(() => prismaPromise(() => Promise.resolve([])));
   const facts = options.prisma?.control_plane_audit_facts;
   jest
     .spyOn(factsPrisma.control_plane_audit_facts, 'create')

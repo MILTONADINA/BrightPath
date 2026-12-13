@@ -37,7 +37,10 @@ import { normalizeBudgetIdentifier } from './budget-identifier.helper';
  * buckets, and each adjacent pair is capped at half, so no 24 hours can hold
  * more than UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY admitted attempts (sustained
  * rate: half of it). A refused attempt is handed back, so only admitted ones
- * count and Retry-After is the time to the next bucket roll.
+ * count. INV-SEC-252 also sub-limits each unfamiliar (identifier, address)
+ * pair to at most five per adjacent bucket sum; one address cannot fill the
+ * shared allowance by waiting for the short pair budget to reopen. Retry-After
+ * reaches the first roll that actually opens a slot (possibly two rolls).
  *
  * Recovery issues e-mail, so its guard-level request ceiling stays a small
  * multiple of the per-address allowance (a request ceiling only: the mails

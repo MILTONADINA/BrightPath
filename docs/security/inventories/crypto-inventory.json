@@ -26,7 +26,7 @@
       "hash": 266,
       "kdf": 7,
       "key-storage": 3,
-      "mac": 26,
+      "mac": 27,
       "random": 499,
       "signature": 17,
       "webcrypto": 48
@@ -1381,7 +1381,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            127
+            139
           ]
         }
       ],
@@ -1429,7 +1429,7 @@
           "algorithm": "AES-256-GCM",
           "count": 1,
           "lines": [
-            183
+            210
           ]
         },
         {
@@ -1438,17 +1438,18 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            214
+            241
           ]
         },
         {
           "category": "mac",
           "operation": "createHmac",
           "algorithm": "SHA256",
-          "count": 2,
+          "count": 3,
           "lines": [
             156,
-            174
+            178,
+            201
           ]
         },
         {
@@ -1458,7 +1459,7 @@
           "count": 2,
           "lines": [
             144,
-            182
+            209
           ]
         }
       ],
@@ -1474,10 +1475,10 @@
           "algorithm": null,
           "count": 4,
           "lines": [
-            117,
-            144,
-            162,
-            203
+            122,
+            149,
+            167,
+            208
           ]
         }
       ],
@@ -2883,7 +2884,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            107
           ]
         }
       ],
@@ -2947,8 +2948,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            126,
-            189
+            124,
+            187
           ]
         }
       ],
@@ -2964,8 +2965,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            183,
-            194
+            186,
+            197
           ]
         }
       ],
@@ -3654,7 +3655,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            211
+            215
           ]
         }
       ],
@@ -3686,7 +3687,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            60
+            64
           ]
         }
       ],
@@ -10479,7 +10480,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            110
+            108
           ]
         },
         {
@@ -10488,7 +10489,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            117
+            115
           ]
         }
       ],

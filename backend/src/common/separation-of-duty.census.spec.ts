@@ -147,6 +147,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.communication.evidence_expiry',
   'scheduler.audit.integrity',
   'scheduler.attendance.notice_dispatch',
+  // SEC-090/092: read-only lockout disclosure; no second mutation actor.
+  'security.lockouts.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

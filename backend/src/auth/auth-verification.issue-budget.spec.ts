@@ -54,6 +54,43 @@ function harness(accountExists = false) {
 }
 
 describe('AuthVerificationService per-identifier issuance budget (feature 05, FR-013)', () => {
+  it('admits four distinct leading-plus mailboxes independently for issuance', async () => {
+    const { service } = harness();
+    const addresses = [
+      '+alice@school.test',
+      '+bob@school.test',
+      '+carol@school.test',
+      '+dave@school.test',
+    ];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const admitted: boolean[] = [];
+      for (const address of addresses) {
+        admitted.push((await service.generate(address)).success);
+      }
+      expect(admitted).toEqual([true, true, true, true]);
+    }
+    for (const address of addresses) {
+      expect(await service.generate(address)).toMatchObject({
+        success: false,
+        error: 'rate_limited',
+      });
+    }
+  });
+
+  it('shares the issuance budget between spellings of the same leading-plus mailbox', async () => {
+    const { service } = harness();
+    const admitted: boolean[] = [];
+    for (const address of [
+      '+Alice@School.Test',
+      '+alice@school.test',
+      '＋ＡＬＩＣＥ＠ＳＣＨＯＯＬ．ＴＥＳＴ',
+      '+ALICE@SCHOOL.TEST',
+    ]) {
+      admitted.push((await service.generate(address)).success);
+    }
+    expect(admitted).toEqual([true, true, true, false]);
+  });
+
   it('SEC-091 keeps existing and unknown mailbox response shapes and refusals indistinguishable without an account lookup', async () => {
     const live = harness(true);
     const ghost = harness(false);

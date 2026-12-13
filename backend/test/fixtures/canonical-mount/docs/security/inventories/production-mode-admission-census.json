@@ -1,11 +1,11 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 146,
-  "request_count": 283,
+  "catalogue_entries": 147,
+  "request_count": 285,
   "summary": {
-    "ADMITTED/OK": 111,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 120,
+    "ADMITTED/OK": 112,
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 121,
     "REFUSED/RELEASE.OPERATION.DISABLED": 40,
     "REFUSED/NOT_ENABLED": 12
   },
@@ -4599,6 +4599,42 @@
       "classification": "DESIGNED",
       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:17901-17914 (INV-AUTHZ-156)",
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:65; backend/src/release-authority/scheduled-control-plane-admission.helper.ts:72-88"
+    },
+    {
+      "operation": "security.lockouts.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT",
+      "binding": "GET /api/v1/security/lockouts",
+      "requirement": "BP-IDENTITY-LOCKOUT-READ-001",
+      "first_release": false,
+      "channel": "BFF_SESSION",
+      "principal": "TENANT_ADMIN",
+      "observed": "ADMITTED",
+      "status": 200,
+      "response_code": null,
+      "reason": null,
+      "expected": "ADMITTED",
+      "classification": "CONFORMANT",
+      "citation": null,
+      "refusal_site": null
+    },
+    {
+      "operation": "security.lockouts.read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "TENANT",
+      "binding": "GET /api/v1/security/lockouts",
+      "requirement": "BP-IDENTITY-LOCKOUT-READ-001",
+      "first_release": false,
+      "channel": "BEARER",
+      "principal": "TENANT_ADMIN",
+      "observed": "REFUSED",
+      "status": 503,
+      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
+      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
     },
     {
       "operation": "sync.reconciliation.conflict_read",

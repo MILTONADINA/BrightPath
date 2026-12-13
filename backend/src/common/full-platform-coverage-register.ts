@@ -15,8 +15,9 @@
  */
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 
+// SEC-090/092: measured register bytes; lifecycle states remain unchanged.
 export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
-  '1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9';
+  '24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852';
 
 export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
@@ -270,6 +271,8 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
       'BP-IDENTITY-RECOVERY-001',
       'BP-IDENTITY-UNLINK-001',
       'BP-IDENTITY-REPAIR-001',
+      // SEC-090/092: derived requirement in register order, not activation.
+      'BP-IDENTITY-LOCKOUT-READ-001',
     ],
     evidenceRefs: [],
   },

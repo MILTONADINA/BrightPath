@@ -121,6 +121,12 @@ const SCHOOL_SCOPE: TaggedProfileScope = {
   tenant_id: TENANT_ID,
   leaf_school_id: SCHOOL_ID,
 };
+// SEC-090/092 adds the first TENANT business read; the synthetic all-enabled
+// census must supply its own scope, never borrow a school's signed profile.
+const TENANT_SCOPE: TaggedProfileScope = {
+  kind: 'TENANT',
+  tenant_id: TENANT_ID,
+};
 const dir = mkdtempSync(join(tmpdir(), 'bp-production-census-'));
 const owner = testSigner('test-owner-1');
 const root = testSigner('test-recovery-root');
@@ -218,7 +224,10 @@ const fakeStore = {
     now: NOW,
   }),
   generation: async () => 0n,
-  cohortAssignments: async () => [selectionAssignment(SCHOOL_SCOPE)],
+  cohortAssignments: async () => [
+    selectionAssignment(SCHOOL_SCOPE),
+    selectionAssignment(TENANT_SCOPE),
+  ],
 };
 function allOperationsProfile(scope: TaggedProfileScope): SelectableManifest {
   const ids = RELEASE_CATALOGUE_ENTRIES.map((entry) =>
@@ -637,6 +646,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     });
     manifests = [
       allOperationsProfile(SCHOOL_SCOPE),
+      allOperationsProfile(TENANT_SCOPE),
       allOperationsProfile({ kind: 'PUBLICATION', publication_id: TARGET_KEY }),
     ];
     // Mount specific controllers before parameter catch-alls; the HTTP loop

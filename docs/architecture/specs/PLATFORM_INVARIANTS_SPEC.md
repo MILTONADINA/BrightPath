@@ -18314,8 +18314,8 @@ edit and disposable-key signed-commit verification through the custody verifier)
 gate and fence, and `CONTROL_PLANE_V2_ROUTES` (ADR-007 Amendment 4).
 
 **Normative:** In a release-restricted runtime, the six exact method/template
-bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under the verified v2
-boot policy naming their control operations and the signed profile admitting
+bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under a verified v2 OR v3
+boot policy explicitly listing their control operations and the signed profile admitting
 the invoked build-catalogue id. A matching catalogue entry MUST be
 `RELEASE_CONTROL` / `CONTROL_PLANE`, authenticated as `CONTROL_PLANE`,
 `TCB_ONLY`, not deny-only, and carry the matching literal operation binding.
@@ -18330,6 +18330,10 @@ step-up checks; provisioning retains INV-AUTHZ-152. Membership in this adapter
 MUST NOT itself admit ingress, enable an operation, or consume a step-up.
 Other control-plane entries, prerequisites, callbacks, byte paths and jobs
 MUST remain undeclared by this adapter. V1 MUST NOT open these v2 operations.
+Installing v3 MUST preserve admission of all six listed human operations under
+the same trusted-manifest preconditions as v2. Schema version alone MUST NOT
+authorize an operation absent from the verified policy list. V3's ten machine-only
+scheduler contracts retain their separate exact-job admission path (INV-AUTHZ-156).
 
 **Falsified by:** a signed-profile-admitted provisioning request with its bound
 step-up failing solely because its handler is undeclared; any other catalogue
@@ -18350,4 +18354,7 @@ step-ups and profiles omitting provisioning remain refused.
 `backend/src/release-authority/adr007-control-plane-admission.http.spec.ts`
 (production-mode real Nest HTTP, real gate/fence/BFF/roles/step-up guards,
 signed fixture profiles, mocked stores and domain services), together with
-`signed-profile-opens.point10.spec.ts` and the execution-registry battery.
+`signed-profile-opens.point10.spec.ts` and the execution-registry battery;
+`backend/src/release-authority/installed-v3-human-admission.spec.ts` composes real
+anchored v1/v2/v3 policy verification with ingress and resolved human decisions,
+signed-profile omissions, unlisted adapter drift and the separate scheduler path.

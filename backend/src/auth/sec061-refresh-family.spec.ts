@@ -6,7 +6,7 @@ it('SEC-061 replays the receipt migration and refuses consumed provider tokens w
     process.execPath,
     [resolve(__dirname, 'sec061-refresh-family.pglite-runner.cjs')],
     {
-      cwd: resolve(__dirname, '../../..'),
+      cwd: resolve(__dirname, '../..'),
       env: {
         ...process.env,
         TS_NODE_PROJECT: resolve(__dirname, '../../tsconfig.json'),

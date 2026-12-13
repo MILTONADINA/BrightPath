@@ -17218,7 +17218,15 @@ ci-local-gates receipt blocks Tier A.
 
 **Normative:** A backend jest test (any *.spec.ts or *.test.ts matched by backend's jest testRegex) MUST NOT read a path outside backend/; cross-tree agreement checks live in the repo-level contract harness. A path a spec can compute from `__dirname`, `process.cwd()` (jest's cwd is `backend/`), `path.join`/`path.resolve`, a template literal or a local `const` binding MUST resolve inside `backend/`, and both branches of `a ?? b` and `a || b` MUST. An existence check MUST NOT turn the mount's missing file into a passing assertion (INV-VERIFY-010). A cross-tree comparison MUST move, with its assertions intact, to `backend/src/**/*.repo-contract.test.ts` (gate `[84]`) or `scripts/cross-repo-contracts/*.test.mjs` (gate `[83]`), where the file is read unconditionally and its absence throws. A PostgreSQL fixture suite that runs only under a host database gate MAY take its migration root from an explicitly required `MIGRATIONS_DIR`; it MUST fail when that input is unset rather than resolving the directory from its own location.
 
-**Falsified by:** a jest-collected spec that resolves `join(__dirname, '../../..')` or `resolve(process.cwd(), …)` above `backend/`, or reads a path derived from such a base, whether the canonical run fails with ENOENT or the read is skipped by an `existsSync` guard; a moved assertion that loses, weakens or reorders away an original assertion; a fixture suite that falls back to a mount-relative migration path when its env input is absent.
+Inputs needed by a backend-only behavioural proof MAY be vendored verbatim
+inside `backend/`, provided a gate `[84]` repository contract unconditionally
+compares every copy with its canonical source and fails on missing or differing
+bytes. `scripts/vendor-backend-jest-inputs.mjs --write` refreshes those inputs;
+`backend/src/common/canonical-mount-inputs.repo-contract.test.ts` checks them.
+Repository-relative compiled binding sources MUST resolve against the backend
+source tree inside the mount, not against the mount's parent directory.
+
+**Falsified by:** a jest-collected spec that resolves `join(__dirname, '../../..')` or `resolve(process.cwd(), …)` above `backend/`, or reads a path derived from such a base, whether the canonical run fails with ENOENT or the read is skipped by an `existsSync` guard; a moved assertion that loses, weakens or reorders away an original assertion; a fixture suite that falls back to a mount-relative migration path when its env input is absent; a vendored input missing or differing from its canonical source.
 
 **Why:** PR #619 moved the `supabase/migrations` consensus assertions into `scripts/cross-repo-contracts/` but left `backend/src/grades/scale-trigram-search.pglite.spec.ts` reading the migration, and PR #621 shipped `backend/src/release-catalogue/release-catalogue-finance-bindings.spec.ts` reading `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`; the canonical receipt mounts only `backend/`, so both failed with ENOENT. Sweeping the class found ten further specs reading the register, the profile, PRODUCT-SPEC, the applied migrations or `apps/portal`, five of them behind `existsSync` so the canonical mount passed them vacuously.
 

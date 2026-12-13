@@ -4,6 +4,7 @@
  * token validator, login budget and feature-55 abuse budget. Not hosted proof.
  */
 import type { INestApplication } from '@nestjs/common';
+import { resolve } from 'node:path';
 import { configureApp } from '../app-setup';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -56,6 +57,14 @@ let p: GeneratedPractice;
 let session: ReturnType<typeof signInRuntime>;
 beforeEach(async () => {
   p = generatePractice('practice-section8-http', 'practice-local', true);
+  process.env.MIGRATIONS_DIR = resolve(
+    __dirname,
+    '../../../supabase/migrations',
+  );
+  process.env.PGLITE_REPLAY_MODULE = resolve(
+    __dirname,
+    '../../../scripts/lib/pglite-whole-chain-replay.mjs',
+  );
   db = await startReleaseAuthorityDb('boot-sign-in');
   for (const name of [
     'VERCEL',

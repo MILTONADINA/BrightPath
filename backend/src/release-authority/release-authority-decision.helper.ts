@@ -20,7 +20,7 @@ import {
   deploymentTargetKey,
   type SelectableManifest,
 } from './release-authority.types';
-import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
+import { INSTALLED_PRE_PRINCIPAL_EXECUTION_IDS as PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   executionProfiles,
   assertExecutionEnabled,

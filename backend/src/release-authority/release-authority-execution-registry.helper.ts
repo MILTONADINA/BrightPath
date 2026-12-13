@@ -8,7 +8,7 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { nativeExecutionPermitted } from './native-execution-policy.helper';
-import { PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
+import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
   type RequestAuthorizationSnapshot,
@@ -39,10 +39,11 @@ import {
 } from './release-authority.types';
 
 /**
- * Business HTTP operations, plus exactly the three `PRE_PRINCIPAL` operation
- * ids below and the six exact v2 control-plane bindings, are modelled here.
- * Every other public, pre-principal, callback, byte, job and control-plane
- * operation stays undeclared and refuses.
+ * Business HTTP, the original three pre-principal ids, dormant A5 setup and
+ * the exact OWNER-INVITE-002 publication operation plus the six exact v2
+ * control-plane bindings are modelled here. None is enabled by a definition.
+ * Every other public, pre-principal, callback, byte,
+ * job and control-plane operation still needs its own installed adapter.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
   new Set(['BUSINESS_HTTP']);
@@ -73,13 +74,13 @@ const INSTALLED_SURFACE_CHANNELS: Readonly<
 });
 
 /**
- * ADR-007 section 7 (TRUST-R4): "This ADR admits exactly three operations as
- * `PRE_PRINCIPAL`", named by their existing catalogue ids (never re-minted,
- * build-list choice 6). A catalogue scope kind, operation class, route prefix
- * or decorator never adds a member. The ids come from the one measured leaf.
+ * The measured leaf keeps TRUST-R4's three boot ids separate from dormant
+ * Amendment 5 setup. Installing the latter requires a newly signed artifact
+ * and non-boot manifest; it does not widen Amendment 4's boot baseline.
+ * Scope kinds, operation classes, prefixes and decorators add no member.
  */
 export const PRE_PRINCIPAL_OPERATION_IDS: ReadonlySet<string> = new Set(
-  PRE_PRINCIPAL_CATALOGUE_IDS,
+  INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS,
 );
 
 /**
@@ -92,8 +93,8 @@ export const PRE_PRINCIPAL_SURFACE_CHANNEL: ExecutionIdentity['surface_channel']
   Object.freeze({ surface: 'PORTAL', channel: 'web-production' });
 
 /**
- * One of the three: served only by the `PUBLICATION` baseline whose scope
- * value is this deployment-target key (section 6), under the fixed label.
+ * A named pre-principal id: served only by an enabled `PUBLICATION` manifest
+ * for this deployment-target key (section 6), under the fixed label.
  * The resolver reads nothing from the request, so no tenant, school, header,
  * claim or payload value can select a scope or a label for it.
  */
@@ -120,6 +121,52 @@ function prePrincipalDefinition(
         scope: { ...identity.scope },
         surface_channel: { ...PRE_PRINCIPAL_SURFACE_CHANNEL },
       }),
+  };
+}
+
+/** OWNER-INVITE-002: exact manifest-gated platform operation, never a boot bypass. */
+function platformInvitationEntry(entry: CatalogueEntry): boolean {
+  return (
+    entry.catalogue_operation_id ===
+      'identity.platform_administrator.invitation_issue' &&
+    entry.binding ===
+      'POST /api/v1/platform/tenants/:tenantId/administrator-invitations' &&
+    entry.operation_class === 'BUSINESS_HTTP' &&
+    entry.scope_kind === 'PUBLICATION' &&
+    entry.authentication_class === 'CONTROL_PLANE'
+  );
+}
+
+function platformInvitationDefinition(
+  operationId: string,
+  dependencies: readonly string[],
+  publicationKey: string,
+): ExecutionBoundaryDefinition {
+  return {
+    operation_id: operationId,
+    kind: 'HTTP',
+    scope_kind: 'PUBLICATION',
+    authentication: 'USER',
+    dependencies,
+    resolve: (input: object) => {
+      const principal = readSnapshot(input);
+      if (
+        !('user' in input) ||
+        !input.user ||
+        !principal?.userActive ||
+        principal.revoked ||
+        deriveCredentialChannel(input) !== 'BFF_SESSION'
+      )
+        return Promise.resolve(null);
+      // The handler independently rechecks live operator authority, AAL2,
+      // reauthentication, validated target lifecycle and exactly one leaf.
+      return Promise.resolve({
+        scope: { kind: 'PUBLICATION', publication_id: publicationKey },
+        surface_channel: { ...PRE_PRINCIPAL_SURFACE_CHANNEL },
+        authentication: 'USER',
+        checks: 'PERMITTED',
+      });
+    },
   };
 }
 
@@ -241,15 +288,23 @@ export function buildExecutionRegistry(
     const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
       entry.catalogue_operation_id,
     );
+    const platformInvitation = platformInvitationEntry(entry);
     const controlPlane = isControlPlaneExecution(entry);
-    if ((prePrincipal || controlPlane) && !publicationKey) continue;
+    if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
+      continue;
     if (
       !prePrincipal &&
       !controlPlane &&
       !HTTP_OPERATION_CLASSES.has(entry.operation_class)
     )
       continue;
-    if (!prePrincipal && !controlPlane && scopeKindOf(entry) === null) continue;
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !platformInvitation &&
+      scopeKindOf(entry) === null
+    )
+      continue;
     const existing = byBinding.get(entry.binding);
     if (existing) existing.push(entry);
     else byBinding.set(entry.binding, [entry]);
@@ -266,6 +321,18 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
+      if (platformInvitationEntry(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            platformInvitationDefinition(
+              executionOperationId(entry.binding),
+              dependencies,
+              publicationKey,
+            ),
+          );
+        continue;
+      }
       if (isControlPlaneExecution(entry)) {
         if (publicationKey)
           definitions.set(

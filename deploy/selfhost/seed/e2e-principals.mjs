@@ -4,8 +4,8 @@
 //   - a dedicated school administrator ("step-up principal", synthetic.stepup@example.org) that comes into
 //     existence ONLY through the product path, exactly as staging-proofs/bff-invitation.test.mjs proves it for an
 //     invitee: the operator issues the administrator invitation (FR-020 refuses one to an existing account, so
-//     no SQL pre-creates it), the invitation mail is read from the local mail sink, the setup ceremony creates the
-//     account and sets its password, the principal signs in and accepts (live school_administrator grant), then
+//     no SQL pre-creates it), the one-time link comes only from the operator's in-app response. Setup creates the
+//     account, sets its password and accepts the invitation; the principal signs in (live school_administrator grant), then
 //     enrols ONE provider TOTP factor; plus a grant-less synthetic staff member it grants and revokes
 //     (seed/e2e-principals.sql);
 //   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh);
@@ -68,17 +68,17 @@
 //   node seed/e2e-principals.mjs
 //   E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true node seed/e2e-principals.mjs   # also signs the synthetic policy
 // Environment: BP_STAGING_ORIGIN (default https://bp-staging.localhost:18443), BP_SEED_CREDENTIALS,
-// BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN,
+// BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN,
 // E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY (opt-in, default off; only "true" enables it).
 import { spawnSync } from 'node:child_process';
-import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
 import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { P7_FIXTURE_KEYS, P7_FIXTURE_SQL, readP7Sql } from './e2e-principals-p7.mjs';
 import { webSessionClient } from './web-session-client.mjs';
+import { firstSchoolOnboarding } from './first-school-onboarding.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -137,8 +137,7 @@ const GUARDIAN_RECORD_ID = p3Uuid(36, 1);
  */
 const SYNTHETIC_RELATIONSHIP_PROOF = 'synthetic:e2e-p3-seed-not-a-proof';
 const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
-// Released copy of the setup ceremony success body (backend ceremony-catalogue).
-const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
+
 // The school role grants the list A teacher and finance journeys need (OWNER-GRANT-001: a school administrator of
 // the school grants teacher and finance roles; backend/src/auth/role-grants/first-school-role.catalogue.ts
 // ROLE_GRANTORS). Principals are seed.sh's accounts (synthetic-seed.sql profiles pg_temp.bp_uuid(13, 3..5)).
@@ -608,49 +607,6 @@ async function elevate(session, purpose, password) {
 }
 
 
-// Local staging delivers invitations to the backend's capture file (INVITATION_CAPTURE_ENABLED, set by
-// docker-compose.staging.yml): tenant invitation mail uses the tenant email branch, which stays denied until a signed
-// release profile and provider headroom exist (ADR-007). The token is read in-process, never printed.
-const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
-
-function backendContainer() {
-  if (process.env.BP_BACKEND_CONTAINER) return process.env.BP_BACKEND_CONTAINER;
-  const ps = spawnSync('docker', ['compose', 'ps', '-q', 'backend'], { cwd: SELFHOST, encoding: 'utf8' });
-  const id = (ps.stdout ?? '').split('\n')[0].trim();
-  if (ps.status !== 0 || !id) fail('no backend container: compose service backend is not running');
-  return id;
-}
-
-async function invitationTokenFor(address, invitationId) {
-  const recipientHash = createHash('sha256').update(address.trim().toLowerCase()).digest('hex');
-  const container = backendContainer();
-  const until = Date.now() + 20_000;
-  while (Date.now() < until) {
-    const res = spawnSync('docker', ['exec', container, 'cat', CAPTURE_FILE], { encoding: 'utf8' });
-    if (res.status === 0) {
-      const lines = res.stdout.split('\n').filter(Boolean).reverse();
-      for (const line of lines) {
-        let row;
-        try { row = JSON.parse(line); } catch { continue; }
-        if (row.recipient_hash !== recipientHash || row.tenant_id !== TENANT_ID) continue;
-        if (invitationId && row.invitation_id !== invitationId) continue;
-        if (/^[0-9a-f]{64}$/.test(String(row.token ?? ''))) return row.token;
-      }
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  return fail('no captured invitation for the step-up principal (is INVITATION_CAPTURE_ENABLED set, as docker-compose.staging.yml does?)');
-}
-
-/** The setup ceremony: creates the invited account and sets its password (no account existed at issue time). */
-async function completeSetup(token, contactEmail, password) {
-  const res = await request('POST', '/api/v1/auth/web-session/setup/complete', {
-    headers: sameOrigin,
-    body: { token, contact_email: contactEmail, new_password: password, intent_id: randomUUID() },
-  });
-  expectStatus(res, 200, 'setup complete');
-  if (res.json?.data?.message !== LINK_COMPLETED) fail('the setup ceremony answered 200 without its completion message');
-}
 
 // ---- school role grants (product route only; never SQL) -----------------------------------------------------
 
@@ -998,25 +954,16 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
 
 /**
  * The operator (aal2, PLATFORM_ROLE_GRANT elevation) invites one school administrator for the synthetic school; the
- * captured token drives the setup ceremony and the acceptance, which must leave exactly one live school_administrator
+ * in-app one-time response drives setup/complete, which accepts and must leave exactly one live school_administrator
  * grant for that address. Returns the generated password (kept in memory, written only to the accounts file).
  */
 async function inviteAdministrator(operator, email, prefix, container) {
-  const invite = await operator.request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
-    headers: operator.write(),
-    body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: email },
-  });
-  expectStatus(invite, 201, `administrator invitation (${prefix.toLowerCase()})`);
-  const token = await invitationTokenFor(email, invite.json?.data?.id ?? invite.json?.id);
   const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
-  await completeSetup(token, email, password);
-  const invitee = await signIn(email, password);
-  const accept = await invitee.request('POST', '/api/v1/identity/invitations/accept', {
-    headers: invitee.write(),
-    body: { intent_id: randomUUID(), token },
+  await firstSchoolOnboarding({
+    operator, request, signIn, portalOrigin: ORIGIN, tenantId: TENANT_ID,
+    schoolId: SCHOOL_ID, email, password, sameOrigin,
+    issueIntentId: randomUUID(), setupIntentId: randomUUID(),
   });
-  expectStatus(accept, 200, `invitation acceptance (${prefix.toLowerCase()})`);
-  if (typeof accept.json?.data?.grant_id !== 'string') fail(`the ${prefix.toLowerCase()} acceptance returned no grant`);
   if (liveAdminGrants(container, email) !== 1) {
     fail(`the ${prefix.toLowerCase()} acceptance answered 200 but that account holds no single live school_administrator grant`);
   }
@@ -1090,9 +1037,8 @@ if (!feeVersionPublished(container)) fail('the seeded fee-policy version is miss
 const fixtureKeys = writeFixtures(container);
 const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
 log(`list A fixture values written to e2e-fixtures.local.env: ${fixtureKeys.join(', ') || 'none'}${absent.length ? `; not available: ${absent.join(', ')}` : ''}`);
-// Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
-const capture = spawnSync('docker', ['exec', backendContainer(), 'node', '-p', 'process.env.INVITATION_CAPTURE_ENABLED === "true"'], { encoding: 'utf8' });
-if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: bring the backend up with docker-compose.staging.yml (INVITATION_CAPTURE_ENABLED), then reseed a fresh stack');
+// OWNER-INVITE-002: no staging capture prerequisite; links use the authenticated
+// one-time in-app response in both staging and release-restricted rehearsals.
 const operator = await signIn(operatorEmail, operatorPassword);
 const admin = await signIn(adminEmail, adminPassword);
 

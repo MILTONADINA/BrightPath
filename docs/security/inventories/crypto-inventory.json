@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 678,
+    "files": 679,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 26,
-      "random": 499,
+      "random": 500,
       "signature": 17,
       "webcrypto": 48
     },
@@ -1381,7 +1381,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            127
+            128
           ]
         }
       ],
@@ -1773,6 +1773,22 @@
           "count": 1,
           "lines": [
             14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            102
           ]
         }
       ],
@@ -3654,7 +3670,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            211
+            215
           ]
         }
       ],
@@ -3686,7 +3702,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            60
+            64
           ]
         }
       ],
@@ -10479,7 +10495,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            110
+            108
           ]
         },
         {
@@ -10488,7 +10504,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            117
+            115
           ]
         }
       ],

@@ -472,18 +472,19 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 196);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=196/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
+  // OWNER-INVITE-002 adds one migration suite and its four executable cases.
+  assert.equal(files.length, 197);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=197/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1239/);
-  assert.equal(files.length, 196);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=196/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1243/);
+  assert.equal(files.length, 197);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=197/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1239/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1243/);
   assert.match(
     migrationRunner,
     /node --test --test-concurrency=2 --test-reporter=tap "\$\{portable_migration_files\[@\]\}"/
@@ -976,7 +977,11 @@ test('portal security wiring proof rejects report and identity-proof mutations',
       'UNUSED_REPORT="$PORTAL_SECURITY_REPORT"',
     ],
     ['JSON reporter removed', '--reporter=json', '--reporter=line'],
-    ['flaky acceptance enabled', ' --fail-on-flaky-tests', ''],
+    [
+      'custody flaky acceptance enabled',
+      '--config playwright.session.config.ts --workers=2 --fail-on-flaky-tests',
+      '--config playwright.session.config.ts --workers=2',
+    ],
     [
       'full-suite flaky acceptance enabled',
       '--reporter=json --fail-on-flaky-tests',
@@ -1039,12 +1044,26 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
   }
 });
 
+const custodyManifestTitles = [
+  'SEC-097 navigation mid-refresh keeps the successor cookie; true replay is refused',
+  'SEC-071 sign-out removes tenant residue from real browser storage',
+  'SEC-071 same-tab principal switch purges the previous onboarding draft before admission',
+];
+
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
     138,
     'the exact portal E2E manifest must bind all 138 default-discovery tests, including the three custody cases (8937f32e7d); gate [71] owns the 12 selfhost cases'
   );
+  for (const title of custodyManifestTitles) {
+    assert.ok(
+      manifest.includes(
+        `  Object.freeze([\n    'portal-session-custody.spec.ts',\n    '${title}',\n    'pass',\n  ]),`
+      ),
+      `the exact custody identity and pass category must remain pinned: ${title}`
+    );
+  }
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(
     verifier,
@@ -1079,6 +1098,11 @@ test('portal report verifier binds every identity, category, annotation, and one
 
 test('portal report wiring rejects parser, manifest, category, and retry mutations', () => {
   const mutations = [
+    ...custodyManifestTitles.map((title) => [
+      portalE2EReportVerifier,
+      portalE2EManifest.replace(title, `${title} renamed`),
+      portalPlaywrightConfig,
+    ]),
     [
       portalE2EReportVerifier.replace(
         'exactKeys(fullKeys, expectedManifestKeys',
@@ -1280,6 +1304,6 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   );
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
 });

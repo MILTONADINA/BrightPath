@@ -70,6 +70,8 @@ if (!wholeChain) {
       '20261209110100_30_access_grants_release_owner_role',
       '20261118120000_30_platform_grant_revocations',
       '20261209110300_30_release_owner_grant_revocation',
+      // Prisma session creates return the current SEC-061 family columns.
+      '20261213080000_sec061_refresh_family',
     ])
       await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
   }

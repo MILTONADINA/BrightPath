@@ -47,6 +47,9 @@ const PINNED: Record<string, string> = {
   'meta.version_policy.check': 'GET /api/v1/app/version-check',
   'public.lead.contact_submit': 'POST /api/v1/contact',
   'auth.bff.web_session_login': 'POST /api/v1/auth/web-session/login',
+  'auth.bff.setup_complete': 'POST /api/v1/auth/web-session/setup/complete',
+  'identity.platform_administrator.invitation_issue':
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
   'auth.bff.web_session_status': 'GET /api/v1/auth/web-session/status',
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',

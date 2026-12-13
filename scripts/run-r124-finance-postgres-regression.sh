@@ -429,7 +429,7 @@ if ! printf '%s' "$RUN_TOKEN" | grep -Eq '^[A-Za-z0-9]+$'; then
   rmdir "$RUN_DIR" 2>/dev/null || true
   exit 1
 fi
-CONTAINER_NAME="brightpath-r124-finance-pg-$RUN_TOKEN"
+CONTAINER_NAME="bp-job-r124-finance-pg-$RUN_TOKEN"
 CONTAINER_STARTED=0
 
 cleanup() {
@@ -437,10 +437,10 @@ cleanup() {
   trap - EXIT
   if [ "$CONTAINER_STARTED" -eq 1 ]; then
     if ! printf '%s' "$CONTAINER_NAME" \
-        | grep -Eq '^brightpath-r124-finance-pg-[A-Za-z0-9]+$'; then
+        | grep -Eq '^bp-job-r124-finance-pg-[A-Za-z0-9]+$'; then
       echo "FAIL: refusing cleanup for an invalid container identity" >&2
       _cleanup_status=1
-    elif ! docker rm --force "$CONTAINER_NAME" >/dev/null 2>&1; then
+    elif ! docker rm --force "$CONTAINER_NAME" --volumes >/dev/null 2>&1; then
       echo "FAIL: could not remove PostgreSQL proof container $CONTAINER_NAME" >&2
       _cleanup_status=1
     elif docker inspect "$CONTAINER_NAME" >/dev/null 2>&1; then

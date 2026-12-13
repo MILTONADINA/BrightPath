@@ -63,7 +63,24 @@ const ports = {
 
 function setup(findFirst: unknown = null) {
   const tx = {
-    identity_invitations: { findFirst: jest.fn(async () => findFirst) },
+    identity_invitations: {
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            id?: string;
+            tenant_id?: string;
+            organization_id?: string;
+          };
+        }) =>
+          where.id === 'old-1' &&
+          where.tenant_id === TENANT &&
+          where.organization_id === 'org-1'
+            ? { setup_claim_subject_id: null, setup_claimed_at: null }
+            : findFirst,
+      ),
+    },
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   (globalThis as { __reissueTx?: unknown }).__reissueTx = tx;

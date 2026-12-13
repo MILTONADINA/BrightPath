@@ -12842,8 +12842,10 @@ test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
 `scripts/r122-verification-wiring.test.mjs` requires to number exactly 138,
 including the three `portal-session-custody.spec.ts` identities added in
-8937f32e7d. Its mutation proof checks flaky-test refusal independently for the
-isolated custody command and the full default-discovery command. Gate
+8937f32e7d. Each custody file/title/pass tuple is pinned explicitly, with
+count-preserving title mutations rejected for all three cases. Its mutation
+proof targets flaky-test refusal independently by the isolated custody
+command's config and the full default-discovery command's JSON reporter. Gate
 `[40]` independently owns the PWA-enabled offline case.
 The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
 only through `scripts/ci/setup-flutter.sh`: the published Flutter release
@@ -18380,6 +18382,55 @@ Markdown table. Its update mode is Jest's `--updateSnapshot`; the normal mode
 rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
 proof, restored at teardown. The signed profiles and authentication/store
 doubles are synthetic local test evidence, not activation authority.
+
+### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
+
+**Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5
+setup completion, invitation reissue and their production execution adapters.
+
+**Normative:** First-school acceptance is invitation -> setup/complete -> fresh
+sign-in. The separate identity/invitations/accept route MUST remain unlisted
+and non-pre-principal. The one-time link MUST come from the first authenticated
+in-app issue response, never a capture file, email sink or database token read.
+Before provider creation, the invitation MUST durably reserve the subject id
+used by that creation request. Retry MUST reconcile only that recorded id;
+contact equality MUST NOT recover or bind another subject. An unrelated
+pre-existing subject MUST receive the same opaque completion answer, with no
+credential, profile or grant mutation; the invitation stays pending and a
+redacted existing-subject-not-bound audit row records the outcome. A replacement
+MUST copy any recorded claim only through its explicit restricted-deletion
+lineage. Consumption, tenant binding, current inviter authority, grant and audit
+MUST use the existing atomic acceptance transaction, with at most one grant.
+
+Catalogue and execution definitions MUST grant nothing by themselves. The
+Amendment 4 boot baseline MUST remain exactly sign-in, refresh and logout.
+Setup and the exact platform invitation binding MUST require their reviewed
+owner contracts and a separately signed, non-boot manifest for the fixed
+deployment publication. No caller scope, role label, general control-plane
+bypass, native channel or separate accept binding may inherit this admission.
+
+**Falsified by:** binding an unrecorded provider subject by contact; a lost
+provider response that forces contact-based recovery; duplicate grant on retry;
+a link recovered from staging capture or database storage; a fourth boot
+baseline operation; admission with no manifest; or exposing the separate accept
+route as part of the first-school path.
+
+**Why:** The former setup step required a later authenticated acceptance call,
+and contact-based retry could not prove that the invitation created a subject.
+Recording causal ownership before provider creation prevents account binding by
+contact coincidence and preserves safe recovery after an interrupted request.
+Separate boot and non-boot sets prevent draft implementation from widening the
+signed three-operation baseline.
+
+**Enforced by:**
+`backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.spec.ts`,
+`backend/src/auth/web-ceremonies/gotrue-ceremony-provider.subject.spec.ts`,
+`backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
+`backend/src/release-authority/adr007-preprincipal-ids-census.spec.ts` and the
+catalogue/whole-chain census checks, plus
+gate [17]'s required migration-lineage regression through
+`scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
+owner signatures or production activation.
 
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 

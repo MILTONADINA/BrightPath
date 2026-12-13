@@ -142,9 +142,10 @@ function selectable(
   };
 }
 
-describe('T4 the three pre-principal ids are matched under the fixed label only', () => {
-  it('names exactly the three existing catalogue ids', () => {
+describe('T4 the boot ids and dormant A5 setup are matched under the fixed label only', () => {
+  it('names exactly the three boot catalogue ids plus dormant A5 setup', () => {
     expect([...PRE_PRINCIPAL_OPERATION_IDS].sort()).toEqual([
+      'auth.bff.setup_complete',
       'auth.bff.web_session_login',
       'auth.bff.web_session_logout',
       'auth.bff.web_session_refresh',

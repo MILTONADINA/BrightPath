@@ -41,7 +41,7 @@ function compiledOf(entries: readonly CatalogueEntry[]) {
 }
 
 describe('ADR-007 pre-principal census: authentication class by id', () => {
-  it('exactly sign-in, refresh and logout carry the PRE_PRINCIPAL authentication class', () => {
+  it('the original three and dormant A5 setup carry PRE_PRINCIPAL; no other id does', () => {
     const carriers = [
       ...new Set(
         RELEASE_CATALOGUE_ENTRIES.filter(
@@ -49,7 +49,9 @@ describe('ADR-007 pre-principal census: authentication class by id', () => {
         ).map((e) => e.catalogue_operation_id),
       ),
     ].sort();
-    expect(carriers).toEqual([SIGN_IN, LOGOUT, REFRESH].sort());
+    expect(carriers).toEqual(
+      [SIGN_IN, LOGOUT, REFRESH, 'auth.bff.setup_complete'].sort(),
+    );
     expect([...PRE_PRINCIPAL_OPERATION_IDS].sort()).toEqual(carriers);
   });
 

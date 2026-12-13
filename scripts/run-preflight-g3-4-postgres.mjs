@@ -149,7 +149,8 @@ async function main() {
   const census = censusSources();
   // 136 = 133 + item 20's two identity bindings + item 39's asset.alert.list.
   // 146 = 136 + the ten scheduler.* SCHEDULED_JOB entries (INV-AUTHZ-156).
-  assert.equal(census.operations.length, 146);
+  // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup.
+  assert.equal(census.operations.length, 148);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure.
   assert.equal(census.tables.length, 302);

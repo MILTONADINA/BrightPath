@@ -58,7 +58,8 @@ const COMPILED_BINDINGS = 3236;
 // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
 // audit-integrity and tertiary-notice-dispatch each add one existing compiled binding.
 // Final-batch integration: both additions together (129 on dev+#909, plus the ten scheduler bindings).
-const TYPED_CATALOGUE_BINDINGS = 139;
+// OWNER-INVITE-002 and A5 setup add two existing bindings, still unadmitted.
+const TYPED_CATALOGUE_BINDINGS = 141;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

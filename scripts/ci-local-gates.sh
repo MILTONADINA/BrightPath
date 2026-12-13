@@ -2814,6 +2814,8 @@ TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commo
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
 # backend/, where the canonical mount has nothing to read.
+node_test_floor 'verbatim backend Jest mount inputs' scripts/vendor-backend-jest-inputs.test.mjs 2
+[ $? -ne 0 ] && fail=1
 node scripts/check-backend-jest-mount-scope.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-backend-jest-mount-scope.mjs

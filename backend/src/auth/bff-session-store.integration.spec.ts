@@ -380,7 +380,11 @@ describePg(
       has_function_privilege('service_role',p.oid,'EXECUTE') AS backend_access
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname='public' AND p.proname LIKE 'bff_%'`);
-      expect(routines.rowCount).toBe(8);
+      // 9 = 8 + bff_consume_refresh (SEC-061 / INV-SEC-235); each still has no client EXECUTE.
+      expect(routines.rows.map((r) => r.proname)).toContain(
+        'bff_consume_refresh',
+      );
+      expect(routines.rowCount).toBe(9);
       for (const row of routines.rows)
         expect(row).toMatchObject({
           anon_access: false,

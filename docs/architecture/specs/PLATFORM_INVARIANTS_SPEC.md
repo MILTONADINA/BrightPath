@@ -11980,6 +11980,41 @@ coverage; 1,373 portal bodies sat behind a reported count of 159.
 
 **Enforced by:** gates `[11]`, `[34]`, `[34b]`
 
+### INV-VERIFY-170 — Fixed-date regression fixtures MUST survive an independent future clock
+
+**Applies to:** backend tests that compare calendar fixtures with the current
+clock, including attendance validation, admission offers and provider evidence.
+
+**Normative:** Such tests MUST pin or inject their clock and derive relative
+validity windows from that controlled instant. Verification of clock independence
+MUST also start the test realm at an independent instant beyond the fixtures'
+failure dates; running only at the tests' own pinned instants is insufficient.
+Restoring Jest timers MUST NOT escape that ambient future instant. The attack
+MUST preserve explicit date construction and real asynchronous scheduling, run
+the real regression assertions and fail when the fixture's clock pin is removed.
+A fixed-expiry sweep MUST report its candidates and fail on any failing suite;
+its pattern-bounded scope MUST NOT be presented as an exhaustive absence proof.
+
+**Falsified by:** a fixture silently becoming expired as the host calendar
+advances; the future attack passing after removal of the clock pin; or a clock
+setup that also rewrites explicit fixture dates to hide the expiry.
+
+**Why:** SEC-019's eight original fixtures were already pinned, but lacked an
+independent future-clock attack. The same attack found an unpinned provider
+channel cross-surface fixture with three failures in 2040.
+
+**Enforced by:**
+`backend/src/communication/outbox/sec019-future-clock.spec.ts`, collected by the
+backend Jest suite, runs both Node attack tests sequentially. Each child Jest
+run uses at most three workers; the sweep does not select the wiring spec.
+
+**Verification detail:** The Node tests are also directly runnable with
+`node --test backend/test/sec019-future-clock.test.cjs` and
+`node --test backend/test/sec019-fixed-date-sweep.test.cjs`, using
+`backend/test/support/future-clock.cjs` in each Jest realm. Diagnostic local
+passes do not establish a canonical backend receipt. Mutation evidence is in
+`docs/audit/SEC-019-future-clock-20261212.md`.
+
 ### INV-VERIFY-161 — Journey read-back MUST cross the boundary it claims to prove
 
 **Applies to:** portal journey evidence and backend HTTP regression tests

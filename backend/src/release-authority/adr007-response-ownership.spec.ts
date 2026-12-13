@@ -24,7 +24,9 @@ import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import {
   discardStagedCookies,
+  guardPassthroughResponse,
   responseOwnership,
+  responseStarted,
 } from './release-authority-response-ownership.helper';
 import { passthroughAuthority } from './testing/passthrough-http.fixtures';
 
@@ -219,5 +221,38 @@ describe('#909 review P2: discardStagedCookies', () => {
     expect(() => discardStagedCookies(undefined)).not.toThrow();
     expect(() => discardStagedCookies('response')).not.toThrow();
     expect(() => discardStagedCookies({ headersSent: false })).not.toThrow();
+  });
+});
+
+describe('passthrough guard edges', () => {
+  it('responseStarted is false for anything that is not a response object', () => {
+    expect(responseStarted(undefined)).toBe(false);
+    expect(responseStarted(null)).toBe(false);
+    expect(responseStarted('sent')).toBe(false);
+  });
+
+  it('lift restores an emitting method the response owned before the guard', () => {
+    const ownWrite = jest.fn(() => true);
+    const response: Record<string, unknown> = { write: ownWrite };
+    const guard = guardPassthroughResponse(response, () => {
+      throw new Error('refused');
+    });
+    expect(() => (response.write as () => void)()).toThrow('refused');
+    expect(guard.violated()).toBe(true);
+    guard.lift();
+    expect(response.write).toBe(ownWrite);
+    expect(Object.prototype.hasOwnProperty.call(response, 'end')).toBe(false);
+  });
+
+  it('the fence passes a non-HTTP context straight through', () => {
+    const handled = Symbol('handled');
+    const fence = new ReleaseAuthorityFenceInterceptor({} as never);
+    const next = { handle: jest.fn(() => handled) };
+    const out = fence.intercept(
+      { getType: () => 'rpc' } as never,
+      next as never,
+    );
+    expect(out).toBe(handled);
+    expect(next.handle).toHaveBeenCalledTimes(1);
   });
 });

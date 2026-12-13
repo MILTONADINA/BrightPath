@@ -17411,3 +17411,36 @@ requirement with every global cell applying
 **Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
 
 **Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).
+
+### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
+
+**Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting
+with ADR012-A2. This clause grants no acceptance or release authority.
+
+**Normative:** `show` MUST print every exact old/new replacement and every new
+file's complete bytes without writing, inspecting keys or signing. Acceptance
+MUST retain the existing owner identity, registered-key, historical-signature,
+interactive phrase, reviewed-digest, clean-tree and no-push checks. Every pinned
+file and every old-text occurrence MUST be validated before any write; each
+old text MUST occur exactly once. A missing, repeated or changed input, an
+existing receipt or a changed confirmation snapshot MUST refuse with no
+decision-file write. A multi-file decision MUST write only its reviewed paths
+in ONE owner-signed local commit, verify that commit and each committed blob,
+and restore the original decision files and index if writing, staging or
+committing fails before a commit is created. A verification failure after a
+commit MUST stop with DO NOT PUSH, never silently rewrite signed history.
+Rejection of ADR012-A2 MUST change only the amendment status. Signing tests
+MUST use only disposable repositories, disposable keys and local configuration;
+no production test bypass or owner-key access is permitted.
+
+**Falsified by:** `show` omitting an edit or writing a file; a late missing or
+duplicate old text leaving an earlier edit behind; a changed pin accepted;
+a wrong key accepted; a partial write after an injected write/stage/commit
+failure; or a signed commit missing any declared edit or containing an extra path.
+
+**Why:** ADR012-A2 accepts three designs and changes channel policy together.
+An incomplete receipt would claim custody acceptance against inconsistent files.
+
+**Enforced by:** `scripts/sign-owner-receipt.test.mjs` (full preview, pin and
+old-text refusals, rollback fault injection, wrong-key refusal, rejection-only
+edit and disposable-key signed-commit verification through the custody verifier).

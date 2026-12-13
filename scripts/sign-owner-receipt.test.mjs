@@ -1,23 +1,28 @@
-// Exercises scripts/sign-owner-receipt.py without ever producing a signature:
-// every pinned digest against the tree, `list` and `show` end to end for every
-// item, and every refusal that precedes key inspection (already signed, mode not
-// offered, missing --allowed-signers, PROFILE-R2 stale pins or open section 8,
-// wrong digest, dirty tree, existing receipt, existing branch, no TTY). No terminal is ever given, so no
-// key, signing configuration or ssh-keygen is touched.
+// INV-VERIFY-172: real-tree list/show and pre-key refusals; signing is tested
+// ONLY in disposable repositories with generated disposable keys. The test
+// replaces identity anchors and interactive input in the imported fixture
+// module, never through a production flag, and retains the actual key checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const scratch = realpathSync(tmpdir());
 const SCRIPT = 'scripts/sign-owner-receipt.py';
 const A4 = 'scripts/sign-adr007-amendment-4.py';
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
-const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6'];
+const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', 'ADR012-A2'];
+const A2 = 'docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md';
+const ADR012 = 'docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md';
+const TM = 'docs/security/threat-models/TM-NATIVE-SESSION-CUSTODY.md';
+const ADR011 = 'docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md';
+const INVARIANTS = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
+const RECEIPT = 'docs/product/owner-decisions/OWNER-IDENTITY-001-NATIVE-CUSTODY.md';
 const SIGNED = /^Already signed by the owner: /m;
 
 function run(cwd, args) {
@@ -47,6 +52,8 @@ test('every unsigned item pinned digest equals the file in this tree; items and 
   assert.deepEqual(Object.keys(items['PROFILE-R2'].modes), ['ACCEPT', 'REJECT']);
   assert.deepEqual(Object.keys(items['OWNER-DECISIONS'].modes), ['ACCEPT']);
   assert.deepEqual(Object.keys(items['ADR012-O1-O6'].modes), ['ACCEPT']);
+  assert.deepEqual(Object.keys(items['ADR012-A2'].modes), ['ACCEPT', 'REJECT']);
+  assert.deepEqual(Object.keys(items['ADR012-A2'].pins), [A2, ADR012, TM, ADR011, INVARIANTS]);
   for (const item of Object.values(items)) {
     for (const mode of Object.values(item.modes)) assert.match(mode.phrase, /^[A-Z0-9 .-]+$/);
   }
@@ -88,15 +95,16 @@ test('refusals before any key is read: signed items, invalid mode, blocked PROFI
   assert.match(sign.stderr, /REFUSING: PROFILE-R2 is not signable: .*section 8 still lists \d+ open items/);
 });
 
-test('refusals in a private clone: wrong digest, dirty tree, existing receipt or branch, no TTY', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-owner-clone-'));
+test('refusals in a private clone: wrong digest, dirty tree, existing receipt or branch, no TTY', (t) => {
+  const dir = mkdtempSync(join(scratch, 'bp-sign-owner-clone-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const wt = join(dir, 'clone');
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, wt], { env });
+  execFileSync('git', ['clone', '-q', '--shared', root, wt], { env });
   const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
   const commit = (msg) =>
     git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
       'commit', '-q', '--allow-empty', '-m', msg);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+
   for (const file of [SCRIPT, A4]) cpSync(join(root, file), join(wt, file));
   const A3 = 'docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md';
   const signedA3 = git('log', '-1', '--format=%H', '-S', 'Status: REJECTED BY THE OWNER', '--', A3).trim();
@@ -141,7 +149,7 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
 
   writeFileSync(join(wt, 'untracked.txt'), 'x');
   assert.match(run(wt, args).stderr, /REFUSING: tree\/index must be entirely clean/);
-  git('clean', '-qf');
+  unlinkSync(join(wt, 'untracked.txt'));
 
   git('branch', 'owner/signature-receipts');
   assert.match(run(wt, args).stderr, /REFUSING: local branch owner\/signature-receipts already exists/);
@@ -161,4 +169,225 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
     assert.match(wrong.stderr, /REFUSING: .* bytes differ from the reviewed digest/);
     assert.doesNotMatch(wrong.stdout, /SHOW COMPLETE/);
   }
+});
+
+function sandbox(t, signing = false) {
+  const dir = mkdtempSync(join(scratch, 'bp-owner-a2-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const repo = join(dir, 'repo');
+  mkdirSync(repo);
+  const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+  git('init', '-q', '-b', 'owner/fixture');
+  git('config', 'user.name', 'Milton Adina');
+  git('config', 'user.email', 'MILTONADINA@users.noreply.github.com');
+  git('config', 'commit.gpgsign', 'false');
+  for (const file of [SCRIPT, A4, ...Object.keys(pins()['ADR012-A2'].pins)]) {
+    mkdirSync(join(repo, dirname(file)), { recursive: true });
+    cpSync(join(root, file), join(repo, file));
+  }
+  mkdirSync(join(repo, dirname(RECEIPT)), { recursive: true });
+  git('add', '-A');
+  git('commit', '-q', '-m', 'unsigned disposable fixture');
+  const s = { dir, repo, git, history: [git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD')] };
+  if (signing) {
+    const publicPath = join(dir, 'fixture-owner.pub');
+    execFileSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'fixture', '-f', join(dir, 'fixture-owner')], { env });
+    const allowed = join(dir, 'allowed-signers');
+    writeFileSync(allowed, `owner ${readFileSync(publicPath, 'utf8')}`);
+    git('config', 'gpg.format', 'ssh');
+    git('config', 'user.signingkey', publicPath);
+    git('config', 'commit.gpgsign', 'true');
+    git('config', 'gpg.ssh.allowedSignersFile', allowed);
+    for (const label of ['R2', 'R4']) {
+      git('commit', '-q', '-S', '--allow-empty', '-m', `disposable ${label}`);
+      s.history[label === 'R2' ? 0 : 1] = git('rev-parse', 'HEAD');
+    }
+  }
+  return s;
+}
+
+function fixtureRun(s, { mode = 'show', setup = '' } = {}) {
+  // This seam exists only in this test process, never in the signing CLI.
+  const code = `import importlib.util,sys,subprocess
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('fixture','${SCRIPT}')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+m.A4.TRUST_R2,m.A4.TRUST_R4=${JSON.stringify(s.history)}
+${mode === 'show' ? '' : `m.A4.OWNER_FINGERPRINT=subprocess.check_output(['/usr/bin/ssh-keygen','-l','-E','sha256','-f',${JSON.stringify(join(s.dir, 'fixture-owner.pub'))}],text=True).split()[1]`}
+def confirm(phrase,what):
+    assert phrase == '${mode} ADR-012 AMENDMENT A2' and what == 'these bytes'
+    return True
+${setup}
+try:
+    with patch.object(sys.stdin,'isatty',return_value=True), patch.object(sys.stdout,'isatty',return_value=True), patch.object(sys.stderr,'isatty',return_value=True), patch.object(m.A4,'owner_confirms',side_effect=confirm):
+        m.main()
+except (RuntimeError,AssertionError,OSError,ValueError) as error:
+    print('REFUSING: '+str(error),file=sys.stderr)
+    sys.exit(2)
+`;
+  return spawnSync('python3', ['-c', code, 'ADR012-A2', mode, '--allowed-signers', join(s.dir, 'allowed-signers')],
+    { cwd: s.repo, env, encoding: 'utf8', input: '' });
+}
+
+function snapshot(s) {
+  return [A2, ADR012, TM, ADR011, INVARIANTS, RECEIPT].map((file) =>
+    existsSync(join(s.repo, file)) ? readFileSync(join(s.repo, file), 'utf8') : null);
+}
+
+test('A2 show prints every exact edit and complete receipt without writing or key/config inspection', (t) => {
+  const s = sandbox(t);
+  const before = snapshot(s);
+  const out = fixtureRun(s, { setup: `m.A4.config=lambda name: (_ for _ in ()).throw(AssertionError('show read config'))
+m.A4.require_owner_key=lambda path: (_ for _ in ()).throw(AssertionError('show read a key'))` });
+  assert.equal(out.status, 0, out.stderr);
+  const described = execFileSync('python3', ['-c', `import importlib.util,json
+spec=importlib.util.spec_from_file_location('s','${SCRIPT}')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+spec=m.ITEMS['ADR012-A2']['modes']['ACCEPT']
+date=m.signature_date();head=m.git('rev-parse','HEAD');changes=m.prepare_changes(spec,date,head)
+print(json.dumps({'edits':[{'path':e['path'],'old':r['old'],'new':r['new'](date)} for e in m.mode_edits(spec) if e['kind']=='edit' for r in m.replacements(e)],'receipt':changes[m.NATIVE_RECEIPT].decode()}))`],
+  { cwd: s.repo, env, encoding: 'utf8' });
+  const expected = JSON.parse(described);
+  for (const edit of expected.edits) {
+    assert.ok(out.stdout.includes(`Exact change at ${edit.path}`), edit.path);
+    assert.ok(out.stdout.includes(`replaces (UTF-8):\n${edit.old}\nwith (UTF-8):\n${edit.new}`), edit.path);
+  }
+  assert.ok(out.stdout.includes(expected.receipt));
+  assert.match(out.stdout, /--- REJECT: type exactly 'REJECT ADR-012 AMENDMENT A2'/);
+  assert.match(out.stdout, /SHOW COMPLETE: nothing changed; no key\/config inspection, no signature, no network/);
+  assert.deepEqual(snapshot(s), before);
+  assert.equal(s.git('status', '--porcelain=v1'), '');
+});
+
+test('A2 every changed pinned file refuses without any decision write', (t) => {
+  const s = sandbox(t);
+  for (const file of Object.keys(pins()['ADR012-A2'].pins)) {
+    const path = join(s.repo, file);
+    const original = readFileSync(path);
+    writeFileSync(path, Buffer.concat([original, Buffer.from('\nchanged\n')]));
+    const before = snapshot(s);
+    const out = fixtureRun(s);
+    assert.equal(out.status, 2);
+    assert.ok(out.stderr.includes(`${file} bytes differ from the reviewed digest`), out.stderr);
+    assert.deepEqual(snapshot(s), before);
+    writeFileSync(path, original);
+  }
+});
+
+test('A2 missing or repeated late old text refuses ACCEPT without writing any earlier edit', (t) => {
+  const s = sandbox(t, true);
+  for (const bad of ['not present', 'a']) {
+    const setup = `m.ITEMS['ADR012-A2']['modes']['ACCEPT']['edits'][4]['replacements'][1]['old']=${JSON.stringify(bad)}`;
+    const before = snapshot(s);
+    const head = s.git('rev-parse', 'HEAD');
+    const out = fixtureRun(s, { mode: 'ACCEPT', setup });
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /the old text to replace is not present exactly once/);
+    assert.deepEqual(snapshot(s), before);
+    assert.equal(s.git('rev-parse', 'HEAD'), head);
+    assert.equal(s.git('status', '--porcelain=v1'), '');
+  }
+});
+
+test('A2 rejects a different signing key using the unchanged registered-owner key check', (t) => {
+  const s = sandbox(t, true);
+  execFileSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'other', '-f', join(s.dir, 'other')], { env });
+  s.git('config', 'user.signingkey', join(s.dir, 'other.pub'));
+  const before = snapshot(s);
+  const out = fixtureRun(s, { mode: 'ACCEPT' });
+  assert.equal(out.status, 2);
+  assert.match(out.stderr, /key file must contain exactly one registered owner ED25519 key; refusing/);
+  assert.deepEqual(snapshot(s), before);
+  assert.equal(s.git('status', '--porcelain=v1'), '');
+});
+
+test('A2 write, stage and commit failures restore every decision file and the exact index', (t) => {
+  const s = sandbox(t, true);
+  for (const failure of ['write', 'add', 'commit']) {
+    const before = snapshot(s);
+    const head = s.git('rev-parse', 'HEAD');
+    const index = readFileSync(join(s.repo, '.git/index'));
+    const setup = failure === 'write' ? `original_write=m.Path.write_bytes
+def fail_once(path,data):
+    if path == m.ROOT/m.INVARIANTS and data != path.read_bytes():
+        m.Path.write_bytes=original_write
+        raise OSError('injected write failure')
+    return original_write(path,data)
+m.Path.write_bytes=fail_once` : `original_git=m.git
+def fail_git(*args,**kwargs):
+    if '${failure}' in args:
+        raise RuntimeError('injected ${failure} failure')
+    return original_git(*args,**kwargs)
+m.git=fail_git`;
+    const out = fixtureRun(s, { mode: 'ACCEPT', setup });
+    assert.equal(out.status, 2);
+    assert.ok(out.stderr.includes(`injected ${failure} failure`), out.stderr);
+    assert.deepEqual(snapshot(s), before);
+    assert.equal(s.git('rev-parse', 'HEAD'), head);
+    assert.deepEqual(readFileSync(join(s.repo, '.git/index')), index);
+    assert.equal(s.git('status', '--porcelain=v1'), '');
+  }
+});
+
+test('A2 ACCEPT makes exactly one verified signed commit with all edits; custody verifier accepts TM and ADR only', (t) => {
+  const s = sandbox(t, true);
+  const head = s.git('rev-parse', 'HEAD');
+  const out = fixtureRun(s, { mode: 'ACCEPT' });
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /SIGNED LOCAL COMMIT on owner\/fixture:/);
+  assert.match(out.stdout, /Not pushed, not merged, no pull request opened\./);
+  assert.equal(s.git('rev-list', '--count', `${head}..HEAD`), '1');
+  assert.equal(s.git('rev-parse', 'HEAD^'), head);
+  assert.equal(s.git('verify-commit', 'HEAD'), '');
+  assert.equal(s.git('status', '--porcelain=v1'), '');
+  assert.equal(s.git('remote'), '');
+  assert.deepEqual(s.git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').split('\n'),
+    [A2, ADR012, TM, ADR011, INVARIANTS, RECEIPT].sort());
+  assert.match(readFileSync(join(s.repo, A2), 'utf8'), /^Status: ACCEPTED BY THE OWNER .+ — SIGNED$/m);
+  for (const file of [ADR012, TM, ADR011]) {
+    assert.match(readFileSync(join(s.repo, file), 'utf8'), /^- \*\*Status:\*\* Accepted$/m);
+  }
+  const invariants = readFileSync(join(s.repo, INVARIANTS), 'utf8');
+  assert.ok(invariants.includes('Portal operations name BFF_SESSION only. Native operations name BEARER only'));
+  assert.ok(invariants.includes('disabled while no native release profile is approved.'));
+  assert.ok(invariants.includes('or a portal operation naming a channel other than BFF_SESSION'));
+  const receipt = readFileSync(join(s.repo, RECEIPT), 'utf8');
+  for (const file of [A2, ADR012, TM, ADR011, INVARIANTS]) {
+    const digest = createHash('sha256').update(readFileSync(join(s.repo, file))).digest('hex');
+    assert.ok(receipt.includes(`| \`${file}\` | \`${digest}\` |`));
+  }
+  assert.match(receipt, /OWNER-IDENTITY-001-NATIVE-CUSTODY under OWNER-NATIVE-SECURITY-001/);
+  writeFileSync(join(s.repo, 'claims.json'), JSON.stringify({ custody_claims: [{
+    source: RECEIPT, design: 'native-session-custody', status: 'ACCEPTED',
+    evidence_ids: ['TM-NATIVE-SESSION-CUSTODY', 'ADR-012'],
+  }] }));
+  const verifier = spawnSync('node', [join(root, 'scripts/verify-session-custody-claims.mjs'), '--root', s.repo, '--claims', 'claims.json'],
+    { cwd: root, env, encoding: 'utf8' });
+  assert.equal(verifier.status, 0, verifier.stderr);
+  assert.match(verifier.stdout, /Custody claims verified: 1 claim\(s\), custodyAccepted=true\./);
+  assert.match(verifier.stdout, /nativeReleaseEnabled=false, custodyAccepted=true/);
+  const registry = JSON.parse(execFileSync('node', ['--input-type=module', '-e',
+    `import { gatherRegistry } from ${JSON.stringify(join(root, 'scripts/verify-session-custody-claims.mjs'))}; console.log(JSON.stringify(gatherRegistry(process.argv[1])));`, s.repo],
+  { cwd: root, env, encoding: 'utf8' }));
+  assert.deepEqual(registry.acceptedAdrIds, ['ADR-012']);
+  assert.deepEqual(registry.acceptedThreatModelIds, ['TM-NATIVE-SESSION-CUSTODY']);
+  assert.equal(existsSync(join(s.repo, 'docs/architecture/native-release-profile-approval.json')), false);
+  const again = fixtureRun(s, { mode: 'ACCEPT' });
+  assert.equal(again.status, 2);
+  assert.match(again.stderr, /ADR012-A2 is already signed by the owner/);
+});
+
+test('A2 REJECT signs only the amendment status, leaving all custody inputs Proposed', (t) => {
+  const s = sandbox(t, true);
+  const before = snapshot(s);
+  const head = s.git('rev-parse', 'HEAD');
+  const out = fixtureRun(s, { mode: 'REJECT' });
+  assert.equal(out.status, 0, out.stderr);
+  assert.equal(s.git('rev-list', '--count', `${head}..HEAD`), '1');
+  assert.equal(s.git('verify-commit', 'HEAD'), '');
+  assert.equal(s.git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'), A2);
+  const after = snapshot(s);
+  assert.match(after[0], /^Status: REJECTED BY THE OWNER .+ — SIGNED$/m);
+  assert.deepEqual(after.slice(1), before.slice(1));
+  assert.equal(s.git('status', '--porcelain=v1'), '');
 });

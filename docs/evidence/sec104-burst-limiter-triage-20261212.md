@@ -5,7 +5,7 @@
 The batch-74 counter/key regression hypothesis is refuted for the checked-in
 configuration and the source-derived boot fan-out exercised here. No production
 limiter, endpoint, DTO, login/recovery/ceremony budget or SEC-073 event writer is
-changed. The new regression and INV-SEC-231 preserve that boundary.
+changed. The new regression and INV-SEC-233 preserve that boundary.
 
 The CTO's reported run-121708/run-021307 observations are inputs, not observations
 independently collected by this job. No staging system or running stack was

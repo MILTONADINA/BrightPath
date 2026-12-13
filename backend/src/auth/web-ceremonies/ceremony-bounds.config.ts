@@ -19,7 +19,7 @@ type CeremonyBoundKey =
  * 3 per account and purpose: the decision permits no upward calibration of
  * that count. Unlike duration sanity bounds, this also bounds the live-link
  * retirement read to at most 102 ids (2 kept plus a batch of 100). These are
- * validation ceilings, never defaults or silent clamps (INV-SEC-231).
+ * validation ceilings, never defaults or silent clamps (INV-SEC-232).
  */
 export const WEB_CEREMONY_BOUNDS: Readonly<
   Partial<

@@ -111,7 +111,7 @@ Load and abuse tests must show legitimate offline catch-up succeeds while an
 attacker cannot evade or globally exhaust the bound.
 
 Generic per-handler burst tiers must stay separate from the principal-wide
-aggregate ceiling (`INV-SEC-231`, `INV-SEC-124`). A protected-page boot fan-out
+aggregate ceiling (`INV-SEC-233`, `INV-SEC-124`). A protected-page boot fan-out
 must not spend one shared five-per-second principal bucket or double-charge
 individual requests. The SEC-104 fixture exercises the real guard and
 production counter SQL without raising any defaults; it does not establish

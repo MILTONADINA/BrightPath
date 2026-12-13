@@ -26,7 +26,7 @@ there is no independent smaller cap that could prevent retirement. Directly
 injected oversized store configurations in existing robustness tests are not
 configurations accepted by either reader.
 
-The new clause is INV-SEC-231. A search of existing `INV-SEC-*` references in
+The new clause is INV-SEC-232. A search of existing `INV-SEC-*` references in
 PLATFORM_INVARIANTS_SPEC found 230 as the highest identifier before this change.
 
 ## Same-shape sweep
@@ -152,7 +152,7 @@ Exit 0: `SEC083 backend typecheck exit=0`.
 First run exited 1 because the new clause incorrectly listed a production
 configuration file as an executable enforcer:
 
-    INV-SEC-231 cites backend/src/auth/web-ceremonies/ceremony-bounds.config.ts, but no gate/workflow/hook executes it and no suite collects it.
+    INV-SEC-232 cites backend/src/auth/web-ceremonies/ceremony-bounds.config.ts, but no gate/workflow/hook executes it and no suite collects it.
 
 Moved the implementation reference to Applies to and named the actual collected
 Jest suites under Enforced by. No checker/baseline was changed. Rerun exited 0:

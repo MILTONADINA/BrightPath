@@ -11811,7 +11811,7 @@ controls and negative credentials), registered in gate `[28]`;
 
 **Enforced by:** `backend/src/common/session-custody/login-budget-abuse.spec.ts` (real guard chain), `backend/src/common/session-custody/login-budget-account-ceiling.spec.ts` (familiar and unfamiliar addresses, the 50-per-24-hours bound, fact bounds), `backend/src/common/guards/login-budget-boot.helper.spec.ts` (boot refusal), `backend/src/auth/web-ceremonies/recovery-lifts-login-ceiling.spec.ts`, `backend/src/cache/postgres-throttler-peek.spec.ts`, `backend/src/common/session-custody/login-budget.helper.spec.ts`, `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`, `backend/src/auth-ceremonies/bp-identity-password-001-fr-002.spec.ts`, `backend/src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts`, `backend/src/auth-ceremonies/auth-abuse-budget-release.pglite.spec.ts` (charge and give-back SQL on a real engine), `backend/src/auth-ceremonies/recovery-budget-abuse.spec.ts` (durable recovery through the real service), `backend/src/cache/postgres-throttler.release.spec.ts`, `backend/src/common/session-custody/budget-ledger.helper.spec.ts`, `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts` (live-link bound and keyed issue budget)
 
-### INV-SEC-231 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
+### INV-SEC-232 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
 
 **Applies to:** the shared identity and BFF web-ceremony configuration readers
 and their link/budget stores (SEC-083), using the shared ceiling map in
@@ -11864,7 +11864,7 @@ Removing the issuance ceiling MUST make the attack suite fail.
 **Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/common/security-signals/principal-budget-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
 
 
-### INV-SEC-231 — A route's burst bucket MUST NOT become a principal-wide page-load bucket
+### INV-SEC-233 — A route's burst bucket MUST NOT become a principal-wide page-load bucket
 
 **Applies to:** `backend/src/common/guards/app-throttler.guard.ts`,
 `backend/src/common/guards/throttler-tiers.helper.ts`, and

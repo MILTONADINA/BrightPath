@@ -7,6 +7,7 @@
  * scope/channel cannot be resolved all keep refusing.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { nativeExecutionPermitted } from './native-execution-policy.helper';
 import { PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
@@ -56,16 +57,15 @@ function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
 }
 
 /**
- * The one installed surface/channel label pair. It describes the same-origin
- * portal BFF path (ADR-005); a signed manifest must name the identical pair or
- * selection denies. No other channel has an installed surface vocabulary, so
- * the resolver refuses it rather than inventing one.
+ * Installed labels, never request-selected. Installing the native adapter is
+ * not activation: exact scope, operation and signed credential channels still
+ * decide admission. ADR-012 A2 / INV-SEC-077 remain owner-controlled.
  */
 const INSTALLED_SURFACE_CHANNELS: Readonly<
   Record<'BFF_SESSION' | 'BEARER', ExecutionIdentity['surface_channel'] | null>
 > = Object.freeze({
   BFF_SESSION: Object.freeze({ surface: 'PORTAL', channel: 'web-production' }),
-  BEARER: null,
+  BEARER: Object.freeze({ surface: 'NATIVE', channel: 'mobile-production' }),
 });
 
 /**
@@ -143,6 +143,9 @@ export function executionOperationId(binding: string): string {
 function resolveAttestedHttpIdentity(
   scopeKind: TaggedProfileScope['kind'],
   input: object,
+  operationId: string,
+  controller: unknown,
+  handler: CallableFunction,
 ): ExecutionIdentity | null {
   const request = input as AttestedRequest;
   if (!request.user) return null;
@@ -159,6 +162,11 @@ function resolveAttestedHttpIdentity(
   const roles = request.authorizationSnapshot;
   if (roles && roles.authority.tenantId !== tenantId) return null;
   const channel = deriveCredentialChannel(request);
+  if (
+    channel === 'BEARER' &&
+    !nativeExecutionPermitted(operationId, principal, controller, handler)
+  )
+    return null;
   const surfaceChannel = channel ? INSTALLED_SURFACE_CHANNELS[channel] : null;
   if (!surfaceChannel) return null;
   const identity = {
@@ -269,7 +277,15 @@ export function buildExecutionRegistry(
         authentication: 'USER',
         dependencies,
         resolve: (input: object) =>
-          Promise.resolve(resolveAttestedHttpIdentity(scopeKind, input)),
+          Promise.resolve(
+            resolveAttestedHttpIdentity(
+              scopeKind,
+              input,
+              executionOperationId(entry.binding),
+              controller.metatype,
+              handler,
+            ),
+          ),
       });
     }
   }

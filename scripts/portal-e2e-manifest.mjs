@@ -389,6 +389,21 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-097 navigation mid-refresh keeps the successor cookie; true replay is refused',
+    'pass',
+  ]),
+  Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-071 sign-out removes tenant residue from real browser storage',
+    'pass',
+  ]),
+  Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-071 same-tab principal switch purges the previous onboarding draft before admission',
+    'pass',
+  ]),
+  Object.freeze([
     'pwa-disabled.spec.ts',
     '/sw.js is not served as a JavaScript service worker',
     'pass',

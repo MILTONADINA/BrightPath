@@ -17419,7 +17419,10 @@ response loses the successor cookie or admits an anonymous state despite a
 successful bounded response; accepting an old handle, replaying refresh, or
 granting authority from a forged scheduling hint.
 
-**Enforced by:** `apps/portal/e2e/portal-session-custody.spec.ts` under
+**Why:** Canceling the response after rotation loses the only live cookie;
+retrying rotation instead risks consuming the provider refresh twice.
+
+**Enforced by:** gate [32], `apps/portal/e2e/portal-session-custody.spec.ts` under
 `playwright.session.config.ts` (real Chromium navigation and HttpOnly cookie
 delivery against an isolated loopback transport fixture; separately mutating
 keepalive and status coordination fails),
@@ -17452,7 +17455,10 @@ support target or user-keyed draft/tour remaining readable in browser storage;
 a private browser-store catalogue key omitted from classification; or deleting
 device preferences or a pending revocation obligation.
 
-**Enforced by:** `apps/portal/e2e/portal-session-custody.spec.ts` (real browser
+**Why:** A quarantine marker does not erase readable learner/import payloads
+from a shared device, so the next user can still recover the previous data.
+
+**Enforced by:** gate [32], `apps/portal/e2e/portal-session-custody.spec.ts` (real browser
 Web Storage, IndexedDB and Cache Storage after sign-out, plus same-tab principal
 replacement), `apps/portal/src/lib/web-session/private-storage-coverage.test.ts`
 (complete fixed-key catalogue and dynamic private namespaces), and existing

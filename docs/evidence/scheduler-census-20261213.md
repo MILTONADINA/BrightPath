@@ -166,3 +166,115 @@ release-catalogue: entries=146 failures=0 catalogue_unmapped_binding_total=3091 
 
 No catalogue entry was added or edited, so route/DTO generation and the G3.4
 catalogue-addition pin do not apply to this change.
+
+## INV-AUTHZ-169 — retained portal-call inventory
+
+Regenerated both retained files using the repository's generator, without
+changing the generator, scope, profile or empty allowlist:
+
+```sh
+nice -n 10 node scripts/check-portal-release-calls.mjs --write --summary
+nice -n 10 node scripts/check-portal-release-calls.mjs --check --summary
+```
+
+Both commands returned exit 1, deliberately preserving the existing static
+findings rather than suppressing them. Both printed these exact lines:
+
+```text
+portal_release_calls OK=45 UNCATALOGUED=4347 NOT-ENABLED=617 failures=4964
+portal_release_calls_inventory CURRENT; allowlist_entries=0
+```
+
+The bounded task repairs freshness, not those 4964 pre-existing findings.
+`CURRENT` is not a release-readiness or clean-call-surface claim.
+
+### Explanation covering every changed inventory row
+
+An independent Node comparison loaded the base inventory via
+`git show 9547095e1d:docs/security/inventories/portal-release-calls.json` and
+computed `census(ROOT)` from the current generator. It grouped call rows by
+all fields except `location`, `column` and `import_chain`, compared the exact
+identity multiset including duplicate multiplicities, then compared the
+coordinate fields inside each group. It also asserted identical screen rows,
+counts and failure total, and that the only changed non-call metadata field
+was `catalogue_entry_count`. This avoids mistaking sorted-row movement for a
+changed endpoint or verdict.
+
+```text
+PORTAL_ROW_PROOF calls=5009 changed=873 semantic_changes=0 added=0 removed=0 metadata=catalogue_entry_count:136->146
+PORTAL_COUNTS_UNCHANGED OK=45 UNCATALOGUED=4347 NOT-ENABLED=617 failures=4964
+```
+
+The metadata count increases by exactly the ten existing scheduler catalogue
+entries. No portal row gains scheduler authority; operation ids, bindings,
+requirements, enabled flags, verdicts, expressions and allowlist reasons are
+unchanged for every call row.
+
+Every changed call row belongs to one of these two exhaustive source groups:
+
+1. 864 BFF client rows: the shared `createBffWebSessionClient` declaration moves
+   from line 77 to 78 in every affected import chain. The six location groups
+   below account for all 864 rows. The 96 refresh rows also move column 30 to
+   58 because `navigationSafeRefresh(() => send(...))` wraps that call. These
+   are coordinate updates to the current navigation-safe session source, not
+   new calls or changed census verdicts.
+2. Nine feature-flag rows: three existing requests, each repeated under three
+   reached screen/shell identities. Their locations and shared instance
+   declaration move by 20 lines. The current missing-route-only fallback
+   handling precedes these declarations. The JSON/Markdown display order also
+   changes because sorting compares their new source-location strings; matching
+   semantic identities proves the calls themselves are unchanged.
+
+Exact per-field transition accounting from the comparison (overlapping fields
+describe the same rows, so import-chain/column counts are not added to the
+location counts):
+
+```text
+PORTAL_ROW_CHANGE rows=96 column apps/portal/src/lib/bff/web-session/client.ts:181 30 -> 58
+PORTAL_ROW_CHANGE rows=864 import_chain apps/portal/src/lib/bff/web-session/client.ts:77 -> apps/portal/src/lib/bff/web-session/client.ts:78
+PORTAL_ROW_CHANGE rows=9 import_chain apps/portal/src/lib/featureFlags.ts:164 -> apps/portal/src/lib/featureFlags.ts:184
+PORTAL_ROW_CHANGE rows=96 location apps/portal/src/lib/bff/web-session/client.ts:156 -> apps/portal/src/lib/bff/web-session/client.ts:157
+PORTAL_ROW_CHANGE rows=96 location apps/portal/src/lib/bff/web-session/client.ts:169 -> apps/portal/src/lib/bff/web-session/client.ts:170
+PORTAL_ROW_CHANGE rows=96 location apps/portal/src/lib/bff/web-session/client.ts:181 -> apps/portal/src/lib/bff/web-session/client.ts:182
+PORTAL_ROW_CHANGE rows=96 location apps/portal/src/lib/bff/web-session/client.ts:197 -> apps/portal/src/lib/bff/web-session/client.ts:199
+PORTAL_ROW_CHANGE rows=96 location apps/portal/src/lib/bff/web-session/client.ts:78 -> apps/portal/src/lib/bff/web-session/client.ts:79
+PORTAL_ROW_CHANGE rows=384 location apps/portal/src/lib/bff/web-session/client.ts:87 -> apps/portal/src/lib/bff/web-session/client.ts:88
+PORTAL_ROW_CHANGE rows=3 location apps/portal/src/lib/featureFlags.ts:116 -> apps/portal/src/lib/featureFlags.ts:136
+PORTAL_ROW_CHANGE rows=3 location apps/portal/src/lib/featureFlags.ts:145 -> apps/portal/src/lib/featureFlags.ts:165
+PORTAL_ROW_CHANGE rows=3 location apps/portal/src/lib/featureFlags.ts:93 -> apps/portal/src/lib/featureFlags.ts:113
+```
+
+The Markdown is the generator's projection of the same rows; its 873 changed
+rows mirror these coordinate updates and their resulting order. Its verdict
+totals remain unchanged.
+
+### Verification and mutation evidence
+
+Exact section [6] command, with the verbatim function and the memory/nice
+wrapper described above:
+`node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 19`.
+
+```text
+Before: FAIL: portal release-call census (exit 1, 18/19, floor 19):
+Round 1: PASS (19/19, floor 19)
+Round 2: PASS (19/19, floor 19)
+```
+
+On this head the initial failure was the real-tree retained inventory equality
+test (one failing test, rather than the two reported in the earlier discovery).
+The unchanged suite checks both regenerated files byte-for-byte, and its
+fixture tests continue detecting stale JSON/Markdown and uncatalogued calls.
+An additional direct TAP run exited 0 and printed:
+
+```text
+# MUTATION_EXPECTED_FAILURE exit=1 UNCATALOGUED /enabled Screen Uncatalogued GET /api/v1/uncatalogued apps/portal/src/Screen.tsx:1
+# RESTORED_PASS exit=0 portal_release_calls OK=1 UNCATALOGUED=0 NOT-ENABLED=0 failures=0
+# REAL_TREE_VERDICTS OK=45 UNCATALOGUED=4347 NOT-ENABLED=617 failures=4964
+# pass 19
+# fail 0
+```
+
+No application source, signing call, Prisma query, gated route or lifecycle
+state was changed. The native-bearer and production-mode-admission-census
+files remain outside this worker's diff. Reversal is limited to reverting the
+three measurement/freshness commits; it must not undo INV-AUTHZ-156 authority.

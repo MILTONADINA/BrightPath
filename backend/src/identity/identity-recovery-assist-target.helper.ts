@@ -15,10 +15,11 @@ import {
 import { grantorAuthorized } from '../auth/role-grants/role-grant-rules.helper';
 import { PLATFORM_GRANT_LOCK } from '../auth/role-grants/platform-grant-revoke.helper';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import { recoveryUserRolesWithinCeiling } from './identity-recovery-user-roles-ceiling.helper';
 
 /** The tables the target resolution reads; every query carries its predicates. */
 export type RecoveryAssistReader = RoleGrantClient &
-  Pick<Prisma.TransactionClient, 'profiles'>;
+  Pick<Prisma.TransactionClient, 'profiles' | 'user_roles'>;
 
 const refused = () => new ForbiddenException('This action is not permitted.');
 
@@ -41,7 +42,8 @@ export interface RecoveryAssistTarget {
  * live school grant at a leaf inside the actor's school scope, else the one
  * 404 (Prisma bypasses RLS: both predicates are explicit); (2) never the actor
  * themself; (3) the actor must be an authorized grantor of EVERY live grant the
- * account holds, at any school, and the account must hold no platform grant:
+ * account holds, at any school, and EVERY live user_roles row (including
+ * tenant-root rows), and the account must hold no platform grant:
  * an account above the actor's ceiling is refused, and an incomplete read
  * refuses rather than decides from a partial answer.
  */
@@ -84,6 +86,7 @@ export async function resolveRecoveryAssistTarget(
     });
     if (!grantor) throw refused();
   }
+  if (!(await recoveryUserRolesWithinCeiling(db, ctx, userId))) throw refused();
   return { userId, organizationId: inScope.organization_id };
 }
 

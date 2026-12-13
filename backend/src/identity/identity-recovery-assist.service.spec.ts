@@ -239,6 +239,86 @@ describe('INV-SEC-220 / INV-AUTHZ-154 staff recovery link', () => {
     });
   });
 
+  it('SEC-112 allows grantable user_roles, ignores foreign rows, and reads the whole target tenant without a school filter', async () => {
+    const t = build();
+    for (const role of ['teacher', 'school_admin']) {
+      t.db.user_roles.rows.push({
+        user_id: STAFF,
+        tenant_id: TENANT_A,
+        role,
+        organization_id: SCHOOL_A,
+      });
+    }
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_B,
+      role: 'owner',
+      organization_id: null,
+    });
+    await expect(issue(t, STAFF)).resolves.toMatchObject({ link_shown: true });
+    expect(t.linkRows.rows).toHaveLength(1);
+    expect(t.db.user_roles.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: TENANT_A, user_id: STAFF },
+      select: { role: true, organization_id: true },
+      orderBy: { id: 'asc' },
+      take: 201,
+    });
+  });
+
+  it('SEC-112 permits a tenant-root row only with tenant-root grantor authority', async () => {
+    const t = build();
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: null,
+    });
+    const root = {
+      ...ctx(),
+      scope: { tenantWide: true, organizationIds: [] },
+    };
+    await expect(issue(t, STAFF, root)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(t.linkRows.rows).toHaveLength(0);
+    t.db.user_roles.rows[0].organization_id = null;
+    await expect(issue(t, STAFF, root)).resolves.toMatchObject({
+      link_shown: true,
+    });
+    expect(t.linkRows.rows).toHaveLength(1);
+  });
+
+  it('SEC-112 refuses an incomplete actor role set rather than use a partial grantor ceiling', async () => {
+    const t = build();
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: SCHOOL_A,
+    });
+    for (let i = 0; i < 200; i += 1) {
+      t.db.user_roles.rows.push({
+        user_id: ADMIN,
+        tenant_id: TENANT_A,
+        role: 'admin',
+        organization_id: SCHOOL_A,
+      });
+    }
+    await expectCeilingRefusal(t);
+  });
+
+  it('SEC-112 never borrows an unrelated legacy role for a grantor ceiling', async () => {
+    const t = build();
+    t.db.user_roles.rows[0].role = 'teacher';
+    t.db.user_roles.rows.push({
+      user_id: STAFF,
+      tenant_id: TENANT_A,
+      role: 'teacher',
+      organization_id: SCHOOL_A,
+    });
+    await expectCeilingRefusal(t);
+  });
+
   it('retires every live link of the purpose when a new one is issued', async () => {
     const t = build();
     await issue(t, STAFF);
@@ -438,6 +518,22 @@ describe('SEC-107 the target is re-checked inside the issuing transaction', () =
       t.db.user_roles.findMany.mockRejectedValueOnce(
         new Error('role read unavailable'),
       );
+    });
+    await expectCeilingRefusal(t);
+    expect(issued(t)).toHaveLength(0);
+  });
+
+  it('SEC-112 refuses a user_roles set that becomes incomplete inside the transaction', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      for (let i = 0; i < 201; i += 1) {
+        t.db.user_roles.rows.push({
+          user_id: STAFF,
+          tenant_id: TENANT_A,
+          role: 'teacher',
+          organization_id: SCHOOL_A,
+        });
+      }
     });
     await expectCeilingRefusal(t);
     expect(issued(t)).toHaveLength(0);

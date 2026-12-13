@@ -17,7 +17,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chicagoBranch, receiptBranchCases, signingFixture } from './owner-signing-fixture.mjs';
+import { chicagoBranch, receiptBranchCases, reviewedBytes, signingFixture } from './owner-signing-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = realpathSync(tmpdir());
@@ -130,7 +130,7 @@ test('A2 signed tree reports already signed instead of rechecking unsigned revie
 });
 
 test('refusals before any key is read: signed items, invalid mode, blocked PROFILE-R2', (t) => {
-  const { wt } = privateClone(t);
+  const { wt, git, commit } = privateClone(t);
   for (const key of ITEMS) {
     const show = run(wt, [key, 'show']);
     if (!SIGNED.test(show.stdout)) continue;
@@ -140,6 +140,9 @@ test('refusals before any key is read: signed items, invalid mode, blocked PROFI
       assert.match(again.stderr, new RegExp(`REFUSING: ${key} is already signed by the owner`));
     }
   }
+  writeFileSync(join(wt, A5), reviewedBytes(root, A5));
+  git('add', '-A');
+  commit('test copy: A5 at its reviewed, unsigned bytes');
   assert.match(run(wt, ['A5', 'ACCEPT']).stderr, /REFUSING: signing requires --allowed-signers/);
   const show = run(wt, ['PROFILE-R2', 'show']);
   const sign = run(wt, ['PROFILE-R2', 'ACCEPT', '--allowed-signers', '/nonexistent']);
@@ -153,6 +156,7 @@ test('refusals in a private clone: wrong digest, dirty tree, existing receipt or
   const A3 = 'docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md';
   const signedA3 = git('log', '-1', '--format=%H', '-S', 'Status: REJECTED BY THE OWNER', '--', A3).trim();
   if (signedA3) writeFileSync(join(wt, A3), git('show', `${signedA3}^:${A3}`));
+  writeFileSync(join(wt, A5), reviewedBytes(root, A5));
   git('rm', '-q', '--ignore-unmatch', 'docs/product/owner-decisions/ADR012_O1_O6_RECEIPT.md');
   writeFileSync(join(wt, ADR012), git('show', `${REVIEWED_A2}:${ADR012}`));
   git('add', '-A');

@@ -26,6 +26,16 @@ export function chicagoBranch() {
   return `feature/owner-signature-receipts-${part('year')}${part('month')}${part('day')}`;
 }
 
+// The tree may already carry the owner's real signature on a reviewed document. Fixtures sign the
+// reviewed bytes: the parent of the oldest commit that wrote an owner status line, else the file.
+export function reviewedBytes(repoRoot, path) {
+  const signed = execFileSync('git', ['log', '--format=%H', '-G', 'BY THE OWNER .* SIGNED', '--', path],
+    { cwd: repoRoot, env, encoding: 'utf8' }).trim().split('\n').filter(Boolean).pop();
+  return signed
+    ? execFileSync('git', ['show', `${signed}^:${path}`], { cwd: repoRoot, env, encoding: 'utf8' })
+    : readFileSync(join(repoRoot, path), 'utf8');
+}
+
 export function signingFixture() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bp-owner-signing-')));
   const repo = join(dir, 'repo');
@@ -49,6 +59,7 @@ export function signingFixture() {
     mkdirSync(join(repo, dirname(file)), { recursive: true });
     cpSync(join(root, file), join(repo, file));
   }
+  writeFileSync(join(repo, A5), reviewedBytes(root, A5));
   mkdirSync(join(repo, 'backend'));
   git('add', '-A');
   git('commit', '-q', '-m', 'throwaway signed historical receipt');

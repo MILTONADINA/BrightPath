@@ -17396,3 +17396,36 @@ issuance and retirement MUST both remain untouched.
 **Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
 
 **Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).
+
+### INV-AUTHZ-169 — Enabled portal screens MUST call only catalogued, profile-enabled backend operations
+
+**Applies to:** Portal route components mapped to release-profile journeys,
+their transitive local imports and shared application/layout dependencies.
+
+**Normative:** Every backend operation reachable from a screen a release
+profile enables MUST be catalogued and enabled by that profile. The static
+census MUST join generated client method/path bindings to the typed release
+catalogue, retain the screen, route and source file:line, and fail for
+`UNCATALOGUED` or `NOT-ENABLED` calls unless an exact, reasoned exception is
+explicitly recorded. An unresolved call is a finding, never an implicit pass.
+The exception list starts empty; findings MUST NOT be allowlisted merely to
+make the check pass. Proposed list A requirement membership is a static scope
+comparison only: it MUST NOT be presented as signed operation admission or
+runtime activation. Shared shell findings apply to every enabled screen.
+
+**Falsified by:** An enabled screen's call is changed to an uncatalogued
+generated operation and the check exits successfully, an unreasoned exception
+suppresses a finding, a profile row silently loses its screen mapping, or a
+draft profile is reported as activated by a static `OK` verdict.
+
+**Why:** Development-mode staging can serve bindings that release-restricted
+runtimes deny. A backend unmapped-binding ratchet alone does not establish
+that the first release's portal journeys can complete.
+
+**Enforced by:** `scripts/check-portal-release-calls.mjs` (explicit standalone
+check; CI registration belongs to integration),
+`scripts/check-portal-release-calls.test.mjs` (positive, negative and mutation
+proofs); retained census and empty initial exception list in
+`docs/security/inventories/portal-release-calls.json`,
+`docs/security/inventories/portal-release-calls.md` and
+`docs/security/inventories/portal-release-calls.allow.json`.

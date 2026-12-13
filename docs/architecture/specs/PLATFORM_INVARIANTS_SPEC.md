@@ -18082,3 +18082,35 @@ Retained census and empty initial exception list:
 `docs/security/inventories/portal-release-calls.json`,
 `docs/security/inventories/portal-release-calls.md` and
 `docs/security/inventories/portal-release-calls.allow.json`.
+
+### INV-AUTHZ-167 — Every enabled operation MUST have a production-mode admission census
+
+**Applies to:** every typed release-catalogue operation and each credential
+channel a release profile names, including public and pre-principal ingress.
+
+**Normative:** Every operation a release profile enables MUST be admitted by
+the production-mode gate over each channel the profile names, and every refusal
+MUST be a classified, cited decision. A designed channel refusal (including
+INV-SEC-077's V1 Bearer prohibition) is not permission to serve that channel.
+The census MUST execute the real installed boot source, execution registry,
+release guards and response fence in a release-restricted runtime. It MUST
+cover every catalogue entry, compare observed admission and reason codes with
+the committed matrix, and preserve expected admission separately from observed
+GAPs. A missing adapter is a GAP, never a designed denial merely because the
+current implementation refuses it. Classification does not resolve a GAP or
+establish release readiness; unresolved first-release GAPs remain blockers.
+
+**Falsified by:** removing a first-release operation's BUSINESS_HTTP mapping
+without the census failing and naming the operation; omitting an entry/channel;
+or reporting a refusal as designed without its decision citation.
+
+**Why:** staging used NODE_ENV=development, so its journeys could not detect
+production-only admission gaps such as first-school provisioning (GAP-P10).
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`, with
+`docs/security/inventories/production-mode-admission-census.json` and its generated
+Markdown table. Its update mode is Jest's `--updateSnapshot`; the normal mode
+rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
+proof, restored at teardown. The signed profiles and authentication/store
+doubles are synthetic local test evidence, not activation authority.

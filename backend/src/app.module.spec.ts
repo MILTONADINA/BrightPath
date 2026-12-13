@@ -6,6 +6,12 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { HealthModule } from './health/health.module';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
+import { ReleaseAuthorityFenceInterceptor } from './release-authority/release-authority-fence.interceptor';
+import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import {
+  ApplicationResponseFenceInterceptor,
+  BffResponseFenceInterceptor,
+} from './release-authority/release-response-scope.interceptor';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -20,6 +26,33 @@ const { AppModule } =
 afterAll(() => configForRoot.mockRestore());
 
 describe('AppModule', () => {
+  it('INV-SEC-236/260 registers one BFF outer fence and preserves the imported application fence', () => {
+    const providers: Array<{ provide?: unknown; useClass?: unknown }> =
+      Reflect.getMetadata('providers', AppModule);
+    const interceptors = providers.filter((p) => p.provide === APP_INTERCEPTOR);
+    expect(interceptors[0]).toEqual({
+      provide: APP_INTERCEPTOR,
+      useClass: BffResponseFenceInterceptor,
+    });
+    expect(
+      interceptors.filter((p) => p.useClass === BffResponseFenceInterceptor),
+    ).toHaveLength(1);
+    const releaseProviders: Array<{ provide?: unknown }> = Reflect.getMetadata(
+      'providers',
+      ReleaseAuthorityModule,
+    );
+    expect(
+      releaseProviders.filter((p) => p.provide === APP_INTERCEPTOR),
+    ).toEqual([
+      {
+        provide: APP_INTERCEPTOR,
+        useClass: ApplicationResponseFenceInterceptor,
+      },
+    ]);
+    expect(Reflect.getMetadata('exports', ReleaseAuthorityModule)).toContain(
+      ReleaseAuthorityFenceInterceptor,
+    );
+  });
   it('should be defined', () => {
     expect(AppModule).toBeDefined();
   });

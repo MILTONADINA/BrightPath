@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { ApplicationResponseFenceInterceptor } from './release-response-scope.interceptor';
 import {
   RELEASE_AUTHORITY_BOOT,
   RELEASE_AUTHORITY_GATE,
@@ -83,12 +84,13 @@ import {
     ScheduledControlPlaneService,
     ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
-    { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ApplicationResponseFenceInterceptor },
     releaseAuthorityOperatorSessionSourceProvider(),
     ...releaseAuthorityControlProviders(),
   ],
   controllers: [ReleaseAuthorityControlController],
   exports: [
+    ReleaseAuthorityFenceInterceptor,
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
     ScheduledControlPlaneService,

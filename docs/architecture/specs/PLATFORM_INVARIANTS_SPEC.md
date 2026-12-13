@@ -12268,6 +12268,104 @@ guard, real BFF intake, actual handler metadata, Nest memory storage and the
 production PostgreSQL storage/SQL on an isolated PGlite engine), plus the
 preservation suites named in `INV-SEC-080` and `INV-SEC-124`.
 
+### INV-SEC-236 — Release response fencing MUST freeze the final wire representation, never framework internals
+
+**Applies to:** the production/release-restricted Nest global interceptor chain,
+including BFF login, refresh, logout, recovery, setup, MFA and purpose step-up.
+
+**Normative:** For BFF session routes, the release-authority fence MUST enter
+before every response transform and durable idempotency completion, and MUST
+encode, bound and (for safe methods) recheck the final projected/enveloped
+representation before its first byte. No response transformer may subsequently
+envelope or serialize the fence's transport object. Framework-owned stream
+objects MUST retain their identity through application response projection so
+the fence can refuse
+unmeasured streams; their logger, options and stream state are never DTO data.
+Raw-response, passthrough-write, getter/toJSON and undeclared-stream refusals
+MUST remain effective, including staged-cookie removal on refusal. Production
+sign-in and refresh MUST carry the opaque subject reference and session-bound
+CSRF in the standard envelope; logout MUST preserve its bodyless 204 contract.
+Other ceremonies MUST preserve their declared answer, not a transport object.
+
+**Falsified by:** a successful cookie response without usable CSRF; an envelope
+containing framework internals; a bound satisfied only before the envelope is
+added; application serialization after the final fence; an unmeasured stream
+escaping because projection erased its identity; or a refused response issuing
+the staged session cookie.
+
+**Why:** Production rehearsal F03 returned HTTP 200 and a secure cookie while
+the envelope serialized `StreamableFile` as `logger`, `options`, `stream`.
+Development bypassed the admitted-response fence and did not expose this order
+defect. This clause preserves ADR-005 and ADR-007 section 7; it admits no new
+operation or release profile.
+
+**Enforced by:** `backend/src/release-authority/production-bff-response.http.spec.ts`,
+`backend/src/release-authority/production-ceremony-response.http.spec.ts`,
+`backend/src/release-authority/adr007-response-ownership.spec.ts` and
+`backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
+
+### INV-SEC-261 — Bodyless logout MUST fit every valid positive response bound
+
+**Applies to:** the common response envelope and BFF final-wire release fence.
+
+**Normative:** An undefined handler result with HTTP status 204 MUST remain
+undefined through response transformation and encode to zero bytes at the
+fence. Under a validated max_bytes=1 and chunk_bytes=1, successful logout MUST
+invoke its lifecycle once, return bodyless 204 and retain the clearing cookie.
+Nonempty results MUST still be encoded and bounded, even at status 204;
+over-limit output MUST retain the existing refusal and staged-cookie removal.
+An undefined result at another status MUST retain its ordinary envelope.
+Sensitive no-store headers, admission, raw-write guards and safe-method
+rechecks MUST remain in force; empty output does not bypass those controls.
+
+**Falsified by:** minimum-bound bodyless logout returning 503 or omitting its
+clearing cookie; synthesizing an envelope for an undefined 204; or admitting
+nonempty over-limit output because the handler selected status 204.
+
+**Why:** Independent F03 R14 verification observed logout completing its
+lifecycle but refusing a synthetic response envelope at the minimum bound.
+The intended zero-byte wire contract must be preserved before measuring it.
+No route, DTO, release capability or audit writer is added.
+
+**Enforced by:**
+`backend/src/release-authority/production-bff-response.http.spec.ts`
+(real production-order chain, exact minimum bound, clearing-cookie and
+over-limit assertions) and
+`backend/src/common/interceptors/response-bodyless.spec.ts`
+(empty/nonempty/status boundary and sensitive no-store assertions).
+
+### INV-SEC-260 — BFF response fencing MUST preserve scheduler composition
+
+**Applies to:** the root and imported-module release response interceptors.
+
+**Normative:** The outer final-wire fence MUST apply only to routes carrying
+server-owned BFF route metadata. Other operations MUST retain the imported
+application fence at its original position inside the common response
+transforms. In particular, CONTROL_PLANE scheduled work MUST reach the
+scheduler's own outcome classifier and closed-counter projection unchanged;
+the BFF fence MUST pass its responses through without changing their outcome,
+ok flag or counters. A schema-pending job MUST remain SCHEMA_PENDING with
+ok=false, matching the durable terminal audit fact. Replaying its receipt MUST
+repeat no work and MUST preserve its outcome and exact closed counters.
+
+**Falsified by:** the production module chain reporting schema-pending work as
+SUCCEEDED or ok=true; a terminal fact disagreeing with the run outcome; lost,
+added or altered closed counters; repeated work on replay; or removing the
+BFF final-wire fence without breaking the session-bound CSRF HTTP assertions.
+
+**Why:** F03 round 2 found that moving the general fence outside the common
+response interceptor made the scheduler classify an API envelope instead of
+its raw job result. The BFF ordering correction must not change scheduler
+semantics or acquire authority over other response paths.
+
+**Enforced by:**
+`backend/src/release-authority/production-scheduler-response.http.spec.ts`
+(real CommonModule and ReleaseAuthorityModule composition with durable PGlite
+audit facts, exact counters and replay),
+`backend/src/release-authority/production-bff-response.http.spec.ts`,
+`backend/src/release-authority/release-response-scope.interceptor.spec.ts`
+and `backend/src/app.module.spec.ts`.
+
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
 
 **Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under

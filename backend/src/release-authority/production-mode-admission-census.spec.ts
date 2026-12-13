@@ -29,7 +29,8 @@ import {
   type Type,
   Logger,
 } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
 import { of } from 'rxjs';
 import request = require('supertest');
@@ -655,6 +656,11 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
       imports: [ReleaseAuthorityModule],
       controllers: controllers.map((controller) => controller as Type<unknown>),
       providers: [
+        // INV-SEC-236: mirror AppModule's outermost fence registration.
+        {
+          provide: APP_INTERCEPTOR,
+          useClass: BffResponseFenceInterceptor,
+        },
         // Observer/auth double precedes release guards solely to record exact handler matching.
         { provide: APP_GUARD, useClass: CensusPrincipalGuard },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },

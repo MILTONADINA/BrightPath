@@ -33,6 +33,7 @@ export function passthroughAuthority(
   const artifact = sha256Digest('TEST-passthrough-artifact');
   const targetKey = deploymentTargetKey(TEST_TARGET);
   let maxBytes: number | null = 4096;
+  let chunkBytes = 1024;
   const execution = buildExecutionRegistry(
     RELEASE_CATALOGUE_ENTRIES,
     discoverReleaseControllers(controllers),
@@ -102,7 +103,7 @@ export function passthroughAuthority(
                 : Object.fromEntries(
                     enabled.map((op) => [
                       op,
-                      { max_bytes: bound, chunk_bytes: 1024 },
+                      { max_bytes: bound, chunk_bytes: chunkBytes },
                     ]),
                   ),
           }),
@@ -116,8 +117,9 @@ export function passthroughAuthority(
   return {
     boot,
     store,
-    setBound: (n: number | null) => {
+    setBound: (n: number | null, chunk = 1024) => {
       maxBytes = n;
+      chunkBytes = chunk;
     },
   };
 }

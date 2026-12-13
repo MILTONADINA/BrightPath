@@ -90,7 +90,7 @@ export function enforceSensitiveNoStore(
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
-  ApiResponse<T> | StreamableFile
+  ApiResponse<T> | StreamableFile | undefined
 > {
   private readonly logger = new Logger(ResponseInterceptor.name);
 
@@ -118,17 +118,21 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiResponse<T> | StreamableFile> {
+  ): Observable<ApiResponse<T> | StreamableFile | undefined> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
     // SCALE-5: guards passed; from here a pool timeout may follow a committed write.
     markHandlerStarted(request);
 
     return next.handle().pipe(
-      map((handled: T): ApiResponse<T> | StreamableFile => {
+      map((handled: T): ApiResponse<T> | StreamableFile | undefined => {
         // Runs after the handler, and therefore after any `@Header()` or
         // `res.setHeader` it applied, and before the body is written.
         enforceSensitiveNoStore(request, response);
+        // INV-SEC-261: a bodyless 204 has zero wire bytes. Do not invent an
+        // envelope for the outer fence to measure; nonempty results stay fenced.
+        if (handled === undefined && response.statusCode === 204)
+          return undefined;
         // INV-SEC-236: transport objects are not application DTOs. Preserve
         // stream identity so the outer release fence can refuse unmeasured
         // streams; only the HTTP adapter may consume an admitted frozen file.

@@ -12181,6 +12181,36 @@ operation or release profile.
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
 
+### INV-SEC-261 — Bodyless logout MUST fit every valid positive response bound
+
+**Applies to:** the common response envelope and BFF final-wire release fence.
+
+**Normative:** An undefined handler result with HTTP status 204 MUST remain
+undefined through response transformation and encode to zero bytes at the
+fence. Under a validated max_bytes=1 and chunk_bytes=1, successful logout MUST
+invoke its lifecycle once, return bodyless 204 and retain the clearing cookie.
+Nonempty results MUST still be encoded and bounded, even at status 204;
+over-limit output MUST retain the existing refusal and staged-cookie removal.
+An undefined result at another status MUST retain its ordinary envelope.
+Sensitive no-store headers, admission, raw-write guards and safe-method
+rechecks MUST remain in force; empty output does not bypass those controls.
+
+**Falsified by:** minimum-bound bodyless logout returning 503 or omitting its
+clearing cookie; synthesizing an envelope for an undefined 204; or admitting
+nonempty over-limit output because the handler selected status 204.
+
+**Why:** Independent F03 R14 verification observed logout completing its
+lifecycle but refusing a synthetic response envelope at the minimum bound.
+The intended zero-byte wire contract must be preserved before measuring it.
+No route, DTO, release capability or audit writer is added.
+
+**Enforced by:**
+`backend/src/release-authority/production-bff-response.http.spec.ts`
+(real production-order chain, exact minimum bound, clearing-cookie and
+over-limit assertions) and
+`backend/src/common/interceptors/response-bodyless.spec.ts`
+(empty/nonempty/status boundary and sensitive no-store assertions).
+
 ### INV-SEC-260 — BFF response fencing MUST preserve scheduler composition
 
 **Applies to:** the root and imported-module release response interceptors.

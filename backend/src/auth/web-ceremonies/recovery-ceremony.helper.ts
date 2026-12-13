@@ -18,7 +18,7 @@ import {
   ceremonyUnavailable,
   passwordPolicyRejected,
 } from './ceremony-errors.helper';
-import type { CeremonyLinkStore } from './ceremony-link.store';
+import type { CeremonyLinkStore, StaffIssueHooks } from './ceremony-link.store';
 import {
   RECOVERY_CLAIM_LEASE_MS,
   RECOVERY_PROVIDER_TIMEOUT_MS,
@@ -38,6 +38,15 @@ export const LINK_PATHS = Object.freeze({
   RECOVERY: '/auth/recovery',
   SETUP: '/auth/setup',
 });
+
+function isBoundHttpsOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.origin === value;
+  } catch {
+    return false;
+  }
+}
 
 export interface RecoveryCeremonyDeps {
   readonly db: Pick<PrismaService, '$queryRaw'>;
@@ -140,6 +149,35 @@ export class RecoveryCeremony {
     await this.issueAndDeliver(userId, 'ACCOUNT_SETUP');
   }
 
+  /**
+   * INV-SEC-220 (owner ruling O10, email off): the sibling of issueAndDeliver
+   * for staff. It issues one recovery link through the same link store and
+   * RETURNS the URL; it never calls the mailer or the provider delivery. The
+   * bound origin must be exactly what the ceremony's own same-origin proof
+   * accepts (an https origin, no path), else nothing is written. Null means
+   * the caller's own admission refused (its cap).
+   */
+  async issueStaffLink(
+    userId: string,
+    hooks: StaffIssueHooks,
+  ): Promise<string | null> {
+    const origin = this.deps.origin;
+    if (!isBoundHttpsOrigin(origin)) throw ceremonyUnavailable();
+    const issued = await this.deps.links.issueStaff(
+      userId,
+      'PASSWORD_RECOVERY',
+      origin,
+      this.now(),
+      hooks,
+    );
+    return issued ? this.linkUrl('RECOVERY', issued.token) : null;
+  }
+
+  /** The one place a ceremony link is built (INV-SEC-185): token in the fragment only. */
+  private linkUrl(purpose: keyof typeof LINK_PATHS, token: string): string {
+    return `${this.deps.origin}${LINK_PATHS[purpose]}#token=${token}`;
+  }
+
   private async issueAndDeliver(
     userId: string,
     ceremony: LinkCeremony,
@@ -162,7 +200,7 @@ export class RecoveryCeremony {
         return;
       }
       const purpose = linkPurpose(ceremony);
-      const url = `${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}`;
+      const url = this.linkUrl(purpose, issued.token);
       await this.deps.provider
         .deliverLink(userId, purpose, url, issued.linkId)
         .catch(() => {

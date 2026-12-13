@@ -8,7 +8,6 @@ import {
   bffGetJson,
   bffPostJson,
   bodyNames,
-  capturedInvitationToken,
   elevateRoleGrant,
   itemsOf,
   rowsOf,
@@ -590,13 +589,21 @@ declareListAJourney(
           relationship_id: INVITE_RELATIONSHIP,
         });
         expect(issued.status, 'the guardian invitation is issued').toBe(201);
-        const invitation = unwrap(issued.json) as { id?: unknown; state?: unknown } | null;
+        const invitation = unwrap(issued.json) as {
+          id?: unknown;
+          state?: unknown;
+          setup_link?: unknown;
+        } | null;
         expect(invitation?.state).toBe('pending');
         expect(typeof invitation?.id).toBe('string');
 
         // The invitee opens the delivered setup link in their own browser: setup, sign-in and acceptance are the
         // portal's own ceremony (IdentityAcceptInvitationPage); its sign-ins are the ceremony's, the test adds none.
-        const token = await capturedInvitationToken(inviteeEmail, String(invitation?.id));
+        // Owner ruling O10 (email off): the issuing response carries the one-time link (INV-SEC-218); nothing is
+        // mailed or captured. Only the token in its fragment is used, and it is never logged.
+        expect(typeof invitation?.setup_link, 'the issue answer carries the one-time link').toBe('string');
+        const token = new URLSearchParams(new URL(String(invitation?.setup_link)).hash.slice(1)).get('t') ?? '';
+        expect(token, 'the link carries a 64-hex token in its fragment').toMatch(/^[0-9a-f]{64}$/);
         const inviteeContext = await browser.newContext({ baseURL });
         try {
           const invitee = await inviteeContext.newPage();

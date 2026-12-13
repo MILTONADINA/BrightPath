@@ -140,6 +140,10 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'identity.invitation.reissue':
+    'POST /api/v1/identity/invitations/:id/reissue',
+  'identity.recovery_link.issue':
+    'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
@@ -203,6 +207,8 @@ const PINNED: Record<string, string> = {
   'timetable.version.exception_record':
     'POST /api/v1/timetables/versions/:id/exceptions',
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
+  // asset.alert.list adds one immutable read binding; it is not release admission.
+  'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

@@ -125359,6 +125359,100 @@
         ]
       }
     },
+    "/api/v1/assets/stores/alerts": {
+      "get": {
+        "operationId": "AssetJourneyAlertsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "query",
+            "description": "School-leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated advisory low-stock and expiry alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyAlertsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller is not a school administrator"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Low-stock and 30-day expiry alerts (advisory, no ordering effect)",
+        "tags": [
+          "Asset journeys"
+        ]
+      }
+    },
     "/api/v1/assets/handovers": {
       "post": {
         "operationId": "AssetJourneyCustodyController_handover",
@@ -207884,7 +207978,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedWithLinkDto"
                     },
                     "message": {
                       "type": "string"
@@ -208073,6 +208167,172 @@
         ]
       }
     },
+    "/api/v1/identity/invitations/{id}/reissue": {
+      "post": {
+        "operationId": "IdentityInvitationReissueController_reissue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityInvitationReissueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedWithLinkDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled or not found (uniform)"
+          },
+          "409": {
+            "description": "The invitation changed or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Replace one pending invitation and show its new one-time link",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/identity/users/{userId}/recovery-link": {
+      "post": {
+        "operationId": "IdentityRecoveryAssistController_issue",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityRecoveryLinkIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityRecoveryLinkIssuedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Operation disabled, or account not found (uniform)"
+          },
+          "429": {
+            "description": "Hourly cap per account reached"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a one-time password-reset link for a member of the school",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/administrator-invitations": {
       "post": {
         "operationId": "PlatformAdministratorInvitationsController_issue",
@@ -208115,7 +208375,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedWithLinkDto"
                     },
                     "message": {
                       "type": "string"
@@ -299335,6 +299595,109 @@
           "created_at"
         ]
       },
+      "AssetJourneyAlertRowDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOW_STOCK",
+              "EXPIRING_SOON"
+            ]
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "reorder_level": {
+            "type": "string",
+            "nullable": true,
+            "description": "Effective reorder level (10 when unset) as a decimal string; null for expiry rows"
+          },
+          "lot": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Expiry calendar day; null for low-stock rows"
+          },
+          "days_to_expiry": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "item_id",
+          "item_name",
+          "unit",
+          "quantity",
+          "reorder_level",
+          "lot",
+          "expiry",
+          "days_to_expiry"
+        ]
+      },
+      "AssetJourneyAlertsMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when a source exceeded the per-request scan cap"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "hasMore",
+          "truncated"
+        ]
+      },
+      "AssetJourneyAlertsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyAlertRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyAlertsMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "AssetJourneyHandoverDto": {
         "type": "object",
         "properties": {
@@ -353025,7 +353388,7 @@
           "capability_ceiling_ref"
         ]
       },
-      "IdentityInvitationIssuedDto": {
+      "IdentityInvitationIssuedWithLinkDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -353040,13 +353403,22 @@
           },
           "version": {
             "type": "number"
+          },
+          "setup_link": {
+            "type": "string",
+            "description": "One-time invitation link (token in the URL fragment). Returned once, to the issuer, on first issue only; never stored, logged or replayed."
+          },
+          "link_shown": {
+            "type": "boolean",
+            "description": "True when this response carries the link; false on replay or when no portal origin is configured"
           }
         },
         "required": [
           "id",
           "state",
           "expires_at",
-          "version"
+          "version",
+          "link_shown"
         ]
       },
       "IdentityInvitationAcceptDto": {
@@ -353098,6 +353470,81 @@
         "required": [
           "intent_id",
           "expected_version"
+        ]
+      },
+      "IdentityInvitationIssuedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "expires_at",
+          "version"
+        ]
+      },
+      "IdentityInvitationReissueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "IdentityRecoveryLinkIssueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One id per click. A repeat of an intent that already issued answers without a link; to replace a lost link, send a new intent."
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "IdentityRecoveryLinkIssuedDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recovery_link": {
+            "type": "string",
+            "description": "One-time password-reset link for the account. Returned once, to the authenticated administrator only, on the first call of an intent; never stored, logged or cached."
+          },
+          "link_shown": {
+            "type": "boolean",
+            "description": "True when this response carries the link; false on a replay of the intent"
+          }
+        },
+        "required": [
+          "user_id",
+          "link_shown"
         ]
       },
       "PlatformAdministratorInvitationIssueDto": {

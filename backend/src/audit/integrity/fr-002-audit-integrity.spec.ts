@@ -4,6 +4,9 @@
  * and mutation are detectable across live storage, export and restore; no
  * credential or raw token is stored; a client cannot create an audit fact.
  */
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 import { buildAdversePersistenceFixture } from '../../common/fixtures/adverse-persistence/two-tenant-fixture';
 import { createDurableProcessStore } from '../../common/fixtures/adverse-persistence/durable-process-store';
 import { DomainException, ErrorCode } from '../../common/errors';
@@ -11,6 +14,7 @@ import { appendAuditFact } from './audit-fact-writer.helper';
 import { verifyTenantChain } from './audit-chain-verifier.helper';
 import type { AuditFactInput, AuditFactRow } from './audit-fact.types';
 import { AuditController } from '../audit.controller';
+import { auditFactsFake } from './testing/audit-facts.spec-helper';
 
 const fx = () => buildAdversePersistenceFixture();
 
@@ -61,6 +65,216 @@ const verify = (
 ) => verifyTenantChain(store.db as never, tenantId, BigInt(1), to, checkpoint);
 
 describe('FR-002 audit integrity', () => {
+  describe('SEC-102 audit-chain retry classification', () => {
+    function appendFailingWith(error: unknown) {
+      const tx = auditFactsFake();
+      tx.audit_facts.create.mockRejectedValue(error);
+      return appendAuditFact(tx, fact('tenant-1', 'school-1', 1));
+    }
+
+    const knownError = (code: string, meta?: Record<string, unknown>) =>
+      new Prisma.PrismaClientKnownRequestError('Synthetic write failure', {
+        code,
+        clientVersion: Prisma.prismaVersion.client,
+        meta,
+      });
+
+    it('rethrows the original P2034 so the whole unit can replay', async () => {
+      const original = knownError('P2034');
+      await expect(appendFailingWith(original)).rejects.toBe(original);
+    });
+
+    it.each(['index', 'fields'] as const)(
+      'translates an installed adapter-native chain collision (%s) with its original cause',
+      async (constraintShape) => {
+        const pool = new Pool();
+        const query = jest.spyOn(pool, 'query').mockImplementation(() => {
+          throw Object.assign(new Error('Synthetic chain collision'), {
+            code: '23505',
+            severity: 'ERROR',
+            table: 'audit_facts',
+            constraint:
+              constraintShape === 'index'
+                ? 'audit_facts_tenant_sequence_key'
+                : undefined,
+            detail: 'Key (tenant_id, sequence)=(tenant-1, 1) already exists.',
+          });
+        });
+        const client = new PrismaClient({ adapter: new PrismaPg(pool) });
+        try {
+          const data = await appendAuditFact(
+            auditFactsFake(),
+            fact('tenant-1', 'school-1', 1),
+          );
+          // Only pg I/O is doubled: the installed adapter and Prisma construct
+          // their real P2002, without a hand-authored meta.target projection.
+          const original = await client.audit_facts
+            .create({ data })
+            .catch((error: unknown) => error);
+          expect(query).toHaveBeenCalledTimes(1);
+          expect(original).toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
+          expect(original).toMatchObject({
+            code: 'P2002',
+            meta: {
+              modelName: 'audit_facts',
+              driverAdapterError: {
+                cause: {
+                  kind: 'UniqueConstraintViolation',
+                  table: 'audit_facts',
+                  constraint:
+                    constraintShape === 'index'
+                      ? { index: 'audit_facts_tenant_sequence_key' }
+                      : { fields: ['tenant_id', 'sequence'] },
+                },
+              },
+            },
+          });
+          const result = appendFailingWith(original);
+          await expect(result).rejects.toBeInstanceOf(
+            Prisma.PrismaClientKnownRequestError,
+          );
+          await expect(result).rejects.toMatchObject({
+            code: 'P2034',
+            clientVersion: Prisma.prismaVersion.client,
+            cause: original,
+            meta: { modelName: 'audit_facts', cause: original },
+          });
+          if (original instanceof Prisma.PrismaClientKnownRequestError) {
+            await expect(result).rejects.toMatchObject({
+              meta: { driverAdapterError: original.meta?.driverAdapterError },
+            });
+          }
+        } finally {
+          await client.$disconnect();
+          await pool.end();
+          query.mockRestore();
+        }
+      },
+    );
+
+    it.each([
+      {
+        table: 'other_table',
+        constraint: { fields: ['tenant_id', 'sequence'] },
+      },
+      {
+        table: 'other_table',
+        constraint: { index: 'audit_facts_tenant_sequence_key' },
+      },
+      { table: undefined, constraint: { fields: ['tenant_id', 'sequence'] } },
+      { constraint: { index: 'audit_facts_tenant_event_key' } },
+      { constraint: { fields: ['audit_event_id'] } },
+      { constraint: { fields: ['tenant_id', 'sequence', 'audit_event_id'] } },
+      { constraint: { fields: ['tenant_id', 'tenant_id'] } },
+      { constraint: null },
+      { constraint: 'audit_facts_tenant_sequence_key' },
+      { constraint: { fields: 'audit_facts_tenant_sequence_key' } },
+      {
+        constraint: {
+          index: 'other_tenant_sequence_key',
+          fields: ['tenant_id', 'sequence'],
+        },
+      },
+      { kind: 'ForeignKeyConstraintViolation' },
+    ])(
+      'keeps unrelated or incomplete adapter-native metadata fail-closed: %p',
+      async (override) => {
+        await expect(
+          appendFailingWith(
+            knownError('P2002', {
+              modelName: 'audit_facts',
+              driverAdapterError: {
+                cause: {
+                  kind: 'UniqueConstraintViolation',
+                  table: 'audit_facts',
+                  constraint: { fields: ['tenant_id', 'sequence'] },
+                  ...override,
+                },
+              },
+            }),
+          ),
+        ).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
+      },
+    );
+
+    it.each([
+      { modelName: 'other_table' },
+      { target: ['audit_event_id'] },
+      { driverAdapterError: null },
+      { driverAdapterError: { cause: null } },
+    ])(
+      'rejects conflicting or malformed adapter metadata: %p',
+      async (override) => {
+        await expect(
+          appendFailingWith(
+            knownError('P2002', {
+              modelName: 'audit_facts',
+              driverAdapterError: {
+                cause: {
+                  kind: 'UniqueConstraintViolation',
+                  table: 'audit_facts',
+                  constraint: { index: 'audit_facts_tenant_sequence_key' },
+                },
+              },
+              ...override,
+            }),
+          ),
+        ).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
+      },
+    );
+
+    it.each([
+      { target: ['tenant_id', 'sequence'] },
+      { target: ['sequence', 'tenant_id'] },
+      { target: 'audit_facts_tenant_sequence_key' },
+    ])(
+      'maps only the chain key %p to a real P2034 with original cause and metadata',
+      async ({ target }) => {
+        const original = knownError('P2002', {
+          target,
+          modelName: 'audit_facts',
+        });
+        const result = appendFailingWith(original);
+        await expect(result).rejects.toBeInstanceOf(
+          Prisma.PrismaClientKnownRequestError,
+        );
+        await expect(result).rejects.toMatchObject({
+          code: 'P2034',
+          clientVersion: Prisma.prismaVersion.client,
+          cause: original,
+          meta: { target, modelName: 'audit_facts', cause: original },
+        });
+      },
+    );
+
+    it.each([
+      { target: ['audit_event_id'] },
+      { target: ['tenant_id', 'audit_event_id'] },
+      { target: 'audit_facts_tenant_event_key' },
+      { target: ['tenant_id', 'sequence', 'audit_event_id'] },
+      { target: ['tenant_id', 'sequence'], modelName: 'other_table' },
+      { target: 'other_tenant_sequence_key' },
+      {},
+    ])(
+      'keeps unrelated or unknown P2002 targets fail-closed: %p',
+      async (meta) => {
+        await expect(
+          appendFailingWith(knownError('P2002', meta)),
+        ).rejects.toMatchObject({ code: ErrorCode.AUDIT_WRITE_FAILED });
+      },
+    );
+
+    it.each([
+      knownError('P2028'),
+      new Error('Synthetic database failure'),
+      { code: 'P2034' },
+    ])('keeps other failures as AUDIT.WRITE.FAILED: %p', async (error) => {
+      await expect(appendFailingWith(error)).rejects.toMatchObject({
+        code: ErrorCode.AUDIT_WRITE_FAILED,
+      });
+    });
+  });
+
   it('an untouched chain verifies and reports its head hash', async () => {
     const { f, store, rows } = await seedChain();
     const result = await verify(store, f.tenantA.tenantId);

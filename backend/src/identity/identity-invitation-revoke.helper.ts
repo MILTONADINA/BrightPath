@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
 import {
   UNCONFIGURED_INVITATION_PORTS,
@@ -13,7 +14,6 @@ import type {
   IdentityInvitationIssuedDto,
   IdentityInvitationRevokeDto,
 } from './dto/identity-invitation.dto';
-import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 const reused = () =>
   new DomainException(
@@ -60,100 +60,145 @@ export function revokeIdentityInvitation(
 ): Promise<IdentityInvitationIssuedDto> {
   return withNaturalKeyLock(
     prisma,
-    'identity-invitation-revoke',
+    REVOKE_LOCK_NAMESPACE,
     [ctx.tenantId, body.intent_id],
-    async (tx) => {
-      const row = await tx.identity_invitations.findFirst({
-        where: {
-          id: invitationId,
-          tenant_id: ctx.tenantId,
-          ...requiredOrganizationRecordScopeWhere(ctx.scope),
-        },
-        select: {
-          id: true,
-          organization_id: true,
-          capability_ceiling_ref: true,
-          state: true,
-          expires_at: true,
-          version: true,
-          revoke_intent_id: true,
-        },
-      });
-      if (!row) {
-        throw new DomainException(
-          ErrorCode.RESOURCE_NOT_FOUND,
-          'Invitation not found.',
-        );
-      }
-      // FR-011: the current actor must be able to issue this exact ceiling
-      // at this school, including on replay. Scope alone is not delegation.
-      if (
-        !(await ports.withinInviterCeiling({
-          tenantId: ctx.tenantId,
-          inviterId: ctx.actorUserId,
-          organizationId: row.organization_id,
-          capabilityCeilingRef: row.capability_ceiling_ref,
-        }))
-      ) {
-        throw new ForbiddenException('This action is not permitted.');
-      }
-      // Resolve and authorize the target before exposing intent reuse.
-      const spent = await tx.identity_invitations.findFirst({
-        where: {
-          tenant_id: ctx.tenantId,
-          revoke_intent_id: body.intent_id,
-          NOT: { id: invitationId },
-        },
-        select: { id: true },
-      });
-      if (spent) throw reused();
-      const view = (state: string, version: number) => ({
-        id: row.id,
-        state,
-        expires_at: row.expires_at.toISOString(),
-        version,
-      });
-      // ZERO_OR_ONE: the same revoke intent returns its first outcome.
-      if (row.revoke_intent_id === body.intent_id)
-        return view(row.state, row.version);
-      if (row.state !== 'pending' || row.version !== body.expected_version) {
-        throw changed();
-      }
-      const next = row.version + 1;
-      const updated = await tx.identity_invitations
-        .updateMany({
-          where: {
-            id: row.id,
-            tenant_id: ctx.tenantId,
-            state: 'pending',
-            version: row.version,
-          },
-          data: {
-            state: 'revoked',
-            revoked_at: ctx.now,
-            revoked_by: ctx.actorUserId,
-            revoke_intent_id: body.intent_id,
-            version: next,
-            updated_at: ctx.now,
-          },
-        })
-        .catch((error: unknown) => {
-          throw isRevokeIntentTaken(error) ? reused() : error;
-        });
-      if (updated.count !== 1) throw changed();
-      await writeAuditWithFact(tx, {
-        data: {
-          tenant_id: ctx.tenantId,
-          user_id: ctx.actorUserId,
-          action: 'identity.invitation.revoked',
-          resource_type: 'identity_invitation',
-          resource_id: row.id,
-          school_id: row.organization_id,
-          status: 'success',
-          changes: { version: next },
-        },
-      });
-      return view('revoked', next);
-    },
+    async (tx) =>
+      (await revokeInvitationInTx(tx, ctx, invitationId, body, ports)).view,
   );
+}
+
+/** The natural-key lock namespace of one revoke intent (reissue shares it). */
+export const REVOKE_LOCK_NAMESPACE = 'identity-invitation-revoke';
+
+/** What the revoke decided, with the facts a reissue copies from the row. */
+export interface RevokeOutcome {
+  view: IdentityInvitationIssuedDto;
+  /** True when this intent had already revoked the row (a replay). */
+  replayed: boolean;
+  row: {
+    organization_id: string;
+    capability_ceiling_ref: string;
+    intended_contact_digest: string;
+    purpose: string;
+    relationship_id: string | null;
+  };
+}
+
+/**
+ * The revoke itself, inside the caller's transaction and under the caller's
+ * natural-key lock on (tenant, intent). Shared by the revoke route and by
+ * reissue, which revokes and issues in one transaction.
+ */
+export async function revokeInvitationInTx(
+  tx: Prisma.TransactionClient,
+  ctx: InvitationIssueContext,
+  invitationId: string,
+  body: IdentityInvitationRevokeDto,
+  ports: Pick<InvitationPolicyPorts, 'withinInviterCeiling'>,
+): Promise<RevokeOutcome> {
+  const row = await tx.identity_invitations.findFirst({
+    where: {
+      id: invitationId,
+      tenant_id: ctx.tenantId,
+      ...requiredOrganizationRecordScopeWhere(ctx.scope),
+    },
+    select: {
+      id: true,
+      organization_id: true,
+      capability_ceiling_ref: true,
+      state: true,
+      expires_at: true,
+      version: true,
+      revoke_intent_id: true,
+      intended_contact_digest: true,
+      purpose: true,
+      relationship_id: true,
+    },
+  });
+  if (!row) {
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Invitation not found.',
+    );
+  }
+  // FR-011: the current actor must be able to issue this exact ceiling
+  // at this school, including on replay. Scope alone is not delegation.
+  if (
+    !(await ports.withinInviterCeiling({
+      tenantId: ctx.tenantId,
+      inviterId: ctx.actorUserId,
+      organizationId: row.organization_id,
+      capabilityCeilingRef: row.capability_ceiling_ref,
+    }))
+  ) {
+    throw new ForbiddenException('This action is not permitted.');
+  }
+  // Resolve and authorize the target before exposing intent reuse.
+  const spent = await tx.identity_invitations.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      revoke_intent_id: body.intent_id,
+      NOT: { id: invitationId },
+    },
+    select: { id: true },
+  });
+  if (spent) throw reused();
+  const view = (state: string, version: number) => ({
+    id: row.id,
+    state,
+    expires_at: row.expires_at.toISOString(),
+    version,
+  });
+  // ZERO_OR_ONE: the same revoke intent returns its first outcome.
+  const copied = {
+    organization_id: row.organization_id,
+    capability_ceiling_ref: row.capability_ceiling_ref,
+    intended_contact_digest: row.intended_contact_digest,
+    purpose: row.purpose,
+    relationship_id: row.relationship_id,
+  };
+  if (row.revoke_intent_id === body.intent_id)
+    return {
+      view: view(row.state, row.version),
+      replayed: true,
+      row: copied,
+    };
+  if (row.state !== 'pending' || row.version !== body.expected_version) {
+    throw changed();
+  }
+  const next = row.version + 1;
+  const updated = await tx.identity_invitations
+    .updateMany({
+      where: {
+        id: row.id,
+        tenant_id: ctx.tenantId,
+        state: 'pending',
+        version: row.version,
+      },
+      data: {
+        state: 'revoked',
+        revoked_at: ctx.now,
+        revoked_by: ctx.actorUserId,
+        revoke_intent_id: body.intent_id,
+        version: next,
+        updated_at: ctx.now,
+      },
+    })
+    .catch((error: unknown) => {
+      throw isRevokeIntentTaken(error) ? reused() : error;
+    });
+  if (updated.count !== 1) throw changed();
+  await writeAuditWithFact(tx, {
+    data: {
+      tenant_id: ctx.tenantId,
+      user_id: ctx.actorUserId,
+      action: 'identity.invitation.revoked',
+      resource_type: 'identity_invitation',
+      resource_id: row.id,
+      school_id: row.organization_id,
+      status: 'success',
+      changes: { version: next },
+    },
+  });
+  return { view: view('revoked', next), replayed: false, row: copied };
 }

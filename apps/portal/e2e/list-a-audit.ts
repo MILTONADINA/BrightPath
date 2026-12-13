@@ -222,7 +222,7 @@ async function expectPolicyAuditSearch(
 export function declareAuditSearchJourney(): void {
   declareListAJourney('audit search', ['admin'], {}, () =>
     test.describe('list A audit journeys', () => {
-      test('BP-AUDIT-SEARCH-001: draft has no audit fact; publication requires one (NOT_PROVEN: attendance-policy-transition.helper.ts:64-74 writes only a TransitionRecord)', async ({
+      test('BP-AUDIT-WRITE-001 BP-AUDIT-SEARCH-001: draft has no audit fact; publication writes exactly one actor/resource/time-bound fact found by audit search (NOT_PROVEN on pre-batch-74 staging: requires #894 audit dual write)', async ({
         adminPage: page,
       }) => {
         await skipToursLikeAUser(page);
@@ -260,7 +260,7 @@ export function declareAuditSearchJourney(): void {
         await expect(page.getByTestId(`policy-version-${draft.versionNo}`)).toContainText(
           'published'
         );
-        // An absent writer remains a real failing presence assertion, never an unconditional false or false green.
+        // #894 writes the searchable fact atomically with the publication and TransitionRecord.
         await expectPolicyAuditSearch(page, published);
       });
     })

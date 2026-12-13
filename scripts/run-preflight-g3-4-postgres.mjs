@@ -147,8 +147,10 @@ async function main() {
     docker('pull', 'postgres:17-alpine');
   }
   const census = censusSources();
-  assert.equal(census.operations.length, 133);
-  assert.equal(census.tables.length, 237);
+  // 136 = 133 + item 20's two identity bindings + item 39's asset.alert.list.
+  assert.equal(census.operations.length, 136);
+  // asset.alert.list adds stock_movements to the conservative import-closure census.
+  assert.equal(census.tables.length, 238);
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [
     'backend/prisma/schema.prisma',

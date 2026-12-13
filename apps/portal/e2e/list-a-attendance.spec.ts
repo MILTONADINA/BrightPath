@@ -4,6 +4,8 @@ import { declareSchoolReportJourney } from './list-a-report-view';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
+import { expectRouteDenied } from './full-commercial-platform.helpers';
+import { expectPolicyBackendDenied } from './list-a-role-backend';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: daily attendance (LB-06-F16 portal
@@ -206,3 +208,37 @@ declareAuditSearchJourney();
 
 // The administrator's school report projection journey (list A row 43), same sign-in.
 declareSchoolReportJourney();
+
+// Policy boundaries reuse this file's administrator observer and add no administrator sign-in.
+declareListAJourney('role boundary teacher', ['teacher', 'admin'], {}, () =>
+  test.describe('list A role boundaries: teacher', () => {
+    test('BP-ATTENDANCE-POLICY-001 (backend refusal assertions added; staging NOT_PROVEN): the teacher is turned away from the attendance policy screen, the school access screen and the fee drafts screen', async ({
+      teacherPage: page,
+      adminPage,
+    }) => {
+      await expectPolicyBackendDenied(page, adminPage);
+      await expectRouteDenied(page, '/attendance/policy', /attendance policy/i);
+      await expectRouteDenied(page, '/admin/role-grants', /school access/i);
+      await expectRouteDenied(page, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+      await expectRouteDenied(page, '/students/onboard', /add one learner/i);
+    });
+  })
+);
+
+declareListAJourney('role boundary platform operator', ['operator', 'admin'], {}, () =>
+  test.describe('list A role boundaries: platform operator', () => {
+    // No successful write or step-up is intended; reuse the shared operator session.
+    test.use({ readOnlyJourneys: true });
+
+    test('BP-ATTENDANCE-POLICY-001 (backend refusal assertions added; staging NOT_PROVEN): the platform operator is turned away from school screens: attendance policy, learner onboarding, teacher grade entry and fee drafts', async ({
+      operatorPage: page,
+      adminPage,
+    }) => {
+      await expectPolicyBackendDenied(page, adminPage);
+      await expectRouteDenied(page, '/attendance/policy', /attendance policy/i);
+      await expectRouteDenied(page, '/students/onboard', /add one learner/i);
+      await expectRouteDenied(page, '/grades/class-entry', /grade entry/i);
+      await expectRouteDenied(page, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+    });
+  })
+);

@@ -539,6 +539,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'assets/asset-inventory-scope.helper.ts resolveInventoryOrganizationId (same-tenant organization + scopeCoversOrganization over the inventory-write role scope)',
   },
+  'assets/journeys/dto/asj-alerts.dto.ts::AssetJourneyAlertsQueryDto.organizationId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'assets/journeys/asj-alerts.service.ts authorize (administrator role scope must cover the leaf via resolveActorCapabilityOrganizationScope + scopeCoversOrganization; every query predicates tenant + leaf)',
+    },
   'assets/journeys/dto/asj-common.dto.ts::AssetJourneyIntentDto.organizationId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

@@ -2,6 +2,7 @@ import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
+import { declareEnrolmentCreationJourney } from './list-a-enrolment';
 import type { Page } from '@playwright/test';
 
 /**
@@ -42,10 +43,13 @@ import type { Page } from '@playwright/test';
  *   BP-ACADEMIC-LEVEL-001, BP-ACADEMIC-SUBJECT-001
  *     every feature-24 route is behind LocalePolicyAdmissionGuard and no
  *     operation is admitted (backend/src/locale-policy/
- *     locale-policy-operations.catalogue.ts:10-13, `admitted: false` on every
+ *     locale-policy-operations.catalogue.ts:11-14, `admitted: false` on every
  *     LOCALE_LEVEL_STRUCTURE_* and LOCALE_SUBJECT_* row), so every call answers
  *     404 RELEASE.OPERATION.DISABLED. These tests prove only that the
- *     administrator reaches each screen and sees that disabled state.
+ *     administrator reaches each screen and sees that disabled state. This is
+ *     intentional, not an admission oversight: feature-24-locale-policy.md:350
+ *     reserves the pending applicability dispositions to the owner; PROFILE-R2
+ *     items 11/12 (:97-138) leave AC-005/006 open for both rows.
  *   (BP-ACADEMIC-COHORT-001 and BP-ACADEMIC-ASSIGNMENT-001 were titled NOT_PROVEN on
  *   ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE, recorded when the backend read `tenants.type`
  *   ('standalone' in deploy/selfhost/seed/synthetic-seed.sql) as the institution level. The
@@ -157,7 +161,7 @@ export function declareAcademicSetupJourneys(): void {
         requireId(calendarVersionId, 'calendar version');
       });
 
-      test('NOT_PROVEN: BP-ACADEMIC-LEVEL-001 (release admission off: locale-policy-operations.catalogue.ts admits no LOCALE_LEVEL_STRUCTURE_* operation, every call answers 404 RELEASE.OPERATION.DISABLED). Proven here only: the administrator reaches the level structure screen and it shows that disabled state', async ({
+      test('BP-ACADEMIC-LEVEL-001: NOT_PROVEN (owner-only AC-005/006 dispositions remain open: PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:97-104; feature-24-locale-policy.md:350 forbids activation). The level screen shows the release-disabled state', async ({
         adminPage: page,
       }) => {
         await openAcademicScreen(page, '/settings/locale-policy/level-structures', /^level structure$/i);
@@ -167,7 +171,7 @@ export function declareAcademicSetupJourneys(): void {
         await expect(page.getByRole('button', { name: 'Save level structure' })).toHaveCount(0);
       });
 
-      test('NOT_PROVEN: BP-ACADEMIC-SUBJECT-001 (release admission off: locale-policy-operations.catalogue.ts admits no LOCALE_SUBJECT_* operation, every call answers 404 RELEASE.OPERATION.DISABLED). Proven here only: the administrator reaches the subjects screen and it shows that disabled state', async ({
+      test('BP-ACADEMIC-SUBJECT-001: NOT_PROVEN (owner-only AC-005/006 dispositions remain open: PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:122-138; feature-24-locale-policy.md:350 forbids activation). The subjects screen shows the release-disabled state', async ({
         adminPage: page,
       }) => {
         await openAcademicScreen(page, '/settings/locale-policy/subjects', /^subjects$/i);
@@ -228,6 +232,12 @@ export function declareAcademicSetupJourneys(): void {
         await expect(row).toContainText(cohort);
         await expect(row).toContainText('Open-ended');
       });
+
+      declareEnrolmentCreationJourney(() => ({
+        cohortName: COHORT_NAME,
+        cohortVersionId: requireId(cohortVersionId, 'published cohort version'),
+        calendarVersionId: requireId(calendarVersionId, 'published calendar version'),
+      }));
     })
   );
 }

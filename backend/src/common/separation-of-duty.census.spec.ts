@@ -191,6 +191,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.batch.options.read',
   'identity.invitation.issue',
   'identity.invitation.revoke',
+  'identity.invitation.reissue',
+  'identity.recovery_link.issue',
   'access.role_grant.revoke',
   'academic.calendar.draft',
   'academic.calendar.publish',
@@ -234,6 +236,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.utilization.read',
+  // asset.alert.list is an advisory-only read, with no second-actor duty.
+  'asset.alert.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

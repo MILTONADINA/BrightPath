@@ -79,6 +79,7 @@ export const TCB_MODULES: Readonly<
   FENCE_READER_OPERATION_GATE: [
     'release-authority-gate.service',
     'release-authority-gate.helper',
+    'release-authority-response-ownership.helper',
     'release-authority-fence.helper',
     'release-authority-fence.interceptor',
     'release-authority-trust.helper',

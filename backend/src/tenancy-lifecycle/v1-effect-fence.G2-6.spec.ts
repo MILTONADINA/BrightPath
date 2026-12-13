@@ -43,6 +43,7 @@ import { discoverReleaseControllers } from '../release-catalogue/adr007-release-
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
 import {
   LIST_A_OPERATION_IDS,
+  STAFF_ASSIST_OPERATION_IDS,
   rolesHolding,
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
@@ -200,6 +201,19 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
 ];
 
+/** INV-SEC-221 / INV-AUTHZ-154: not list A, but still subject to every fence. */
+const STAFF_ASSIST_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> =
+  [
+    [
+      'BP-INVITATION-REISSUE-001',
+      'POST /api/v1/identity/invitations/:id/reissue',
+    ],
+    [
+      'BP-IDENTITY-RECOVERY-ASSIST-001',
+      'POST /api/v1/identity/users/:userId/recovery-link',
+    ],
+  ];
+
 /** Guards that decide authority from CURRENT role grants on every request. */
 const CURRENT_GRANT_GUARDS: readonly unknown[] = [
   SchoolCapabilityGuard,
@@ -281,7 +295,8 @@ beforeAll(() => {
       }
     }
   }
-  const catalogued = V1_EFFECTFUL_ROUTES.map(([requirement, binding]) => {
+  const effectful = [...V1_EFFECTFUL_ROUTES, ...STAFF_ASSIST_EFFECTFUL_ROUTES];
+  const catalogued = effectful.map(([requirement, binding]) => {
     const hits = byBinding.get(binding) ?? [];
     if (hits.length !== 1)
       throw new Error(`${binding}: ${hits.length} compiled handlers`);
@@ -380,12 +395,22 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
     expect(derived).toEqual(V1_EFFECTFUL_ROUTES);
   });
 
+  it('pins the separate staff-assist bindings without losing their lifecycle and revocation proofs', () => {
+    const staffAssist = new Set<string>(STAFF_ASSIST_OPERATION_IDS);
+    const derived = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => staffAssist.has(e.requirement_id) && e.effect_class !== 'NONE',
+    ).map((e) => [e.requirement_id, e.binding]);
+    expect(derived).toEqual(STAFF_ASSIST_EFFECTFUL_ROUTES);
+  });
+
   it('the uncatalogued mutating list A capability handlers are pinned and also fenced below', () => {
     expect(uncatalogued.map((r) => r.binding)).toEqual(
       UNCATALOGUED_LIST_A_CAPABILITY_ROUTES,
     );
     expect(routes).toHaveLength(
-      V1_EFFECTFUL_ROUTES.length + UNCATALOGUED_LIST_A_CAPABILITY_ROUTES.length,
+      V1_EFFECTFUL_ROUTES.length +
+        STAFF_ASSIST_EFFECTFUL_ROUTES.length +
+        UNCATALOGUED_LIST_A_CAPABILITY_ROUTES.length,
     );
   });
 

@@ -47,6 +47,8 @@ import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.g
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
+import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
+import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -81,22 +83,26 @@ type Decider =
   // In-handler current-grant reads (no route-level capability guard):
   | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
+  | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   AcademicHandlerAdmission: 2,
+  // asset.alert.list adds one service-authorized, admission-guarded stores read.
+  AssetJourneyHandlerAdmission: 1,
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 28,
+  SchoolCapabilityGuard: 30,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
-const CATALOGUED_TENANT_ROUTES = 103;
+// asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
+const CATALOGUED_TENANT_ROUTES = 106;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -119,6 +125,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
+  if (
+    r.controller === AssetJourneyAlertsController &&
+    guards.includes(AssetJourneyAdmissionGuard)
+  )
+    return 'AssetJourneyHandlerAdmission';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))

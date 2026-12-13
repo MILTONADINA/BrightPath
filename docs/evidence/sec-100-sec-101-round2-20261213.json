@@ -1,0 +1,158 @@
+{
+  "scope": "SEC-100/SEC-101 round-2 verifier follow-ups; local diagnostic evidence, not canonical closure or live verification",
+  "baseCommit": "da1a4e4af1",
+  "inheritedImplementation": "10cd62d8a9",
+  "coverageMethod": "Temporary ts-jest transformer substitutes da1a4e4af1 source/test blobs with base test selection. Queues verifier scope also counts unexecuted .test.ts sources. Base census excludes files absent from that base. Tracked Jest exclusions and thresholds are unchanged; diagnostic coverage commands retain and fail the repository global 99% floor.",
+  "baseProofMethod": "Current committed attack specs against base production blobs through a temporary ts-jest transformer, not a pristine checkout or canonical backend receipt. Original failing-first evidence remains in sec-100-sec-101-signed-read-fix-20261212.md.",
+  "mutations": {
+    "object_mutation": "Remove only the unchanged-object comparison after the scoped re-read.",
+    "queue_mutation": "Remove only the retained restricted-runtime guard, keeping the existing explicit legacy-policy double.",
+    "closed_policy_mutation": "Replace the closed report-export policy throw with return."
+  },
+  "runs": [
+    {
+      "label": "base_proof_sec100",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/base-proof.json src/storage/sec-100-signed-url-policy.spec.ts --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       14 failed, 14 total"
+      ]
+    },
+    {
+      "label": "base_proof_sec101",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/base-proof.json src/queues/processors/sec-101-report-export-policy.spec.ts --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       4 failed, 1 passed, 5 total"
+      ]
+    },
+    {
+      "label": "object_mutation",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest src/content/document-download-fr-011.spec.ts --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 7 passed, 9 total"
+      ]
+    },
+    {
+      "label": "queue_mutation",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest src/queues/processors/report.processor.spec.ts --maxWorkers=3 --silent -t \"retains the restricted-runtime refusal\"",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 27 skipped, 29 total"
+      ]
+    },
+    {
+      "label": "closed_policy_mutation",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest src/queues/processors/sec-101-report-export-policy.spec.ts --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       4 failed, 1 passed, 5 total"
+      ]
+    },
+    {
+      "label": "base_content",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/base-content.json --coverage --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Statements   : 97.65% ( 458/469 )",
+        "Branches     : 89.33% ( 201/225 )",
+        "Functions    : 100% ( 61/61 )",
+        "Lines        : 97.87% ( 415/424 )",
+        "Jest: Coverage for statements (97.65%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for lines (97.87%) does not meet \"global\" threshold (99%)",
+        "Test Suites: 13 passed, 13 total",
+        "Tests:       150 passed, 150 total"
+      ]
+    },
+    {
+      "label": "head_content",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/head-content.json --coverage --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Statements   : 97.69% ( 466/477 )",
+        "Branches     : 89.42% ( 203/227 )",
+        "Functions    : 100% ( 63/63 )",
+        "Lines        : 97.91% ( 423/432 )",
+        "Jest: Coverage for statements (97.69%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for lines (97.91%) does not meet \"global\" threshold (99%)",
+        "Test Suites: 13 passed, 13 total",
+        "Tests:       153 passed, 153 total"
+      ]
+    },
+    {
+      "label": "verifier_base_queues",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/verifier-base-queues.json --coverage --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Statements   : 90.44% ( 2385/2637 )",
+        "Branches     : 86.43% ( 1319/1526 )",
+        "Functions    : 87.94% ( 372/423 )",
+        "Lines        : 89.9% ( 2174/2418 )",
+        "Jest: Coverage for statements (90.44%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for lines (89.9%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for functions (87.94%) does not meet \"global\" threshold (99%)",
+        "Test Suites: 79 passed, 79 total",
+        "Tests:       626 passed, 626 total"
+      ]
+    },
+    {
+      "label": "verifier_head_queues",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest --config coverage/round2/verifier-head-queues.json --coverage --maxWorkers=3 --silent",
+      "exitCode": 1,
+      "evidence_log_lines": [
+        "Statements   : 90.47% ( 2394/2646 )",
+        "Branches     : 86.43% ( 1319/1526 )",
+        "Functions    : 87.97% ( 373/424 )",
+        "Lines        : 89.94% ( 2183/2427 )",
+        "Jest: Coverage for statements (90.47%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for lines (89.94%) does not meet \"global\" threshold (99%)",
+        "Jest: Coverage for functions (87.97%) does not meet \"global\" threshold (99%)",
+        "Test Suites: 80 passed, 80 total",
+        "Tests:       633 passed, 633 total"
+      ]
+    },
+    {
+      "label": "restored_proofs",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npx jest src/storage/sec-100-signed-url-policy.spec.ts src/storage/sec-100-route-refusal.http.spec.ts src/content/document-download-fr-011.spec.ts src/queues/processors/report.processor.spec.ts src/queues/processors/sec-101-report-export-policy.spec.ts src/queues/processors/report.processor.owner-export-001.spec.ts src/storage/g46-storage-exposure-policy.spec.ts --maxWorkers=3 --silent",
+      "exitCode": 0,
+      "evidence_log_lines": [
+        "Test Suites: 7 passed, 7 total",
+        "Tests:       105 passed, 105 total"
+      ]
+    },
+    {
+      "label": "eslint",
+      "cwd": "backend",
+      "evidence_command": "nice -n 10 npx eslint $(git diff --name-only --relative da1a4e4af1 -- src '*.ts') && printf 'ROUND2_ALL_CHANGED_BACKEND_ESLINT=PASS\\n'",
+      "exitCode": 0,
+      "evidence_log_lines": [
+        "ROUND2_ALL_CHANGED_BACKEND_ESLINT=PASS"
+      ]
+    },
+    {
+      "label": "typecheck",
+      "cwd": "backend",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 npx tsc -p tsconfig.build.json --noEmit && printf \"ROUND2_TYPECHECK=PASS\\n\"",
+      "exitCode": 0,
+      "evidence_log_lines": [
+        "ROUND2_TYPECHECK=PASS"
+      ]
+    }
+  ]
+}

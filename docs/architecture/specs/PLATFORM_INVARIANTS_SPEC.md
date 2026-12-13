@@ -8202,6 +8202,14 @@ non-finite/unbounded adapter lifetime; a document revoked during receipt
 persistence still yielding a capability; or an unapproved byte route reaching
 authentication/service work in development/test.
 
+**Why:** A runtime-wide production guard does not protect unapproved byte routes
+in other runtimes, and hour-long bearer URLs extend exposure after authority
+changes. Receipt persistence creates an asynchronous gap in which an otherwise
+authorized document can be revoked or rebound to a different object. Checking
+the exact object and current access at mint time, with the existing five-minute
+ceiling enforced at provider adapters, closes those gaps without claiming that
+an issued bearer capability is single-use or immediately revocable.
+
 **Enforced by:** `backend/src/storage/sec-100-signed-url-policy.spec.ts`,
 `backend/src/storage/sec-100-route-refusal.http.spec.ts`,
 `backend/src/content/document-download-fr-011.spec.ts`,
@@ -8227,6 +8235,14 @@ replace the closed policy, but that fixture is not evidence of export admission.
 **Falsified by:** an unapproved single/bulk job producing bytes or a signed URL
 outside a restricted runtime; a legacy mint bypassing the policy re-check; or a
 report processor omitted from either existing census.
+
+**Why:** Queue payload tenant and school identifiers describe requested work,
+not independently verified authority to disclose learner reports. The legacy
+processor could generate and sign reports outside a restricted runtime without
+an admitted export profile, even though the existing storage and queue censuses
+already named its mint sites. Denying entry and rechecking the closed policy at
+each mint prevents both local-fallback disclosure and provider capability
+release; keeping both censuses complete makes future unreviewed issuers detectable.
 
 **Enforced by:** `backend/src/queues/processors/sec-101-report-export-policy.spec.ts`,
 `backend/src/queues/processors/report.processor.owner-export-001.spec.ts` and

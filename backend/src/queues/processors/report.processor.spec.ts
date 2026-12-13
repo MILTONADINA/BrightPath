@@ -58,6 +58,33 @@ describe('ReportProcessor', () => {
   });
 
   describe('process', () => {
+    it.each(['generate-report-card', 'generate-bulk-reports'])(
+      'retains the restricted-runtime refusal for %s when the legacy-policy double admits entry',
+      async (name) => {
+        const original = process.env.NODE_ENV;
+        process.env.NODE_ENV = 'production';
+        const job = createMockJob(name, {
+          studentId: 'student-1',
+          classId: 'class-1',
+          termId: 'term-1',
+          tenantId: 'tenant-1',
+        });
+        try {
+          await expect(processor.process(job)).rejects.toMatchObject({
+            code: 'RELEASE.OPERATION.DISABLED',
+          });
+          expect(reportCardsService.generateReportCard).not.toHaveBeenCalled();
+          expect(
+            reportCardsService.generateBulkReportCards,
+          ).not.toHaveBeenCalled();
+          expect(job.updateProgress).not.toHaveBeenCalled();
+        } finally {
+          if (original === undefined) delete process.env.NODE_ENV;
+          else process.env.NODE_ENV = original;
+        }
+      },
+    );
+
     it('should route generate-report-card jobs correctly', async () => {
       const pdfBuffer = Buffer.from('fake-pdf');
       reportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);

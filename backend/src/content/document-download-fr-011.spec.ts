@@ -2,7 +2,7 @@
  * FR-011 (BP-EXPORT-DOWNLOAD-001): a document retrieval commits its disclosure
  * receipt BEFORE the byte capability (signed URL) is minted, and fails before
  * disclosure when the receipt cannot be retained. The tenant/access check runs
- * before both. Written, not run.
+ * before both.
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadGatewayException, NotFoundException } from '@nestjs/common';
@@ -128,6 +128,35 @@ describe('FR-011 document download: receipt first, then sign', () => {
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(createSignedUrl).not.toHaveBeenCalled();
   });
+
+  it.each([
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t1/documents/replacement.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t2/documents/foreign.pdf',
+  ])(
+    'SEC-100 refuses object-reference substitution during receipt persistence: %s',
+    async (fileUrl) => {
+      prisma.$executeRaw.mockImplementationOnce(async () => {
+        order.push('receipt');
+        prisma.documents.findFirst.mockResolvedValue({
+          ...ROW,
+          file_url: fileUrl,
+        });
+        return 1;
+      });
+
+      await expect(service.downloadUrl('u1', 'd1')).rejects.toThrow(
+        new NotFoundException('Document not found'),
+      );
+      expect(order).toEqual(['receipt']);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.documents.findFirst).toHaveBeenCalledTimes(2);
+      expect(prisma.documents.findFirst.mock.calls[1][0]).toEqual(
+        prisma.documents.findFirst.mock.calls[0][0],
+      );
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(supabase.getClient).not.toHaveBeenCalled();
+    },
+  );
 
   it('a caller with no tenant gets not-found with no receipt and no URL', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);

@@ -204,3 +204,49 @@ G5.5, G3.4 or FR-007 count-pin change is requested by this repair.
 
 Canonical full backend verification, batch-wide gates, production activation,
 provider URL expiry probes and live bucket-state checks are not claimed here.
+
+## Round 2 verifier follow-ups (2026-12-13)
+
+The command receipts for this continuation are retained in
+`sec-100-sec-101-round2-20261213.json`. The earlier results above remain
+historical; they are not new runs or a canonical verification receipt.
+
+The committed document race cases change `file_url` during the receipt write,
+for both same-tenant replacement and cross-tenant object substitution. They
+require not-found, the same scoped re-read, one receipt, and no provider access
+or signing. Removing only the unchanged-object comparison gives
+`Tests:       2 failed, 7 passed, 9 total`; restoring it is included in the final
+`Tests:       105 passed, 105 total` selection. The retained restricted-runtime
+queue refusal now has single/bulk coverage under the existing explicit
+legacy-policy double. Removing that guard fails both added cases. Removing
+the real closed export policy separately gives
+`Tests:       4 failed, 1 passed, 5 total`.
+
+Diagnostic base-to-head module comparison uses base Git blobs and base test
+selection, not a pristine checkout. Content statements increase from 458/469
+to 466/477; queues statements increase from 2385/2637 to 2394/2646 in the
+verifier's scope (which also counts unexecuted `.test.ts` sources). Lines,
+functions and branches are also non-decreasing in both modules. These coverage
+runs deliberately retain the global 99% thresholds and exit 1 on both base and
+head; this is not a passing canonical coverage gate. No tracked exclusion,
+floor, threshold, census or baseline was edited.
+
+Both new invariant clauses now include their substantive Why field in canonical
+order. The SEC-101 rationale preserves the earlier NOT REPRODUCED census
+assessment rather than claiming a missing census entry was repaired.
+
+The CTO round-2 instruction supersedes only the backend OpenAPI deferral above:
+`npm run swagger:export` was run from `backend` with an isolated placeholder
+environment, dotenv redirected to `/dev/null`, and a process-local preload
+making Nest ConfigModule ignore env files. No application secrets were needed.
+The generated diff is only `FileResponseDto.residualLifetimeSeconds.example`,
+3600 to 300. The separate canonical freshness command returned:
+
+    PASS: backend/openapi.json exactly matches a fresh deterministic export
+
+TypeScript/Dart projection generation remains integrator-owned; no packages
+files were edited. ESLint over every backend TypeScript file changed from the
+batch base and `tsc -p tsconfig.build.json --noEmit` passed in this continuation.
+The earlier repository-contract failures are not claimed resolved; the full
+repository-contract suite and canonical full-backend runner were not rerun for
+these four bounded verifier follow-ups.

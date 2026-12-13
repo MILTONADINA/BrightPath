@@ -21,6 +21,8 @@ import { AssetJourneyAlertsService } from './asj-alerts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   addDays,
+  calendarDay,
+  daysUntil,
   expiryWarningDays,
   isLowStock,
   type AlertRow,
@@ -361,6 +363,40 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
     });
     const rows = await alerts(fake);
     expect(rows.map((r) => [r.lot, r.days_to_expiry])).toEqual([['T', 0]]);
+  });
+
+  it(`${ROW}: a malformed or impossible calendar day is null, never NaN or a throw`, () => {
+    expect(daysUntil('2026-1-5', TODAY)).toBeNull();
+    expect(daysUntil('2026-12-32', TODAY)).toBeNull();
+    expect(daysUntil(TODAY, 'today')).toBeNull();
+    expect(daysUntil('2027-01-11', TODAY)).toBe(30);
+    expect(calendarDay(null)).toBeNull();
+    expect(calendarDay(undefined)).toBeNull();
+    expect(calendarDay(new Date('2027-01-11T00:00:00Z'))).toBe('2027-01-11');
+    expect(calendarDay('2027-01-11T00:00:00.000Z')).toBe('2027-01-11');
+    expect(calendarDay('not-a-day')).toBeNull();
+    expect(calendarDay('2026-12-32')).toBeNull();
+  });
+
+  it(`${ROW}: adding days to a malformed today is a RangeError, not a wrong date`, () => {
+    expect(() => addDays('2026/12/12', 1)).toThrow(RangeError);
+    expect(() => addDays('2026-12-32', 1)).toThrow(RangeError);
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it(`${ROW}: an expiry row with a malformed day or outside the window is dropped, never shown`, async () => {
+    const fake = await makeDb({});
+    fake.db.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        lot(TODAY, { lot: 'KEEP' }),
+        lot('2026-12-3X', { lot: 'MALFORMED' }),
+        lot('2026-12-32', { lot: 'IMPOSSIBLE' }),
+        lot(addDays(TODAY, -1), { lot: 'EXPIRED' }),
+        lot(addDays(TODAY, 31), { lot: 'TOO-FAR' }),
+      ]);
+    const rows = await alerts(fake);
+    expect(rows.map((r) => r.lot)).toEqual(['KEEP']);
   });
 
   it(`${ROW}: quantity equal to the reorder level alerts, one above does not`, async () => {

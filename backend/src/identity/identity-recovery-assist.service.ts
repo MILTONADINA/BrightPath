@@ -9,7 +9,10 @@ import {
   type WebCeremoniesRuntime,
 } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
-import { resolveRecoveryAssistTarget } from './identity-recovery-assist-target.helper';
+import {
+  recheckRecoveryAssistTarget,
+  resolveRecoveryAssistTarget,
+} from './identity-recovery-assist-target.helper';
 import type {
   IdentityRecoveryLinkIssuedDto,
   IdentityRecoveryLinkIssueDto,
@@ -64,14 +67,22 @@ export class IdentityRecoveryAssistService {
     intentId: string,
   ): Promise<IdentityRecoveryLinkIssuedDto> {
     if (!this.runtime) throw ceremonyUnavailable();
-    const target = await resolveRecoveryAssistTarget(this.prisma, ctx, userId);
-    const state = { replayed: false };
+    let target = await resolveRecoveryAssistTarget(this.prisma, ctx, userId);
+    const state: { replayed: boolean; refused?: HttpException } = {
+      replayed: false,
+    };
     const recovery_link = await this.runtime.recovery.issueStaffLink(userId, {
       admit: async (tx) => {
         if (await this.alreadyIssued(tx, ctx, userId, intentId)) {
           state.replayed = true;
           return false;
         }
+        const checked = await recheckRecoveryAssistTarget(tx, ctx, userId);
+        if (checked instanceof HttpException) {
+          state.refused = checked;
+          return false;
+        }
+        target = checked;
         return this.withinCap(tx, ctx, userId);
       },
       record: (tx, linkId) =>
@@ -89,6 +100,7 @@ export class IdentityRecoveryAssistService {
     }
     // A replay of an intent that already issued answers without a link.
     if (state.replayed) return { user_id: userId, link_shown: false };
+    if (state.refused) throw state.refused;
     throw capRefusal();
   }
 

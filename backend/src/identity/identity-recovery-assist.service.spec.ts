@@ -7,6 +7,8 @@ import { DisabledWebCeremonyProvider } from '../auth/web-ceremonies/ceremony-pro
 import { RecoveryCeremony } from '../auth/web-ceremonies/recovery-ceremony.helper';
 import type { WebCeremonyLimits } from '../auth/web-ceremonies/ceremony-limits.config';
 import { LIVE_GRANT_PAGE_BUDGET } from '../auth/role-grants/live-grant-pages.helper';
+import { PLATFORM_GRANT_LOCK } from '../auth/role-grants/platform-grant-revoke.helper';
+import { ceremonyUnavailable } from '../auth/web-ceremonies/ceremony-errors.helper';
 import {
   ADMIN,
   ADMIN_2,
@@ -300,5 +302,95 @@ describe('error code of the cap', () => {
     expect(ErrorCode.IDENTITY_INVITATION_QUOTA).toBe(
       'IDENTITY.INVITATION.QUOTA',
     );
+  });
+});
+
+/**
+ * SEC-107 / INV-AUTHZ-154: the first resolution runs before the issuing
+ * transaction, so the target is resolved again inside it. Each case changes
+ * the grant store between the two, at the moment the transaction opens.
+ */
+/** A raw statement's template parts and bound values, read without a cast. */
+function sqlOf(
+  q: unknown,
+): { strings: readonly string[]; values: readonly unknown[] } | null {
+  if (typeof q !== 'object' || q === null) return null;
+  if (!('strings' in q) || !('values' in q)) return null;
+  const { strings, values } = q;
+  return Array.isArray(strings) && Array.isArray(values)
+    ? { strings, values }
+    : null;
+}
+
+describe('SEC-107 the target is re-checked inside the issuing transaction', () => {
+  const duringIssue = (t: ReturnType<typeof build>, change: () => void) =>
+    t.db.$transaction.mockImplementationOnce(
+      async (fn: (tx: unknown) => unknown) => {
+        change();
+        return fn(t.db);
+      },
+    );
+  const issued = (t: ReturnType<typeof build>) =>
+    t.auditRows.filter((r) => r.action === 'identity.recovery_link.issued');
+
+  it('refuses an account promoted to platform operator after the first check: no link, no issued fact, one denial', async () => {
+    const t = build();
+    duringIssue(t, () => seedOperator(t.db, { principal_id: STAFF }));
+    const { status } = await refusal(issue(t, STAFF));
+    expect(status).toBe(403);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(t.updateMany).not.toHaveBeenCalled();
+    expect(issued(t)).toHaveLength(0);
+    expect(
+      t.auditRows.filter((r) => r.action === 'identity.recovery_link.denied'),
+    ).toHaveLength(1);
+    expect(t.deliverLink).not.toHaveBeenCalled();
+  });
+
+  it('answers the one 404, never "unavailable", when the account loses its school grant after the first check', async () => {
+    const t = build();
+    const unknown = await refusal(issue(t, UNKNOWN));
+    duringIssue(t, () => {
+      const rows = t.db.access_grants.rows;
+      const kept = rows.filter((r) => r.principal_id !== STAFF);
+      rows.splice(0, rows.length, ...kept);
+    });
+    expect(await refusal(issue(t, STAFF))).toEqual(unknown);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(issued(t)).toHaveLength(0);
+  });
+
+  it('takes a SHARED platform-grant lock after the account lock and before the link row', async () => {
+    const t = build();
+    const res = await issue(t, STAFF);
+    expect(res.link_shown).toBe(true);
+    const raw = jest.mocked(t.prisma.$executeRaw).mock;
+    const statements = raw.calls.map(([q]) => sqlOf(q));
+    const account = statements.findIndex((q) =>
+      q?.values.some((v) => String(v).startsWith('ceremony-link:')),
+    );
+    const shared = statements.findIndex((q) =>
+      q?.strings.join('?').includes('pg_advisory_xact_lock_shared('),
+    );
+    expect(account).toBeGreaterThanOrEqual(0);
+    expect(shared).toBeGreaterThan(account);
+    expect(statements[shared]?.values).toEqual([PLATFORM_GRANT_LOCK]);
+    const created = jest.mocked(t.prisma.bff_ceremony_links.create).mock;
+    expect(raw.invocationCallOrder[shared]).toBeLessThan(
+      created.invocationCallOrder[0],
+    );
+  });
+
+  it('lets a failed read inside the transaction surface as "unavailable", writing nothing', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      jest
+        .mocked(t.prisma.profiles.findFirst)
+        .mockRejectedValueOnce(new Error('read failed'));
+    });
+    const { status } = await refusal(issue(t, STAFF));
+    expect(status).toBe(ceremonyUnavailable().getStatus());
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(issued(t)).toHaveLength(0);
   });
 });

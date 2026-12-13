@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { ForbiddenException, HttpException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -13,6 +13,7 @@ import {
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import { grantorAuthorized } from '../auth/role-grants/role-grant-rules.helper';
+import { PLATFORM_GRANT_LOCK } from '../auth/role-grants/platform-grant-revoke.helper';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
 
 /** The tables the target resolution reads; every query carries its predicates. */
@@ -84,4 +85,33 @@ export async function resolveRecoveryAssistTarget(
     if (!grantor) throw refused();
   }
   return { userId, organizationId: inScope.organization_id };
+}
+
+/** The issuing transaction's client: the target reads plus the lock statement. */
+export type RecoveryAssistTx = RecoveryAssistReader &
+  Pick<Prisma.TransactionClient, '$executeRaw'>;
+
+/**
+ * INV-AUTHZ-154 (SEC-107): resolve the target again INSIDE the issuing
+ * transaction, after the per-account ceremony lock and under a SHARED
+ * platform-grant lock. Every platform grant write holds that lock
+ * exclusively, so a promotion committed before this point is seen here and
+ * none can commit between this check and the link row. A refusal is RETURNED,
+ * not thrown: the link store turns any throw into "unavailable", which would
+ * replace the one 404 and the 403 (and their denial fact) with a 503.
+ */
+export async function recheckRecoveryAssistTarget(
+  tx: RecoveryAssistTx,
+  ctx: InvitationIssueContext,
+  userId: string,
+): Promise<RecoveryAssistTarget | HttpException> {
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock_shared(hashtextextended(${PLATFORM_GRANT_LOCK}, 0))`,
+  );
+  try {
+    return await resolveRecoveryAssistTarget(tx, ctx, userId);
+  } catch (error) {
+    if (error instanceof HttpException) return error;
+    throw error;
+  }
 }

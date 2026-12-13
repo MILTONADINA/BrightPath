@@ -17389,6 +17389,16 @@ attack in `backend/src/identity/identity-recovery-assist.service.spec.ts`
 fills the bounded pages with revoked grants followed by an unread live one;
 issuance and retirement MUST both remain untouched.
 
+The resolution is repeated INSIDE the issuing transaction, after the
+per-account ceremony-link lock and under a SHARED `access-role-grants:platform`
+advisory lock, which every platform grant write holds exclusively. A grant
+committed before that point is seen, none can commit between the re-check
+and the link row, and a refusal there MUST answer the same 404 or 403 (and
+leave the same denial fact), never "unavailable" (SEC-107). The cases in
+`identity-recovery-assist.service.spec.ts` change the grant store as the
+transaction opens: a promotion to platform operator, a lost school grant,
+the lock order, and a failed read.
+
 **Normative:** The capability is a closed set OUTSIDE list A (list A stays exactly 55 rows) and only the `school_administrator` role holds it. The route MUST answer in this order: release gate, role-grant capability, purpose-bound step-up, then target resolution. The target MUST be a profile of the actor's tenant AND hold a live school grant at a leaf inside the actor's school scope; an unknown id, another tenant's id, a sibling school's id and a member with no grant MUST answer ONE identical 404 (Prisma bypasses RLS, so both predicates are explicit). Only then: never the actor themself; the actor MUST be an authorized grantor of EVERY live grant the account holds at ANY school, the account MUST hold no platform grant, and an incomplete grant read refuses. The operation is a catalogue entry (USER class, TENANT_SCHOOL_RESOURCE) that no signed profile admits: its requirement id has an all-pending applicability row, so the route answers the uniform disabled response until the owner signs a profile that admits it. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
 
 **Falsified by:** a different answer for a foreign, sibling or unknown id; a self-issued link; a link for an administrator, for an account with a grant the actor may not grant, or for a platform account; the capability held by another role; the id appended to list A; the route reachable in a runtime whose profile does not admit it; a new pre-principal id.

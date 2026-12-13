@@ -9,8 +9,8 @@
  *   with Origin and Fetch Metadata instead;
  * - a response that carries a provider token is dropped and rejected as a
  *   `contract` error, so no provider credential reaches application state;
- * - the CSRF value lives only in this closure's memory. Nothing is written to
- *   Web Storage, IndexedDB, script-visible cookies or the Cache API;
+ * - the CSRF value lives only in this closure's memory. Navigation recovery
+ *   persists only a non-authorizing tab deadline, never identity or credentials;
  * - sign-in and refresh answer only the subject reference and the CSRF value
  *   (ADR-007 §7), so both then read the principal from the stage-two status
  *   read and require the same subject reference there. When that read is
@@ -20,6 +20,7 @@
 import { unwrap } from '@/lib/api/auth/web-session-helpers';
 import { boundedFetch } from '@/lib/web-session/bounded-fetch';
 import { readStatusWithRetry } from '@/lib/web-session/status-throttle-retry';
+import { navigationSafeRefresh, readStatusAfterNavigation } from '@/lib/web-session/navigation-refresh';
 import {
   BFF_CSRF_HEADER,
   BFF_WEB_SESSION_PATHS,
@@ -152,9 +153,9 @@ export function createBffWebSessionClient(
 
   /** Every status read: a 429 is retried within bounds (status-throttle-retry.ts), never a verdict. */
   function readStatus(): Promise<Response> {
-    return readStatusWithRetry(() =>
+    return readStatusAfterNavigation(() => readStatusWithRetry(() =>
       send(BFF_WEB_SESSION_PATHS.status, { method: 'GET', headers: { Accept: 'application/json' } })
-    );
+    ));
   }
 
   async function status(): Promise<BffWebSessionStatus> {
@@ -178,10 +179,11 @@ export function createBffWebSessionClient(
 
     async refresh() {
       const token = await csrfForMutation();
-      const response = await send(BFF_WEB_SESSION_PATHS.refresh, {
+      const response = await navigationSafeRefresh(() => send(BFF_WEB_SESSION_PATHS.refresh, {
         method: 'POST',
+        keepalive: true,
         headers: { Accept: 'application/json', [BFF_CSRF_HEADER]: token },
-      });
+      }));
       return expectAnswer(response);
     },
 

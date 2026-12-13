@@ -32,6 +32,7 @@ export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'notifications.spec.ts': Object.freeze({ tests: 4, passed: 1, skipped: 3 }),
   'offline.spec.ts': Object.freeze({ tests: 1, passed: 0, skipped: 1 }),
   'onboarding.spec.ts': Object.freeze({ tests: 3, passed: 3, skipped: 0 }),
+  'portal-session-custody.spec.ts': Object.freeze({ tests: 3, passed: 3, skipped: 0 }),
   'pwa-disabled.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
   'pwa-offline-boundary.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
   'role-boundary.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),

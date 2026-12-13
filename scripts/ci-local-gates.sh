@@ -1628,6 +1628,11 @@ node scripts/check-vendored-baseline-freshness.mjs --selftest && node scripts/ch
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[32] Portal full Chromium E2E executes against a fresh production build."
+# INV-SEC-250/251: isolated real-browser navigation/custody proof needs no stack.
+pnpm --filter @brightpath/portal exec playwright test \
+  apps/portal/e2e/portal-session-custody.spec.ts \
+  --config playwright.session.config.ts --workers=2 --fail-on-flaky-tests
+[ $? -ne 0 ] && fail=1
 # R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production

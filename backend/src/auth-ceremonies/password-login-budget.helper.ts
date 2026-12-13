@@ -8,7 +8,7 @@ import {
   type ChargeOutcome,
 } from './auth-abuse-budget.service';
 import { CEREMONY_HASH_KEY_VARIABLE } from './ceremony-lifetimes.config';
-import { normalizeMailbox } from './ceremony-hash.helper';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 import {
   recordCharge,
   releaseCharges,
@@ -139,7 +139,7 @@ export function passwordLoginCharges(
 ): BudgetCharge[] {
   // Keyed lookup only: the identifier is never stored, logged or linked.
   const subject =
-    typeof identifier === 'string' ? normalizeMailbox(identifier) : '';
+    typeof identifier === 'string' ? normalizeBudgetIdentifier(identifier) : '';
   return [
     {
       scope: 'password-login:pair',

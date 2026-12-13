@@ -4,6 +4,7 @@ import { EmailService } from '../communication/email/email.service';
 import { signupVerificationCodeIdentifier } from '../communication/email/system-email/resolvers/signup-verification-code.template';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 import type { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { transactionalEmailIdentity } from './auth-factor-admission.helper';
@@ -68,7 +69,7 @@ export async function spendVerificationAttempt(
   );
   if (!matched) return perChallenge;
   const perIdentifier = await rateLimit.check(
-    `email-verify-attempt-identifier:${identifier}`,
+    `email-verify-attempt-identifier:${normalizeBudgetIdentifier(identifier)}`,
     VERIFY_MAX_ATTEMPTS,
     VERIFY_WINDOW_SEC,
   );
@@ -99,7 +100,7 @@ export async function spendVerificationIssue(
   identifier: string,
 ): Promise<boolean> {
   const result = await rateLimit.check(
-    `email-verify-issue-identifier:${identifier}`,
+    `email-verify-issue-identifier:${normalizeBudgetIdentifier(identifier)}`,
     ISSUE_MAX_PER_WINDOW,
     ISSUE_WINDOW_SEC,
   );

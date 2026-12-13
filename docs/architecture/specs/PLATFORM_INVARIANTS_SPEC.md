@@ -17240,7 +17240,8 @@ mechanically checkable.
 route template, not by their last path segment, so the durable per-identifier
 and per-address budget refuses them before any provider or mail effect with the
 one fixed, identity-opaque refusal. Every budget key builder MUST derive its
-identifier from `normalizeBudgetIdentifier` (Unicode NFKC, trim, lower-case) in
+identifier from `normalizeBudgetIdentifier` (Unicode NFKC, trim, lower-case,
+and local-part subaddress folding under INV-SEC-198) in
 `backend/src/common/session-custody/budget-identifier.helper.ts` and MUST NOT
 fold case or whitespace on its own, so one mailbox has one budget.
 
@@ -17257,6 +17258,49 @@ Builders that folded differently gave one account several budgets (AUTH-016).
 **Enforced by:** `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`
 (recovery allowance, address ceiling, identical refusal, spelling variants, and
 one equal value from every builder).
+
+### INV-SEC-198 — Mailbox subaddresses MUST share abuse budgets without becoming the same identity or delivery address
+
+**Applies to:** backend pre-principal verification, recovery, sign-in and OTP
+ceremonies, including shared system-email recipient budgets
+
+**Normative:** Email-derived abuse-budget keys MUST use
+`normalizeBudgetIdentifier`: retain the existing Unicode NFKC, trim and
+lower-case normalization, then remove the first `+` and its suffix from the
+local part of a mailbox with one `@` and a nonempty base local part and domain.
+The domain, local-part dots and non-email identifiers (including international
+phone numbers) MUST remain intact. All local-part tag variants MUST spend the
+same existing allowance, including generate/resend, matched verification
+attempts, identifier/source pairs and mailbox-wide ceilings. A different base
+mailbox or domain MUST retain its own budget. No limit or window is increased.
+
+This folding is ONLY a budget-key equivalence, never proof of mailbox
+ownership, account equivalence, or a successful sign-in. Delivery, exact
+account lookup, persisted challenge identifiers and successful-login familiar
+address markers MUST retain local-part tags. They use the tag-preserving
+`normalizeMailboxIdentifier` spelling normalization where applicable. Refusals
+MUST remain identical for existing and unknown accounts; budgeting MUST NOT
+require an account-existence lookup or expose its result. Provider-direct Auth
+limits remain an independent boundary and MUST NOT be represented as covered
+by the NestJS budget without provider-specific proof.
+
+**Falsified by:** three accepted requests to `a+1@x`, `a+2@x`, `A+3@X` followed
+by an accepted request to `a@x` where a fourth plain-address request is refused;
+changing source to evade the mailbox-wide ceiling; retargeting a tagged message
+or challenge to `a@x`; or different refusal bodies/statuses for existing and
+unknown mailboxes.
+
+**Why:** SEC-091 found separate three-per-hour verification-code budgets for
+each tag. The earlier shared normalizer was also used for delivery and account
+lookup, so adding tag folding there without separating those uses would change
+the account or recipient rather than only the budget.
+The bounded sweep and provider limitations are recorded in
+`docs/audit/SEC-091_SUBADDRESS_BUDGETS.md`.
+
+**Enforced by:** `backend/src/auth/auth-verification.issue-budget.spec.ts`,
+`backend/src/auth/auth-verification.verify-budget.spec.ts`,
+`backend/src/auth-ceremonies/SEC-091.subaddress-budget.spec.ts` and
+`backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`.
 
 ### INV-SEC-126 — Spreadsheet text MUST remain a literal cell, never executable syntax or another record
 

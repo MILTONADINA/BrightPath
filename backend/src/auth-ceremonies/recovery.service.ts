@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuthAbuseBudgetService,
@@ -108,10 +109,11 @@ export class RecoveryService {
     source: string,
   ): Promise<void> {
     const w = config.issuanceWindowSeconds;
+    const budgetMailbox = normalizeBudgetIdentifier(mailbox);
     const allowed = await this.budgets.charge(config, [
       {
         scope: `${purpose}:pair`,
-        subject: `${mailbox}\u0000${source}`,
+        subject: `${budgetMailbox}\u0000${source}`,
         limit: config.issuanceLimit,
         windowSeconds: w,
       },
@@ -123,7 +125,7 @@ export class RecoveryService {
       },
       {
         scope: `${purpose}:account`,
-        subject: mailbox,
+        subject: budgetMailbox,
         limit: config.issuanceLimit,
         windowSeconds: w,
       },

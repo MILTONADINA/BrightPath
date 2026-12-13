@@ -125,6 +125,26 @@ non-customizable MFA limits. Hosted shared-egress denial is still a release
 residual, not closed by the isolated self-host proof. See DEPLOYMENT_GUIDE
 4.2.3.
 
+## SEC-091 mailbox aliases and independent provider limits
+
+NestJS email-derived abuse budgets fold case and local-part `+tag` variants
+through `normalizeBudgetIdentifier` (INV-SEC-198). This changes only limiter
+identifiers: account lookup, challenge ownership, successful-login familiarity
+and message destinations retain tags. The private provider transport's
+identifier-derived limiter header inherits the same budget folding; its
+provider request body is not rewritten.
+
+GoTrue/Supabase Auth separately enforces provider-side address-keyed limits:
+the self-host OTP limiter also governs recovery/resend/magiclink, and direct
+native calls remain client-address-keyed as described above. These are NOT the
+BFF's three-per-hour mailbox allowance. Flutter's direct recovery call at
+`apps/flutter/lib/core/auth/auth_actions.dart:100` does not pass through NestJS;
+the self-host public allowlist refuses that route and native recovery remains
+disabled pending its migration. Hosted provider address limits and global mail
+limits require their own owner configuration receipt and bounded retest.
+No hosted settings were changed or provider behavior probed for SEC-091; no
+provider-level `+tag` equivalence is claimed.
+
 ## Hosted provider: owner settings and verification
 
 In Supabase Dashboard > Authentication, record a sanitized configuration receipt

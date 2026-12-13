@@ -18,7 +18,7 @@ import { Logger } from '@nestjs/common';
 import { keyedHash } from '../../auth-ceremonies/ceremony-hash.helper';
 import { CEREMONY_HASH_KEY_VARIABLE } from '../../auth-ceremonies/ceremony-lifetimes.config';
 import { clientAddressKey } from '../guards/client-address-key.helper';
-import { normalizeBudgetIdentifier } from './budget-identifier.helper';
+import { normalizeMailboxIdentifier } from './budget-identifier.helper';
 import type { RollingStorage } from './rolling-counter.helper';
 
 export const FAMILIAR_ADDRESS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -47,7 +47,7 @@ export function familiarMarkerKey(
   return keyedHash(
     key,
     'login:familiar',
-    `${normalizeBudgetIdentifier(identifier)}\u0000${address}`,
+    `${normalizeMailboxIdentifier(identifier)}\u0000${address}`,
   );
 }
 

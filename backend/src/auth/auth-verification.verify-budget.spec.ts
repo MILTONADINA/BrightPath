@@ -30,6 +30,36 @@ function harness() {
 }
 
 describe('email verification verify budget (feature 05, FR-013)', () => {
+  it('SEC-091 shares matched verification attempts across tagged challenges without changing their handles', async () => {
+    const { rateLimit, calls } = harness();
+    const results: boolean[] = [];
+    for (const [i, address] of [
+      'a+1@x.test',
+      'a+2@x.test',
+      'A+3@X.TEST',
+      'a@x.test',
+    ].entries()) {
+      results.push(
+        (
+          await spendVerificationAttempt(
+            rateLimit,
+            `email-verify:${address}`,
+            `challenge-${i}`,
+            true,
+          )
+        ).allowed,
+      );
+    }
+    expect(results).toEqual([true, true, true, false]);
+    expect(calls.filter((c) => c.key.includes('attempt-identifier:'))).toEqual(
+      Array.from({ length: 4 }, () => ({
+        key: 'email-verify-attempt-identifier:email-verify:a@x.test',
+        max: 3,
+        windowSec: 900,
+      })),
+    );
+  });
+
   it('takes the FR-013 values: 3 verifications per 900 s', () => {
     expect(VERIFY_MAX_ATTEMPTS).toBe(3);
     expect(VERIFY_WINDOW_SEC).toBe(900);

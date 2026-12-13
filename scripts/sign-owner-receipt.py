@@ -220,7 +220,7 @@ ITEMS = {
             ADR012: "27859e197162e55cdae331ebe08a783965521fa0c8cd6e6019743f166580414e",
             TM_NATIVE: "d5f9b8cc9cab6963f79c834821eaba94a7b455ef2f85529df20b24da69c92134",
             ADR011: "303fa6ba2faba9ee1180334d8e270c4c8e343584cb8e4c3a25cbd374bf4271fe",
-            INVARIANTS: "f6355113100e5a2472871f45e2b601a7a9e426d842bb1ee05d20a67c8875143c",
+            INVARIANTS: "99a1604ad3a2475e3a669f6e97b6cbb1bd31e25ec0ff268dd49f31ce06bee76d",
         },
         "modes": {
             "ACCEPT": {"phrase": "ACCEPT ADR-012 AMENDMENT A2", "kind": "multi", "path": A2, "edits": [

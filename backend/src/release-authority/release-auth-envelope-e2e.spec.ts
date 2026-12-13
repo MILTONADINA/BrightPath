@@ -88,8 +88,8 @@ import {
 /**
  * Stands in for the BFF cookie intake: `hasValidatedBffPrincipal` is a WeakMap
  * bound to the request object. Only this exact-request stamp makes
- * `deriveCredentialChannel` answer BFF_SESSION; the installed registry refuses
- * BEARER because no Bearer surface vocabulary is installed.
+ * `deriveCredentialChannel` answer BFF_SESSION. Native installation does not
+ * change this portal fixture's signed surface or credential channel.
  */
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({

@@ -1959,6 +1959,11 @@ node_test_floor 'duplicate gate label mutation proof' \
 node_test_floor 'release-authority readiness checker follows the refusal to its helper' \
   scripts/check-release-authority-readiness.test.mjs 5
 [ $? -ne 0 ] && fail=1
+# INV-SEC-257/259: the shipped native allowlist and source census stay joined.
+node_test_floor 'Flutter release-call census proof' scripts/check-flutter-release-calls.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node scripts/check-flutter-release-calls.mjs --check
+[ $? -ne 0 ] && fail=1
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
   node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \

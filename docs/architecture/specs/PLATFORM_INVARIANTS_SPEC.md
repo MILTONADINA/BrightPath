@@ -9721,6 +9721,99 @@ route is never requested; the dashboard loads from the tenant registry) and
 revenue, user or student totals"), both mutation-proved against dev's page and hook, run by the
 portal unit suite.
 
+### INV-SEC-257 — Native execution MUST use a closed installed surface and the signed per-operation credential channel
+
+**Applies to:** the release-authority HTTP execution registry and the v1 Flutter
+operation census. This is implementation preparation under the owner's
+2026-12-12 build instruction, not acceptance of ADR-012 or native activation;
+merge/activation remains owner-gated on signed Amendment A2 and INV-SEC-077.
+
+**Normative:** The installed native label MUST be exactly `NATIVE` /
+`mobile-production`, derived from the authenticated BEARER channel, never a
+request-supplied surface. Only the census's modelled BUSINESS_HTTP subset may
+resolve a native execution identity. The exact operation and dependencies MUST
+be enabled by the selected, trusted signed profile, and that operation's signed
+`credential_channels` MUST include BEARER. An enabled operation naming only
+BFF_SESSION MUST refuse; a catalogued operation outside the native set MUST
+refuse even if a profile names BEARER. Public/generic-sync/unmodelled adapters
+and uncatalogued calls MUST remain refused. Tenant, leaf school,
+authorizationSnapshot and organizationScope checks MUST follow the existing
+attested BFF snapshot path without reading request claims as authority.
+
+**Falsified by:** admitting a call outside the native set, admitting without
+its signed credential channel, a caller-selected scope or native label, or
+replacing BEARER's installed label with null without the positive HTTP cases
+failing.
+
+**Why:** Installing a Bearer surface without an exact operation allowlist and
+signed channel binding could expose portal-only operations or caller-selected
+tenant and school scopes to a native credential.
+
+**Enforced by:** `backend/src/release-authority/native-bearer.http.spec.ts`
+(production-mode HTTP matrix, actual signed selection, installed registry and
+response fence) and `scripts/check-flutter-release-calls.test.mjs` (exact native
+set joined to current Flutter calls).
+
+### INV-SEC-258 — Native admission MUST preserve session revocation and MUST NOT substitute weaker step-up proof
+
+**Applies to:** native release-authority admission, provider-session assurance
+and purpose-bound elevation.
+
+**Normative:** Native admission MUST require the full authentication-boundary
+request snapshot and refuse a revoked account or session, including the exact
+native logout/device cutoff and logout-all cutoff after refresh. It MUST use
+the same provider-owned elevation and recency reader as MfaPolicyGuard (15
+minutes), never a token's aal claim, a local biometric or historic enrolment.
+Where BFF requires purpose/session/generation-bound password + TOTP elevation,
+native MUST refuse until equivalent native proof exists; the legacy
+purpose-free native reauth path MUST NOT substitute. Cookie plus Bearer MUST
+remain ambiguous and refused before the handler. No custody-event writer is
+added by installing this adapter (ADR-012 F10, INV-SEC-088).
+
+**Falsified by:** a revoked/cut-off session reaching a handler; an MFA-gated
+principal admitted without provider proof; accepting provider aal2 alone for
+a BFF purpose-bound operation; accepting ambiguous credentials; or removing
+the session revocation check without the revoked HTTP cases failing.
+
+**Why:** A native adapter must not revive revoked sessions or turn a token's
+assurance claim into weaker authorization than the provider-owned and
+purpose-bound proof required on the BFF path.
+
+**Enforced by:** `backend/src/release-authority/native-bearer.http.spec.ts`,
+`native-execution-policy.helper.ts`, and the unchanged authentication-boundary
+provider/session/assurance readers. The HTTP suite exercises the real
+`isSessionRevoked` reader with an isolated store double, not a live provider.
+
+### INV-SEC-259 — The Flutter operation census MUST be reproducible from shipped callers and the typed release catalogue
+
+**Applies to:** `scripts/check-flutter-release-calls.mjs` and
+`docs/security/inventories/flutter-release-calls.{json,md}`.
+
+**Normative:** The census MUST enumerate generated Dart mobile operations
+referenced by `apps/flutter/lib`, plus raw and delegated HTTP call sites, and
+join exact method/path bindings to the typed release catalogue. Each row MUST
+retain feature, operation, binding, source location, catalogue membership and
+verdict. Uncatalogued and unmodelled-class calls MUST be visible and MUST NOT
+be repaired or implicitly admitted by this census. Transparent transport
+adapters and native-unavailable purpose-bound handlers MUST remain visible.
+The check MUST reject stale JSON/Markdown, ambiguous bindings, duplicate
+catalogue mappings and unrecognized generated-operation shapes. Its modelled
+native set MUST equal the installed adapter allowlist. Listing is not a signed
+release approval or custody evidence.
+
+**Falsified by:** changing a Flutter caller or mapping without the freshness
+check failing, ignoring a generated operation, granting catalogue membership
+to an unmatched verb/path, or growing the installed set independently.
+
+**Why:** An inventory detached from shipped callers can hide refused journeys
+or silently expand native authority; source-bound freshness and an exact
+allowlist join make those changes observable before activation.
+
+**Enforced by:** `node scripts/check-flutter-release-calls.mjs --check`,
+`node --test scripts/check-flutter-release-calls.test.mjs` and
+`backend/src/release-authority/native-bearer.http.spec.ts`. These are local
+acceptance commands; no CI-wide or production-convergence claim is implied.
+
 ### INV-SEC-077 — Provider credentials MUST have one custodian, and every V1 portal operation MUST use only the BFF session channel
 
 **Applies to:** every client surface's credential stores (`scripts/session-custody-store-scan.mjs`)

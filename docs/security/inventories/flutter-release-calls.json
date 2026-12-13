@@ -1,0 +1,1866 @@
+{
+  "schema": "brightpath.flutter-release-calls.v1",
+  "surface_channel": {
+    "surface": "NATIVE",
+    "channel": "mobile-production"
+  },
+  "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
+  "operation_count": 89,
+  "catalogued_count": 9,
+  "operations": [
+    {
+      "binding": "DELETE /api/v1/notifications/device-token",
+      "operation": "backend:DELETE /api/v1/notifications/device-token",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/notifications/push_unregister.dart",
+          "line": 27,
+          "feature": "core/notifications",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "DELETE /api/v1/sync/record/:table/:id",
+      "operation": "backend:DELETE /api/v1/sync/record/:table/:id",
+      "catalogue_operation_id": "legacy.sync.record_delete",
+      "catalogued": true,
+      "operation_class": "GENERIC_SYNC",
+      "verdict": "REFUSED_UNMODELLED_CLASS",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/sync_record_dispatch.dart",
+          "line": 17,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
+          "line": 93,
+          "feature": "offline/legacy_replay_gate.dart",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/analytics/dashboard/stats",
+      "operation": "backend:GET /api/v1/analytics/dashboard/stats",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/dashboard/screens/home_screen.dart",
+          "line": 13,
+          "feature": "dashboard",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/app/version-check",
+      "operation": "backend:GET /api/v1/app/version-check",
+      "catalogue_operation_id": "meta.version_policy.check",
+      "catalogued": true,
+      "operation_class": "PUBLIC",
+      "verdict": "REFUSED_UNMODELLED_CLASS",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/update/update_checker.dart",
+          "line": 45,
+          "feature": "core/update",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/configured-sessions/:id/commit",
+      "operation": "backend:GET /api/v1/attendance/configured-sessions/:id/commit",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/api_client.dart",
+          "line": 107,
+          "feature": "core/api",
+          "transport": "GENERATED",
+          "operation": "attendanceCommitReadControllerCommitted"
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/configured-sessions/:id/roster",
+      "operation": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
+          "line": 161,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
+          "line": 143,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/markable-classes",
+      "operation": "backend:GET /api/v1/attendance/markable-classes",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/attendance_class_scope.dart",
+          "line": 58,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/policies/current",
+      "operation": "backend:GET /api/v1/attendance/policies/current",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
+          "line": 112,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
+          "line": 94,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/records",
+      "operation": "backend:GET /api/v1/attendance/records",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/sync_create_preflight.dart",
+          "line": 61,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/screens/attendance_base_version.dart",
+          "line": 16,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/attendance/records/:id",
+      "operation": "backend:GET /api/v1/attendance/records/:id",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/sync_create_preflight.dart",
+          "line": 29,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/auth/roles",
+      "operation": "backend:GET /api/v1/auth/roles",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",
+          "line": 45,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/classes",
+      "operation": "backend:GET /api/v1/classes",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/class_cache.dart",
+          "line": 37,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/clinic-visits",
+      "operation": "backend:GET /api/v1/clinic-visits",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/clinic/data/clinic_api.dart",
+          "line": 28,
+          "feature": "clinic",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/clinic/data/clinic_api.dart",
+          "line": 46,
+          "feature": "clinic",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/conversations/available-teachers",
+      "operation": "backend:GET /api/v1/conversations/available-teachers",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 150,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/events",
+      "operation": "backend:GET /api/v1/events",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/api_client.dart",
+          "line": 87,
+          "feature": "core/api",
+          "transport": "GENERATED",
+          "operation": "eventsControllerList"
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/files/:id",
+      "operation": "backend:GET /api/v1/files/:id",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/services/file_upload_http.dart",
+          "line": 181,
+          "feature": "core/services",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/finance/mpesa/status/:checkoutRequestId",
+      "operation": "backend:GET /api/v1/finance/mpesa/status/:checkoutRequestId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/payments/data/payment_api.dart",
+          "line": 89,
+          "feature": "payments",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/finance/payments/by-invoices",
+      "operation": "backend:GET /api/v1/finance/payments/by-invoices",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/payments/data/payment_api.dart",
+          "line": 103,
+          "feature": "payments",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/financial/invoices",
+      "operation": "backend:GET /api/v1/financial/invoices",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/payments/data/payment_api.dart",
+          "line": 45,
+          "feature": "payments",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/financial/invoices/:id",
+      "operation": "backend:GET /api/v1/financial/invoices/:id",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/payments/data/payment_api.dart",
+          "line": 107,
+          "feature": "payments",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/grades",
+      "operation": "backend:GET /api/v1/grades",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grade_base_versions.dart",
+          "line": 51,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grades_view_provider.dart",
+          "line": 89,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/grades/assessments/list",
+      "operation": "backend:GET /api/v1/grades/assessments/list",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grade_assessment_loader.dart",
+          "line": 40,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/grades/student/:studentId",
+      "operation": "backend:GET /api/v1/grades/student/:studentId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grades_view_provider.dart",
+          "line": 97,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grades_view_provider.dart",
+          "line": 108,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/grading/scale/effective",
+      "operation": "backend:GET /api/v1/grading/scale/effective",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/grades/data/grade_scale_loader.dart",
+          "line": 23,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/me/capabilities",
+      "operation": "backend:GET /api/v1/me/capabilities",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/capabilities/capability_projection_source.dart",
+          "line": 168,
+          "feature": "core/capabilities",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/messages",
+      "operation": "backend:GET /api/v1/messages",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 61,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/messages/conversations",
+      "operation": "backend:GET /api/v1/messages/conversations",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 88,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/messages/conversations/:id",
+      "operation": "backend:GET /api/v1/messages/conversations/:id",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 171,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/organization/config",
+      "operation": "backend:GET /api/v1/organization/config",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",
+          "line": 48,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/parents/:parentId/linked-students",
+      "operation": "backend:GET /api/v1/parents/:parentId/linked-students",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/self_scope.dart",
+          "line": 65,
+          "feature": "core/api",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/report-cards/student/:studentId",
+      "operation": "backend:GET /api/v1/report-cards/student/:studentId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/reports/report_download_service.dart",
+          "line": 47,
+          "feature": "reports",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security-ops/incidents",
+      "operation": "backend:GET /api/v1/security-ops/incidents",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/security_api.dart",
+          "line": 76,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security-ops/round-assignments",
+      "operation": "backend:GET /api/v1/security-ops/round-assignments",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/round_observation_api.dart",
+          "line": 23,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security-ops/rounds",
+      "operation": "backend:GET /api/v1/security-ops/rounds",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/security_api.dart",
+          "line": 38,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security-ops/rounds/:roundId",
+      "operation": "backend:GET /api/v1/security-ops/rounds/:roundId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/round_observation_api.dart",
+          "line": 40,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security-ops/rounds/today",
+      "operation": "backend:GET /api/v1/security-ops/rounds/today",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/security_api.dart",
+          "line": 51,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/security/2fa/status",
+      "operation": "backend:GET /api/v1/security/2fa/status",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_compliance_api.dart",
+          "line": 46,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/students",
+      "operation": "backend:GET /api/v1/students",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_roster_loader.dart",
+          "line": 165,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/clinic/data/student_directory_sync.dart",
+          "line": 124,
+          "feature": "clinic",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/clinic/data/student_lookup_service.dart",
+          "line": 150,
+          "feature": "clinic",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grade_roster_loader.dart",
+          "line": 22,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/students/:id/class-section",
+      "operation": "backend:GET /api/v1/students/:id/class-section",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/self_scope.dart",
+          "line": 54,
+          "feature": "core/api",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/students/by-profile/:profileId/id",
+      "operation": "backend:GET /api/v1/students/by-profile/:profileId/id",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/self_scope.dart",
+          "line": 40,
+          "feature": "core/api",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/sync/conflicts/:conflictId",
+      "operation": "backend:GET /api/v1/sync/conflicts/:conflictId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/sync_conflicts/data/sync_conflict_api.dart",
+          "line": 60,
+          "feature": "sync_conflicts",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/sync/datasets/:datasetId/preload",
+      "operation": "backend:GET /api/v1/sync/datasets/:datasetId/preload",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart",
+          "line": 113,
+          "feature": "offline_preload",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/sync/intents/:intentId/status",
+      "operation": "backend:GET /api/v1/sync/intents/:intentId/status",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/intent/intent_transport.dart",
+          "line": 142,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/sync/native-offline/intents/:intentId",
+      "operation": "backend:GET /api/v1/sync/native-offline/intents/:intentId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/lost_response_identity.dart",
+          "line": 82,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/sync/retained-reports/:reportId",
+      "operation": "backend:GET /api/v1/sync/retained-reports/:reportId",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/pull/retained_report_client.dart",
+          "line": 72,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/teacher/assessments/:assessmentId/roster",
+      "operation": "backend:GET /api/v1/teacher/assessments/:assessmentId/roster",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grade_roster_loader.dart",
+          "line": 52,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/timetables/current",
+      "operation": "backend:GET /api/v1/timetables/current",
+      "catalogue_operation_id": "timetable.version.current_read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/timetable/providers/timetable_current_loader.dart",
+          "line": 56,
+          "feature": "timetable",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/timetables/entries",
+      "operation": "backend:GET /api/v1/timetables/entries",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/timetable/providers/timetable_page_loader.dart",
+          "line": 35,
+          "feature": "timetable",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/transport/trips/:tripId/manifest",
+      "operation": "backend:GET /api/v1/transport/trips/:tripId/manifest",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+          "line": 37,
+          "feature": "transport",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/transport/trips/today",
+      "operation": "backend:GET /api/v1/transport/trips/today",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+          "line": 21,
+          "feature": "transport",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/users/me/profile",
+      "operation": "backend:GET /api/v1/users/me/profile",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",
+          "line": 47,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/core/offline/authenticated_reachability.dart",
+          "line": 75,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/dashboard/providers/dashboard_profile_provider.dart",
+          "line": 40,
+          "feature": "dashboard",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "PATCH /api/v1/messages/conversations/:id/read",
+      "operation": "backend:PATCH /api/v1/messages/conversations/:id/read",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 189,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "PATCH /api/v1/sync/record/:table/:id",
+      "operation": "backend:PATCH /api/v1/sync/record/:table/:id",
+      "catalogue_operation_id": "legacy.sync.record_update",
+      "catalogued": true,
+      "operation_class": "GENERIC_SYNC",
+      "verdict": "REFUSED_UNMODELLED_CLASS",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/sync_record_dispatch.dart",
+          "line": 14,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
+          "line": 90,
+          "feature": "offline/legacy_replay_gate.dart",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "PATCH /api/v1/users/me/profile",
+      "operation": "backend:PATCH /api/v1/users/me/profile",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/services/file_upload_reconciler.dart",
+          "line": 82,
+          "feature": "core/services",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/assets/handovers/:id/acknowledgement",
+      "operation": "backend:POST /api/v1/assets/handovers/:id/acknowledgement",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/assets/data/asset_journeys_api.dart",
+          "line": 52,
+          "feature": "assets",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/assets/scan-intents",
+      "operation": "backend:POST /api/v1/assets/scan-intents",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/assets/data/asset_journeys_api.dart",
+          "line": 25,
+          "feature": "assets",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/attendance/commits/:id/corrections",
+      "operation": "backend:POST /api/v1/attendance/commits/:id/corrections",
+      "catalogue_operation_id": "attendance.mark.correct",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart",
+          "line": 41,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart",
+          "line": 55,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/attendance/configured-sessions",
+      "operation": "backend:POST /api/v1/attendance/configured-sessions",
+      "catalogue_operation_id": "attendance.session.open",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
+          "line": 135,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
+          "line": 114,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/attendance/configured-sessions/:id/commits",
+      "operation": "backend:POST /api/v1/attendance/configured-sessions/:id/commits",
+      "catalogue_operation_id": "attendance.session.commit",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/api_client.dart",
+          "line": 97,
+          "feature": "core/api",
+          "transport": "GENERATED",
+          "operation": "attendanceConfiguredCommitControllerCommit"
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart",
+          "line": 99,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart",
+          "line": 121,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/auth/native/session/bind",
+      "operation": "backend:POST /api/v1/auth/native/session/bind",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/generated_native_session_port.dart",
+          "line": 64,
+          "feature": "core/auth",
+          "transport": "GENERATED",
+          "operation": "nativeSessionControllerBind"
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/auth/native/session/logout",
+      "operation": "backend:POST /api/v1/auth/native/session/logout",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/generated_native_session_port.dart",
+          "line": 111,
+          "feature": "core/auth",
+          "transport": "GENERATED",
+          "operation": "nativeSessionControllerLogout"
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/auth/native/session/revoke",
+      "operation": "backend:POST /api/v1/auth/native/session/revoke",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/generated_native_session_port.dart",
+          "line": 131,
+          "feature": "core/auth",
+          "transport": "GENERATED",
+          "operation": "nativeSessionControllerRevoke"
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/clinic-visits",
+      "operation": "backend:POST /api/v1/clinic-visits",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
+          "line": 179,
+          "feature": "clinic",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
+          "line": 81,
+          "feature": "offline/legacy_replay_gate.dart",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/conversations",
+      "operation": "backend:POST /api/v1/conversations",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 121,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/files/confirm",
+      "operation": "backend:POST /api/v1/files/confirm",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/services/file_upload_http.dart",
+          "line": 141,
+          "feature": "core/services",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/files/reservations",
+      "operation": "backend:POST /api/v1/files/reservations",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/files/data/file_reservation_dio_transport.dart",
+          "line": 22,
+          "feature": "files",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/files/reservations/:id/confirm",
+      "operation": "backend:POST /api/v1/files/reservations/:id/confirm",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/files/data/file_reservation_dio_transport.dart",
+          "line": 43,
+          "feature": "files",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/files/reservations/:ref/reacquire",
+      "operation": "backend:POST /api/v1/files/reservations/:ref/reacquire",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/files/data/file_reservation_dio_transport.dart",
+          "line": 30,
+          "feature": "files",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/files/upload-url",
+      "operation": "backend:POST /api/v1/files/upload-url",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/services/file_upload_http.dart",
+          "line": 55,
+          "feature": "core/services",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/finance/mpesa/initiate",
+      "operation": "backend:POST /api/v1/finance/mpesa/initiate",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/payments/data/payment_api.dart",
+          "line": 75,
+          "feature": "payments",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/grades/bulk-upsert",
+      "operation": "backend:POST /api/v1/grades/bulk-upsert",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/api/api_client.dart",
+          "line": 76,
+          "feature": "core/api",
+          "transport": "GENERATED",
+          "operation": "gradesControllerBulkUpsert"
+        },
+        {
+          "file": "apps/flutter/lib/features/grades/providers/grade_save_service.dart",
+          "line": 129,
+          "feature": "grades",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/messages",
+      "operation": "backend:POST /api/v1/messages",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/services/file_upload_reconciler.dart",
+          "line": 66,
+          "feature": "core/services",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/messaging/repositories/messages_repository.dart",
+          "line": 30,
+          "feature": "messaging",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/notifications/device-token",
+      "operation": "backend:POST /api/v1/notifications/device-token",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/notifications/device_token_registration.dart",
+          "line": 21,
+          "feature": "core/notifications",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/security-ops/incidents",
+      "operation": "backend:POST /api/v1/security-ops/incidents",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/security_api.dart",
+          "line": 99,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/security-ops/rounds/:roundId/observations",
+      "operation": "backend:POST /api/v1/security-ops/rounds/:roundId/observations",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/round_observation_api.dart",
+          "line": 53,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/security-ops/visitor-entries",
+      "operation": "backend:POST /api/v1/security-ops/visitor-entries",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/security/data/visitor_entry_api.dart",
+          "line": 79,
+          "feature": "security",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/security/mfa/:userId/enable",
+      "operation": "backend:POST /api/v1/security/mfa/:userId/enable",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_compliance_api.dart",
+          "line": 59,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/security/mfa/:userId/verify",
+      "operation": "backend:POST /api/v1/security/mfa/:userId/verify",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_compliance_api.dart",
+          "line": 80,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/conflicts/:conflictId/resolution",
+      "operation": "backend:POST /api/v1/sync/conflicts/:conflictId/resolution",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/sync_conflicts/data/sync_conflict_api.dart",
+          "line": 70,
+          "feature": "sync_conflicts",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/intents/batch",
+      "operation": "backend:POST /api/v1/sync/intents/batch",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/intent/intent_transport.dart",
+          "line": 67,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/leases/:leaseId/renew",
+      "operation": "backend:POST /api/v1/sync/leases/:leaseId/renew",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/pull/lease_holder.dart",
+          "line": 132,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/offline-pack",
+      "operation": "backend:POST /api/v1/sync/offline-pack",
+      "catalogue_operation_id": "legacy.sync.offline_pack",
+      "catalogued": true,
+      "operation_class": "GENERIC_SYNC",
+      "verdict": "REFUSED_UNMODELLED_CLASS",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/pull/pull_client.dart",
+          "line": 104,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/operations",
+      "operation": "backend:POST /api/v1/sync/operations",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/offline/typed_outbox_sender.dart",
+          "line": 85,
+          "feature": "offline/typed_outbox_sender.dart",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/record/:table",
+      "operation": "backend:POST /api/v1/sync/record/:table",
+      "catalogue_operation_id": "legacy.sync.record_create",
+      "catalogued": true,
+      "operation_class": "GENERIC_SYNC",
+      "verdict": "REFUSED_UNMODELLED_CLASS",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/offline/sync_record_dispatch.dart",
+          "line": 11,
+          "feature": "core/offline",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
+          "line": 87,
+          "feature": "offline/legacy_replay_gate.dart",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/sync/repair-advisories",
+      "operation": "backend:POST /api/v1/sync/repair-advisories",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/sync_repair/data/sync_repair_api.dart",
+          "line": 94,
+          "feature": "sync_repair",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/transport/incidents",
+      "operation": "backend:POST /api/v1/transport/incidents",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+          "line": 57,
+          "feature": "transport",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/transport/trips/:tripId/alightings",
+      "operation": "backend:POST /api/v1/transport/trips/:tripId/alightings",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+          "line": 53,
+          "feature": "transport",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/transport/trips/:tripId/boardings",
+      "operation": "backend:POST /api/v1/transport/trips/:tripId/boardings",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+          "line": 48,
+          "feature": "transport",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/users/me/password-changed",
+      "operation": "backend:POST /api/v1/users/me/password-changed",
+      "catalogue_operation_id": null,
+      "catalogued": false,
+      "operation_class": null,
+      "verdict": "REFUSED_UNCATALOGUED",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/core/auth/auth_compliance_api.dart",
+          "line": 38,
+          "feature": "core/auth",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        }
+      ]
+    }
+  ],
+  "native_step_up_unavailable": [
+    {
+      "handler": "RoleGrantsController.issue",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RoleGrantsController.revoke",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RoleGrantsController.issuePlatform",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RoleGrantsController.revokePlatform",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "IdentityInvitationsController.issue",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "IdentityInvitationsController.revoke",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "IdentityInvitationReissueController.reissue",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "IdentityRecoveryAssistController.issue",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UserRolesController.assignRole",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UserRolesController.updateAccount",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UserRolesController.setRoles",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RolesContextsController.createRoleContext",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RolesContextsController.updateRoleContext",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "RolesContextsController.deleteRoleContext",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UsersDeprovisionController.remove",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformTenantsController.createTenant",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformTenantsController.updateTenant",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformTenantsController.deleteTenant",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "TenantPlatformLifecycleController.provision",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "TenantRestrictionController.restrict",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "TenantRestrictionController.lift",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "TenantSubscriptionTermsController.activate",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformAdministratorInvitationsController.issue",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    }
+  ],
+  "transparent_adapter_sites": [
+    {
+      "file": "apps/flutter/lib/core/api/api_client.dart",
+      "line": 59,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/core/api/api_client.dart",
+      "line": 67,
+      "expression": "post(path)"
+    },
+    {
+      "file": "apps/flutter/lib/core/api/api_client.dart",
+      "line": 110,
+      "expression": "patch(path)"
+    },
+    {
+      "file": "apps/flutter/lib/core/api/api_client.dart",
+      "line": 113,
+      "expression": "delete(path)"
+    },
+    {
+      "file": "apps/flutter/lib/core/auth/auth_hydration.dart",
+      "line": 84,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
+      "line": 13,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
+      "line": 17,
+      "expression": "post(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
+      "line": 91,
+      "expression": "post(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/grades/providers/grade_history_pager.dart",
+      "line": 14,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/offline_attention/offline_attention_actions.dart",
+      "line": 130,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
+      "line": 89,
+      "expression": "post(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
+      "line": 101,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
+      "line": 115,
+      "expression": "post(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
+      "line": 129,
+      "expression": "get(path)"
+    },
+    {
+      "file": "apps/flutter/lib/features/transport/data/transport_api.dart",
+      "line": 79,
+      "expression": "post(path)"
+    }
+  ]
+}

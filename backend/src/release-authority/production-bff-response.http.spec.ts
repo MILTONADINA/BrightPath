@@ -5,9 +5,14 @@
  * INV-VERIFY-024-TOPOLOGY: read AppModule's fence registration without importing
  * ConfigModule.forRoot (which would read local environment files).
  */
-import { Logger, type INestApplication } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import {
+  Logger,
+  type CallHandler,
+  type INestApplication,
+} from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { map } from 'rxjs';
 
 import request = require('supertest');
 import { BffWebSessionController } from '../auth/bff-web-session.controller';
@@ -111,6 +116,7 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
   };
   let app: INestApplication;
   let signals: jest.SpyInstance;
+  let overLimitBody = false;
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'production';
@@ -149,6 +155,19 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: APP_GUARD, useClass: BffIntakeGate },
         ...productionInterceptors(),
+        {
+          provide: APP_INTERCEPTOR,
+          useValue: {
+            intercept: (_context: unknown, next: CallHandler) =>
+              next
+                .handle()
+                .pipe(
+                  map((value: unknown) =>
+                    overLimitBody ? { body: 'over-limit' } : value,
+                  ),
+                ),
+          },
+        },
       ],
     })
       .overrideGuard(PasswordLoginBudgetGuard)
@@ -165,6 +184,7 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
   });
   beforeEach(() => {
     authority.setBound(4096);
+    overLimitBody = false;
     jest.clearAllMocks();
   });
 
@@ -211,5 +231,48 @@ describe('INV-SEC-236 production global-chain BFF response contract', () => {
     expect(lifecycle.logout).toHaveBeenCalledWith(
       next.slice(`${BFF_COOKIE}=`.length),
     );
+  });
+
+  it('bodyless logout at the minimum valid bound returns 204 with its clearing cookie', async () => {
+    const cookie = cookieOf(await login());
+    authority.setBound(1, 1);
+    const out = await request(app.getHttpServer())
+      .post('/api/v1/auth/web-session/logout')
+      .set(headers(cookie));
+    // Log only closed diagnostics, never the session handle or CSRF value.
+    console.log(
+      `F03_MIN_LOGOUT status=${out.status} logout_calls=${lifecycle.logout.mock.calls.length} clear_cookie=${out.headers['set-cookie']?.[0] === policy.clearCookie()}`,
+    );
+    expect(out.status).toBe(204);
+    expect(out.text).toBe('');
+    expect(out.headers['set-cookie']).toEqual([policy.clearCookie()]);
+    expect(lifecycle.logout).toHaveBeenCalledTimes(1);
+    expect(lifecycle.logout).toHaveBeenCalledWith(
+      cookie.slice(`${BFF_COOKIE}=`.length),
+    );
+    expect(signals).not.toHaveBeenCalledWith(
+      'release_authority_denied_total{reason=RESPONSE_BOUND_EXCEEDED}',
+    );
+  });
+
+  it('logout with an over-limit response still refuses and discards the clearing cookie', async () => {
+    const cookie = cookieOf(await login());
+    // The inner test interceptor supplies a defective nonempty result after
+    // the real logout lifecycle, retaining the real route and production chain.
+    overLimitBody = true;
+    authority.setBound(1, 1);
+    try {
+      const out = await request(app.getHttpServer())
+        .post('/api/v1/auth/web-session/logout')
+        .set(headers(cookie));
+      expect(out.status).toBe(503);
+      expect(out.headers['set-cookie']).toBeUndefined();
+      expect(lifecycle.logout).toHaveBeenCalledTimes(1);
+      expect(signals).toHaveBeenCalledWith(
+        'release_authority_denied_total{reason=RESPONSE_BOUND_EXCEEDED}',
+      );
+    } finally {
+      overLimitBody = false;
+    }
   });
 });

@@ -9561,6 +9561,10 @@ its signed credential channel, a caller-selected scope or native label, or
 replacing BEARER's installed label with null without the positive HTTP cases
 failing.
 
+**Why:** Installing a Bearer surface without an exact operation allowlist and
+signed channel binding could expose portal-only operations or caller-selected
+tenant and school scopes to a native credential.
+
 **Enforced by:** `backend/src/release-authority/native-bearer.http.spec.ts`
 (production-mode HTTP matrix, actual signed selection, installed registry and
 response fence) and `scripts/check-flutter-release-calls.test.mjs` (exact native
@@ -9587,6 +9591,10 @@ principal admitted without provider proof; accepting provider aal2 alone for
 a BFF purpose-bound operation; accepting ambiguous credentials; or removing
 the session revocation check without the revoked HTTP cases failing.
 
+**Why:** A native adapter must not revive revoked sessions or turn a token's
+assurance claim into weaker authorization than the provider-owned and
+purpose-bound proof required on the BFF path.
+
 **Enforced by:** `backend/src/release-authority/native-bearer.http.spec.ts`,
 `native-execution-policy.helper.ts`, and the unchanged authentication-boundary
 provider/session/assurance readers. The HTTP suite exercises the real
@@ -9612,6 +9620,10 @@ release approval or custody evidence.
 **Falsified by:** changing a Flutter caller or mapping without the freshness
 check failing, ignoring a generated operation, granting catalogue membership
 to an unmatched verb/path, or growing the installed set independently.
+
+**Why:** An inventory detached from shipped callers can hide refused journeys
+or silently expand native authority; source-bound freshness and an exact
+allowlist join make those changes observable before activation.
 
 **Enforced by:** `node scripts/check-flutter-release-calls.mjs --check`,
 `node --test scripts/check-flutter-release-calls.test.mjs` and

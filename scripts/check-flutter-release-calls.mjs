@@ -10,9 +10,12 @@ const OUTPUT = 'docs/security/inventories/flutter-release-calls';
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 
 function files(root) {
-  return readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
-    .flatMap((entry) => entry.isDirectory() ? files(join(root, entry.name)) :
-      entry.name.endsWith('.dart') ? [join(root, entry.name)] : []);
+  const out = [];
+  for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (entry.isDirectory()) out.push(...files(join(root, entry.name)));
+    else if (entry.name.endsWith('.dart')) out.push(join(root, entry.name));
+  }
+  return out;
 }
 
 // Tokenize before interpreting: comments/navigation text never become calls.
@@ -129,9 +132,12 @@ export function census(root = ROOT) {
     const source = readFileSync(file, 'utf8');
     return { file: relative(root, file), source, tokens: tokens(source) };
   });
+  if (app.length < 500) throw new Error('Flutter call census underscanned apps/flutter/lib (floor 500)');
   const calls = [];
   const adapters = [];
-  for (const file of files(join(root, 'packages/dart-sdk/mobile/lib/src/api'))) {
+  const generatedFiles = files(join(root, 'packages/dart-sdk/mobile/lib/src/api'));
+  if (generatedFiles.length < 4) throw new Error('Flutter call census underscanned mobile API sources (floor 4)');
+  for (const file of generatedFiles) {
     for (const operation of generatedOperations(readFileSync(file, 'utf8'))) {
       for (const unit of app) {
         for (const token of unit.tokens.filter((token) => token.text === operation.operation)) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { canonicalPath, census, generatedOperations, joinCalls, markdown, sourceCalls, tokens } from './check-flutter-release-calls.mjs';
@@ -8,6 +9,21 @@ const call = { method: 'POST', path: '/api/v1/widgets/:parameter', file: 'apps/f
 const binding = 'POST /api/v1/widgets/:id';
 const entry = { binding, operation_class: 'BUSINESS_HTTP', catalogue_operation_id: 'widget.create' };
 const inventory = [{ id: `backend:${binding}` }];
+
+for (const missing of ['Flutter', 'mobile API']) {
+  test(`census refuses an empty ${missing} source root independently`, () => {
+    const root = mkdtempSync(resolve('docs/native-census-floor-'));
+    try {
+      mkdirSync(join(root, 'apps/flutter'), { recursive: true });
+      mkdirSync(join(root, 'packages/dart-sdk/mobile/lib/src/api'), { recursive: true });
+      if (missing === 'Flutter') mkdirSync(join(root, 'apps/flutter/lib'));
+      else symlinkSync(resolve('apps/flutter/lib'), join(root, 'apps/flutter/lib'), 'dir');
+      assert.throws(() => census(root), missing === 'Flutter' ? /underscanned apps\/flutter\/lib/ : /underscanned mobile API/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 test('Dart comments/navigation are not HTTP calls; lines and interpolated path segments survive', () => {
   const source = `// api.post('/not-a-call');\n/* ignored\n api.get('/ignored'); */\ncontext.go('/home');\napi.post<Map<String, Object?>>('/widgets/\${Uri.encodeComponent(id)}');`;

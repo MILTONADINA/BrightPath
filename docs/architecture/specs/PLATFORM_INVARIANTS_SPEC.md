@@ -12744,8 +12744,10 @@ test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
 `scripts/r122-verification-wiring.test.mjs` requires to number exactly 138,
 including the three `portal-session-custody.spec.ts` identities added in
-8937f32e7d. Its mutation proof checks flaky-test refusal independently for the
-isolated custody command and the full default-discovery command. Gate
+8937f32e7d. Each custody file/title/pass tuple is pinned explicitly, with
+count-preserving title mutations rejected for all three cases. Its mutation
+proof targets flaky-test refusal independently by the isolated custody
+command's config and the full default-discovery command's JSON reporter. Gate
 `[40]` independently owns the PWA-enabled offline case.
 The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
 only through `scripts/ci/setup-flutter.sh`: the published Flutter release

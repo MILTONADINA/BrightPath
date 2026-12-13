@@ -11748,7 +11748,10 @@ not escape.
 **Normative:** Client code MUST read `import.meta.env.NAME` for each approved
 build input. It MUST NOT materialize the whole environment through aliases,
 default parameters, destructuring, spreading, enumeration, passing the object
-as a value, or computed property access. A production portal build containing
+as a value, or computed property access. The source guard MUST see through
+erased TypeScript wrappers (type assertions, non-null and satisfies expressions),
+including nested wrappers, rather than admitting the same whole-object read
+that their emitted JavaScript performs. A production portal build containing
 a fresh unused `VITE_` canary MUST contain neither its name nor its value in
 any output file or build log. Verification MUST exclude credential files and
 inherited application environment, use the real production build wrapper,
@@ -11766,7 +11769,8 @@ The server-secret canaries in INV-SEC-066 do not exercise public-prefixed inputs
 
 **Enforced by:** existing gate `[76]` of `scripts/ci-local-gates.sh` runs
 `scripts/portal-env-projection-canary.mjs` and its seven-test syntax/artifact
-contract in `scripts/portal-env-projection-canary.test.mjs`. Portal behavior
+contract in `scripts/portal-env-projection-canary.test.mjs` and the erased-wrapper
+regressions in `scripts/portal-env-projection-patrol-b76.test.mjs`. Portal behavior
 regressions are covered by `apps/portal/src/tests/security/env-projection.test.ts`.
 
 ### INV-SEC-067 — A supply-chain exception MUST be registered, owned, compensated and expire to failure
@@ -12160,8 +12164,9 @@ controls and negative credentials), registered in gate `[28]`;
 
 ### INV-SEC-232 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
 
-**Applies to:** the shared identity and BFF web-ceremony configuration readers
-and their link/budget stores (SEC-083), using the shared ceiling map in
+**Applies to:** the shared identity, native ceremony and BFF web-ceremony
+configuration readers and their link/budget stores (SEC-083, SEC-110), using the
+shared ceiling map in
 `backend/src/auth/web-ceremonies/ceremony-bounds.config.ts`.
 
 **Normative:** Each count budget MUST be validated against its approved
@@ -12170,7 +12175,10 @@ count-specific ceiling before a configured ceremony can run. In particular,
 AUTH-CEREMONY-LIFETIMES approves three issues per account and purpose and
 permits upward staging calibration only for recovery lifetime and claim
 attempts, not issuance. Claim attempts remain capped at the database ceiling
-of 3; verification failures remain capped at 5. A present out-of-range value
+of 3; verification failures remain capped at 5. The native reader MUST apply
+these same ceilings to `AUTH_CEREMONY_ISSUANCE_LIMIT`,
+`AUTH_CEREMONY_CLAIM_ATTEMPTS` and `AUTH_CEREMONY_VERIFICATION_LIMIT`, respectively.
+A present out-of-range value
 MUST refuse configuration/boot with an error naming the variable, without
 echoing its value, silently clamping, or substituting a default, even if
 another setting is absent. Missing configuration remains fail closed.
@@ -12193,7 +12201,8 @@ clamping configuration or truncating the store below its live-link bound.
 **Enforced by:** `backend/src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts` (ceiling+1/absurd-value refusal,
 all eight settings swept, all accepted issue counts and both link purposes),
 `backend/src/auth/web-ceremonies/ceremony-limits.config.spec.ts`,
-`backend/src/identity/identity-ceremony.config.spec.ts`, and
+`backend/src/identity/identity-ceremony.config.spec.ts`,
+`backend/src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts`, and
 `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
 (oldest-first retirement/legacy convergence), collected by backend Jest.
 Removing the issuance ceiling MUST make the attack suite fail.
@@ -18018,8 +18027,15 @@ requirement with every global cell applying
 
 **Normative:** A schedule, local shell, deployment environment, role label or
 credential alone MUST NOT admit a job. Both transports MUST consult the same
-installed signed release authority before claiming work. Cross-tenant jobs
-MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
+installed signed release authority before claiming work. Scheduled execution
+MUST also use HTTP's `ReleaseDisableStateService.isDisabledFresh` emergency-disable
+decision, uncached before claiming work and again immediately before effects.
+A local disable, durable disable or unreadable disable state MUST refuse domain
+work regardless of signed admission. CLI refusal MUST exit non-zero; HTTP
+emergency refusal MUST answer 503 RELEASE.AUTHORITY.UNAVAILABLE.
+The shared disable implementation MUST be included in the operation-gate TCB
+measurement, without increasing the unmeasured-code allowance.
+Cross-tenant jobs MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
 scope and an exact-job scheduler credential, never a caller-selected tenant or
 a tenant-data-reading PUBLICATION baseline. A new boot-policy version MAY
 extend its closed control-plane list using the existing root-signed boot
@@ -18045,6 +18061,8 @@ their paths. Removing that refusal without shared signed admission would let a
 machine credential alone authorize cross-tenant work and unsafe retries.
 
 **Enforced by:** `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts`,
+`backend/src/release-authority/scheduler-emergency-boundary.census.spec.ts`,
 `backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
 `backend/src/release-authority/scheduled-run-receipt.spec.ts`,
 `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts` and the

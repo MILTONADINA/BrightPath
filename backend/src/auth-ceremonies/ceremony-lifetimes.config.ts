@@ -12,6 +12,8 @@
  * also configuration. Key material is referenced by variable NAME only; this
  * module never logs or echoes a value, and errors name variables only.
  */
+import { WEB_CEREMONY_BOUNDS } from '../auth/web-ceremonies/ceremony-bounds.config';
+
 export interface CeremonyConfig {
   recoveryLinkTtlSeconds: number;
   setupLinkTtlSeconds: number;
@@ -50,9 +52,13 @@ export const CEREMONY_CONFIG_VARIABLES = [
 
 export const CEREMONY_HASH_KEY_VARIABLE = 'AUTH_CEREMONY_HASH_KEY';
 
-function int(env: Env, name: string, bad: string[]): number {
+function int(env: Env, name: string, bad: string[], max?: number): number {
   const raw = env[name];
-  if (raw === undefined || !POSITIVE_INT.test(raw)) {
+  if (
+    raw === undefined ||
+    !POSITIVE_INT.test(raw) ||
+    (max !== undefined && Number(raw) > max)
+  ) {
     bad.push(name);
     return 0;
   }
@@ -75,14 +81,29 @@ export function loadCeremonyConfig(env: Env): CeremonyConfigResult {
   const config: CeremonyConfig = {
     recoveryLinkTtlSeconds: int(env, 'AUTH_RECOVERY_LINK_TTL_SECONDS', bad),
     setupLinkTtlSeconds: int(env, 'AUTH_SETUP_LINK_TTL_SECONDS', bad),
-    issuanceLimit: int(env, 'AUTH_CEREMONY_ISSUANCE_LIMIT', bad),
+    issuanceLimit: int(
+      env,
+      'AUTH_CEREMONY_ISSUANCE_LIMIT',
+      bad,
+      WEB_CEREMONY_BOUNDS.ceremonyIssueLimit?.max,
+    ),
     issuanceWindowSeconds: int(
       env,
       'AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS',
       bad,
     ),
-    claimAttempts: int(env, 'AUTH_CEREMONY_CLAIM_ATTEMPTS', bad),
-    verificationLimit: int(env, 'AUTH_CEREMONY_VERIFICATION_LIMIT', bad),
+    claimAttempts: int(
+      env,
+      'AUTH_CEREMONY_CLAIM_ATTEMPTS',
+      bad,
+      WEB_CEREMONY_BOUNDS.ceremonyClaimAttempts?.max,
+    ),
+    verificationLimit: int(
+      env,
+      'AUTH_CEREMONY_VERIFICATION_LIMIT',
+      bad,
+      WEB_CEREMONY_BOUNDS.verificationLimit?.max,
+    ),
     verificationWindowSeconds: int(
       env,
       'AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS',

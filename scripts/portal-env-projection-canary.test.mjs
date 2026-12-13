@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import './portal-env-projection-patrol-b76.test.mjs';
 import { CANARY_NAME, checkCanaryOutput, findWholeEnvAccesses, sweepEnvAccesses } from './portal-env-projection-canary.mjs';
 
 function artifact(run) {

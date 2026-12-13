@@ -127,6 +127,51 @@ residual, not closed by the isolated self-host proof. See DEPLOYMENT_GUIDE
 
 ## Hosted provider: owner settings and verification
 
+### DEPLOYMENT-PHASE: SEC-059/061/064/065 continuation (2026-12-13)
+
+No managed-host setting is changed by this work. The deployment owner must
+retain the effective settings receipt below and the full-stack retests; this
+isolated provider proof is not deployment approval.
+
+- SEC-059 was NOT REPRODUCED on base `da1a4e4af1`: the production default
+  already reads provider-owned `auth.sessions` before both Passport scope and
+  global-guard snapshot scope. Keep `NODE_ENV=production`, provider database
+  read access, both verified subject/session predicates, no positive cache,
+  and fail-closed handling. No hosted JWT-lifetime setting substitutes for this
+  backend control. The bound is the next request whose provider read starts
+  after logout completes; each liveness read has a 1000 ms application timeout.
+  This is not a total API latency guarantee or cancellation of in-flight work.
+  The isolated NestJS probe separately asserts next-request refusal within 5 s.
+- SEC-061-RESIDUAL (CTO ruling 2026-12-13 01:10 CST): immediate-parent reuse
+  with rotation enabled and reuse interval zero is an ACCEPTED RESIDUAL for
+  launch, not a fixed replay finding. Keep the configured rotation/zero interval;
+  neither that setting nor `ALLOW_REUSE=false` proves parent refusal. The
+  compensating controls named by the ruling are ADR-005 server-side portal BFF
+  token custody and native platform secure storage. Preserve the historical
+  reproduction in `docs/evidence/sec061-parent-reuse-20261213.md`; no further
+  SEC-061 probe or provider replacement is authorized by this continuation.
+- SEC-064: provider `aal2`/TOTP AMR alone grants no backend MFA or operation
+  authority. BFF purpose-bound operations independently require the current
+  server elevation for the exact purpose, principal, session generation and
+  active factor version. No supported provider TOTP anti-replay setting is
+  established here; do not invent a hosted setting or claim provider same-code refusal. The
+  provider-level same-code retest remains OWED-LIVE, separate from backend proof.
+- SEC-065 was NOT REPRODUCED on the base stand-in: an authenticated provider
+  password update refuses eleven characters and accepts exactly twelve. Keep
+  managed `password_min_length: 12` aligned with the backend policy and retain
+  its effective receipt plus provider refusal proof. No password-policy source
+  or generated `supabase/config.toml` change is needed for this result.
+
+The executable isolated proof is
+`node --test --test-concurrency=1 deploy/selfhost/tests/provider-session-logout.test.mjs`
+from the repository root. It starts only its own `bp-job-fb-psess-<pid>` db/auth
+projection, sends provider-only logout, verifies the same unexpired bearer,
+and calls the unmodified production pre-scope helper through a test-only NestJS
+guard. It is not the complete application bootstrap: local revocation rows are
+empty and the test endpoint is not a product route. Both containers and volumes
+are checked absent after cleanup. Backend unit/mutation proof and limitations
+are recorded in `docs/evidence/provider-session-backend-20261213.md`.
+
 In Supabase Dashboard > Authentication, record a sanitized configuration receipt
 for the exact project and provider version. Dashboard wording can change; the
 Management API configuration keys below disambiguate the controls. Do not put a

@@ -1,0 +1,39 @@
+{
+  "base": {
+    "statements": {
+      "covered": 8857,
+      "total": 9418,
+      "percent": 94.04
+    },
+    "functions": {
+      "covered": 1394,
+      "total": 1526,
+      "percent": 91.34
+    },
+    "branches": {
+      "covered": 4931,
+      "total": 5454,
+      "percent": 90.41
+    }
+  },
+  "head": {
+    "statements": {
+      "covered": 8857,
+      "total": 9418,
+      "percent": 94.04
+    },
+    "functions": {
+      "covered": 1394,
+      "total": 1526,
+      "percent": 91.34
+    },
+    "branches": {
+      "covered": 4931,
+      "total": 5454,
+      "percent": 90.41
+    }
+  },
+  "uncovered_changed_non_test_lines": [],
+  "scope": "auth/**/*.ts; tests/type declarations/spec helpers excluded; no non-test source changed",
+  "head_run_status": "2 failed, 416 passed, 418 total; two PGlite subprocess SIGTERM failures; not an all-green module run"
+}

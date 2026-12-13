@@ -47,6 +47,23 @@ PROFILE_R2 = "docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md"
 OD_MD = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md"
 OD_JSON = "docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.json"
 ADR012 = "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md"
+A2 = "docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md"
+TM_NATIVE = "docs/security/threat-models/TM-NATIVE-SESSION-CUSTODY.md"
+ADR011 = "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md"
+INVARIANTS = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+NATIVE_RECEIPT = "docs/product/owner-decisions/OWNER-IDENTITY-001-NATIVE-CUSTODY.md"
+A2_STATUS = "Status: DRAFT — NOT SIGNED\n"
+CHANNEL_OLD = ("In FIRST_SCHOOL_PORTAL_V1 every user\n"
+               "operation names the BFF_SESSION channel only. A Bearer-class or second channel, or a missing\n"
+               "channel, fails, and Bearer-class operations stay disabled until the custody decision is accepted.")
+CHANNEL_NEW = ("Portal operations name BFF_SESSION only. Native operations name BEARER only, and only\n"
+               "those listed by the signed native release profile may be enabled. Each operation names exactly\n"
+               "one channel per surface. A missing or second channel fails. A Bearer-class operation stays\n"
+               "disabled while no native release profile is approved.")
+FALSIFIER_OLD = "or a V1\noperation naming a channel other than BFF_SESSION, while the tests below pass."
+FALSIFIER_NEW = ("or a portal operation naming a channel other than BFF_SESSION, a native operation naming\n"
+                 "a channel other than BEARER, a missing or second channel on either surface, or a Bearer-class\n"
+                 "operation enabled without an approved native release profile, while the tests below pass.")
 A5 = "docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md"
 A5_STATUS = "Status: DRAFT — NOT ACCEPTED, NOT SIGNED. Drafted 2026-12-11 by an agent under\n"
 SIGNED_STATUS = ("Status: REJECTED BY THE OWNER ", "Status: ACCEPTED BY THE OWNER ", "Status: SIGNED — ")
@@ -107,7 +124,7 @@ def profile_r2_section8(data: bytes) -> list[str]:
 
 def signed_state(item: dict) -> str:
     """Non-empty when the owner has already signed this item in this tree."""
-    for spec in item["modes"].values():
+    for spec in (edit for mode in item["modes"].values() for edit in mode_edits(mode)):
         target = ROOT / spec["path"]
         if spec["kind"] == "new" and target.exists():
             return "receipt exists at " + spec["path"]
@@ -116,6 +133,14 @@ def signed_state(item: dict) -> str:
             if status.startswith(SIGNED_STATUS):
                 return spec["path"] + ": " + status
     return ""
+
+
+def mode_edits(spec: dict) -> list[dict]:
+    return spec["edits"] if spec["kind"] == "multi" else [spec]
+
+
+def accepted_design_terms() -> str:
+    return "- **Acceptance terms:** ADR-012 Amendment A2 (`" + A2 + "`); acceptance is not activation.\n"
 
 
 ITEMS = {
@@ -190,6 +215,52 @@ ITEMS = {
                 "marker and signs no native release-profile approval.\n\n" + adr012_rows((ROOT / ADR012).read_bytes())),
             "files": [ADR012]}},
     },
+    "ADR012-A2": {
+        "title": "ADR-012 Amendment A2 (Flutter at v1 launch; design acceptance, not activation)",
+        "pins": {
+            A2: "66d0d914e2070a7ae49ebed98d5760236aa0fec826db3d13b311a7105aea0b01",
+            ADR012: "27859e197162e55cdae331ebe08a783965521fa0c8cd6e6019743f166580414e",
+            TM_NATIVE: "d5f9b8cc9cab6963f79c834821eaba94a7b455ef2f85529df20b24da69c92134",
+            ADR011: "303fa6ba2faba9ee1180334d8e270c4c8e343584cb8e4c3a25cbd374bf4271fe",
+            INVARIANTS: "99a1604ad3a2475e3a669f6e97b6cbb1bd31e25ec0ff268dd49f31ce06bee76d",
+        },
+        "modes": {
+            "ACCEPT": {"phrase": "ACCEPT ADR-012 AMENDMENT A2", "kind": "multi", "path": A2, "edits": [
+                {"kind": "edit", "path": A2, "old": A2_STATUS,
+                 "new": lambda date: "Status: ACCEPTED BY THE OWNER " + date + " — SIGNED\n"},
+                {"kind": "edit", "path": TM_NATIVE,
+                 "old": "- **Status:** Proposed — awaiting owner acceptance\n",
+                 "new": lambda date: "- **Status:** Accepted\n" + accepted_design_terms()},
+                {"kind": "edit", "path": ADR012,
+                 "old": "- **Status:** Proposed — owner decisions O1-O11 recorded 2026-11-20 (recommended defaults); "
+                        "ADR acceptance follows O11 (threat model Accepted, F1-F15 pass, D1-D6 exist)\n",
+                 "new": lambda date: "- **Status:** Accepted\nCustody-Evidence: INV-SEC-022\n" + accepted_design_terms()},
+                {"kind": "edit", "path": ADR011,
+                 "old": "- **Status:** Proposed. CTO recommends acceptance (2026-11-18); awaiting owner approval. "
+                        "Implementation may proceed locally behind a disabled profile.\n",
+                 "new": lambda date: "- **Status:** Accepted\n" + accepted_design_terms()},
+                {"kind": "edit", "path": INVARIANTS, "replacements": [
+                    {"old": CHANNEL_OLD, "new": lambda date: CHANNEL_NEW},
+                    {"old": FALSIFIER_OLD, "new": lambda date: FALSIFIER_NEW}]},
+                {"kind": "new", "path": NATIVE_RECEIPT,
+                 "heading": "OWNER-IDENTITY-001-NATIVE-CUSTODY under OWNER-NATIVE-SECURITY-001",
+                 "status": "SIGNED — native custody design ACCEPTED (activates nothing)",
+                 "statement": lambda: (
+                     "The owner accepts TM-NATIVE-SESSION-CUSTODY and ADR-012 as Accepted custody evidence under\n"
+                     "INV-SEC-022, on the terms of ADR-012 Amendment A2. ADR-011 is Accepted but must still be built.\n"
+                     "Flutter ships at v1 launch. O10 is No for v1; pre-re-authentication work is undeliverable\n"
+                     "and counts in the profile RPO. O11 separates acceptance from activation. O1-O9 do not change.\n"
+                     "F1-F16, F18, F19, D1-D7, the push-inert proof and the named O17 iOS Simulator deviations\n"
+                     "remain profile evidence obligations. No native release-profile approval is signed here.\n"
+                     "A second owner signature is needed after the activation evidence exists."),
+                 "files": [A2, ADR012, TM_NATIVE, ADR011, INVARIANTS],
+                 "result_files": [A2, ADR012, TM_NATIVE, ADR011, INVARIANTS]},
+            ]},
+            "REJECT": {"phrase": "REJECT ADR-012 AMENDMENT A2", "kind": "edit", "path": A2,
+                       "old": A2_STATUS,
+                       "new": lambda date: "Status: REJECTED BY THE OWNER " + date + " — SIGNED\n"},
+        },
+    },
 }
 
 
@@ -209,12 +280,20 @@ def checked_pins(item: dict) -> None:
                 path + " bytes differ from the reviewed digest; a new review is required")
 
 
-def new_bytes(spec: dict, date: str, head: str) -> bytes:
+def replacements(spec: dict) -> list[dict]:
+    return spec["replacements"] if "replacements" in spec else [spec]
+
+
+def new_bytes(spec: dict, date: str, head: str, written: dict | None = None) -> bytes:
     """The exact bytes the signature writes at spec['path']."""
     if spec["kind"] == "edit":
         data = (ROOT / spec["path"]).read_bytes().decode()
-        require(data.count(spec["old"]) == 1, "the status text to replace is not present exactly once")
-        return data.replace(spec["old"], spec["new"](date)).encode()
+        for edit in replacements(spec):
+            require(data.count(edit["old"]) == 1,
+                    spec["path"] + ": the old text to replace is not present exactly once")
+        for edit in replacements(spec):
+            data = data.replace(edit["old"], edit["new"](date))
+        return data.encode()
     lines = ["# " + spec["heading"], "", "Status: " + spec["status"],
              "Signer: Milton Adina (accountable owner, OWNER-DOC-001)",
              "Signature: this file's introducing commit, SSH-signed with the owner's registered signing key"
@@ -225,8 +304,46 @@ def new_bytes(spec: dict, date: str, head: str) -> bytes:
              spec["statement"](), "", "| File | SHA-256 |", "| --- | --- |"]
     lines += ["| `" + p + "` | `" + hashlib.sha256((ROOT / p).read_bytes()).hexdigest() + "` |"
               for p in spec["files"]]
+    if spec.get("result_files"):
+        require(written is not None, "result digests require the complete prepared decision")
+        lines += ["", "Resulting Accepted documents (same signed commit):", "", "| File | SHA-256 |", "| --- | --- |"]
+        lines += ["| `" + p + "` | `" + hashlib.sha256(written[p]).hexdigest() + "` |"
+                  for p in spec["result_files"]]
     lines += ["", "This receipt binds only the bytes above. " + NOTHING, ""]
     return "\n".join(lines).encode()
+
+
+def prepare_changes(spec: dict, date: str, head: str) -> dict[str, bytes]:
+    """Validate every input before any write (INV-VERIFY-172)."""
+    edits = mode_edits(spec)
+    require(len({edit["path"] for edit in edits}) == len(edits), "duplicate decision path")
+    for edit in edits:
+        target = ROOT / edit["path"]
+        require(target.resolve() == target and not target.is_symlink(), "decision path must not contain symlinks")
+        require(target.parent.is_dir(), "decision parent directory is missing")
+        if edit["kind"] == "new":
+            require(not target.exists(), "a receipt already exists at " + edit["path"] + "; refusing to overwrite it")
+        else:
+            require(edit["kind"] == "edit" and target.is_file(), "decision target must be a regular file")
+    changes = {}
+    for edit in edits:
+        if edit["kind"] == "edit":
+            changes[edit["path"]] = new_bytes(edit, date, head)
+    for edit in edits:
+        if edit["kind"] == "new":
+            changes[edit["path"]] = new_bytes(edit, date, head, changes)
+    return changes
+
+
+def print_changes(spec: dict, date: str, changes: dict[str, bytes]) -> None:
+    for edit in mode_edits(spec):
+        path = edit["path"]
+        print("Exact change at " + path + " (result sha256 " + hashlib.sha256(changes[path]).hexdigest() + "):")
+        if edit["kind"] == "edit":
+            for replacement in replacements(edit):
+                print("replaces (UTF-8):\n" + replacement["old"] + "\nwith (UTF-8):\n" + replacement["new"](date))
+        else:
+            print(changes[path].decode(), end="")
 
 
 def preview(key: str, item: dict, blocked: list[str]) -> None:
@@ -237,12 +354,10 @@ def preview(key: str, item: dict, blocked: list[str]) -> None:
     for mode, reason in item.get("refused", {}).items():
         print("Not offered: " + mode + " (" + reason + ")")
     date, head = signature_date(), git("rev-parse", "HEAD")
+    prepared = {mode: prepare_changes(spec, date, head) for mode, spec in item["modes"].items()}
     for mode, spec in item["modes"].items():
         print("--- " + mode + ": type exactly '" + spec["phrase"] + "'; writes " + spec["path"])
-        if spec["kind"] == "edit":
-            print("replaces: " + spec["old"] + "with:\n" + spec["new"](date), end="")
-        else:
-            print(new_bytes(spec, date, head).decode(), end="")
+        print_changes(spec, date, prepared[mode])
     print("A signature is ONE owner-signed local commit on " + A4.receipt_branch()
           + " (or the current " + BRANCH + "* branch); "
           "no push, merge or pull request. " + NOTHING)
@@ -256,8 +371,8 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     spec = item["modes"][mode]
     require(not git("status", "--porcelain=v1", "--untracked-files=all"),
             "tree/index must be entirely clean, including untracked files")
-    require(spec["kind"] != "new" or not (ROOT / spec["path"]).exists(),
-            "a receipt already exists at " + spec["path"] + "; refusing to overwrite it")
+    date, head = signature_date(), git("rev-parse", "HEAD")
+    changes = prepare_changes(spec, date, head)
     branch, create = target_branch()
     require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
             "signing requires the owner's interactive Terminal (stdin, stdout and stderr)")
@@ -285,39 +400,55 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     for commit in (A4.TRUST_R2, A4.TRUST_R4):
         require(A4.verified_commit(commit, allowed),
                 "allowed-signers does not verify the historical receipt " + commit + "; refusing")
-    date, head = signature_date(), git("rev-parse", "HEAD")
-    payload = new_bytes(spec, date, head)
-    print("Exact bytes to be written at " + spec["path"] + " (sha256 " + hashlib.sha256(payload).hexdigest() + "):")
-    print(payload.decode(), end="" if payload.endswith(b"\n") else "\n")
+    print_changes(spec, date, changes)
     require(A4.owner_confirms(spec["phrase"], "these bytes"), "owner did not confirm")
     checked_pins(item)
     require(mode != "ACCEPT" or not item.get("blocked") or not item["blocked"](),
             "the receipt is no longer signable; refusing")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
     require(git("rev-parse", "HEAD") == head, "HEAD moved during confirmation")
-    target = ROOT / spec["path"]
-    target.write_bytes(payload)
-    git("add", "--", spec["path"])
-    require(git("diff", "--cached", "--name-only").splitlines() == [spec["path"]],
-            "unexpected staged file; stop and inspect")
-    if create:
-        A4.select_branch(branch)
+    require(prepare_changes(spec, date, head) == changes, "decision bytes changed during confirmation")
+    paths = sorted(changes)
     message = ("docs(owner): " + key + " " + mode + " receipt (signed by the owner)\n\n"
                + item["title"] + ": " + mode + " by the owner, typed phrase '" + spec["phrase"] + "'.\n"
                + "".join("Reviewed " + p + " sha256 " + d + ".\n" for p, d in item["pins"].items())
-               + "Written " + spec["path"] + " sha256 " + hashlib.sha256(payload).hexdigest() + ".\n"
+               + "".join("Written " + p + " sha256 " + hashlib.sha256(changes[p]).hexdigest() + ".\n" for p in paths)
                + "Reviewed source commit " + head + ". " + NOTHING + "\n")
-    git("-c", "gpg.format=ssh", "-c", A4.SSH_PROGRAM, "-c", "user.signingkey=" + str(public_path),
-        "commit", "-S", "--file=-", input=message)
+    originals = {p: (ROOT / p).read_bytes() if (ROOT / p).exists() else None for p in paths}
+    index = Path(git("rev-parse", "--git-path", "index"))
+    if not index.is_absolute():
+        index = ROOT / index
+    index_bytes = index.read_bytes()
+    try:
+        for path, payload in changes.items():
+            (ROOT / path).write_bytes(payload)
+        git("add", "--", *paths)
+        require(git("diff", "--cached", "--name-only").splitlines() == paths,
+                "unexpected staged file; stop and inspect")
+        if create:
+            A4.select_branch(branch)
+        git("-c", "gpg.format=ssh", "-c", A4.SSH_PROGRAM, "-c", "user.signingkey=" + str(public_path),
+            "commit", "-S", "--file=-", input=message)
+    except (RuntimeError, OSError, ValueError):
+        require(git("rev-parse", "HEAD") == head, "commit exists after failure; DO NOT PUSH; inspect without rewriting history")
+        for path, original in originals.items():
+            target = ROOT / path
+            if original is None:
+                target.unlink(missing_ok=True)
+            else:
+                target.write_bytes(original)
+        index.write_bytes(index_bytes)
+        raise
     signed = git("rev-parse", "HEAD")
     require(A4.verified_commit(signed, allowed), "new commit verification failed; DO NOT PUSH")
     require(git("rev-parse", signed + "^") == head, "the signed commit is not a child of the reviewed HEAD; DO NOT PUSH")
-    require(git("ls-tree", signed, "--", spec["path"]).split()[:3]
-            == ["100644", "blob", git("hash-object", "--no-filters", "--stdin", input=payload.decode())],
-            "the committed file is not the reviewed bytes; DO NOT PUSH")
-    require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines() == [spec["path"]],
+    for path, payload in changes.items():
+        require(git("ls-tree", signed, "--", path).split()[:3]
+                == ["100644", "blob", git("hash-object", "--no-filters", "--stdin", input=payload.decode())],
+                "the committed file is not the reviewed bytes; DO NOT PUSH")
+        require((ROOT / path).read_bytes() == payload, "receipt changed after signing; DO NOT PUSH")
+    require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines() == paths,
             "commit includes unexpected paths; DO NOT PUSH")
-    require(target.read_bytes() == payload, "receipt changed after signing; DO NOT PUSH")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
     print("SIGNED LOCAL COMMIT on " + branch + ": " + signed)
     print("Not pushed, not merged, no pull request opened.")

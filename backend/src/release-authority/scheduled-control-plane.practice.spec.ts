@@ -7,6 +7,7 @@ import request = require('supertest');
 import { CRON_JOBS } from '../cli/cron-jobs';
 import { runCronCli } from '../cli/run-cron';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { JobQueueController } from '../queues/job-queue.controller';
 import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.controller';
@@ -100,6 +101,12 @@ beforeAll(async () => {
     'v3',
   );
   db = await startReleaseAuthorityDb();
+  // Only the emergency-state projection is needed in this throwaway database.
+  await db.prisma.$executeRaw`CREATE TABLE public.release_control_state (
+    id integer PRIMARY KEY, emergency_disabled boolean NOT NULL DEFAULT false
+  )`;
+  await db.prisma
+    .$executeRaw`INSERT INTO public.release_control_state (id) VALUES (1)`;
   const probe = await createProductionBootProbe(practice.env, db.prisma, {
     artifactRoot: practice.artifact_root,
   });
@@ -149,7 +156,11 @@ beforeAll(async () => {
     new ReleaseAuthorityStore(db.prisma),
     boot,
   );
-  const scheduled = new ScheduledControlPlaneService(db.prisma, boot);
+  const scheduled = new ScheduledControlPlaneService(
+    db.prisma,
+    boot,
+    new ReleaseDisableStateService(db.prisma),
+  );
   fenceInterceptor = new ReleaseAuthorityFenceInterceptor(gate, scheduled);
   const module = await Test.createTestingModule({
     controllers,
@@ -352,7 +363,11 @@ it.each(CRON_JOBS)(
 );
 
 it('a concurrent replay observes the durable STARTED receipt and never repeats in-flight work', async () => {
-  const service = new ScheduledControlPlaneService(db.prisma, installedFaults);
+  const service = new ScheduledControlPlaneService(
+    db.prisma,
+    installedFaults,
+    new ReleaseDisableStateService(db.prisma),
+  );
   let release: () => void = () => undefined;
   let entered: () => void = () => undefined;
   const blocked = new Promise<void>((resolve) => {
@@ -400,7 +415,11 @@ it('a concurrent replay observes the durable STARTED receipt and never repeats i
 });
 
 it('a failed run is durably refused on replay instead of repeating its uncertain effect', async () => {
-  const service = new ScheduledControlPlaneService(db.prisma, installedFaults);
+  const service = new ScheduledControlPlaneService(
+    db.prisma,
+    installedFaults,
+    new ReleaseDisableStateService(db.prisma),
+  );
   const job = CRON_JOBS[1].admission;
   let effects = 0;
   await expect(
@@ -420,7 +439,11 @@ it('a failed run is durably refused on replay instead of repeating its uncertain
 });
 
 it('a pending-schema result and its replay are not reported as cron success', async () => {
-  const service = new ScheduledControlPlaneService(db.prisma, installedFaults);
+  const service = new ScheduledControlPlaneService(
+    db.prisma,
+    installedFaults,
+    new ReleaseDisableStateService(db.prisma),
+  );
   const job = CRON_JOBS[9].admission;
   const result = await service.run(job, async () => ({
     ok: true,
@@ -465,7 +488,11 @@ it('INV-AUTHZ-157 persists a target-bound dunning cursor and reports capped work
       },
     });
   }
-  const service = new ScheduledControlPlaneService(db.prisma, installedFaults);
+  const service = new ScheduledControlPlaneService(
+    db.prisma,
+    installedFaults,
+    new ReleaseDisableStateService(db.prisma),
+  );
   const work = jest.fn(async () => {
     const progress = scheduledRunProgress(job.name);
     expect(progress).toEqual({ dunning_cursor: 'tenant-0999' });
@@ -514,6 +541,51 @@ it('missing scheduler receipt infrastructure refuses HTTP instead of falling thr
     Reflect.set(fenceInterceptor, 'scheduled', scheduled);
   }
 });
+
+it.each(['disabled', 'unreadable', 'local'] as const)(
+  'every scheduled transport refuses %s emergency state, even on replay',
+  async (state) => {
+    Object.assign(boot, installed);
+    const disable = new ReleaseDisableStateService(db.prisma);
+    const service = new ScheduledControlPlaneService(db.prisma, boot, disable);
+    if (state === 'disabled')
+      await db.prisma
+        .$executeRaw`UPDATE public.release_control_state SET emergency_disabled = true WHERE id = 1`;
+    if (state === 'unreadable')
+      await db.prisma
+        .$executeRaw`ALTER TABLE public.release_control_state RENAME TO unavailable_disable_state`;
+    if (state === 'local') disable.disableLocally();
+    try {
+      for (const job of CRON_JOBS) {
+        const before = workCalls;
+        const work = jest.fn(async () => ({ processed: 1 }));
+        await expect(service.run(job.admission, work)).rejects.toMatchObject({
+          code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+        });
+        expect(work).not.toHaveBeenCalled();
+        if (state !== 'local') {
+          expect((await cli(job.name)).code).toBe(1);
+          const response = await request(app.getHttpServer())
+            .get(job.vercelPath)
+            .set('Authorization', 'Bearer test-token-1');
+          expect(response.status).toBe(503);
+          expect(response.body.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
+        }
+        expect(workCalls).toBe(before);
+        process.stdout.write(
+          `SCHEDULER_EMERGENCY job=${job.name} state=${state} effects=0\n`,
+        );
+      }
+    } finally {
+      if (state === 'disabled')
+        await db.prisma
+          .$executeRaw`UPDATE public.release_control_state SET emergency_disabled = false WHERE id = 1`;
+      if (state === 'unreadable')
+        await db.prisma
+          .$executeRaw`ALTER TABLE public.unavailable_disable_state RENAME TO release_control_state`;
+    }
+  },
+);
 
 it.each(CRON_JOBS)(
   '$name keeps the scheduler credential check when admitted',

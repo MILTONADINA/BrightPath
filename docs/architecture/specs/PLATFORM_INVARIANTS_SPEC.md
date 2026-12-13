@@ -17701,8 +17701,15 @@ requirement with every global cell applying
 
 **Normative:** A schedule, local shell, deployment environment, role label or
 credential alone MUST NOT admit a job. Both transports MUST consult the same
-installed signed release authority before claiming work. Cross-tenant jobs
-MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
+installed signed release authority before claiming work. Scheduled execution
+MUST also use HTTP's `ReleaseDisableStateService.isDisabledFresh` emergency-disable
+decision, uncached before claiming work and again immediately before effects.
+A local disable, durable disable or unreadable disable state MUST refuse domain
+work regardless of signed admission. CLI refusal MUST exit non-zero; HTTP
+emergency refusal MUST answer 503 RELEASE.AUTHORITY.UNAVAILABLE.
+The shared disable implementation MUST be included in the operation-gate TCB
+measurement, without increasing the unmeasured-code allowance.
+Cross-tenant jobs MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
 scope and an exact-job scheduler credential, never a caller-selected tenant or
 a tenant-data-reading PUBLICATION baseline. A new boot-policy version MAY
 extend its closed control-plane list using the existing root-signed boot
@@ -17728,6 +17735,8 @@ their paths. Removing that refusal without shared signed admission would let a
 machine credential alone authorize cross-tenant work and unsafe retries.
 
 **Enforced by:** `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts`,
+`backend/src/release-authority/scheduler-emergency-boundary.census.spec.ts`,
 `backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
 `backend/src/release-authority/scheduled-run-receipt.spec.ts`,
 `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts` and the

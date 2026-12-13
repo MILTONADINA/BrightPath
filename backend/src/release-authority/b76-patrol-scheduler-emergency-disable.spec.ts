@@ -158,3 +158,58 @@ it.each(['enabled', 'disabled', 'unreadable'] as const)(
       expect(stateRead.mock.calls.length).toBeGreaterThan(readsBeforeCli);
   },
 );
+
+it.each(['disabled', 'unreadable'] as const)(
+  'rechecks %s emergency state after the durable claim and before effects',
+  async (state) => {
+    let claimed = false;
+    const work = jest.fn(async () => ({ processed: 1 }));
+    const stateRead = jest.fn(async () => {
+      if (claimed && state === 'unreadable')
+        throw new Error('state unavailable');
+      return { emergency_disabled: claimed };
+    });
+    const create = jest.fn(async () => {
+      claimed = true;
+      return { id: 'fact-1' };
+    });
+    const tx = {
+      $queryRaw: async () => [{ now: new Date('2026-12-12T12:00:00Z') }],
+      $executeRaw: async () => 0,
+      release_control_state: { findUnique: stateRead },
+      control_plane_audit_facts: { findUnique: async () => null, create },
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        ScheduledControlPlaneService,
+        ReleaseDisableStateService,
+        { provide: RELEASE_AUTHORITY_BOOT, useValue: bootSource() },
+        {
+          provide: PrismaService,
+          useValue: {
+            ...tx,
+            $transaction: async <T>(run: (client: typeof tx) => Promise<T>) =>
+              run(tx),
+          },
+        },
+      ],
+    }).compile();
+    try {
+      await expect(
+        module
+          .get(ScheduledControlPlaneService)
+          .run(SCHEDULED_CONTROL_PLANE_JOBS[0], work),
+      ).rejects.toMatchObject({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
+      expect(stateRead).toHaveBeenCalledTimes(2);
+      expect(work).not.toHaveBeenCalled();
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(create.mock.calls[1]).toEqual([
+        expect.objectContaining({
+          data: expect.objectContaining({ outcome_code: 'FAILED' }),
+        }),
+      ]);
+    } finally {
+      await module.close();
+    }
+  },
+);

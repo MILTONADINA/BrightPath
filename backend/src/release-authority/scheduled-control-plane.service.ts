@@ -1,5 +1,8 @@
 import { Inject, Injectable, type ExecutionContext } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 import { configuredCronSecret } from '../common/cron-authentication-health.helper';
 import {
@@ -31,6 +34,7 @@ export class ScheduledControlPlaneService {
     private readonly prisma: PrismaService,
     @Inject(RELEASE_AUTHORITY_BOOT)
     private readonly boot: ReleaseAuthorityBootSource,
+    private readonly disableState: ReleaseDisableStateService,
   ) {}
 
   async run(
@@ -43,6 +47,7 @@ export class ScheduledControlPlaneService {
     // HTTP must carry the exact handler's CronSecretGuard attestation as well.
     if (context ? !scheduledRequestAdmitted(context) : !configuredCronSecret())
       return scheduledOperationDisabled();
+    await this.assertEmergencyEnabled();
     const claimed = await this.prisma.$transaction(async (tx) => {
       const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT now() AS now`;
       if (!clock || !(clock.now instanceof Date))
@@ -93,6 +98,7 @@ export class ScheduledControlPlaneService {
     try {
       // Admission is checked again after durable claim and before any effect.
       assertScheduledAdmission(this.boot, job);
+      await this.assertEmergencyEnabled();
       const progress: ScheduledRunProgress = {};
       if (job.name === 'subscription-lifecycle') {
         const last = await this.prisma.control_plane_audit_facts.findFirst({
@@ -141,6 +147,15 @@ export class ScheduledControlPlaneService {
       await this.audit(job, claimed.id, 'FAILED', target, claimed.terminalId);
       throw error;
     }
+  }
+
+  /** Reuse HTTP's uncached, fail-closed decision; signed admission cannot lift it. */
+  private async assertEmergencyEnabled(): Promise<void> {
+    if (await this.disableState.isDisabledFresh())
+      throw new DomainException(
+        ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+        'This operation is temporarily disabled.',
+      );
   }
 
   private async audit(

@@ -5,6 +5,7 @@ import {
   DiscoveryService,
 } from '@nestjs/core';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ReleaseControlModule } from '../release-control/release-control.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -41,7 +42,7 @@ import {
  * denied.
  */
 @Module({
-  imports: [DiscoveryModule, PrismaModule],
+  imports: [DiscoveryModule, PrismaModule, ReleaseControlModule],
   providers: [
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,

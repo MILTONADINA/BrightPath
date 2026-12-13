@@ -58,6 +58,13 @@ describe('F03 production scheduler response composition', () => {
       'v3',
     );
     db = await startReleaseAuthorityDb();
+    // The scheduler run re-reads the emergency state uncached and fails closed when it
+    // is unreadable (SEC-109); give this throwaway database the enabled state row.
+    await db.prisma.$executeRaw`CREATE TABLE public.release_control_state (
+      id integer PRIMARY KEY, emergency_disabled boolean NOT NULL DEFAULT false
+    )`;
+    await db.prisma
+      .$executeRaw`INSERT INTO public.release_control_state (id) VALUES (1)`;
     const probe = await createProductionBootProbe(practice.env, db.prisma, {
       artifactRoot: practice.artifact_root,
     });

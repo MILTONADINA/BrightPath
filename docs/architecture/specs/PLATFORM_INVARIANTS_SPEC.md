@@ -17422,10 +17422,12 @@ draft profile is reported as activated by a static `OK` verdict.
 runtimes deny. A backend unmapped-binding ratchet alone does not establish
 that the first release's portal journeys can complete.
 
-**Enforced by:** `scripts/check-portal-release-calls.mjs` (explicit standalone
-check; CI registration belongs to integration),
+**Enforced by:** `scripts/check-portal-release-calls.mjs` (static census exercised
+by the gate-collected suite),
 `scripts/check-portal-release-calls.test.mjs` (positive, negative and mutation
-proofs); retained census and empty initial exception list in
+proofs, gate `[6]`).
+
+Retained census and empty initial exception list:
 `docs/security/inventories/portal-release-calls.json`,
 `docs/security/inventories/portal-release-calls.md` and
 `docs/security/inventories/portal-release-calls.allow.json`.

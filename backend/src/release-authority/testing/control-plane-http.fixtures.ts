@@ -2,6 +2,7 @@
 import { BffSessionCrypto } from '../../auth/bff-session-crypto.helper';
 import { BFF_COOKIE, BffHttpPolicy } from '../../auth/bff-http-policy.helper';
 import { BffSessionAuthenticator } from '../../auth/bff-session-authenticator';
+import type { LivePrincipal } from '../../auth/web-ceremonies/ceremony-session.helper';
 import type { BffSessionMaterial } from '../../auth/bff-session.store';
 import {
   carrySnapshot,
@@ -216,12 +217,22 @@ export function controlPlaneHttpSession() {
   };
   const authenticator = new BffSessionAuthenticator(store, {
     validateProviderAccessToken: () => {
-      const principal = {
+      const principal: LivePrincipal = {
         sub: P10_ACTOR,
         userId: P10_ACTOR,
-        tenant_id: null,
+        email: 'p10-operator@practice.invalid',
         role: 'authenticated',
+        tenant_id: null,
+        tenant_lifecycle: undefined,
         mustChangePassword: false,
+        sessionId: elevation.use.sessionId,
+        iat: undefined,
+        exp: undefined,
+        amr: undefined,
+        appMetadata: {},
+        userMetadata: {},
+        actorSub: undefined,
+        impersonationSessionId: undefined,
       };
       carrySnapshot(principal, snapshot);
       return Promise.resolve(principal);

@@ -1,0 +1,335 @@
+{
+  "scope": "Round 3 changed-statement behavioral coverage; not a canonical backend/global coverage receipt",
+  "base_commit": "e1c9a9f7dac8bb2fa0ab21beb50286c5256334da",
+  "source_hashes": {
+    "backend/src/assets/journeys/asj-fr-016-alerts.spec.ts": "sha256:7352bbdee4b4ff7c9130c70c2491e194214daf7368ebe454ac42b86582b5557e",
+    "backend/src/auth/role-grants/role-grant.resolver.BP-REVOCATION-001.spec.ts": "sha256:cc8b181be0f4dad0ad9e3cdf2dd8bed91fb93e4d72933f5605c55a21729e031f",
+    "backend/src/identity/identity-invitation-in-app-issue.spec.ts": "sha256:ee8b82fd503cfd5e1cf077a55f462da593b5217a65430af4903ea4f7eb38395c",
+    "backend/src/identity/identity-invitation-reissue-admission.spec.ts": "sha256:f4e0d6579c5b364320d7533cff22c7188309b01d3f64850a510cdfd4a1de77e7",
+    "backend/src/identity/identity-invitation-reissue.spec.ts": "sha256:c430b4a0331cdaa495b59d95c8909c55e0dd5421a84f1a50d9e912a570d58bc5",
+    "backend/src/identity/identity-recovery-assist.service.spec.ts": "sha256:3a39414a1f670bfc67660fe181b4b21c4e271d17f7bee45d256ecce4f0155bf2",
+    "backend/src/release-authority/adr007-response-ownership.spec.ts": "sha256:fbd2c730b474a224555dd12816c4b5286adf68b4200587c8b57def7efe2f6e36",
+    "backend/src/assets/journeys/asj-alerts.helper.ts": "sha256:50469b210f96e6f1e7286fae6a6526f760f75b2542c3128f54637d11b858ec28",
+    "backend/src/assets/journeys/asj-alerts.service.ts": "sha256:e9a3f7f990387e843e2309bcea816bcd456e7cc811e601fcbbdf15b8e86afd09",
+    "backend/src/auth/role-grants/role-grant.resolver.ts": "sha256:aaa2ec8dedc27998b874ccd5d7624e237088aafdcbec3b9703febc1a6af4a2ea",
+    "backend/src/identity/identity-invitation-issue.helper.ts": "sha256:68c1153b3028b61e6e235ab05e9d9e13cc53bb6eba19d21a8bd2c3b6d8252e3b",
+    "backend/src/identity/identity-invitation-reissue.helper.ts": "sha256:1ee3fd1e36292b7303a8f429d8d00a751eea26d0a3d6f88427a3d7809526561c",
+    "backend/src/identity/identity-invitations.service.ts": "sha256:c9bce5da298f7ac72bf331c0b1b2a8843873b54f6205ab8dbea4f36bcdd52ead",
+    "backend/src/identity/identity-recovery-assist-target.helper.ts": "sha256:5a540219e591e7b081aad79be2eab6db29b9cead2bf838c27243859c488fedfc",
+    "backend/src/identity/identity-recovery-assist.gate.ts": "sha256:e26ec62417ce739530917d4c98f7871243552a38e3d2e4d43d9daa33db523b4a",
+    "backend/src/identity/identity-recovery-assist.service.ts": "sha256:df4bd6816112c06a62332d28f95ebedad756028a27af823628a66c40936d7f28",
+    "backend/src/release-authority/release-authority-response-ownership.helper.ts": "sha256:3c35777fa1af880373423eb7b2560be4230db83951cdfefea08cee2ca2c3c285"
+  },
+  "coverage_json": "sha256:e2078164efd6dfc6ed87ff156928b54b8c26af4062c6347438969a2ddfbf3677",
+  "statements": [
+    {
+      "file": "backend/src/assets/journeys/asj-alerts.helper.ts",
+      "line": 39,
+      "hits": [72, 6]
+    },
+    {
+      "file": "backend/src/assets/journeys/asj-alerts.helper.ts",
+      "line": 48,
+      "hits": [16, 2]
+    },
+    {
+      "file": "backend/src/assets/journeys/asj-alerts.helper.ts",
+      "line": 64,
+      "hits": [26, 2]
+    },
+    {
+      "file": "backend/src/assets/journeys/asj-alerts.service.ts",
+      "line": 184,
+      "hits": [11, 4]
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 156,
+      "hits": [27]
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 157,
+      "hits": [3]
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 159,
+      "hits": [24]
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 162,
+      "hits": [28]
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 175,
+      "hits": [28]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-issue.helper.ts",
+      "line": 239,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 96,
+      "hits": [2]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 102,
+      "hits": [2]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 103,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 208,
+      "hits": [2]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 212,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 214,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-reissue.helper.ts",
+      "line": 233,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-invitations.service.ts",
+      "line": 131,
+      "hits": [2]
+    },
+    {
+      "file": "backend/src/identity/identity-invitations.service.ts",
+      "line": 132,
+      "hits": [2]
+    },
+    {
+      "file": "backend/src/identity/identity-invitations.service.ts",
+      "line": 138,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist-target.helper.ts",
+      "line": 68,
+      "hits": [18, 1]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist-target.helper.ts",
+      "line": 75,
+      "hits": [18, 2]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist.gate.ts",
+      "line": 20,
+      "hits": [3]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist.gate.ts",
+      "line": 24,
+      "hits": [3]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist.gate.ts",
+      "line": 29,
+      "hits": [1]
+    },
+    {
+      "file": "backend/src/identity/identity-recovery-assist.service.ts",
+      "line": 162,
+      "hits": [16, 1]
+    },
+    {
+      "file": "backend/src/release-authority/release-authority-response-ownership.helper.ts",
+      "line": 105,
+      "hits": [112, 1]
+    },
+    {
+      "file": "backend/src/release-authority/release-authority-response-ownership.helper.ts",
+      "line": 140,
+      "hits": [19, 5]
+    }
+  ],
+  "retries": [
+    {
+      "run": 1,
+      "log": "sha256:7fc4d4c1648698be84fb965a59b19c663e83e7dacae4be7862e10b13cc36fe47",
+      "summary": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests:       116 passed, 116 total",
+        "Time:        57.675 s, estimated 248 s"
+      ],
+      "exit_code": 0
+    },
+    {
+      "run": 2,
+      "log": "sha256:e09ccb71eedad8b9d62bc87f0bf4c7a5bbe7bc49d0cfbd52f78221d43f410d33",
+      "summary": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests:       116 passed, 116 total",
+        "Time:        51.66 s, estimated 58 s"
+      ],
+      "exit_code": 0
+    },
+    {
+      "run": 3,
+      "log": "sha256:1ed879c394ba2af42ff9e90f7c44174cfce120fdaac7958f31625402248e2872",
+      "summary": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests:       116 passed, 116 total",
+        "Time:        41.212 s, estimated 51 s"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "mutations": [
+    {
+      "name": "tenant_revocations",
+      "log": "sha256:eba235ecb468571c0aa1819f4817af8c1a17d64cee626811d869de00a716ffd0",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 18 passed, 20 total"
+      ]
+    },
+    {
+      "name": "malformed_calendar",
+      "log": "sha256:03250ed0583e6715bc537468f179cac8eed874ee25349cbbdb2d9013490a249e",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       3 failed, 21 passed, 24 total"
+      ]
+    },
+    {
+      "name": "null_calendar",
+      "log": "sha256:0f12f1f16ddb32db55fe2333cec4d6cf2114147a26445ded9f27c72b31e9f8b9",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 22 passed, 24 total"
+      ]
+    },
+    {
+      "name": "expiry_filter",
+      "log": "sha256:1861a04389f37412a888fe6e430ce72874edee032f2865b086bd0e5ad719ee9c",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 23 passed, 24 total"
+      ]
+    },
+    {
+      "name": "missing_contact",
+      "log": "sha256:d301c1d04c3349b1fb707511b1fcc12181eb77875ba2a7c00db41d82d2efdf49",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 6 passed, 7 total"
+      ]
+    },
+    {
+      "name": "guardian_mismatch",
+      "log": "sha256:3483e99229969cc016cbb775ff84917d071c7e1c12c531f3a3c9c2a1ecc8643c",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 15 passed, 17 total"
+      ]
+    },
+    {
+      "name": "replacement_errors",
+      "log": "sha256:8c47b232534eac14ef5f4f26943c43016bbf6b107f9cfe03415e0121975fcd79",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 15 passed, 17 total"
+      ]
+    },
+    {
+      "name": "missing_replacement",
+      "log": "sha256:12e8b9086bac5c76c9805fadee188b4d329e37664b2699d41835aa4d685350ee",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 15 passed, 17 total"
+      ]
+    },
+    {
+      "name": "guardian_service_gate",
+      "log": "sha256:e6cfcbb2e6d0dd6c0e55339b15cf9487d47117bc74c32fbdc25774f940787b0a",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 16 passed, 17 total"
+      ]
+    },
+    {
+      "name": "incomplete_school_read",
+      "log": "sha256:f3f861e5427d4e1e8a0d2332015b34543a76ee5cca48d1f9db2ea2dc7aea54ae",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 14 passed, 15 total"
+      ]
+    },
+    {
+      "name": "malformed_grants",
+      "log": "sha256:6b7070a2c421e8b6fa88c325b0a334e55bc929ce399e883b48b92f323285da14",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       3 failed, 12 passed, 15 total"
+      ]
+    },
+    {
+      "name": "recovery_requirement",
+      "log": "sha256:7b1c254ac3dbe0a261c22e8b7ebde6059030075b5cee39246cc8994d613bd7b1",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 14 passed, 15 total"
+      ]
+    },
+    {
+      "name": "non_http_denial",
+      "log": "sha256:47d8cec18d6088e7ab1c6d42121d8f06f19a1072822728280eddfbe8e89d1f39",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 14 passed, 15 total"
+      ]
+    },
+    {
+      "name": "restore_descriptor",
+      "log": "sha256:d40dd909758549aee28708fb3f243b032d101ad3875a74c85e450c3a48854b1d",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 21 passed, 22 total"
+      ]
+    },
+    {
+      "name": "response_fallback",
+      "log": "sha256:3971768d3984a42ea8d33d33fb254e264df2149dc9d5320e42515b482170fc20",
+      "expected_exit": 1,
+      "summary": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       5 failed, 17 passed, 22 total"
+      ]
+    }
+  ]
+}

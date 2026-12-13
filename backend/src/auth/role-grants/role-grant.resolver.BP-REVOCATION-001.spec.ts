@@ -8,9 +8,14 @@ import {
   roleFromCeilingRef,
   STAFF_ASSIST_OPERATION_IDS,
 } from './first-school-role.catalogue';
-import { RoleGrantResolver } from './role-grant.resolver';
+import {
+  liveTenantSchoolRoleGrantRead,
+  RoleGrantResolver,
+} from './role-grant.resolver';
+import { LIVE_GRANT_PAGE_BUDGET } from './live-grant-pages.helper';
 import {
   ADMIN,
+  grantPrisma,
   grantStoreFake,
   NOW,
   OPERATOR,
@@ -26,6 +31,119 @@ import {
 
 const A = { tenantId: TENANT_A, organizationId: SCHOOL_A };
 const DAY = 86_400_000;
+
+describe('INV-AUTHZ-154 tenant-wide school grant ceiling read', () => {
+  const input = {
+    tenantId: TENANT_A,
+    principalId: STAFF,
+    roles: ['teacher'] as const,
+    now: NOW,
+  };
+
+  function reader() {
+    const db = grantStoreFake();
+    const prisma = grantPrisma(db);
+    jest
+      .spyOn(prisma.access_grant_revocations, 'findMany')
+      .mockImplementation(
+        jest.fn().mockImplementation(db.access_grant_revocations.findMany),
+      );
+    return { db, prisma };
+  }
+
+  it.each([{ tenantId: '' }, { principalId: '' }, { roles: [] }])(
+    'returns a complete empty answer without reading for %j',
+    async (missing) => {
+      const { db, prisma } = reader();
+      await expect(
+        liveTenantSchoolRoleGrantRead(prisma, { ...input, ...missing }),
+      ).resolves.toEqual({ rows: [], complete: true });
+      expect(db.access_grants.findMany).not.toHaveBeenCalled();
+      expect(db.access_grant_revocations.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reads all schools of only this tenant and principal, excluding revoked and non-current grants', async () => {
+    const { db, prisma } = reader();
+    for (const [id, over] of [
+      ['live-a', {}],
+      ['live-b', { organization_id: SCHOOL_A2 }],
+      ['foreign', { tenant_id: TENANT_B }],
+      ['other-principal', { principal_id: ADMIN }],
+      ['platform', { scope_kind: 'PLATFORM' }],
+      ['other-role', { role: 'finance_preparer' }],
+      ['inactive', { status: 'REVOKED' }],
+      ['future', { effective_from: new Date(NOW.getTime() + 1) }],
+      ['expired', { effective_to: NOW }],
+      ['revoked', {}],
+    ] as const) {
+      seedGrant(db, { id, principal_id: STAFF, role: 'teacher', ...over });
+    }
+    db.access_grant_revocations.rows.push({
+      tenant_id: TENANT_A,
+      grant_id: 'revoked',
+    });
+    // A revocation in another tenant cannot remove this tenant's live row.
+    db.access_grant_revocations.rows.push({
+      tenant_id: TENANT_B,
+      grant_id: 'live-a',
+    });
+    const answer = await liveTenantSchoolRoleGrantRead(prisma, input);
+    expect(answer.complete).toBe(true);
+    expect(answer.rows.map((row) => row.id)).toEqual(['live-a', 'live-b']);
+    expect(db.access_grants.findMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT_A,
+        principal_id: STAFF,
+        scope_kind: 'SCHOOL',
+        role: { in: ['teacher'] },
+        status: 'ACTIVE',
+        effective_from: { lte: NOW },
+        OR: [{ effective_to: null }, { effective_to: { gt: NOW } }],
+      },
+      select: expect.objectContaining({ id: true, organization_id: true }),
+      orderBy: { id: 'asc' },
+      take: 200,
+    });
+    expect(db.access_grant_revocations.findMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT_A,
+        grant_id: { in: ['live-a', 'live-b', 'revoked'] },
+      },
+      select: { grant_id: true },
+      take: 200,
+    });
+  });
+
+  it.each([false, true])(
+    'marks a capped read incomplete (all revoked=%s)',
+    async (revoked) => {
+      const { db, prisma } = reader();
+      const count = revoked ? 200 * LIVE_GRANT_PAGE_BUDGET : 200;
+      for (let i = 0; i < count; i += 1) {
+        const id = `grant-${String(i).padStart(5, '0')}`;
+        seedGrant(db, { id, principal_id: STAFF, role: 'teacher' });
+        if (revoked)
+          db.access_grant_revocations.rows.push({
+            tenant_id: TENANT_A,
+            grant_id: id,
+          });
+      }
+      const answer = await liveTenantSchoolRoleGrantRead(prisma, input);
+      expect(answer.complete).toBe(false);
+      expect(answer.rows).toHaveLength(revoked ? 0 : 200);
+      expect(db.access_grants.findMany).toHaveBeenCalledTimes(
+        revoked ? LIVE_GRANT_PAGE_BUDGET : 1,
+      );
+      if (revoked)
+        expect(db.access_grants.findMany.mock.calls[1][0].where).toMatchObject({
+          tenant_id: TENANT_A,
+          principal_id: STAFF,
+          id: { gt: 'grant-00199' },
+        });
+    },
+  );
+});
 
 function teacherAt(over: Record<string, unknown> = {}) {
   const db = grantStoreFake();

@@ -59,12 +59,23 @@ const mockValidatedBff = new WeakSet<object>();
 const OP = TENANT_PROVISION_OPERATION;
 const owner = testSigner('owner-point-10');
 const stranger = testSigner('not-in-the-boot-policy');
-const policy = testPolicy([
+const policy = testPolicy(
+  [
+    {
+      signer: owner,
+      roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'],
+    },
+  ],
   {
-    signer: owner,
-    roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'],
+    schema: bootPolicyV2.BOOT_POLICY_V2_SCHEMA,
+    control_plane_operations: [...bootPolicyV2.CONTROL_PLANE_V2_OPERATIONS],
+    runtime: {
+      profile_contract_digest: sha256Digest('point10-contract'),
+      bootstrap_baseline_digest: sha256Digest('point10-bootstrap-baseline'),
+      bootstrap_contract_digest: sha256Digest('point10-bootstrap-contract'),
+    },
   },
-]);
+);
 const policyBytes = JSON.stringify(policy);
 const POLICY_DIGEST = sha256Digest(policyBytes);
 const ARTIFACT = sha256Digest('running-artifact');
@@ -152,7 +163,15 @@ function boot(
   return {
     policy_bytes: policyBytes,
     anchor_digest: POLICY_DIGEST,
-    observation: testObservation(),
+    observation: testObservation({
+      catalogue_ids: new Set([
+        ...testObservation().catalogue_ids,
+        ...[
+          ...bootPolicyV2.CONTROL_PLANE_V2_ROUTES,
+          ...bootPolicyV2.CONTROL_PLANE_PREREQUISITE_ROUTES,
+        ].map(([method, path]) => `backend:${method} ${path}`),
+      ]),
+    }),
     catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: new Set([OP]) },
     target: TEST_TARGET,
     artifact_manifest_digest: ARTIFACT,
@@ -324,7 +343,60 @@ describe('Amendment 4 point 10: provisioning beyond the first school', () => {
   describe('only the gate decision of the real request lifts the rule at the guard', () => {
     const enabled = () => [row('ENABLED')];
 
-    it('refuses a handler the execution registry does not declare (today: every control-plane class route)', async () => {
+    it.each([
+      ['a foreign control-plane target', OP, 'foreign-target'],
+      [
+        'a non-control operation with CONTROL_PLANE execution',
+        PLAIN_OPERATIONS[0],
+        deploymentTargetKey(TEST_TARGET),
+      ],
+    ])(
+      'refuses BINDING_MISMATCH for %s',
+      async (_name, operationId, targetKey) => {
+        const entry = definition({
+          operation_id: operationId,
+          scope_kind: 'CONTROL_PLANE',
+          resolve: () =>
+            Promise.resolve({
+              scope: { kind: 'CONTROL_PLANE', target_key: targetKey },
+              surface_channel: body().surface_channel,
+              authentication: 'USER',
+              checks: 'PERMITTED',
+            }),
+        });
+        const bootSource = boot({
+          catalogue: {
+            digest: TEST_CATALOGUE_DIGEST,
+            ids: new Set([OP, ...PLAIN_OPERATIONS]),
+          },
+          execution: registry(entry),
+        });
+        const store = storeOf(enabled());
+        const generation = jest.spyOn(store, 'generation');
+        const deny = jest.fn((reason: string): never => {
+          throw new Error(reason);
+        });
+        const execution = await resolveExecutionBoundary(
+          bootSource.execution,
+          HANDLER,
+          platformRequest(),
+        );
+
+        await expect(
+          decideAdmission(
+            { boot: bootSource, store, deny },
+            operationId,
+            false,
+            execution,
+          ),
+        ).rejects.toThrow(new Error('BINDING_MISMATCH'));
+        expect(deny).toHaveBeenCalledTimes(1);
+        expect(deny).toHaveBeenCalledWith('BINDING_MISMATCH');
+        expect(generation).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses a handler the execution registry does not declare', async () => {
       await expect(
         admits(enabled(), boot({ execution: registry(null) })),
       ).resolves.toBe(false);

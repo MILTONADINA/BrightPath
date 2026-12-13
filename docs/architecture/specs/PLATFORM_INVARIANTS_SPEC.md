@@ -18255,3 +18255,47 @@ An incomplete receipt would claim custody acceptance against inconsistent files.
 **Enforced by:** `scripts/sign-owner-receipt.test.mjs` (full preview, pin and
 old-text refusals, rollback fault injection, wrong-key refusal, rejection-only
 edit and disposable-key signed-commit verification through the custody verifier).
+
+### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
+
+**Applies to:** the installed execution registry, release-authority operation
+gate and fence, and `CONTROL_PLANE_V2_ROUTES` (ADR-007 Amendment 4).
+
+**Normative:** In a release-restricted runtime, the six exact method/template
+bindings in `CONTROL_PLANE_V2_ROUTES` MAY execute only under the verified v2
+boot policy naming their control operations and the signed profile admitting
+the invoked build-catalogue id. A matching catalogue entry MUST be
+`RELEASE_CONTROL` / `CONTROL_PLANE`, authenticated as `CONTROL_PLANE`,
+`TCB_ONLY`, not deny-only, and carry the matching literal operation binding.
+The installed handler MUST resolve a live, unrevoked, tenant-less and
+school-less BFF principal to runtime `CONTROL_PLANE` scope for the installed
+deployment target. This runtime scope is NOT a new signed-profile scope:
+selection uses that target's existing `PUBLICATION` scope and the unchanged
+surface/channel, dependency, trust, window, uniqueness and fence checks.
+Request fields MUST NOT select a tenant, school, target or credential channel.
+Every route retains its own session/CSRF, live operator and operation-bound
+step-up checks; provisioning retains INV-AUTHZ-152. Membership in this adapter
+MUST NOT itself admit ingress, enable an operation, or consume a step-up.
+Other control-plane entries, prerequisites, callbacks, byte paths and jobs
+MUST remain undeclared by this adapter. V1 MUST NOT open these v2 operations.
+
+**Falsified by:** a signed-profile-admitted provisioning request with its bound
+step-up failing solely because its handler is undeclared; any other catalogue
+class or unlisted control binding becoming declared; a tenant-bearing
+execution identity being manufactured for provisioning; a missing/consumed or
+mismatched step-up reaching the provisioning service; or a profile omitting
+provisioning admitting its ingress.
+
+**Why:** the P10 production-mode HTTP probe found that signed-profile-admitted
+provisioning with a bound step-up was refused because the v2 control handler
+had no installed execution adapter. Declaring control routes too broadly, or
+manufacturing tenant scope to bypass that refusal, would turn an availability
+fix into unauthorized control-plane access. The retained HTTP and registry
+batteries prove the six literal bindings work while unlisted bindings, missing
+step-ups and profiles omitting provisioning remain refused.
+
+**Enforced by:**
+`backend/src/release-authority/adr007-control-plane-admission.http.spec.ts`
+(production-mode real Nest HTTP, real gate/fence/BFF/roles/step-up guards,
+signed fixture profiles, mocked stores and domain services), together with
+`signed-profile-opens.point10.spec.ts` and the execution-registry battery.

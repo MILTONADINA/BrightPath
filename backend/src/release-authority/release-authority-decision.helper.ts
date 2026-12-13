@@ -4,7 +4,11 @@ import {
   type CohortContext,
 } from './profile-selector.helper';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import { bootRuntimePins } from './boot-policy-v2.helper';
+import {
+  BOOT_POLICY_V2_SCHEMA,
+  bootRuntimePins,
+} from './boot-policy-v2.helper';
+import { controlPlaneOperation } from './control-plane-execution.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
 import type {
   ReleaseAuthorityAdmission,
@@ -74,6 +78,13 @@ export async function decideAdmission(
     return deps.deny('DEPLOYMENT_IDENTITY_UNKNOWN');
   if (!operationId || !catalogue.ids.has(operationId))
     return deps.deny('NOT_CATALOGUED');
+  const controlOperation = controlPlaneOperation(operationId);
+  if (
+    controlOperation &&
+    (verdict.policy.schema !== BOOT_POLICY_V2_SCHEMA ||
+      !verdict.policy.control_plane_operations.includes(controlOperation))
+  )
+    return deps.deny('NOT_ENABLED');
   const targetKey = deploymentTargetKey(target);
   let snapshot;
   try {
@@ -103,8 +114,13 @@ export async function decideAdmission(
     };
   }
   const scope = execution.identity.scope;
+  if (
+    scope.kind === 'CONTROL_PLANE' &&
+    (!controlOperation || scope.target_key !== targetKey)
+  )
+    return deps.deny('BINDING_MISMATCH');
   const actor =
-    scope.kind !== 'PUBLICATION'
+    scope.kind === 'TENANT' || scope.kind === 'SCHOOL'
       ? {
           tenant_id: scope.tenant_id,
           school_id: scope.kind === 'SCHOOL' ? scope.leaf_school_id : null,

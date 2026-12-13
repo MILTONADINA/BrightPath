@@ -185,12 +185,40 @@ test('P5b real ES256 session passes built backend verifier through public issuer
   const head = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const message = `${head}.${credentials.access_token.split('.')[1]}`;
   const legacy = `${message}.${createHmac('sha256', stack.values.JWT_SECRET).update(message).digest('base64url')}`;
-  const verifier =
-    "let s='';process.stdin.on('data',b=>s+=b);process.stdin.on('end',async()=>{const v=require('./dist/auth/supabase-token-verification.helper');for(const [name,token] of Object.entries(JSON.parse(s))){try{await v.verifyBffProviderToken(token,v.supabaseTokenSettings());console.log('P5B_VERIFIER '+name+' status=200')}catch(e){console.log('P5B_VERIFIER '+name+' status='+e.getStatus())}}})";
+  const verifier = `
+    const assert = require('node:assert/strict');
+    let input = '';
+    process.stdin.on('data', chunk => input += chunk);
+    process.stdin.on('end', async () => {
+      assert.equal(process.env.NODE_ENV, 'production');
+      assert.equal(process.env.AUTH_JWKS_VALIDATION, 'enforce');
+      const { sessions, sharedSecret } = JSON.parse(input);
+      // SEC-099: refusal must survive even an accidentally supplied legacy root.
+      process.env.SUPABASE_JWT_SECRET = sharedSecret;
+      const v = require('./dist/auth/supabase-token-verification.helper');
+      console.log('SEC099_RUNTIME NODE_ENV=production AUTH_JWKS_VALIDATION=enforce legacy_root_supplied=true');
+      for (const [name, token] of Object.entries(sessions)) {
+        for (const [surface, verify] of [
+          ['P5B_VERIFIER', v.verifyBffProviderToken],
+          ['SEC099_BEARER', v.verifySupabaseToken],
+        ]) {
+          try {
+            await verify(token, v.supabaseTokenSettings());
+            console.log(surface + ' ' + name + ' status=200');
+          } catch (error) {
+            console.log(surface + ' ' + name + ' status=' + error.getStatus());
+          }
+        }
+      }
+    });
+  `;
   // One-shot compiled backend module with normal production settings, no mocked fetch or private JWKS URL.
   const result = stack.dcInput(
     'verifier',
-    JSON.stringify({ asymmetric: credentials.access_token, legacy }),
+    JSON.stringify({
+      sessions: { asymmetric: credentials.access_token, legacy },
+      sharedSecret: stack.values.JWT_SECRET,
+    }),
     'run',
     '--rm',
     '--no-deps',
@@ -202,5 +230,7 @@ test('P5b real ES256 session passes built backend verifier through public issuer
   );
   assert.ok(result.includes('P5B_VERIFIER asymmetric status=200'));
   assert.ok(result.includes('P5B_VERIFIER legacy status=401'));
+  assert.ok(result.includes('SEC099_BEARER asymmetric status=200'));
+  assert.ok(result.includes('SEC099_BEARER legacy status=401'));
   console.log(result.trim());
 });

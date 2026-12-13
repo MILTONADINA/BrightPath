@@ -11811,6 +11811,46 @@ controls and negative credentials), registered in gate `[28]`;
 
 **Enforced by:** `backend/src/common/session-custody/login-budget-abuse.spec.ts` (real guard chain), `backend/src/common/session-custody/login-budget-account-ceiling.spec.ts` (familiar and unfamiliar addresses, the 50-per-24-hours bound, fact bounds), `backend/src/common/guards/login-budget-boot.helper.spec.ts` (boot refusal), `backend/src/auth/web-ceremonies/recovery-lifts-login-ceiling.spec.ts`, `backend/src/cache/postgres-throttler-peek.spec.ts`, `backend/src/common/session-custody/login-budget.helper.spec.ts`, `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`, `backend/src/auth-ceremonies/bp-identity-password-001-fr-002.spec.ts`, `backend/src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts`, `backend/src/auth-ceremonies/auth-abuse-budget-release.pglite.spec.ts` (charge and give-back SQL on a real engine), `backend/src/auth-ceremonies/recovery-budget-abuse.spec.ts` (durable recovery through the real service), `backend/src/cache/postgres-throttler.release.spec.ts`, `backend/src/common/session-custody/budget-ledger.helper.spec.ts`, `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts` (live-link bound and keyed issue budget)
 
+### INV-SEC-231 — Ceremony count configuration MUST have count-specific ceilings, not duration-sized bounds
+
+**Applies to:** the shared identity and BFF web-ceremony configuration readers
+and their link/budget stores (SEC-083), using the shared ceiling map in
+`backend/src/auth/web-ceremonies/ceremony-bounds.config.ts`.
+
+**Normative:** Each count budget MUST be validated against its approved
+count-specific ceiling before a configured ceremony can run. In particular,
+`BFF_CEREMONY_ISSUE_LIMIT` MUST be a positive integer no greater than 3:
+AUTH-CEREMONY-LIFETIMES approves three issues per account and purpose and
+permits upward staging calibration only for recovery lifetime and claim
+attempts, not issuance. Claim attempts remain capped at the database ceiling
+of 3; verification failures remain capped at 5. A present out-of-range value
+MUST refuse configuration/boot with an error naming the variable, without
+echoing its value, silently clamping, or substituting a default, even if
+another setting is absent. Missing configuration remains fail closed.
+
+Every accepted configuration MUST bound the live-link retirement read to
+at most 102 ids (issue limit minus one plus the 100-row retirement batch).
+The read MUST retain the existing oldest-first retirement and preserve
+unexpired links below the live bound. Duration sanity bounds MUST NOT be
+used as the sole upper bounds for counts.
+
+**Falsified by:** accepting issue limit 4 or 2592000, changing a configured
+count silently, using more than 102 ids per retirement read under an
+accepted configuration, or rejecting the approved issue limit of 3.
+
+**Why:** SEC-083 found that the generic 30-day bound also admitted 2592000
+issues, allowing a retirement read of millions of ids per request. Applying
+the approved count ceiling in the shared map closes both readers without
+clamping configuration or truncating the store below its live-link bound.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts` (ceiling+1/absurd-value refusal,
+all eight settings swept, all accepted issue counts and both link purposes),
+`backend/src/auth/web-ceremonies/ceremony-limits.config.spec.ts`,
+`backend/src/identity/identity-ceremony.config.spec.ts`, and
+`backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
+(oldest-first retirement/legacy convergence), collected by backend Jest.
+Removing the issuance ceiling MUST make the attack suite fail.
+
 ### INV-SEC-124 — One principal's request budget MUST hold across routes, and refusals and enumeration MUST leave a trace in the product's own records
 
 **Applies to:** `backend/src/common/guards/app-throttler.guard.ts`, `backend/src/common/filters/refusal-log.helper.ts`, `backend/src/common/security-signals/`, `backend/src/teacher/teacher-parents.controller.ts`

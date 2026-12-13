@@ -38,7 +38,9 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function dayNumber(day: string): number | null {
   if (!ISO_DAY.test(day)) return null;
   const ms = Date.parse(`${day}T00:00:00Z`);
-  return Number.isNaN(ms) ? null : Math.round(ms / DAY_MS);
+  // UTC midnight parses to an exact multiple of DAY_MS (JavaScript time has no leap seconds), so the quotient is
+  // already a whole day number; no rounding or float conversion is involved.
+  return Number.isNaN(ms) ? null : ms / DAY_MS;
 }
 
 /** Calendar day `YYYY-MM-DD` of a `@db.Date` value (Date at UTC midnight or string). */

@@ -2850,6 +2850,9 @@ echo "     SEC-072 / INV-SEC-234: an unused public-prefixed input must not be se
 node_test_floor 'portal environment projection canary and syntax policy' \
   scripts/portal-env-projection-canary.test.mjs 7
 [ $? -ne 0 ] && fail=1
+node_test_floor 'portal environment projection SEC-109 patrol' \
+  scripts/portal-env-projection-patrol-b76.test.mjs 7
+[ $? -ne 0 ] && fail=1
 node scripts/portal-env-projection-canary.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 secret canary fixture' scripts/g62-secret-canary.test.mjs 1

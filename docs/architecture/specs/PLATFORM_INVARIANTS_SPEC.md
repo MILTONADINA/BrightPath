@@ -12495,6 +12495,10 @@ MUST preserve explicit date construction and real asynchronous scheduling, run
 the real regression assertions and fail when the fixture's clock pin is removed.
 A fixed-expiry sweep MUST report its candidates and fail on any failing suite;
 its pattern-bounded scope MUST NOT be presented as an exhaustive absence proof.
+Source-driven candidate discovery MUST remain a structural census, separate from
+the behavioural proof. That proof MUST execute every returned suite and assert
+both the complete passing-suite count and one independent future-clock setup per
+suite; merely listing discovered tests MUST fail the proof (INV-VERIFY-024).
 
 **Falsified by:** a fixture silently becoming expired as the host calendar
 advances; the future attack passing after removal of the clock pin; or a clock
@@ -12520,6 +12524,12 @@ An import-free child-process wrapper alone does not establish product reachabili
 `backend/test/support/future-clock.cjs` in each Jest realm. Diagnostic local
 passes do not establish a canonical backend receipt. Mutation evidence is in
 `docs/audit/SEC-019-future-clock-20261212.md`.
+`backend/scripts/sec019-fixed-date-candidates.cjs` owns source-pattern inspection
+and its positive/negative census canaries. It is structural discovery, not a
+behavioural product assertion or an exemption. The collected wrapper invokes
+`backend/test/sec019-fixed-date-sweep.test.cjs`, which selftests that census and
+executes all returned product suites under the independent clock. These are
+supporting children of the collected spec, not independently registered gates.
 
 ### INV-VERIFY-161 — Journey read-back MUST cross the boundary it claims to prove
 

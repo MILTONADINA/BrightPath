@@ -12562,6 +12562,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/security/keys/rotate',
     tags: ['Security Keys and Supply Chain'],
   },
+  SecurityLockoutsController_list: {
+    method: 'GET',
+    path: '/api/v1/security/lockouts',
+    tags: ['Security'],
+  },
   SecurityLoginAttemptsController_failedCount: {
     method: 'GET',
     path: '/api/v1/security/login-attempts/failed-count',

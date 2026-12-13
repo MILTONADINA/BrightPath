@@ -656,6 +656,7 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
+
     // Amendment 4 adds nine decided controls/prerequisites and shifts the
     // finance boundary; none is added to the NOT_PROVEN exception set.
     // Owner ruling O10 added two catalogue entries (reissue, staff recovery
@@ -668,7 +669,11 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // still checked guard-decided or NOT_PROVEN by the cases in this file.
     // OWNER-INVITE-002 + A5 setup make N=148: one more existing guard-decided
     // binding enters the first half; neither new publication binding is exempted.
+    // Combined SEC-090/092 landing makes N=149; floor(N/2) stays 74.
+    // Measured declaration-order boundary: finance.credit.decide; no exception added.
     expect(GUARD_IDS.length).toBe(59);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
+    expect(GUARD_IDS).toContain('finance.credit.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

@@ -147,13 +147,16 @@ async function main() {
     docker('pull', 'postgres:17-alpine');
   }
   const census = censusSources();
+
   // 136 = 133 + item 20's two identity bindings + item 39's asset.alert.list.
   // 146 = 136 + the ten scheduler.* SCHEDULED_JOB entries (INV-AUTHZ-156).
   // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup.
-  assert.equal(census.operations.length, 148);
+  // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables.
+  assert.equal(census.operations.length, 149);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure.
   assert.equal(census.tables.length, 302);
+
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [
     'backend/prisma/schema.prisma',

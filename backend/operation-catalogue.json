@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f5758be1dcc27609bbc0ca6d6f3ef41db06cd7c5d5d524528895f9916847e03c",
-  "count": 3321,
+  "digest": "sha256:771a9437742628723371c7e8d49d65a9e8bd4cefe72f7988fff9238c4339b0ac",
+  "count": 3322,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17104,6 +17104,22 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/security-keys-supply-chain.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security/lockouts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security/lockouts",
+      "owning_module": "security",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AuditDisclosureGuard",
+        "RolesGuard",
+        "SecurityLockoutsGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security/security-lockouts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security/login-attempts/:userId",

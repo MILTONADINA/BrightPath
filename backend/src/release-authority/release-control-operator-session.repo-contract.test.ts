@@ -169,6 +169,18 @@ describe('release-control operator session and release ownership (PGlite)', () =
 
   const source = () => new ReleaseControlOperatorSessionSource(p(), clock);
 
+  it('boots the release-control schema with refresh-family defaults usable by Prisma', async () => {
+    const userId = await person();
+    const sid = await webSession(userId);
+    const session = await p().bff_sessions.findUniqueOrThrow({
+      where: { id: sid },
+    });
+    expect(session.user_id).toBe(userId);
+    expect(session.state).toBe('ACTIVE');
+    expect(session.consumed_refresh_hashes).toEqual([]);
+    expect(session.consumed_refresh_count).toBe(0);
+  });
+
   describe('D3 / R1: the operator-session source', () => {
     it.each([
       'owner-expiry',

@@ -3816,6 +3816,9 @@ import 'package:brightpath_api/src/model/security_keys_trusted_device_check_dto.
 import 'package:brightpath_api/src/model/security_keys_trusted_device_check_result_dto.dart';
 import 'package:brightpath_api/src/model/security_keys_trusted_device_dto.dart';
 import 'package:brightpath_api/src/model/security_keys_trusted_device_register_dto.dart';
+import 'package:brightpath_api/src/model/security_lockout_event_dto.dart';
+import 'package:brightpath_api/src/model/security_lockouts_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/security_lockouts_page_dto.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_enable_mfa200_response.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_regenerate_backup_codes200_response.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_verify_mfa200_response.dart';
@@ -9024,6 +9027,9 @@ part 'serializers.g.dart';
   SecurityKeysTrustedDeviceCheckResultDto,
   SecurityKeysTrustedDeviceDto,
   SecurityKeysTrustedDeviceRegisterDto,
+  SecurityLockoutEventDto,
+  SecurityLockoutsControllerList200Response,
+  SecurityLockoutsPageDto,
   SecurityMfaControllerEnableMfa200Response,
   SecurityMfaControllerRegenerateBackupCodes200Response,
   SecurityMfaControllerVerifyMfa200Response,

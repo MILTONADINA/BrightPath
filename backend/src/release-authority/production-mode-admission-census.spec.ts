@@ -122,6 +122,12 @@ const SCHOOL_SCOPE: TaggedProfileScope = {
   tenant_id: TENANT_ID,
   leaf_school_id: SCHOOL_ID,
 };
+// SEC-090/092 adds the first TENANT business read; the synthetic all-enabled
+// census must supply its own scope, never borrow a school's signed profile.
+const TENANT_SCOPE: TaggedProfileScope = {
+  kind: 'TENANT',
+  tenant_id: TENANT_ID,
+};
 const dir = mkdtempSync(join(tmpdir(), 'bp-production-census-'));
 const owner = testSigner('test-owner-1');
 const root = testSigner('test-recovery-root');
@@ -219,7 +225,10 @@ const fakeStore = {
     now: NOW,
   }),
   generation: async () => 0n,
-  cohortAssignments: async () => [selectionAssignment(SCHOOL_SCOPE)],
+  cohortAssignments: async () => [
+    selectionAssignment(SCHOOL_SCOPE),
+    selectionAssignment(TENANT_SCOPE),
+  ],
 };
 function allOperationsProfile(scope: TaggedProfileScope): SelectableManifest {
   const ids = RELEASE_CATALOGUE_ENTRIES.map((entry) =>
@@ -638,6 +647,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     });
     manifests = [
       allOperationsProfile(SCHOOL_SCOPE),
+      allOperationsProfile(TENANT_SCOPE),
       allOperationsProfile({ kind: 'PUBLICATION', publication_id: TARGET_KEY }),
     ];
     // Mount specific controllers before parameter catch-alls; the HTTP loop
@@ -839,12 +849,17 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     };
     const json = `${JSON.stringify(matrix, null, 2)}\n`;
     const md = markdown(rows);
+    // Authoring can target the canonical inventory explicitly; vendored inputs
+    // are then refreshed only by vendor-backend-jest-inputs.mjs --write.
+    const output = updateMode()
+      ? (process.env.PRODUCTION_CENSUS_OUTPUT ?? INVENTORY)
+      : INVENTORY;
     if (updateMode()) {
-      writeFileSync(`${INVENTORY}.json`, json);
-      writeFileSync(`${INVENTORY}.md`, md);
+      writeFileSync(`${output}.json`, json);
+      writeFileSync(`${output}.md`, md);
     }
-    expect(readFileSync(`${INVENTORY}.json`, 'utf8')).toBe(json);
-    expect(readFileSync(`${INVENTORY}.md`, 'utf8')).toBe(md);
+    expect(readFileSync(`${output}.json`, 'utf8')).toBe(json);
+    expect(readFileSync(`${output}.md`, 'utf8')).toBe(md);
     console.log(
       `PRODUCTION_CENSUS entries=${entries.length} requests=${rows.length} outcomes=${JSON.stringify(matrix.summary)}`,
     );

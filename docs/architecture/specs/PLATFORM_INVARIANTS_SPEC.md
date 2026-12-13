@@ -18047,3 +18047,38 @@ replacement), `apps/portal/src/lib/web-session/private-storage-coverage.test.ts`
 (complete fixed-key catalogue and dynamic private namespaces), and existing
 FR-018/G5.8 purge and registered-custody tests. Removing the private namespaces
 or reinstating student-resume custody separately fails the browser attack.
+
+### INV-AUTHZ-169 — Enabled portal screens MUST call only catalogued, profile-enabled backend operations
+
+**Applies to:** Portal route components mapped to release-profile journeys,
+their transitive local imports and shared application/layout dependencies.
+
+**Normative:** Every backend operation reachable from a screen a release
+profile enables MUST be catalogued and enabled by that profile. The static
+census MUST join generated client method/path bindings to the typed release
+catalogue, retain the screen, route and source file:line, and fail for
+`UNCATALOGUED` or `NOT-ENABLED` calls unless an exact, reasoned exception is
+explicitly recorded. An unresolved call is a finding, never an implicit pass.
+The exception list starts empty; findings MUST NOT be allowlisted merely to
+make the check pass. Proposed list A requirement membership is a static scope
+comparison only: it MUST NOT be presented as signed operation admission or
+runtime activation. Shared shell findings apply to every enabled screen.
+
+**Falsified by:** An enabled screen's call is changed to an uncatalogued
+generated operation and the check exits successfully, an unreasoned exception
+suppresses a finding, a profile row silently loses its screen mapping, or a
+draft profile is reported as activated by a static `OK` verdict.
+
+**Why:** Development-mode staging can serve bindings that release-restricted
+runtimes deny. A backend unmapped-binding ratchet alone does not establish
+that the first release's portal journeys can complete.
+
+**Enforced by:** `scripts/check-portal-release-calls.mjs` (static census exercised
+by the gate-collected suite),
+`scripts/check-portal-release-calls.test.mjs` (positive, negative and mutation
+proofs, gate `[6]`).
+
+Retained census and empty initial exception list:
+`docs/security/inventories/portal-release-calls.json`,
+`docs/security/inventories/portal-release-calls.md` and
+`docs/security/inventories/portal-release-calls.allow.json`.

@@ -475,6 +475,9 @@ echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.ba
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
 node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 9
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-169: portal release-call census detectors, retained inventory and mutation proof."
+node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 19
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"

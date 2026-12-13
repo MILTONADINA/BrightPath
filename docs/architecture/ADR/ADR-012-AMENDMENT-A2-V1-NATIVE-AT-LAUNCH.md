@@ -1,6 +1,6 @@
 # ADR-012 Amendment A2: Flutter at launch; accept the design before activation
 
-Status: DRAFT — NOT SIGNED
+Status: ACCEPTED BY THE OWNER 2026-12-13 CST — SIGNED
 Decision owner: Milton Adina. Only his signed commit accepts or rejects this draft.
 Source decision: owner, 2026-12-12 18:29 CST. Device order O17: owner, 2026-12-12.
 

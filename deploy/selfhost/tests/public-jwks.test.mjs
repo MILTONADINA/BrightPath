@@ -78,7 +78,7 @@ test('P5b foreign and null Origins are refused before the public-key exception',
   console.log('P5B_BOUNDARY public_jwks_foreign_origin=404 null_origin=404 exact_origin=200');
 });
 
-test('P5b admin, factor and recovery routes never pass through the public proxy', async () => {
+test('P5b unused ceremonies refuse and native recovery is opaque', async () => {
   for (const route of [
     'admin/users',
     'admin/users/example/factors',
@@ -94,12 +94,13 @@ test('P5b admin, factor and recovery routes never pass through the public proxy'
         method,
         headers: { 'CF-Connecting-IP': '192.0.2.1' },
       });
-      assert.equal(response.status, 404, `${method} ${route}`);
-      assert.equal(response.text, 'Not found');
+      const recovery = method === 'POST' && route === 'recover';
+      assert.equal(response.status, recovery ? 200 : 404, `${method} ${route}`);
+      assert.equal(response.text, recovery ? '{"message":"If the account exists, recovery instructions will be sent."}' : 'Not found');
       assert.equal(response.headers['www-authenticate'], undefined);
     }
   }
-  console.log('P5B_BOUNDARY admin=404 factors=404 recovery=404');
+  console.log('P5B_BOUNDARY admin=404 factors=404 recovery_post=200_opaque');
 });
 
 test('P5b exact path/method excludes suffixes and case variants; query is the same public read', async () => {

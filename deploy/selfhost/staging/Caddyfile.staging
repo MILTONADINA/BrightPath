@@ -75,12 +75,73 @@ https://bp-staging.localhost:18443 {
 		respond "Not found" 404
 	}
 
-	@supabase path /auth/v1/* /storage/v1/*
-	handle @supabase {
+	# INV-SEC-243: no provider CORS grant; native requests carry no Origin.
+	@provider_foreign_origin {
+		path /auth/v1/* /storage/v1/*
+		header Origin *
+		expression `{http.request.header.Origin} != "{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}" || !"{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}".matches('^https://[^/*]+$')`
+	}
+	handle @provider_foreign_origin {
+		respond "Not found" 404
+	}
+	# Public verification keys are credential-free, unlike every ceremony.
+	@public_jwks {
+		method GET
+		path_regexp public_jwks ^/auth/v1/\.well-known/jwks\.json$
+	}
+	handle @public_jwks {
 		reverse_proxy api-gw:8000 {
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	# Flutter: password/refresh, sign-out and recovery only.
+	# INV-SEC-241/242: all credential work crosses the persistent budget guard.
+	# SDK password/refresh responses include the user; no public GET user/settings.
+	@auth_write {
+		method POST
+		path_regexp auth_write ^/auth/v1/(token|logout|recover)$
+	}
+	handle @auth_write {
+		reverse_proxy provider-edge:8081 {
 			header_up X-Forwarded-For {remote_host}
 			header_up X-BP-Client-IP {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
 		}
+	}
+	@auth_denied path /auth/v1/*
+	handle @auth_denied {
+		respond "Not found" 404
+	}
+	# INV-SEC-240: consume an existing signed capability; never mint/list/manage.
+	@storage_download {
+		method GET HEAD
+		path_regexp storage_download ^/storage/v1/object/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+(&download=[^&]*)?$')`
+	}
+	handle @storage_download {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@storage_upload {
+		method PUT
+		path_regexp storage_upload ^/storage/v1/object/upload/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+$')`
+	}
+	handle @storage_upload {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@storage_denied path /storage/v1/*
+	handle @storage_denied {
+		respond "Not found" 404
 	}
 
 	@api path /api /api/*

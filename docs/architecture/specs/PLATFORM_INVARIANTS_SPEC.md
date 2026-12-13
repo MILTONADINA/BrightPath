@@ -8732,6 +8732,112 @@ test. It parses every discovered Caddyfile and exhausts provider-prefix case
 permutations, including bare and slash boundaries and preservation cases.
 Repository tests do not establish deployment.
 
+### INV-SEC-240 — Public Storage MUST expose byte-capability consumption only
+
+**Applies to:** every public production-stand-in/rehearsal Caddy table (SEC-088).
+
+**Normative:** Only GET/HEAD `/storage/v1/object/sign/{bucket}/{object}` and PUT
+`/storage/v1/object/upload/sign/{bucket}/{object}`, carrying one nonempty token
+query parameter, MAY reach Storage. The provider MUST still validate the exact
+signed capability. Bucket/object management, unsigned/public reads and writes,
+signing/minting, listing, transformations, TUS and S3 MUST terminate in a generic
+404 before the gateway or SPA. Path and object case MUST remain unchanged.
+
+**Falsified by:** any forbidden route/method reaching Storage or an unsigned,
+empty-token or duplicate-token request entering a signed-byte handler.
+
+**Why:** SEC-088 exposed provider bucket/object management and bucket/MIME
+metadata although the client only needs a backend-issued byte capability.
+
+**Enforced by:** gate `[71]` through `deploy/selfhost/tests/regression.sh`
+(`test_provider_public_surface`), exercising both actual Caddyfiles with hostile
+Storage requests and signed-transfer preservation controls. The Storage upstream
+in this route test is a stub, not a cryptographic capability acceptance proof.
+
+### INV-SEC-241 — Direct public password exchanges MUST have a persistent identity budget
+
+**Applies to:** direct native Auth at the production stand-in edge (SEC-058).
+
+**Normative:** Before provider password work, the public edge MUST reserve at
+most five attempts per NFKC/trim/lowercase email in a 900-second first-attempt
+window, independent of address rotation, spelling case or client limiter headers.
+Successful attempts also consume this conservative admission budget. Address
+(60/minute) and global (300/minute) admission MUST independently bound work;
+refresh MUST additionally have 10/address/300 seconds. Logout shares
+the address/global budgets; credential-free public JWKS is not a login attempt.
+Atomic persisted state MUST survive process restart, contain only keyed digests
+and counters, expire old entries and refuse rather than evict active budgets at
+the 10,000-row cap. At most 32 provider calls may be in flight. The guard MUST
+have no published port, database network or arbitrary upstream selector. BFF
+exchanges MUST retain the separate private transport and budgets of INV-SEC-196.
+
+**Falsified by:** 30 wrong passwords all reaching the provider, the sixth
+same-identity attempt being admitted, restart clearing a live budget, a public
+guard port, or client-chosen limiter attribution surviving Caddy.
+
+**Why:** SEC-058's 30 unthrottled password answers bypassed the BFF budget;
+GoTrue v2.197.0's fixed 30-request burst cannot supply the five-attempt boundary.
+
+**Enforced by:** gate `[71]` through `deploy/selfhost/tests/regression.sh`
+(`test_provider_public_surface` and `test_network_posture`), real pinned GoTrue
+password/refill/logout requests, restart tests, both public Caddyfiles and the
+network checker's hostile fixtures in `scripts/security-build-posture.py`.
+
+### INV-SEC-242 — Needed native provider recovery MUST acknowledge uniformly
+
+**Applies to:** public native provider ceremonies (SEC-060).
+
+**Normative:** Public provider routes MUST be derived from current Flutter
+credential calls, not an entire provider API. Flutter's
+`apps/flutter/lib/core/auth/auth_actions.dart` directly requests password recovery;
+for that exact POST `/auth/v1/recover` only, this clause supersedes INV-SEC-146's
+earlier blanket public-recovery refusal. It grants no native release activation.
+OTP, magiclink, signup, resend, admin, factors, OAuth and verification callbacks
+MUST still receive generic 404. Recovery MUST answer fixed 200/body/size after a
+250-ms acknowledgement timer without waiting for, or reflecting, provider
+existence, status, body, headers, mail delivery or timing. Recoveries MUST be
+bounded by identity (2/900 seconds), address (10/900 seconds), global (60/900
+seconds) and the provider-call concurrency cap; refusal MUST retain the same
+acknowledgement. The provider call has a five-second deadline and receives only
+the normalized email and an optional validated S256 PKCE challenge, never a
+client-selected redirect. This acknowledgement is
+not a delivery guarantee; SMTP failure must not reveal account existence.
+
+**Falsified by:** an unused ceremony reaching the provider, a client-required
+recovery being refused, or known/absent accounts producing different recovery
+status/body/size or provider-dependent acknowledgement latency.
+
+**Why:** SEC-060 exposed enumeration through unused provider ceremonies. The
+current Flutter recovery call also falsifies the earlier all-recovery refusal;
+closing unused routes must not silently disable a client-required ceremony.
+
+**Enforced by:** gate `[71]` through `deploy/selfhost/tests/regression.sh`
+(`test_provider_public_surface`) and its real-provider known/absent-account
+HTTP comparison on both Caddyfiles. Timing assertions bound the local response
+envelope, not a claim of statistical equivalence on hosted networks.
+
+### INV-SEC-243 — Provider Origin policy MUST be exact and fail closed
+
+**Applies to:** Auth/Storage at every public stand-in proxy (SEC-063).
+
+**Normative:** A supplied Origin MUST equal the configured HTTPS portal origin;
+wildcard/null/unconfigured/foreign origins MUST be refused before provider or
+SPA handlers, including preflights and public JWKS. Configuration MUST NOT turn
+`*` into an Origin glob. Origin-less native traffic MAY continue through the
+same credential/abuse controls. Upstream wildcard/reflected allow-origin and
+allow-credentials headers MUST be stripped. The same-origin portal needs no
+provider CORS grant; its Auth is mediated by the NestJS BFF under ADR-005.
+
+**Falsified by:** a foreign/null Origin reaching an enabled provider route or a
+wildcard/null provider CORS grant, including on an error or preflight response.
+
+**Why:** SEC-063 reproduced at the staging proxy while production already
+refused hostile origins; identical provider boundaries must survive overlays.
+
+**Enforced by:** gate `[71]` through `deploy/selfhost/tests/regression.sh`
+(`test_provider_public_surface`), testing hostile Origins against both actual
+Caddyfiles, a wildcard Storage upstream, real GoTrue and native/exact controls.
+
 ### INV-SEC-196 — Server-side provider exchanges MUST isolate external limiter budgets by principal
 
 **Applies to:** backend and Edge server-side exchanges with rate-limited

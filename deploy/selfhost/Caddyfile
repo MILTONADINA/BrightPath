@@ -79,8 +79,8 @@
 	# /rest/v1 (PostgREST) is deliberately not routed here: business data goes through NestJS only.
 	# PostgREST stays on the compose network for storage. The backend reaches it through SUPABASE_INTERNAL_URL
 	# (api-gw on the compose network), so its data calls never go through this public origin.
-	# SEC-F12: /auth/v1 (including the password grant on /auth/v1/token) is public because native clients and the
-	# backend's own BFF exchange (SUPABASE_URL = this origin) use it, so GoTrue's per-client rate limits must hold
+	# SEC-F12: the exact native credential routes below remain public. Backend BFF exchanges use the private
+	# api-gw transport (SEC-087), not this public origin. GoTrue's per-client limits remain a second backstop
 	# here. GoTrue applies them only when GOTRUE_RATE_LIMIT_HEADER names a header with a value (docker-compose.yml
 	# sets X-BP-Client-IP); a request without one is not limited at all. Caddy therefore overwrites X-BP-Client-IP
 	# with Cloudflare's CF-Connecting-IP (a client-sent value never survives) and refuses /auth/v1 requests that do
@@ -98,19 +98,16 @@
 		respond "Not found" 404
 	}
 
-	# SEC-060/062/063: explicit public Auth surface only. Ceremonies/admin/factors
-	# use the backend's internal transport; case variants never reach Studio.
+	# INV-SEC-243: no provider CORS grant; native requests carry no Origin.
 	@provider_foreign_origin {
 		path /auth/v1/* /storage/v1/*
 		header Origin *
-		not header Origin {$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}
+		expression `{http.request.header.Origin} != "{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}" || !"{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}".matches('^https://[^/*]+$')`
 	}
 	handle @provider_foreign_origin {
 		respond "Not found" 404
 	}
-	# P5b: server-side verifiers carry no edge client-address header. Publish only
-	# GoTrue's public keys, never the internal JWT_JWKS (which contains an HMAC key).
-	# Caddy matches path separately from query: ?x=1 is the same public-key read.
+	# Public verification keys are credential-free, unlike every ceremony.
 	@public_jwks {
 		method GET
 		path_regexp public_jwks ^/auth/v1/\.well-known/jwks\.json$
@@ -128,24 +125,15 @@
 	handle @auth_without_client_ip {
 		respond "client address required" 403
 	}
-	@auth_read {
-		method GET
-		path_regexp auth_read ^/auth/v1/(settings|user|\.well-known/jwks\.json)$
-	}
-	handle @auth_read {
-		reverse_proxy api-gw:8000 {
-			header_up X-Forwarded-For {header.CF-Connecting-IP}
-			header_up X-BP-Client-IP {header.CF-Connecting-IP}
-			header_down -Access-Control-Allow-Origin
-			header_down -Access-Control-Allow-Credentials
-		}
-	}
+	# Flutter: password/refresh, sign-out and recovery only.
+	# INV-SEC-241/242: all credential work crosses the persistent budget guard.
+	# SDK password/refresh responses include the user; no public GET user/settings.
 	@auth_write {
 		method POST
-		path_regexp auth_write ^/auth/v1/(token|logout)$
+		path_regexp auth_write ^/auth/v1/(token|logout|recover)$
 	}
 	handle @auth_write {
-		reverse_proxy api-gw:8000 {
+		reverse_proxy provider-edge:8081 {
 			header_up X-Forwarded-For {header.CF-Connecting-IP}
 			header_up X-BP-Client-IP {header.CF-Connecting-IP}
 			header_down -Access-Control-Allow-Origin
@@ -156,13 +144,34 @@
 	handle @auth_denied {
 		respond "Not found" 404
 	}
-	@storage path_regexp storage ^/storage/v1/
-	handle @storage {
+	# INV-SEC-240: consume an existing signed capability; never mint/list/manage.
+	@storage_download {
+		method GET HEAD
+		path_regexp storage_download ^/storage/v1/object/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+(&download=[^&]*)?$')`
+	}
+	handle @storage_download {
 		reverse_proxy api-gw:8000 {
 			header_up X-Forwarded-For {header.CF-Connecting-IP}
 			header_down -Access-Control-Allow-Origin
 			header_down -Access-Control-Allow-Credentials
 		}
+	}
+	@storage_upload {
+		method PUT
+		path_regexp storage_upload ^/storage/v1/object/upload/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+$')`
+	}
+	handle @storage_upload {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@storage_denied path /storage/v1/*
+	handle @storage_denied {
+		respond "Not found" 404
 	}
 
 	# Backend API. Every backend route sits under the api/v1 global prefix (backend/src/app-setup.ts).

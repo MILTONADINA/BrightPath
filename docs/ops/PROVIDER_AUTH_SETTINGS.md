@@ -60,20 +60,44 @@ Upstream source:
 [refresh implementation](https://github.com/supabase/auth/blob/v2.197.0/internal/tokens/service.go).
 Token and verify/OTP limiters have a hard-coded burst of 30; these values are
 refill rates, NOT a five-attempt account lockout. The outside-in probe therefore
-requires a rate refusal by 32 attempts, not by 5. Lowering refill rates does not
+retains its provider-only ceiling of 32 attempts. The public stand-in additionally
+requires refusal on attempt six under INV-SEC-241, independently of that probe's
+looser hosted-provider ceiling. Lowering refill rates does not
 remove the initial burst and can inconvenience shared school NATs. Cohort/NAT
 load measurement remains a release prerequisite, not proof from config tests.
 
 ### Public-route inventory and origins
 
-Caddy permits only GET `/auth/v1/settings`, `/auth/v1/user`,
-`/auth/v1/.well-known/jwks.json`, and POST `/auth/v1/token`, `/auth/v1/logout`.
-Password and refresh grants share token; SDK user hydration uses GET user;
-backend verification uses JWKS. Settings supports deployment inspection. All
-other Auth routes/methods return generic 404 `Not found`, including recovery,
+Caddy permits only GET `/auth/v1/.well-known/jwks.json`, and
+POST `/auth/v1/token`, `/auth/v1/logout`, `/auth/v1/recover`.
+Password and refresh grants share token and return the user in their responses;
+backend verification uses JWKS. Neither GET user nor settings is used by the
+current Flutter credential paths, so both are refused. All other Auth
+routes/methods return generic 404 `Not found`, including
 OTP, magiclink, resend, signup, invite, password update, callback, OAuth/SAML
-and factors. Unsupported case variants reach the portal fallback or 404, never
+and factors. Unsupported provider prefix case variants receive 404, never
 Studio; Envoy's own catch-all is a 404 without a Basic challenge.
+
+All credential work crosses the internal-only `provider-edge` sidecar before
+`api-gw`. It uses the pinned Node 24 runtime, no npm packages and a named SQLite
+budget volume. Password admission is five normalized-identifier attempts per
+900 seconds, plus independent source/global limits; attempts reserve before
+provider work, including successful attempts. State survives restart and stores
+only HMAC identifiers/counters plus its locally generated salt. Do not scale this
+singleton into independent budget stores, discard the volume during normal
+service recreation, publish its port or place it on the database/edge networks.
+An unavailable budget store fails closed. Recovery budgets are 2/identifier,
+10/source and 60/global per 900 seconds. Refresh is 10/source per 300 seconds;
+logout/password share 60/source/minute and 300/global/minute. At most 32
+upstream calls run concurrently; provider I/O has a five-second deadline.
+
+Storage exposes only signed byte consumption: GET/HEAD
+`/storage/v1/object/sign/{bucket}/{object}?token=...` (optional `download`) and
+PUT `/storage/v1/object/upload/sign/{bucket}/{object}?token=...`. Token presence
+is not authorization: Storage must validate the backend-issued signature. No
+public bucket/object administration, unsigned read/write, signing, list, TUS,
+S3 or image-transformation API is forwarded. The backend's private Storage
+transport and reservation/confirmation ownership are unchanged.
 
 Backend recovery/setup/factor ceremonies use the fixed server-configured
 `SUPABASE_INTERNAL_URL` transport, retaining the public issuer. Cleartext is
@@ -81,20 +105,47 @@ allowed only for `http://api-gw:8000` on the private compose network. No browser
 header can choose this target. Backend SDK clients already use the internal URL.
 No public client receives an administrative provider capability.
 
-Both Auth and Storage reject any supplied Origin other than exact
+Both Auth and Storage reject any supplied Origin other than exact HTTPS
 `BP_PORTAL_ORIGIN` (derived from `SITE_URL`); absent Origin admits native HTTP.
+The staging overlay supplies its own exact HTTPS origin. Wildcard, `null` and
+empty configuration cannot turn into an Origin glob or grant.
 Provider allow-origin/allow-credentials headers are stripped at the public
 proxy; the portal's authorized one-purpose byte transfers are same-origin.
 `null`, foreign origins and hostile preflights receive no CORS grant. This is
 not non-browser authentication: apikey, byte capability and backend
 authorization remain independently necessary.
 
-Same-shape native residual: `apps/flutter/lib/core/auth/auth_actions.dart:100`
-still calls provider recovery directly. It is deliberately refused by this
-allowlist, not silently re-enabled. Native recovery must be migrated to the
-NestJS recovery ceremony before enabling that journey; the native release
-profile remains disabled. No new client contract or native activation is granted
-by this task.
+Flutter's `apps/flutter/lib/core/auth/auth_actions.dart:100` calls recovery
+directly, so POST recovery is preserved under INV-SEC-242's narrow supersession
+of INV-SEC-146's earlier blanket refusal. It receives a fixed 200 JSON
+acknowledgement after a 250-ms timer, independent of provider existence,
+status/body/headers/timing or budget refusal. Eligible requests asynchronously
+send only the normalized email and an optional validated S256 PKCE challenge;
+no client-selected redirect is forwarded. This
+is not a delivery guarantee. Mail failure must not disclose existence. The
+native release profile and its unimplemented set-new-password destination remain
+disabled; no native activation is granted here. Portal recovery stays in NestJS.
+
+## DEPLOYMENT-PHASE — managed-host equivalents and explicit non-equivalents
+
+No hosted setting is changed by this repository work. The owner must retain
+sanitized effective-setting readbacks and outside-in receipts for the exact
+hosted project before claiming parity. A proxy in front of an otherwise reachable
+`*.supabase.co` origin does not close the direct-origin bypass.
+
+| Finding | Managed-host control / required owner action | Parity limit / acceptance proof |
+| --- | --- | --- |
+| SEC-088 | Keep every application bucket private (`public: false`) and retain closed `storage.objects` RLS. Use backend-only signing and exact short-lived signed upload/download URLs. A controlled gateway must expose only the GET/HEAD signed-download and PUT signed-upload routes above. | Bucket privacy/RLS do not hide the hosted bucket/TUS/S3/management routes. No equivalent hosted route-disable setting is established here. Direct-origin closure requires provider-supported ingress restriction or an explicitly accepted residual; prove forbidden routes never reach Storage, not merely that RLS refuses writes. |
+| SEC-058 | Auth rate-limit keys remain `rate_limit_token_refresh: 10`, `rate_limit_verify: 10`, `rate_limit_otp: 5`, `rate_limit_email_sent: 10`, in the units documented above. Retain closed signup and anonymous Auth. | These refill settings retain the provider's initial burst and do not implement the five-attempt normalized-identity budget. A provider-supported pre-password budget/private ingress equivalent is required before parity; prove attempt six is 429 under IP rotation and after guard restart. Do not claim that a refill reduction alone fixes 30 answers. CAPTCHA is a separate owner/native-compatibility decision, not silently enabled here. |
+| SEC-060 | Keep unapproved phone/OAuth/anonymous providers off, `disable_signup: true`, `mailer_autoconfirm: false`, `sms_autoconfirm: false`, plus the OTP/email ceilings above. Put required recovery through a uniformly acknowledging bounded gateway and refuse unused OTP/magiclink ceremonies. | No hosted Auth setting is established that normalizes status/body/size/timing for recovery or closes the direct origin. Redirect allowlists only govern destinations, not enumeration. Hosted direct-origin known/absent comparison and a supported restriction/owner residual decision are still required. |
+| SEC-063 | Configure the gateway's exact HTTPS portal Origin and strip provider CORS grants, preserving no-Origin native access. Keep Auth URL Configuration's Site URL and redirect allowlist exact as a separate redirect control. | Site URL/redirect allowlists and Storage bucket privacy are not a hosted provider CORS allowlist. No hosted Auth/Storage CORS-origin setting is established here. Obtain a supported provider-side control or record the direct-origin residual; retest hostile, `null`, wildcard and preflight Origins at the hosted origin itself. |
+
+Authoritative provider references for deployment review:
+https://supabase.com/docs/guides/auth/rate-limits,
+https://supabase.com/docs/guides/auth/redirect-urls and
+https://supabase.com/docs/guides/storage/buckets/fundamentals.
+These notes name configuration targets and missing equivalence, not a hosted
+configuration receipt or permission to change a hosted project.
 
 ## SEC-087 backend attribution and hosted capacity prerequisite
 

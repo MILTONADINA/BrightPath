@@ -1,10 +1,9 @@
 import type { Provider } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../communication/email/email.service';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import { INVITATION_POLICY_PORTS } from './identity-invitation.ports';
 import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
-import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery.adapter';
+import { inAppInvitationDelivery } from './invitation-in-app-delivery.adapter';
 
 /**
  * The one binding of the invitation policy ports, shared by every module that
@@ -13,19 +12,18 @@ import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery
  * second invitation mechanism or a second delivery path.
  *
  * OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store.
- * OWNER-INVITE-001: delivery emails the tenant invitation link through the
- * single email operation (LB-17), or writes the local capture file when
- * INVITATION_CAPTURE_ENABLED is set; without a portal origin it refuses and
- * the issue path withdraws the pending invitation (FR-020).
+ * OWNER-INVITE-001 / owner ruling O10 (email off): delivery is in-app. The
+ * issuing response carries the one-time link to the authenticated issuer
+ * (INV-SEC-218/219); nothing is mailed. A local capture file is a
+ * development-only alternative (INVITATION_CAPTURE_ENABLED). Without a valid
+ * portal origin delivery refuses and the pending invitation is withdrawn
+ * (FR-020).
  */
 export const INVITATION_POLICY_PORTS_PROVIDER: Provider = {
   provide: INVITATION_POLICY_PORTS,
-  useFactory: (prisma: PrismaService, email: EmailService) => ({
+  useFactory: (prisma: PrismaService) => ({
     ...roleGrantInvitationPorts(prisma),
-    ...invitationDeliveryBinding(
-      process.env,
-      invitationSetupDeliveryBinding(email, prisma, process.env),
-    ),
+    ...invitationDeliveryBinding(process.env, inAppInvitationDelivery()),
   }),
-  inject: [PrismaService, EmailService],
+  inject: [PrismaService],
 };

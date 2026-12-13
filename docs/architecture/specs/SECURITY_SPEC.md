@@ -402,9 +402,24 @@ the handle, so a replay carrying the spent handle is denied (401) without
 another provider call; a logout revokes the stored session idempotently, so a
 replay creates no session and issues no new handle; a login replay performs
 its own credential check and creates a further session, which expires with the
-absolute lifetime and is bounded by the login throttle. No other route inherits
-this exemption. Proof: the session-ceremony idempotency tests in
+absolute lifetime and is bounded by the login throttle. These three routes are
+the only session-ceremony routes that inherit this exemption; the one-time-link
+routes below are a separate, named class. Proof: the session-ceremony idempotency tests in
 `backend/src/auth/bff-web-session.http.spec.ts`.
+
+One-time-link exemption (owner ruling O10, email off; INV-SEC-218, INV-SEC-220,
+INV-SEC-221). Four authenticated routes return a one-time link to the staff
+member who asked for it, in the 201 body, and so carry `@SkipIdempotency()`
+(through `OneTimeLinkResponse`, which also sets `Cache-Control: no-store`):
+`POST /identity/invitations`, `POST /identity/invitations/:id/reissue`,
+`POST /platform/tenants/:tenantId/administrator-invitations` and
+`POST /identity/users/:userId/recovery-link`. The shared cache would store the
+token and replay it to a later caller. Each keeps its own durable replay
+control: an `intent_id` that answers a repeat with `link_shown: false` and no
+link, and, for the recovery link, an hourly cap of 3 per account. The token is
+never written to the cache, an audit row or a log. No other route inherits this
+exemption; a new route that returns a one-time secret must join this list and
+carry its own clause.
 
 Video-provider exemption (feature 72). Three routes also carry
 `@SkipIdempotency()` because the global response cache would store or replay

@@ -31,9 +31,11 @@ import {
   isUniqueViolation,
   relationshipRequestDigest,
 } from './learner-relationship-write.helper';
+import { invitationSetupUrl } from './invitation-setup-link-delivery.adapter';
 import type {
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationIssuedWithLinkDto,
 } from './dto/identity-invitation.dto';
 
 /**
@@ -53,6 +55,8 @@ export interface InvitationIssueContext {
 export interface InvitationIssueDeps {
   prisma: PrismaService;
   ports: InvitationPolicyPorts;
+  /** Validated https portal origin; without it no link is returned (INV-SEC-218). */
+  linkOrigin?: string | null;
 }
 
 function view(row: {
@@ -92,7 +96,7 @@ export async function issueIdentityInvitation(
   deps: InvitationIssueDeps,
   ctx: InvitationIssueContext,
   body: IdentityInvitationIssueDto,
-): Promise<IdentityInvitationIssuedDto> {
+): Promise<IdentityInvitationIssuedWithLinkDto> {
   const config = requireIdentityCeremonyConfig();
   if (!scopeCoversOrganization(ctx.scope, body.organization_id)) {
     throw new ForbiddenException('This action is not permitted.');
@@ -143,7 +147,7 @@ export async function issueIdentityInvitation(
         message: 'This intent is already bound to different request content.',
       });
     }
-    return view(prior);
+    return { ...view(prior), link_shown: false };
   }
   await assertInvitationQuota(deps.prisma, {
     tenantId: ctx.tenantId,
@@ -180,7 +184,15 @@ export async function issueIdentityInvitation(
     await withdrawUndelivered(deps.prisma, ctx, created.id);
     throw invitationNotIssued();
   }
-  return view(created);
+  // INV-SEC-218: the link exists only here, in this response; it is not
+  // stored, logged or audited, and a replay of the intent never returns it.
+  return deps.linkOrigin
+    ? {
+        ...view(created),
+        setup_link: invitationSetupUrl(deps.linkOrigin, token),
+        link_shown: true,
+      }
+    : { ...view(created), link_shown: false };
 }
 
 /**
@@ -207,20 +219,31 @@ export function invitationIssueDigest(
 export async function writePendingInvitation(
   tx: Pick<Prisma.TransactionClient, 'identity_invitations' | 'audit_logs'>,
   ctx: Pick<InvitationIssueContext, 'tenantId' | 'actorUserId'>,
-  body: IdentityInvitationIssueDto,
+  body: Omit<IdentityInvitationIssueDto, 'contact_email'> &
+    Partial<Pick<IdentityInvitationIssueDto, 'contact_email'>>,
   secret: {
     token: string;
     expiresAt: Date;
     digest: string;
     relationshipId: string | null;
+    /** Reissue copies the revoked row's digest; no plaintext address exists then. */
+    contactDigest?: string;
   },
 ): Promise<{ id: string; state: string; expires_at: Date; version: number }> {
+  const contactDigest =
+    secret.contactDigest ??
+    (body.contact_email === undefined
+      ? null
+      : digestInvitationContact(body.contact_email));
+  if (contactDigest === null) {
+    throw new Error('A pending invitation needs a contact or a contact digest');
+  }
   const row = await tx.identity_invitations.create({
     data: {
       tenant_id: ctx.tenantId,
       organization_id: body.organization_id,
       token_hash: hashInvitationToken(secret.token),
-      intended_contact_digest: digestInvitationContact(body.contact_email),
+      intended_contact_digest: contactDigest,
       capability_ceiling_ref: body.capability_ceiling_ref,
       purpose: body.purpose ?? 'staff',
       relationship_id: secret.relationshipId,

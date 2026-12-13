@@ -134,14 +134,21 @@ export async function deliverOwnerInvitation(
   >,
   written: WrittenOwnerInvitation,
 ): Promise<'sent' | 'failed'> {
-  const delivered = await ports.deliver({
-    tenantId: input.tenantId,
-    organizationId: input.organizationId,
-    invitationId: written.invitationId,
-    contactEmail: input.contactEmail,
-    token: written.token,
-    expiresAt: written.expiresAt,
-  });
+  // INV-SEC-219: the provisioning response carries no link, so an in-app port
+  // (no effect, 'sent' only means a link can be shown) would report a delivery
+  // that never happened. Withdraw instead; the operator issues the first
+  // administrator invitation through the platform route, whose response carries
+  // the one-time link (INV-SEC-218).
+  const delivered = ports.inApp
+    ? 'failed'
+    : await ports.deliver({
+        tenantId: input.tenantId,
+        organizationId: input.organizationId,
+        invitationId: written.invitationId,
+        contactEmail: input.contactEmail,
+        token: written.token,
+        expiresAt: written.expiresAt,
+      });
   if (delivered !== 'sent') {
     await withdrawUndelivered(
       prisma,

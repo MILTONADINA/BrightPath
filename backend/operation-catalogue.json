@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:adc2c7d9f50884292d66c15bec429c043d38cd56465156bf5f70ca3be994f87a",
-  "count": 3318,
+  "digest": "sha256:f5758be1dcc27609bbc0ca6d6f3ef41db06cd7c5d5d524528895f9916847e03c",
+  "count": 3321,
   "unclassified_count": 67,
   "operations": [
     {
@@ -4317,6 +4317,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/assets/journeys/asj-acquisition.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/assets/stores/alerts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/assets/stores/alerts",
+      "owning_module": "assets",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AssetJourneyAdmissionGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/assets/journeys/asj-alerts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/assets/stores/items",
@@ -33816,6 +33830,24 @@
       "source": "backend/src/identity/identity-invitations.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/identity/invitations/:id/reissue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/invitations/:id/reissue",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InvitationReissueCapabilityGuard",
+        "InvitationReissueGate",
+        "RecentReauthGuard",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/identity-invitation-reissue.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/identity/invitations/:id/revoke",
       "surface": "backend-http",
       "method": "POST",
@@ -33873,6 +33905,23 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/users/:userId/recovery-link",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecentReauthGuard",
+        "RecoveryAssistGate",
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/identity-recovery-assist.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/immunizations",

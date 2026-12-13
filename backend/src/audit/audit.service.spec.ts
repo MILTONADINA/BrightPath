@@ -3,6 +3,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuditService, type AuditLogParams } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
+import { asPrisma, asTx } from '../common/testing/prisma-double.spec-helper';
+import type { AuditFactInput } from './integrity/audit-fact.types';
 import { AuditExportService } from './audit-export.service';
 import { AuditVerifyService } from './audit-verify.service';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
@@ -137,6 +140,63 @@ describe('AuditService', () => {
         service.logAwait({ ...params, resourceType: 'Payment' }),
       ).rejects.toThrow('db down');
     });
+
+    it.each(['failClosed', 'tx', 'fact'] as const)(
+      'SEC-102: required audit errors preserve P2034 through logAwait: %p',
+      async (mode) => {
+        const original = new Prisma.PrismaClientKnownRequestError(
+          'Synthetic contention',
+          {
+            code: 'P2034',
+            clientVersion: Prisma.prismaVersion.client,
+          },
+        );
+        const persistence = {
+          audit_logs: {
+            create: jest.fn((_args: Prisma.audit_logsCreateArgs) => {
+              throw original;
+            }),
+          },
+        } satisfies {
+          audit_logs: Pick<Prisma.TransactionClient['audit_logs'], 'create'>;
+        };
+        const tx = asTx(persistence);
+        const prisma = asPrisma({
+          ...persistence,
+          $transaction: jest.fn(() => {
+            throw original;
+          }),
+        });
+        const strictAudit = new AuditService(prisma);
+        const fact: AuditFactInput = {
+          tenantId: 'tenant-1',
+          organizationId: 'school-1',
+          factClass: 'MUTATION',
+          catalogueOperationId: 'students.create',
+          principalType: 'USER',
+          principalId: 'user-1',
+          decision: 'ALLOWED',
+          reasonCategory: 'granted',
+        };
+        const opts =
+          mode === 'tx'
+            ? { tx }
+            : mode === 'fact'
+              ? { fact }
+              : { failClosed: true };
+        await expect(
+          strictAudit.logAwait(
+            {
+              tenantId: 'tenant-1',
+              userId: 'user-1',
+              action: 'CREATE',
+              resourceType: 'student',
+            },
+            opts,
+          ),
+        ).rejects.toBe(original);
+      },
+    );
 
     it.each([null, ''])(
       'refuses to persist an audit row whose tenant is %p (column is NOT NULL)',
@@ -437,9 +497,7 @@ describe('AuditService', () => {
 
   describe('log - fire and forget', () => {
     it('should not throw when DB persist fails', () => {
-      service['prisma'].audit_logs = {
-        create: jest.fn().mockRejectedValue(new Error('fail')),
-      };
+      mockPrismaService.audit_logs.create.mockRejectedValue(new Error('fail'));
       expect(() =>
         service.log({
           tenantId: 't1',

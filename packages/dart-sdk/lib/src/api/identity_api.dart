@@ -22,13 +22,17 @@ import 'package:brightpath_api/src/model/identity_contact_change_start_dto.dart'
 import 'package:brightpath_api/src/model/identity_context_select_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_accept_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_issue_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitation_reissue_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_revoke_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitations_controller_accept200_response.dart';
 import 'package:brightpath_api/src/model/identity_invitations_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/identity_invitations_controller_revoke200_response.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_establish_dto.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_revoke_dto.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_transition_dto.dart';
 import 'package:brightpath_api/src/model/identity_principal_binding_dto.dart';
+import 'package:brightpath_api/src/model/identity_recovery_assist_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/identity_recovery_link_issue_dto.dart';
 import 'package:brightpath_api/src/model/learner_relationships_controller_establish200_response.dart';
 import 'package:brightpath_api/src/model/learner_relationships_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/learner_relationships_self_controller_my_learners200_response.dart';
@@ -1164,6 +1168,115 @@ class IdentityApi {
     );
   }
 
+  /// Replace one pending invitation and show its new one-time link
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [identityInvitationReissueDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerIssue201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<IdentityInvitationsControllerIssue201Response>>
+      identityInvitationReissueControllerReissue({
+    required String id,
+    required IdentityInvitationReissueDto identityInvitationReissueDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/identity/invitations/{id}/reissue'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(IdentityInvitationReissueDto);
+      _bodyData = _serializers.serialize(identityInvitationReissueDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    IdentityInvitationsControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(IdentityInvitationsControllerIssue201Response),
+            ) as IdentityInvitationsControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IdentityInvitationsControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Accept one pending invitation once (generic refusal)
   ///
   ///
@@ -1385,9 +1498,9 @@ class IdentityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerIssue201Response] as data
+  /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerRevoke200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<IdentityInvitationsControllerIssue201Response>>
+  Future<Response<IdentityInvitationsControllerRevoke200Response>>
       identityInvitationsControllerRevoke({
     required String id,
     required IdentityInvitationRevokeDto identityInvitationRevokeDto,
@@ -1448,7 +1561,7 @@ class IdentityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    IdentityInvitationsControllerIssue201Response? _responseData;
+    IdentityInvitationsControllerRevoke200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1456,9 +1569,9 @@ class IdentityApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType:
-                  const FullType(IdentityInvitationsControllerIssue201Response),
-            ) as IdentityInvitationsControllerIssue201Response;
+              specifiedType: const FullType(
+                  IdentityInvitationsControllerRevoke200Response),
+            ) as IdentityInvitationsControllerRevoke200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1469,7 +1582,116 @@ class IdentityApi {
       );
     }
 
-    return Response<IdentityInvitationsControllerIssue201Response>(
+    return Response<IdentityInvitationsControllerRevoke200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Create a one-time password-reset link for a member of the school
+  ///
+  ///
+  /// Parameters:
+  /// * [userId]
+  /// * [identityRecoveryLinkIssueDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [IdentityRecoveryAssistControllerIssue201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<IdentityRecoveryAssistControllerIssue201Response>>
+      identityRecoveryAssistControllerIssue({
+    required String userId,
+    required IdentityRecoveryLinkIssueDto identityRecoveryLinkIssueDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/identity/users/{userId}/recovery-link'.replaceAll(
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(IdentityRecoveryLinkIssueDto);
+      _bodyData = _serializers.serialize(identityRecoveryLinkIssueDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    IdentityRecoveryAssistControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  IdentityRecoveryAssistControllerIssue201Response),
+            ) as IdentityRecoveryAssistControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IdentityRecoveryAssistControllerIssue201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

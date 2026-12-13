@@ -2532,6 +2532,88 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:identity.invitation.revoke',
   },
   {
+    // Owner ruling O10 (email off): replace a pending invitation whose one-time
+    // link was lost with a new one, in one transaction. Disabled until a signed
+    // profile admits this exact id (INV-SEC-221).
+    catalogue_operation_id: 'identity.invitation.reissue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/invitations/:id/reissue',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-REISSUE-001',
+    acceptance_ids: ['BP-INVITATION-REISSUE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: ['identity.invitation.issue', 'identity.invitation.revoke'],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the replacement invitation without its link; a stale expected_version is refused under the compare-and-set',
+    purpose:
+      'revoke one pending invitation and issue its replacement at the caller school in one transaction',
+    resource_scope:
+      'one invitation (path id) inside the caller tenant and the resolved school scope; contact, ceiling and purpose are copied from the revoked row',
+    duty_separation:
+      'the actor must hold the issue and the revoke capability and be an authorized grantor of the invitation ceiling',
+    projection:
+      'the replacement invitation id, state, expiry and version, and its one-time link once; never the token afterwards or the invitee address',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.invitation.reissue',
+  },
+  {
+    // Owner ruling O10 (email off): staff hand a one-time reset link to a member
+    // of their own school. Disabled until a signed profile admits this exact id
+    // (INV-SEC-220, INV-AUTHZ-154).
+    catalogue_operation_id: 'identity.recovery_link.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/users/:userId/recovery-link',
+    client_versions: [],
+    requirement_id: 'BP-IDENTITY-RECOVERY-ASSIST-001',
+    acceptance_ids: ['BP-IDENTITY-RECOVERY-ASSIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'each call retires the previous live reset link of the account and issues a new one; a lost response is recovered by calling again within the hourly cap of 3',
+    purpose:
+      'create one one-time password-reset link for an account of the caller school',
+    resource_scope:
+      'one account (path id) that is a profile of the caller tenant and holds a live grant at a leaf inside the caller school scope',
+    duty_separation:
+      'never the caller own account; refused when the account holds a grant the caller may not grant',
+    projection:
+      'the account id and the one-time link once; never stored, logged or audited',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.recovery_link.issue',
+  },
+  {
     catalogue_operation_id: 'access.role_grant.issue',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
@@ -4033,6 +4115,45 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  {
+    // Feature 58 FR-016 / O-58-8: item 39's row proof names
+    // BP-BLUEPRINT-0761-001. Listing this advisory read never admits it.
+    catalogue_operation_id: 'asset.alert.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assets/stores/alerts',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0761-001',
+    acceptance_ids: ['BP-BLUEPRINT-0761-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ASSET_STOCK_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'asset-journey-admission',
+      'school-administrator-role',
+      'tenant-school-predicate',
+      'read-only',
+      'report-throttle',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; re-request the page; no effect to replay',
+    purpose:
+      'show the school administrator advisory low-stock and 30-day expiry alerts from the stores ledger',
+    resource_scope:
+      'active store items and signed ON_HAND movements at the authenticated tenant and requested leaf organizationId, covered by a current admin role row at that school or tenant-wide',
+    duty_separation:
+      'read-only; school administrator role only; never orders, pays or changes stock',
+    projection:
+      'at most 100 alert rows per page with exact quantity and reorder-level strings, item identity/name/unit, lot, calendar expiry and days to expiry; pagination and source-scan truncation are explicit',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:asset.alert.list',
+  },
 ];
 
 /**

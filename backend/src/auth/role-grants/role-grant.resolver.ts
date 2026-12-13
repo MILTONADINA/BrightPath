@@ -138,6 +138,45 @@ export async function liveSchoolRoleGrantRead(
 }
 
 /**
+ * Every current SCHOOL role grant one principal holds anywhere in one tenant
+ * (INV-AUTHZ-154: the ceiling of an account is its highest grant at ANY school,
+ * not only the actor's). Tenant and principal predicates are explicit; nothing
+ * is read for another tenant. `complete` is false when the cap or page budget
+ * was reached, so the caller must refuse rather than decide from a partial read.
+ */
+export async function liveTenantSchoolRoleGrantRead(
+  client: RoleGrantClient,
+  input: {
+    tenantId: string;
+    principalId: string;
+    roles: readonly FirstSchoolRole[];
+    now: Date;
+  },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  if (!input.tenantId || !input.principalId || input.roles.length === 0) {
+    return { rows: [], complete: true };
+  }
+  return readLiveGrantPages({
+    cap: LIVE_ROLE_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: input.tenantId,
+          scope_kind: 'SCHOOL',
+          role: { in: [...input.roles] },
+          principal_id: input.principalId,
+          ...currentWindow(input.now),
+          ...afterId(after),
+        },
+        select: ROW_SELECT,
+        orderBy: { id: 'asc' },
+        take: LIVE_ROLE_GRANT_MAX,
+      })) as RoleGrantRow[],
+    keepLive: (page) => withoutRevoked(client, page, input.tenantId),
+  });
+}
+
+/**
  * A PLATFORM grant counts only while its principal's profile is live: present,
  * not archived and status 'active' (or the column default, NULL). A disabled,
  * suspended, archived or otherwise inactive operator profile never holds the

@@ -3,6 +3,7 @@ import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
 import { completeStepUp, stepUpDialog, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
+import { readInAppLink } from './list-a-in-app-link';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -27,8 +28,10 @@ import type { Locator, Page } from '@playwright/test';
  *   /identity/invitations  GET /identity/contexts (school picker), POST
  *                          /identity/invitations {intent_id, organization_id,
  *                          contact_email, capability_ceiling_ref} -> {id, state,
- *                          expires_at, version}; POST /identity/invitations/:id/revoke
- *                          {intent_id, expected_version}. The access picker offers
+ *                          expires_at, version, setup_link, link_shown} (the one-time
+ *                          link is shown once, INV-SEC-218; email is off, owner ruling
+ *                          O10); POST /identity/invitations/:id/revoke and /reissue
+ *                          {intent_id, expected_version} (INV-SEC-221). The access picker offers
  *                          the closed delegation `ceiling:<role>` (teacher, finance
  *                          preparer, finance approver); the backend re-checks the
  *                          inviter's live ceiling. The page revokes only the
@@ -92,10 +95,11 @@ async function issueInvitation(page: Page, email: string, { stepUpExpected }: { 
   if (stepUpExpected) await completeStepUp(page, 'admin', ROLE_GRANT_PURPOSE);
   else await stepUpIfAsked(page, issued);
   await expect(page.getByTestId('identity-live-region')).toHaveText(
-    'Invitation recorded. If the address can receive email, the person will get a link.',
+    'Invitation created. Copy the link now and give it to the person. It is shown once.',
     { timeout: 15_000 }
   );
   await expect(issued).toContainText('The link stops working on');
+  await readInAppLink(page, 'Invitation link');
   await expect(refusalTitle(page, 'This invitation was not sent')).toHaveCount(0);
   return issued;
 }
@@ -119,6 +123,29 @@ export function declarePeopleJourneys(): void {
         // First ROLE_GRANT action of this session: the server must ask for the step-up.
         const issued = await issueInvitation(page, `e2e-invite-${RUN}@example.com`, { stepUpExpected: true });
         await expect(issued.getByRole('button', { name: 'Revoke invitation' })).toBeEnabled();
+      });
+
+      test('BP-INVITATION-ISSUE-001 reissue: after the link is hidden the administrator replaces the pending invitation and is shown a different one-time link; the old invitation is revoked', async ({
+        adminPage: page,
+      }) => {
+        const issued = await issueInvitation(page, `e2e-reissue-${RUN}@example.com`, { stepUpExpected: false });
+        const first = await readInAppLink(page, 'Invitation link');
+        await issued.getByRole('button', { name: 'Hide link' }).click();
+        await expect(issued).toContainText('The link was already shown and cannot be shown again.');
+        await expect(page.getByLabel('Invitation link')).toHaveCount(0);
+
+        await issued.getByRole('button', { name: 'Reissue invitation' }).click();
+        const confirm = page.getByRole('dialog', { name: 'Replace this invitation?' });
+        await expect(confirm).toContainText('The old link will stop working');
+        await confirm.getByRole('button', { name: 'Reissue invitation' }).click();
+
+        const live = page.getByTestId('identity-live-region');
+        await stepUpIfAsked(page, page.getByLabel('Invitation link'));
+        await expect(live).toHaveText('Invitation created. Copy the link now and give it to the person. It is shown once.', {
+          timeout: 15_000,
+        });
+        const second = await readInAppLink(page, 'Invitation link');
+        expect(second, 'the replacement carries a new token').not.toBe(first);
       });
 
       test('BP-INVITATION-REVOKE-001: the administrator revokes a pending invitation after confirming; the server answers revoked and the revoke action is gone', async ({

@@ -1,4 +1,15 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { requestGrantPrincipalId } from '../common/request-identity';
+import { requireTenantId } from '../common/require-tenant-id';
+import { grantSchools } from '../auth/role-grants/school-capability-grants.helper';
+import { requestSchoolCapabilityGrants } from '../auth/role-grants/request-school-capability-grants.helper';
+import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { Inject, Optional } from '@nestjs/common';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
@@ -46,5 +57,66 @@ export class InvitationRevokeGate implements CanActivate {
   ) {}
   canActivate(context: ExecutionContext): boolean {
     return gate(context, this.release);
+  }
+}
+
+/** Not a list A operation: issue/revoke admission never enables reissue. */
+@Injectable()
+export class InvitationReissueGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
+
+  canActivate(): boolean {
+    assertRequirementAdmitted(
+      'BP-INVITATION-REISSUE-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
+    return true;
+  }
+}
+
+/**
+ * Reissue is a revoke plus an issue (INV-SEC-221), so the actor must hold BOTH
+ * capabilities. SchoolCapabilityGuard has already admitted the reissue capability
+ * and narrowed the school scope to the schools of that grant; this guard
+ * requires the issue and revoke capabilities and narrows the scope to the schools
+ * where the actor holds both. A role that holds one without the other, or the
+ * two at different schools, never reaches the handler.
+ */
+@Injectable()
+export class InvitationReissueCapabilityGuard implements CanActivate {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<SchoolCapabilityRequest>();
+    const grants = await requestSchoolCapabilityGrants(this.prisma, req, {
+      tenantId: requireTenantId(req.user?.tenant_id),
+      principalId: requestGrantPrincipalId(req),
+      capabilities: ['BP-INVITATION-ISSUE-001', 'BP-INVITATION-REVOKE-001'],
+    });
+    const issueSchools = new Set(
+      grantSchools(
+        grants.filter((g) => g.capability === 'BP-INVITATION-ISSUE-001'),
+      ),
+    );
+    const revokeSchools = new Set(
+      grantSchools(
+        grants.filter((g) => g.capability === 'BP-INVITATION-REVOKE-001'),
+      ),
+    );
+    const both = (req.organizationScope?.organizationIds ?? []).filter(
+      (id) => issueSchools.has(id) && revokeSchools.has(id),
+    );
+    if (both.length === 0) {
+      throw new ForbiddenException(
+        'The capability for this operation is not granted.',
+      );
+    }
+    req.organizationScope = { tenantWide: false, organizationIds: both };
+    return true;
   }
 }

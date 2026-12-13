@@ -37,25 +37,7 @@ export interface ReleaseAuthorityAdmission {
   stream_bound: { max_bytes: number; chunk_bytes: number } | null;
 }
 
-/**
- * Review F7: a handler that takes @Res()/@Next() writes the response itself,
- * so the fence interceptor cannot recheck before its first byte. Read from
- * Nest's route-argument metadata (RouteParamtypes RESPONSE=1, NEXT=2).
- */
-export function usesRawResponse(
-  controller: object | undefined,
-  handler: { readonly name: string } | undefined,
-): boolean {
-  if (!controller || !handler) return false;
-  const args = (Reflect.getMetadata(
-    '__routeArguments__',
-    controller,
-    handler.name,
-  ) ?? {}) as Record<string, unknown>;
-  return Object.keys(args).some(
-    (k) => k.startsWith('1:') || k.startsWith('2:'),
-  );
-}
+export { usesRawResponse } from './release-authority-response-ownership.helper';
 
 /**
  * Everything the gate trusts about this deployment, supplied through the

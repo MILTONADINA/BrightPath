@@ -70,6 +70,12 @@ export function linkIssueBudget(
     : null;
 }
 
+/** Caller hooks run inside the staff issue transaction (INV-SEC-220). */
+export interface StaffIssueHooks {
+  admit(tx: Prisma.TransactionClient): Promise<boolean>;
+  record(tx: Prisma.TransactionClient, linkId: string): Promise<void>;
+}
+
 export class CeremonyLinkStore {
   constructor(
     private readonly db: Db,
@@ -190,6 +196,61 @@ export class CeremonyLinkStore {
           },
           select: { id: true },
         });
+        return { token, linkId: row.id };
+      });
+    } catch {
+      throw ceremonyUnavailable();
+    }
+  }
+
+  /**
+   * INV-SEC-220: issue ONE link on behalf of staff (owner ruling O10, email
+   * off). Inside the same per-(account, purpose) advisory-locked transaction
+   * as every other issue: the caller's `admit` hook decides first (its own
+   * durable cap, never the anonymous issue count, so an outsider's requests
+   * cannot block staff), then every live link of the purpose is retired, one
+   * digest-only row is created, and `record` writes the caller's audit fact in
+   * that transaction. Returns the plaintext token once, or null when the
+   * caller does not admit.
+   */
+  async issueStaff(
+    userId: string,
+    ceremony: LinkCeremony,
+    origin: string,
+    nowMs: number,
+    hooks: StaffIssueHooks,
+  ): Promise<{ token: string; linkId: string } | null> {
+    const limits = this.limits;
+    const purpose = linkPurpose(ceremony);
+    const now = new Date(nowMs);
+    const token = createCeremonyToken();
+    try {
+      return await this.db.$transaction(async (tx: Tx) => {
+        await tx.$executeRaw(Prisma.sql`
+          SELECT pg_advisory_xact_lock(hashtextextended(${`ceremony-link:${userId}:${purpose}`}::text, 0))`);
+        if (!(await hooks.admit(tx))) return null;
+        await tx.bff_ceremony_links.updateMany({
+          where: {
+            user_id: userId,
+            purpose,
+            consumed_at: null,
+            invalidated_at: null,
+            expires_at: { gt: now },
+          },
+          data: { invalidated_at: now },
+        });
+        const row = await tx.bff_ceremony_links.create({
+          data: {
+            user_id: userId,
+            purpose,
+            token_digest: CeremonyLinkStore.digest(ceremony, token),
+            origin,
+            created_at: now,
+            expires_at: new Date(nowMs + linkLifetimeMs(ceremony, limits)),
+          },
+          select: { id: true },
+        });
+        await hooks.record(tx, row.id);
         return { token, linkId: row.id };
       });
     } catch {

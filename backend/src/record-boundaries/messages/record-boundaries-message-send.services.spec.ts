@@ -12,7 +12,8 @@ import {
   isSenderAssignedToClass,
 } from './message-class-audience.helper';
 import { RecordBoundariesMessageClassService } from './record-boundaries-message-class.service';
-import * as directModule from './record-boundaries-message-direct.service';
+import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
+import { resolveBlockSuppression } from '../../communication/user-block-rules.helper';
 
 jest.mock('../record-boundary-common.helper', () => ({
   ...jest.requireActual('../record-boundary-common.helper'),
@@ -28,8 +29,8 @@ jest.mock('./message-audience-revalidate.helper');
 jest.mock('./message-audience-snapshot.helper');
 jest.mock('./message-attachment-accept.helper');
 jest.mock('./message-class-audience.helper');
+jest.mock('../../communication/user-block-rules.helper');
 
-const { RecordBoundariesMessageDirectService } = directModule;
 const TENANT = 't-1';
 const SCHOOL = 's-1';
 const dispatcher = {} as never;
@@ -197,29 +198,7 @@ describe('RecordBoundariesMessageDirectService', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('refuses while blocking rules are undefined, after the admission check', () => {
-    const svc = new RecordBoundariesMessageDirectService(
-      mkPrisma() as never,
-      dispatcher,
-    );
-    expect(() => svc.send('a', TENANT, ['parent'], dto)).toThrow(
-      expect.objectContaining({
-        code: ErrorCode.MESSAGE_BLOCKING_RULES_UNDEFINED,
-      }),
-    );
-    expect(assertMessageSendAdmitted).toHaveBeenCalled();
-    expect(resolveMessageSenderScope).not.toHaveBeenCalled();
-  });
-
-  describe('once blocking rules are defined', () => {
-    beforeEach(() => {
-      jest.replaceProperty(
-        directModule,
-        'MESSAGE_BLOCKING_RULES_DEFINED',
-        true,
-      );
-    });
-
+  describe('after admission', () => {
     it('answers 404 for a school outside the sender scope', async () => {
       const svc = new RecordBoundariesMessageDirectService(
         mkPrisma() as never,
@@ -289,6 +268,12 @@ describe('RecordBoundariesMessageDirectService', () => {
           classId: null,
           excludedCount: 0,
         }),
+      );
+      expect(resolveBlockSuppression).toHaveBeenCalledWith(
+        tx,
+        TENANT,
+        'actor',
+        ['u-2'],
       );
       expect(prisma.$transaction).toHaveBeenCalledWith(
         expect.any(Function),

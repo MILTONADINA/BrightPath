@@ -48,6 +48,7 @@ export const ASSET_JOURNEY_OPERATIONS = [
   'asset.scan.intents',
   'asset.advisory.list',
   'asset.advisory.evaluate',
+  'asset.alert.list',
   // Legacy writers replaced by the journeys above.
   'legacy.asset.assign',
   'legacy.asset.unassign',

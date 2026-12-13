@@ -96,20 +96,25 @@ export type RecoveryAssistTx = RecoveryAssistReader &
  * transaction, after the per-account ceremony lock and under a SHARED
  * platform-grant lock. Every platform grant write holds that lock
  * exclusively, so a promotion committed before this point is seen here and
- * none can commit between this check and the link row. A refusal is RETURNED,
- * not thrown: the link store turns any throw into "unavailable", which would
- * replace the one 404 and the 403 (and their denial fact) with a 503.
+ * none can commit between this check and the link row. The authorization
+ * clock is read AFTER the lock (never earlier than the request's own), so a
+ * grant that took effect after the request started is live here. A refusal is
+ * RETURNED, not thrown: the link store turns any throw into "unavailable",
+ * which would replace the one 404 and the 403 (and their denial fact) with a
+ * 503.
  */
 export async function recheckRecoveryAssistTarget(
   tx: RecoveryAssistTx,
   ctx: InvitationIssueContext,
   userId: string,
+  clock: () => number = Date.now,
 ): Promise<RecoveryAssistTarget | HttpException> {
   await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock_shared(hashtextextended(${PLATFORM_GRANT_LOCK}, 0))`,
   );
+  const now = new Date(Math.max(ctx.now.getTime(), clock()));
   try {
-    return await resolveRecoveryAssistTarget(tx, ctx, userId);
+    return await resolveRecoveryAssistTarget(tx, { ...ctx, now }, userId);
   } catch (error) {
     if (error instanceof HttpException) return error;
     throw error;

@@ -323,6 +323,10 @@ function sqlOf(
 }
 
 describe('SEC-107 the target is re-checked inside the issuing transaction', () => {
+  // The re-check reads the wall clock after the lock: pin it to the fixture time.
+  beforeEach(() => {
+    jest.spyOn(Date, 'now').mockReturnValue(NOW.getTime());
+  });
   const duringIssue = (t: ReturnType<typeof build>, change: () => void) =>
     t.db.$transaction.mockImplementationOnce(
       async (fn: (tx: unknown) => unknown) => {
@@ -345,6 +349,30 @@ describe('SEC-107 the target is re-checked inside the issuing transaction', () =
       t.auditRows.filter((r) => r.action === 'identity.recovery_link.denied'),
     ).toHaveLength(1);
     expect(t.deliverLink).not.toHaveBeenCalled();
+  });
+
+  it('sees a promotion that took effect AFTER the request started: the clock is read after the lock', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      seedOperator(t.db, {
+        principal_id: STAFF,
+        effective_from: new Date(NOW.getTime() + 1_000),
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(NOW.getTime() + 2_000);
+    });
+    const { status } = await refusal(issue(t, STAFF));
+    expect(status).toBe(403);
+    expect(t.linkRows.rows).toHaveLength(0);
+    expect(issued(t)).toHaveLength(0);
+  });
+
+  it('never reads an earlier clock than the request: a clock behind the request keeps the request time', async () => {
+    const t = build();
+    duringIssue(t, () => {
+      jest.spyOn(Date, 'now').mockReturnValue(NOW.getTime() - 86_400_000 * 2);
+    });
+    const res = await issue(t, STAFF);
+    expect(res.link_shown).toBe(true);
   });
 
   it('answers the one 404, never "unavailable", when the account loses its school grant after the first check', async () => {

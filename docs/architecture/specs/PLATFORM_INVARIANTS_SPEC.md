@@ -17396,8 +17396,13 @@ committed before that point is seen, none can commit between the re-check
 and the link row, and a refusal there MUST answer the same 404 or 403 (and
 leave the same denial fact), never "unavailable" (SEC-107). The cases in
 `identity-recovery-assist.service.spec.ts` change the grant store as the
-transaction opens: a promotion to platform operator, a lost school grant,
-the lock order, and a failed read.
+transaction opens: a promotion to platform operator (also one that took
+effect after the request started, since the authorization clock is read
+after the lock and never earlier than the request's), a lost school grant,
+the lock order, and a failed read. The route's release gate is first and
+answers the one disabled response unless a signed profile admits the
+requirement with every global cell applying
+(`identity-recovery-assist.gate.spec.ts`).
 
 **Normative:** The capability is a closed set OUTSIDE list A (list A stays exactly 55 rows) and only the `school_administrator` role holds it. The route MUST answer in this order: release gate, role-grant capability, purpose-bound step-up, then target resolution. The target MUST be a profile of the actor's tenant AND hold a live school grant at a leaf inside the actor's school scope; an unknown id, another tenant's id, a sibling school's id and a member with no grant MUST answer ONE identical 404 (Prisma bypasses RLS, so both predicates are explicit). Only then: never the actor themself; the actor MUST be an authorized grantor of EVERY live grant the account holds at ANY school, the account MUST hold no platform grant, and an incomplete grant read refuses. The operation is a catalogue entry (USER class, TENANT_SCHOOL_RESOURCE) that no signed profile admits: its requirement id has an all-pending applicability row, so the route answers the uniform disabled response until the owner signs a profile that admits it. It adds no pre-principal operation id and does not widen the PRE_PRINCIPAL census.
 

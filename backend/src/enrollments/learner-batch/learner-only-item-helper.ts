@@ -15,10 +15,14 @@ export async function decideLearnerOnlyItem(
   ctx: LearnerBatchItemContext,
   item: Prisma.learner_batch_itemsGetPayload<object>,
 ): Promise<LearnerBatchItemDecision> {
-  // The number's unique key is tenant-wide. Probe existence only, including
-  // sibling schools and deleted rows, without reconciling on a person's name.
+  // INV-TENANCY-097: a tenant-wide unique key does not authorize reading a
+  // sibling school. Leave uniqueness collisions to the existing write handler.
   const existing = await tx.students.findFirst({
-    where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      admission_number: item.learner_number,
+    },
     select: { id: true },
   });
   const identityComplete = [

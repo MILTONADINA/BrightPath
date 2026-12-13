@@ -3585,6 +3585,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/auth/school-object-opacity.http.spec.ts`, `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts`, `backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts`, and the retained alias regression `backend/src/security/b60-review-session-alias-opacity.spec.ts`, registered in gate `[84]` of `scripts/ci-local-gates.sh`. HTTP proofs use real controllers and authorization guards with synthetic authentication and predicate-evaluating persistence; they are not staged or release evidence. The SEC-053 source did not enumerate every staged object route, so the alias proof does not close an unknown route catalogue.
 
+### INV-TENANCY-097 — Learner-number commit reads MUST stay inside the batch school
+
+**Applies to:** learner-batch per-item commits in learner-only and membership modes, and analogous learner-number import lookups.
+
+**Normative:** A student lookup by admission number MUST predicate the authorized batch tenant and school in the query itself. A tenant-wide uniqueness constraint MUST NOT authorize a sibling-school existence probe. Existing same-school conflict and membership rules MUST remain enforced, including deleted learners. A missing-identity item MUST NOT change from the ordinary fields-required refusal to learner-conflict merely because a sibling school owns that number. Database uniqueness constraints and the existing generic write-contention handler MUST remain intact; this clause does not promise that a cross-school duplicate number can be created or that write outcomes are indistinguishable from an unused number.
+
+**Falsified by:** removing either commit path's organization predicate and obtaining a sibling learner or a learner-conflict decision from that read; removing its tenant predicate and admitting a foreign-tenant learner; or bypassing same-school learner-only duplicate refusal.
+
+**Why:** R3-tenancy-01 (SEC-070 residual): validation was school-scoped, but both per-item commit branches still probed `(tenant_id, admission_number)` before deciding the outcome. Service-role Prisma bypasses RLS. The local regression confirms the read defect, not staging reachability past the published-policy gate.
+
+**Enforced by:** `backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts` (real commit helpers with predicate-evaluating in-memory student reads; both modes, sibling/foreign exclusion, absent/sibling missing-identity parity and same-school behavior; school-predicate-removal mutation proof). The normal backend Jest discovery includes this spec. Student creation is a test double, not proof of database uniqueness behavior or live deployment.
+
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 
 **Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.

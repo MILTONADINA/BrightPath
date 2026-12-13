@@ -12,6 +12,12 @@ import {
   DunningTenantDeps,
 } from './dunning-tenant-processor';
 import { reportClockOnlyPastDueRetired } from './lifecycle/saas-legacy-clock-retirement.helper';
+import { scheduledRunProgress } from '../release-authority/scheduled-run-context.helper';
+import {
+  expireScheduledSubscriptions,
+  SCHEDULED_EXPIRY_ITEMS,
+  SCHEDULED_SUBSCRIPTION_ITEMS,
+} from './subscription-lifecycle-bounded.helper';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -35,38 +41,43 @@ export class SubscriptionLifecycleService {
       // SaasPastDueService's recorded policy-versioned transition.
       await reportClockOnlyPastDueRetired(this.prisma, this.logger, now);
 
-      const expiredTrials = await this.prisma.tenant_subscription.updateMany({
-        where: {
-          status: {
-            in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],
-          },
-          trial_ends_at: { lt: now },
-        },
-        data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
-      });
-      if (expiredTrials.count > 0) {
-        this.logger.warn(
-          `Marked ${expiredTrials.count} trial subscription(s) as expired`,
-        );
-      }
-
-      const expiredCancelled = await this.prisma.tenant_subscription.updateMany(
-        {
+      const progress = scheduledRunProgress('subscription-lifecycle');
+      let expired = 0;
+      if (progress) {
+        expired = await expireScheduledSubscriptions(this.prisma, now);
+        if (expired === SCHEDULED_EXPIRY_ITEMS) progress.indeterminate = true;
+      } else {
+        const expiredTrials = await this.prisma.tenant_subscription.updateMany({
           where: {
-            status: SubscriptionStatus.CANCELLED,
-            cancel_at_period_end: true,
-            current_period_end: { lt: now },
+            status: {
+              in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],
+            },
+            trial_ends_at: { lt: now },
           },
           data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
-        },
-      );
-      if (expiredCancelled.count > 0) {
-        this.logger.log(
-          `Expired ${expiredCancelled.count} cancelled subscription(s) past period end`,
-        );
-      }
+        });
+        if (expiredTrials.count > 0) {
+          this.logger.warn(
+            `Marked ${expiredTrials.count} trial subscription(s) as expired`,
+          );
+        }
 
-      await this.processDunning(now);
+        const expiredCancelled =
+          await this.prisma.tenant_subscription.updateMany({
+            where: {
+              status: SubscriptionStatus.CANCELLED,
+              cancel_at_period_end: true,
+              current_period_end: { lt: now },
+            },
+            data: { status: SubscriptionStatus.EXPIRED, updated_at: now },
+          });
+        if (expiredCancelled.count > 0) {
+          this.logger.log(
+            `Expired ${expiredCancelled.count} cancelled subscription(s) past period end`,
+          );
+        }
+      }
+      await this.processDunning(now, SCHEDULED_SUBSCRIPTION_ITEMS - expired);
       await this.statusService.invalidateSubscriptionCaches();
       // The same external cron also activates approved principal transfers.
       // Run it last so a malformed legacy transfer cannot block billing state.
@@ -85,7 +96,7 @@ export class SubscriptionLifecycleService {
     }
   }
 
-  private async processDunning(now: Date): Promise<void> {
+  private async processDunning(now: Date, budget: number): Promise<void> {
     // Cursor-paginate the FULL past-due set: a fixed take:500 starved the tail
     // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
     // same 500 re-occupied the window) → some tenants never got their notice.
@@ -98,13 +109,15 @@ export class SubscriptionLifecycleService {
       sendDunningNotification: this.sendDunningNotification.bind(this),
     };
     const PAGE = 500;
-    let cursor: string | undefined;
+    const progress = scheduledRunProgress('subscription-lifecycle');
+    let cursor = progress?.dunning_cursor ?? undefined;
+    let processed = 0;
     for (;;) {
       const page = await this.prisma.tenant_subscription.findMany({
         where: { status: SubscriptionStatus.PAST_DUE },
         select: { tenant_id: true, current_period_end: true },
         orderBy: { tenant_id: 'asc' },
-        take: PAGE,
+        take: progress ? Math.min(PAGE, budget - processed) : PAGE,
         ...(cursor ? { skip: 1, cursor: { tenant_id: cursor } } : {}),
       });
       if (!page.length) break;
@@ -119,10 +132,17 @@ export class SubscriptionLifecycleService {
             `Dunning failed for tenant ${sub.tenant_id}: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
+        processed++;
+      }
+      if (progress && processed >= budget) {
+        progress.dunning_cursor = page[page.length - 1].tenant_id;
+        progress.indeterminate = true;
+        return;
       }
       if (page.length < PAGE) break;
       cursor = page[page.length - 1].tenant_id;
     }
+    if (progress) progress.dunning_cursor = null;
   }
 
   private async sendDunningNotification(

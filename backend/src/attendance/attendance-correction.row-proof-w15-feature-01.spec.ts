@@ -39,6 +39,48 @@ function recordedArgs(client: Record<string, any>) {
   return out;
 }
 
+function assertSchoolScope(calls: ReturnType<typeof recordedArgs>) {
+  for (const { model, method, arg } of calls) {
+    const scope = (arg.where ?? arg.data) as Record<string, unknown>;
+    expect({ model, tenant: scope.tenant_id }).toEqual({
+      model,
+      tenant: TENANT,
+    });
+    // Only the tenant-wide chain head is exempt, not arbitrary audit reads.
+    if (
+      model !== 'attendance_commits' &&
+      model !== 'classes' &&
+      !(
+        model === 'audit_facts' &&
+        method === 'findFirst' &&
+        JSON.stringify(arg) ===
+          JSON.stringify({
+            where: { tenant_id: TENANT },
+            orderBy: { sequence: 'desc' },
+            select: { sequence: true, hash: true },
+          })
+      )
+    ) {
+      expect({
+        model,
+        org: model === 'audit_logs' ? scope.school_id : scope.organization_id,
+      }).toEqual({
+        model,
+        org: model === 'audit_logs' ? 'school-1' : ORG,
+      });
+    }
+  }
+}
+
+it('rejects an injected tenant-only non-head audit lookup', () => {
+  const prisma = auditFactsFake();
+  prisma.audit_facts.findFirst({
+    where: { tenant_id: TENANT, audit_event_id: 'audit-1' },
+    select: { audit_event_id: true },
+  });
+  expect(() => assertSchoolScope(recordedArgs(prisma))).toThrow();
+});
+
 /**
  * features/feature-01 FR-016 (INV-TENANCY-001, INV-AUTHZ-022) over the real
  * attendance correction service: every attendance query and write carries the
@@ -126,31 +168,7 @@ describe('feature 01 FR-016 row proof', () => {
 
     const calls = recordedArgs(prisma);
     expect(calls.length).toBeGreaterThanOrEqual(6);
-    for (const { model, arg } of calls) {
-      const scope = (arg.where ?? arg.data) as Record<string, unknown>;
-      expect({ model, tenant: scope.tenant_id }).toEqual({
-        model,
-        tenant: TENANT,
-      });
-      // attendance_commits is keyed by (id, tenant) and carries the leaf on
-      // the row itself; `classes` is the lookup that RESOLVES the leaf, so it
-      // is tenant-predicated and returns the school. Every other read and
-      // write names both predicates explicitly.
-      // The audit chain head read is per tenant by design (feature 15 FR-002).
-      if (
-        model !== 'attendance_commits' &&
-        model !== 'classes' &&
-        !(model === 'audit_facts' && arg.where)
-      ) {
-        expect({
-          model,
-          org: model === 'audit_logs' ? scope.school_id : scope.organization_id,
-        }).toEqual({
-          model,
-          org: model === 'audit_logs' ? 'school-1' : ORG,
-        });
-      }
-    }
+    assertSchoolScope(calls);
     expect(
       prisma.attendance_corrections.create.mock.calls[0][0].data,
     ).toMatchObject({

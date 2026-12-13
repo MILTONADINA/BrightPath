@@ -64,8 +64,8 @@ function parseArgs(argv) {
   out.version = Number(out.version ?? '1');
   if (!Number.isInteger(out.version) || out.version < 1)
     refuse('Refusing: --version must be a positive integer');
-  if (out['boot-policy'] !== undefined && out['boot-policy'] !== 'v2')
-    refuse('Refusing: --boot-policy must be v2');
+  if (out['boot-policy'] !== undefined && !['v2', 'v3'].includes(out['boot-policy']))
+    refuse('Refusing: --boot-policy must be v2 or v3');
   return out;
 }
 
@@ -99,6 +99,7 @@ function loadBackend(root) {
     manifest: ra('manifest-admission.helper'),
     verifier: ra('boot-policy-verifier.helper'),
     v2: ra('boot-policy-v2.helper'),
+    v3: ra('boot-policy-v3.helper'),
     ownerReceipt: ra('owner-receipt.helper'),
     receipt: ra('boot-installation-receipt.helper'),
     probe: ra('production-boot-probe.helper'),

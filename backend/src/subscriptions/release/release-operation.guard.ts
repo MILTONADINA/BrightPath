@@ -15,6 +15,7 @@ import {
   admitOperation,
 } from './release-operation-catalogue';
 import { feature93Metrics } from './release-operation-metrics.helper';
+import { scheduledRequestAdmitted } from '../../release-authority/scheduled-control-plane-admission.helper';
 
 /**
  * Feature 93 per-operation admission (FR-002, FR-003, US-93.2).
@@ -32,6 +33,7 @@ export class ReleaseOperationGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (scheduledRequestAdmitted(context)) return true;
     const operationId = this.reflector.getAllAndOverride<string | undefined>(
       CATALOGUE_OPERATION_KEY,
       [context.getHandler(), context.getClass()],

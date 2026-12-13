@@ -17647,3 +17647,89 @@ requirement with every global cell applying
 **Why:** the O10 half "staff deliver reset links in-app" needs an authority narrower than a tenant administrator: an existence oracle or a takeover of a more senior account would turn a convenience into an escalation path.
 
 **Enforced by:** `backend/src/identity/identity-recovery-assist.service.spec.ts` (404 equality over four id classes, self refused before any ceiling read, ceiling, platform account; mutation per guard); `backend/src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts` (closed set, list A still 55, holder); `backend/src/identity/identity-FR-005-FR-008.spec.ts` (the requirement is not admitted); `backend/src/identity/identity-in-app-links-pipeline.spec.ts` (guard order and step-up mapping).
+
+### INV-AUTHZ-156 — Scheduled execution MUST use the same signed installed authority as HTTP
+
+**Applies to:** every compiled scheduler trigger and its CLI and HTTP transports.
+
+**Normative:** A schedule, local shell, deployment environment, role label or
+credential alone MUST NOT admit a job. Both transports MUST consult the same
+installed signed release authority before claiming work. Cross-tenant jobs
+MUST use a closed CONTROL_PLANE class with exact operation ids, server-derived
+scope and an exact-job scheduler credential, never a caller-selected tenant or
+a tenant-data-reading PUBLICATION baseline. A new boot-policy version MAY
+extend its closed control-plane list using the existing root-signed boot
+installation receipt; existing versions MUST remain refusing. No profile scope
+kind is added. Each admitted run MUST have a finite item bound, item-level
+idempotency and a control-plane audit receipt. Replay MUST NOT repeat effects;
+an uncertain interrupted effect MUST remain indeterminate for reconciliation.
+Unadmitted CLI execution MUST exit 1; HTTP MUST answer 404
+RELEASE.OPERATION.DISABLED. Practice proof MUST use throwaway practice keys,
+never owner signing material or an invented owner signature.
+
+**Falsified by:** either transport running an unadmitted job, a credential or
+environment switch widening admission, a replay repeating an effect, a run
+exceeding its declared item bound, or an admitted run leaving no receipt.
+
+**Decision:** ADR-007 Amendment 6 is Proposed; owner signing and deployment
+approval remain separate. Local implementation does not establish release
+readiness or close the hosted rehearsal gap without its required proof.
+
+**Why:** the 2026-12-10 and 2026-12-12 hosted rehearsals stopped at scheduler
+step 9: production refused every CLI job and the typed catalogue mapped none of
+their paths. Removing that refusal without shared signed admission would let a
+machine credential alone authorize cross-tenant work and unsafe retries.
+
+**Enforced by:** `backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
+`backend/src/release-authority/scheduled-run-receipt.spec.ts`,
+`backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts` and the
+owning-module regressions, discovered by the backend Jest runner. The shared
+`scheduled-control-plane-admission.helper.ts`,
+`ScheduledControlPlaneService` and both ingress adapters enforce the closed
+installed v3 policy, credential attestation and durable receipt before work.
+`scheduled-control-plane.practice.spec.ts` proves all ten CLI/HTTP refusals,
+practice-root admissions and replay isolation; its refusal cases fail when the
+shared admission check is removed. `scheduled-control-plane-bounds.spec.ts`
+ties every declared bound to the worker/query limits, with full-batch lifecycle,
+import, queue and notice regressions in the owning modules. G3.3, G3.6, G5.5,
+FR-007 and the TCB import-closure census retain their exact coverage and pins.
+These are deterministic local checks, not owner approval or release admission.
+
+### INV-AUTHZ-157 — Bounded lifecycle dunning MUST resume without starving tenants
+
+**Applies to:** admitted subscription-lifecycle scheduled runs.
+
+**Normative:** Scheduled lifecycle execution MUST bound the in-place
+trial/cancelled status updates and reuse the cursor-paginated past-due query; it MUST NOT
+introduce another cross-tenant subscription enumerator. Dunning MUST process at
+most 1000 tenants per run using the existing 500-row pages. Expiry MUST use a
+single atomic, locked in-place batch of at most 500 trial/trialing/cancelled
+subscriptions, sharing the 1000-item budget with dunning and reserving the
+existing 100-transfer ceiling within the declared 1100-item invocation bound.
+An expiry batch reaching its cap MUST record INDETERMINATE. A run reaching the dunning
+cap MUST record INDETERMINATE, not SUCCEEDED, and durably record the last tenant
+cursor in its control-plane terminal receipt. The next invocation MUST resume
+from the latest terminal receipt for the same installed target and operation,
+including across missed slots and process restarts. Exhaustion MUST clear the
+cursor so subsequent sweeps revisit earlier tenants. The cursor is internal
+control-plane progress, never a public response field or caller-selected scope.
+Queue draining MUST retain its absolute 1000-item ceiling even when both caller
+and stored policy request more work.
+
+**Falsified by:** a skipped past-due tenant across consecutive bounded runs,
+a capped lifecycle run reported as SUCCEEDED, another target's cursor being
+used, repeated effects on replay, or an oversized stored policy bypassing the
+absolute drain bound.
+
+**Why:** unbounded expiry updates can exceed the declared invocation budget
+before dunning starts; reserving a dunning page prevents expiry backlog from
+starving reminder progress, while durable cursors prevent later tenants from
+being skipped across bounded runs and process restarts.
+
+**Enforced by:** `backend/src/subscriptions/subscription-lifecycle-bounded.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane.practice.spec.ts`,
+`backend/src/release-authority/scheduled-control-plane-bounds.spec.ts`,
+`backend/src/queues/job-drain.cov.spec.ts`, and
+`node scripts/check-tenancy-invariants.mjs`. The queue test's oversized-policy
+case MUST fail when the absolute cap is removed.

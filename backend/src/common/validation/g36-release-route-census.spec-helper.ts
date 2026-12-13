@@ -54,6 +54,9 @@ export interface UnresolvedBinding {
 interface OpenApiDocument {
   paths: Record<string, Record<string, { operationId?: string }>>;
 }
+interface CompiledCatalogue {
+  operations: { id: string; surface: string; source: string }[];
+}
 
 const SOURCE_BY_TYPE: Partial<Record<number, ArgumentSource>> = {
   [RouteParamtypes.BODY]: 'body',
@@ -175,6 +178,12 @@ export async function resolveCatalogueBindings(): Promise<{
   unresolved: UnresolvedBinding[];
 }> {
   const doc = JSON.parse(readFileSync(OPENAPI_PATH, 'utf8')) as OpenApiDocument;
+  // Amendment 6: the ten internal cron bindings deliberately remain excluded
+  // from public OpenAPI. Their canonical compiled inventory names the source;
+  // findHandler still verifies the live verb/path, with no unresolved exemption.
+  const compiled = JSON.parse(
+    readFileSync(resolve(SRC_ROOT, '..', 'operation-catalogue.json'), 'utf8'),
+  ) as CompiledCatalogue;
   const resolved: ResolvedBinding[] = [];
   const unresolved: UnresolvedBinding[] = [];
   for (const entry of RELEASE_CATALOGUE_ENTRIES) {
@@ -186,7 +195,19 @@ export async function resolveCatalogueBindings(): Promise<{
       doc.paths[openApiPath]?.[verb.toLowerCase()]?.operationId;
     let found: FoundHandler | undefined;
     let file = '';
-    for (const candidate of operationId ? candidateFiles(operationId) : []) {
+    const internalSources =
+      entry.operation_class === 'SCHEDULED_JOB'
+        ? compiled.operations
+            .filter(
+              (operation) =>
+                operation.surface === 'backend-http' &&
+                operation.id === `backend:${entry.binding}`,
+            )
+            .map((operation) => resolve(SRC_ROOT, '..', '..', operation.source))
+        : [];
+    for (const candidate of operationId
+      ? candidateFiles(operationId)
+      : internalSources) {
       // Dynamic load: the census must read the live decorators of this file.
       found = findHandler(
         (await import(candidate)) as Record<string, unknown>,

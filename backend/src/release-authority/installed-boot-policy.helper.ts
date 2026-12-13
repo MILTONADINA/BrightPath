@@ -7,6 +7,10 @@ import {
   verifyBootPolicyV2,
 } from './boot-policy-v2.helper';
 import {
+  BOOT_POLICY_V3_SCHEMA,
+  verifyBootPolicyV3,
+} from './boot-policy-v3.helper';
+import {
   hasDuplicateJsonKeys,
   isPlainObject,
   sha256Digest,
@@ -26,6 +30,8 @@ export function verifyInstalledBootPolicy(
   ) {
     try {
       const value: unknown = JSON.parse(bytes);
+      if (isPlainObject(value) && value.schema === BOOT_POLICY_V3_SCHEMA)
+        return verifyBootPolicyV3(bytes, anchor, observed);
       if (isPlainObject(value) && value.schema === BOOT_POLICY_V2_SCHEMA)
         return verifyBootPolicyV2(bytes, anchor, observed);
     } catch {

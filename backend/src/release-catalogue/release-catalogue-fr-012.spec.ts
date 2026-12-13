@@ -4,6 +4,7 @@ import {
   missingBootRouteKinds,
 } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import { SCHEDULED_CONTROL_PLANE_JOBS } from '../release-authority/scheduled-control-plane.catalogue';
 import { evaluateCatalogueTotality } from './release-catalogue-startup.helper';
 import {
   buildGateIndex,
@@ -81,6 +82,10 @@ describe('FR-012 boot/meta routes carry an explicit class and boot rule', () => 
       const independent =
         e.deny_only !== true &&
         e.control_plane === undefined &&
+        // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
+        // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
+        // audit-integrity and tertiary-notice-dispatch require the separate verified TCB gate.
+        e.scheduled_control_plane === undefined &&
         e.operation_class !== 'GENERIC_SYNC' &&
         e.boot_rule !== undefined &&
         MANIFEST_INDEPENDENT_BOOT_RULES.has(e.boot_rule);
@@ -90,6 +95,23 @@ describe('FR-012 boot/meta routes carry an explicit class and boot rule', () => 
       });
     }
   });
+
+  it.each(SCHEDULED_CONTROL_PLANE_JOBS)(
+    'FR-012 $name cannot be admitted by a generic profile id or boot-rule label',
+    (job) => {
+      expect(
+        decideCatalogueGate({
+          binding: `GET ${job.path}`,
+          index,
+          admitted: new Set([job.operation]),
+        }),
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'NOT_ADMITTED',
+      });
+    },
+  );
 
   it('FR-012 version-policy, lead, authentication and callback routes are not implicitly public', () => {
     for (const binding of [

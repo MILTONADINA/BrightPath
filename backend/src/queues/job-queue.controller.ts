@@ -42,11 +42,20 @@ export class JobQueueController {
     // the whole backlog (function maxDuration is 300s; default budget 50s leaves
     // ample headroom and the next minute's cron picks up anything left).
     // Concurrent crons are safe — claim() uses FOR UPDATE SKIP LOCKED.
-    const budgetMs = Number(process.env.JOB_DRAIN_BUDGET_MS ?? 50_000);
-    const batch = Number(process.env.JOB_DRAIN_BATCH ?? 50);
+    const budgetMs = Math.min(
+      50_000,
+      Math.max(1, Number(process.env.JOB_DRAIN_BUDGET_MS) || 50_000),
+    );
+    const batch = Math.min(
+      50,
+      Math.max(1, Math.trunc(Number(process.env.JOB_DRAIN_BATCH) || 50)),
+    );
     // FR-006 work budget (deployment configuration; a versioned `job-drain`
     // schedule policy's max_work takes precedence when present).
-    const maxWork = Number(process.env.JOB_DRAIN_MAX_WORK ?? 0) || undefined;
+    const maxWork = Math.min(
+      1000,
+      Math.max(1, Math.trunc(Number(process.env.JOB_DRAIN_MAX_WORK) || 1000)),
+    );
     const [, result, bulkImports] = await Promise.all([
       (async () => {
         await this.provisioningAttempts.reconcilePending(batch);

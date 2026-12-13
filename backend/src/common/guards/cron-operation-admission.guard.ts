@@ -9,6 +9,11 @@ import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { isReleaseRestrictedRuntime } from './release-admission.guard';
+import {
+  scheduledJobForContext,
+  scheduledOperationDisabled,
+  scheduledRequestAdmitted,
+} from '../../release-authority/scheduled-control-plane-admission.helper';
 
 /**
  * FR-006 (feature 95): every cron/HTTP trigger names a catalogued operation and
@@ -66,6 +71,12 @@ export class CronOperationAdmissionGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (scheduledRequestAdmitted(context)) return true;
+    if (
+      scheduledJobForContext(context) &&
+      isReleaseRestrictedRuntime(process.env)
+    )
+      return scheduledOperationDisabled();
     const operation = this.reflector.getAllAndOverride<string | undefined>(
       CRON_OPERATION_KEY,
       [context.getHandler(), context.getClass()],

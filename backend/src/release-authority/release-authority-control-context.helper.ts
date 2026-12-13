@@ -1,5 +1,5 @@
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
+import { bootRuntimePins } from './boot-policy-v2.helper';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { practiceStackFindings } from './practice-release-stack.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
@@ -40,7 +40,7 @@ export function bootControlContext(
     observation,
   );
   if (!verdict.ok) return null;
-  const v2 = verdict.policy.schema === BOOT_POLICY_V2_SCHEMA;
+  const v2 = bootRuntimePins(verdict.policy) !== null;
   if (v2 && (!boot.observed_build || !boot.profile_contract)) return null;
   if (practiceStackFindings(verdict.policy, target, env).length > 0)
     return null;

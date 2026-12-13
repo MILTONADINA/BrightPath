@@ -32,6 +32,7 @@ export async function dispatchNotice(
   notice: NoticeRow,
   now: Date,
   result: TertiaryDispatchBatchResult,
+  claimedIds?: readonly string[],
 ): Promise<void> {
   const where = {
     tenant_id: scope.tenantId,
@@ -52,6 +53,7 @@ export async function dispatchNotice(
     facts,
     policy,
     now,
+    claimedIds,
   );
   result.denied += checked.denied;
   for (const delivery of checked.admitted) {

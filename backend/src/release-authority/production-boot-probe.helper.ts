@@ -22,7 +22,7 @@ import {
   PROFILE_MANIFEST_SCHEMA_DIGEST,
 } from './manifest-admission.helper';
 import type { ProductionBuildIdentityProbe } from './production-boot-policy.loader';
-import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
+import { bootRuntimePins } from './boot-policy-v2.helper';
 import { measureRuntimeBuild } from './runtime-build-measurement.helper';
 import {
   canonicalJson,
@@ -42,6 +42,8 @@ export const TCB_MODULES: Readonly<
   MANIFEST_VERIFIER: [
     'installed-boot-policy.helper',
     'boot-policy-v2.helper',
+    'boot-policy-v3.helper',
+    'scheduled-control-plane.catalogue',
     'boot-policy-verifier.helper',
     'manifest-admission.helper',
     'manifest-admission.helper-shape',
@@ -84,6 +86,18 @@ export const TCB_MODULES: Readonly<
     'release-authority-fence.interceptor',
     'release-authority-trust.helper',
     'profile-selector.helper',
+    'scheduled-control-plane-admission.helper',
+    'scheduled-run-context.helper',
+    'scheduled-control-plane.service',
+    'scheduled-run-receipt.helper',
+    // Amendment 6's decision inputs and refusal/credential helpers are part of
+    // the signed measurement, not new entries in the unmeasured-code ratchet.
+    '../common/errors/domain.exception',
+    '../common/errors/error-codes',
+    '../common/cron-authentication-health.helper',
+    '../common/scalar-text.helper',
+    '../release-catalogue/release-catalogue-binding.helper',
+    '../release-catalogue/release-catalogue.entries',
   ],
   CONTROL_PLANE_AUDIT_WRITER: [
     'release-authority-admission-write.helper',
@@ -161,8 +175,7 @@ export async function createProductionBootProbe(
           findings: ['PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE'],
         };
       const observed_build =
-        policy.schema === BOOT_POLICY_V2_SCHEMA &&
-        observation.build_provenance_digest
+        bootRuntimePins(policy) && observation.build_provenance_digest
           ? measureRuntimeBuild(
               options.artifactRoot ?? resolve(moduleDir, '..'),
               observation.build_provenance_digest,

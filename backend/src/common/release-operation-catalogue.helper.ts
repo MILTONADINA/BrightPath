@@ -135,6 +135,13 @@ export interface CatalogueEntry {
   };
   /** Retained feature-39 bindings are discovery only, never execution authority. */
   deny_only?: true;
+  /** Amendment 6: machine-only closed class; never profile-scope vocabulary. */
+  scheduled_control_plane?: {
+    purpose: null;
+    extra_authority: 'EXACT_JOB_SCHEDULER_CREDENTIAL';
+    period_seconds: number;
+    item_idempotency: string;
+  };
   /** Two aliases of one semantic operation share the id and these facts. */
   semantic_digest: string;
 }

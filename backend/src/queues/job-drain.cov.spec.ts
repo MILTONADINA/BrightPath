@@ -117,6 +117,40 @@ beforeEach(() => {
 });
 
 describe('JobDrainService.drain policy and outcomes', () => {
+  it.each([null, { enabled: true, version: 1, max_work: 100_000 }])(
+    'INV-AUTHZ-156 caps a perpetually nonempty drain at 1000 items with oversized caller work and stored policy %j',
+    async (policy) => {
+      jest.mocked(loadDrainPolicy).mockResolvedValue(policy);
+      const claim = jest.mocked(claimLeasedJobs);
+      claim.mockReset().mockImplementation((_prisma, options) =>
+        Promise.resolve(
+          Array.from({ length: options.limit }, (_, index) => ({
+            ...job({ id: `bounded-${claim.mock.calls.length}-${index}` }),
+            actor_user_id: null,
+            effect_id: 'effect-1',
+            schedule_run_id: null,
+            lease_token: 'lease-1',
+            lease_expires_at: new Date('2100-01-01'),
+          })),
+        ),
+      );
+      const { svc, p } = build();
+      const result = await svc.drain(50, {
+        budgetMs: 60_000,
+        maxWork: 100_000,
+      });
+      expect(result.processed).toBe(1000);
+      expect(p.email.process).toHaveBeenCalledTimes(1000);
+      expect(claim).toHaveBeenCalledTimes(20);
+      expect(
+        claim.mock.calls.reduce(
+          (total, [, options]) => total + options.limit,
+          0,
+        ),
+      ).toBe(1000);
+    },
+  );
+
   it('a policy that disables the drain claims nothing and reports the remaining pending count', async () => {
     (loadDrainPolicy as jest.Mock).mockResolvedValue({
       enabled: false,

@@ -16,6 +16,7 @@ import {
 import { bootReleaseAuthority } from './release-authority-boot.provider';
 import { ReleaseAuthorityBootInstallationStore } from './release-authority-boot-installation.service';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
+import { ScheduledControlPlaneService } from './scheduled-control-plane.service';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.service';
@@ -78,6 +79,7 @@ import {
     },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
+    ScheduledControlPlaneService,
     ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
     { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
@@ -88,6 +90,7 @@ import {
   exports: [
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
+    ScheduledControlPlaneService,
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
     ReleaseAuthorityProfileReader,

@@ -118,9 +118,17 @@ export class TertiaryNoticeDispatchService {
       });
       for (const noticeId of noticeIds) {
         const notice = notices.find((n) => n.id === noticeId);
+        const claimedIds = claimed
+          .filter((delivery) => delivery.notice_id === noticeId)
+          .map((delivery) => delivery.id);
         if (!notice || notice.state !== 'ISSUED') {
           const r = await tx.attendance_notice_deliveries.updateMany({
-            where: { ...where, notice_id: noticeId, state: 'PENDING' },
+            where: {
+              ...where,
+              notice_id: noticeId,
+              id: { in: claimedIds },
+              state: 'PENDING',
+            },
             data: {
               state: 'DENIED',
               denial_code: 'notice_withdrawn',
@@ -130,7 +138,15 @@ export class TertiaryNoticeDispatchService {
           countDenial(result, 'notice_withdrawn', r.count);
           continue;
         }
-        await dispatchNotice(this.adapters, tx, scope, notice, now, result);
+        await dispatchNotice(
+          this.adapters,
+          tx,
+          scope,
+          notice,
+          now,
+          result,
+          claimedIds,
+        );
       }
       await tx.audit_logs.create({
         data: {

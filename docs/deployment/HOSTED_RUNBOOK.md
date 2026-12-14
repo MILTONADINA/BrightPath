@@ -871,6 +871,23 @@ POST /api/v1/platform/tenants/provision
 {"owner_contact_email":"<intended-school-owner>","country_code":"<approved-country>","institution_type":"<approved-type>","institution_name":"<school-name>","legal_ack":true,"topology":"STANDALONE","intent_id":"<stable-uuid>"}
 ```
 
+PRACTICE, only after step 11's `step_up=proved`:
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" operator-provision
+node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
+```
+
+`operator-provision` posts a synthetic first school (`KE`, `k12`,
+`Practice First School`, an `.example` owner contact, `STANDALONE`, a new
+`intent_id` recorded in `provision-intent.public.json`) under a fresh
+`PLATFORM_TENANT_LIFECYCLE` step-up bound to that exact input through the
+image's own `provisioningBinding`. It is admitted by the boot policy's
+first-school condition (Amendment 4 point 7): the tenant table must be empty.
+Expected `REHEARSAL_PROVISION status=201`, then `lifecycle-state` with one
+school, one committed provision and one pending invitation; the SCHOOL
+administrator grant appears only after step 13's acceptance.
+
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
 Provisioning creates the tenant, standalone root/leaf school pair and pending
@@ -1921,7 +1938,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await closed;
     console.log('REHEARSAL_ATTACH_CLIENT stopped=true');
   }
-} else if (action === 'operator-login' || action === 'operator-step-up') {
+} else if (
+  action === 'operator-login' ||
+  action === 'operator-step-up' ||
+  action === 'operator-provision'
+) {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));
   const account = JSON.parse(
     readFileSync(join(run, 'operator.private.json'), 'utf8')
@@ -1978,7 +1999,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
             console.log(
               `REHEARSAL_OPERATOR_HTTP method=${method} path=${path} status=${r.statusCode} code=${json?.error?.code ?? json?.code ?? 'none'}`
             );
-            ok({ status: r.statusCode, data });
+            ok({
+              status: r.statusCode,
+              data,
+              code: json?.error?.code ?? json?.code ?? null,
+            });
           });
         }
       );
@@ -1988,6 +2013,39 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
       q.on('error', () => no(new Error('REHEARSAL_OPERATOR_TRANSPORT_FAILED')));
       q.end(body ? JSON.stringify(body) : undefined);
     });
+  // One fresh-TOTP, operation-bound elevation (sections 11 and 12).
+  const elevate = async (purpose, boundOperation, bindingOutput) => {
+    const { bindingId } = JSON.parse(
+      readFileSync(join(run, 'bootstrap-binding.public.json'), 'utf8')
+    );
+    // Never reuse the code used by provider bootstrap or a prior elevation.
+    await new Promise((ok) =>
+      setTimeout(ok, 30000 - (Date.now() % 30000) + 1000)
+    );
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = '';
+    for (const c of account.totpKey.toUpperCase().replace(/=+$/, ''))
+      bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+    const key = Buffer.from(
+      (bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))
+    );
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const h = createHmac('sha1', key).update(counter).digest();
+    const offset = h[h.length - 1] & 15;
+    const code = String(
+      (h.readUInt32BE(offset) & 0x7fffffff) % 1000000
+    ).padStart(6, '0');
+    const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
+      purpose,
+      bound_operation: boundOperation,
+      factor_ref: bindingId,
+      code,
+      ...JSON.parse(bindingOutput),
+    });
+    put('operator-session.private.json', session);
+    return elevated;
+  };
   if (action === 'operator-login') {
     const login = await call('POST', '/api/v1/auth/web-session/login', {
       email: account.email,
@@ -1999,6 +2057,52 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await call('GET', '/api/v1/auth/web-session/status');
     await call('GET', '/api/v1/auth/web-session/mfa/factors');
     console.log('REHEARSAL_OPERATOR_INGRESS login=true step_up=not-proved');
+  } else if (action === 'operator-provision') {
+    // Synthetic first school; never a real contact or institution.
+    const body = {
+      owner_contact_email: `school-owner@${project}.example`,
+      country_code: 'KE',
+      institution_type: 'k12',
+      institution_name: 'Practice First School',
+      legal_ack: true,
+      topology: 'STANDALONE',
+      intent_id: randomUUID(),
+    };
+    put('provision-intent.public.json', { intent_id: body.intent_id });
+    const binding = dc(
+      'provision-binding',
+      [
+        'exec',
+        '-T',
+        'backend',
+        'node',
+        '-e',
+        `
+let input='';process.stdin.on('data',b=>input+=b);process.stdin.on('end',()=>{
+const {provisioningBinding}=require('./dist/domain-persistence/tenant-provisioning-elevation.helper');
+const b=provisioningBinding(JSON.parse(input));
+console.log(JSON.stringify({idempotency_key:b.idempotencyKey,evidence_digest:b.evidenceDigest}));
+});`,
+      ],
+      { input: JSON.stringify(body) }
+    );
+    if (binding.code) process.exit(binding.code);
+    const elevated = await elevate(
+      'PLATFORM_TENANT_LIFECYCLE',
+      'control-plane:platform.tenant.provision',
+      binding.output
+    );
+    if (elevated.status !== 200) process.exit(1);
+    const provisioned = await call(
+      'POST',
+      '/api/v1/platform/tenants/provision',
+      body
+    );
+    put('operator-session.private.json', session);
+    console.log(
+      `REHEARSAL_PROVISION status=${provisioned.status} code=${provisioned.code ?? 'none'} state=${provisioned.data?.state ?? 'none'} organizations=${provisioned.data?.organization_ids?.length ?? 0}`
+    );
+    if (provisioned.status !== 201) process.exit(1);
   } else {
     const document = readFileSync(
       join(run, 'root/artifact-manifest.json'),
@@ -2032,36 +2136,11 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
       { input: JSON.stringify(body) }
     );
     if (binding.code) process.exit(binding.code);
-    const { bindingId } = JSON.parse(
-      readFileSync(join(run, 'bootstrap-binding.public.json'), 'utf8')
+    const elevated = await elevate(
+      'PLATFORM_RELEASE_CONTROL',
+      'control-plane:release-authority.admit-artifact',
+      binding.output
     );
-    // Never reuse the code used by provider bootstrap or a prior elevation.
-    await new Promise((ok) =>
-      setTimeout(ok, 30000 - (Date.now() % 30000) + 1000)
-    );
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let bits = '';
-    for (const c of account.totpKey.toUpperCase().replace(/=+$/, ''))
-      bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
-    const key = Buffer.from(
-      (bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))
-    );
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-    const h = createHmac('sha1', key).update(counter).digest();
-    const offset = h[h.length - 1] & 15;
-    const code = String(
-      (h.readUInt32BE(offset) & 0x7fffffff) % 1000000
-    ).padStart(6, '0');
-    const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
-      purpose: 'PLATFORM_RELEASE_CONTROL',
-      bound_operation: 'control-plane:release-authority.admit-artifact',
-      password: account.password,
-      factor_ref: bindingId,
-      code,
-      ...JSON.parse(binding.output),
-    });
-    put('operator-session.private.json', session);
     if (elevated.status !== 200) process.exit(1);
     const admitted = await call(
       'POST',

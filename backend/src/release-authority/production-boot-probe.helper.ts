@@ -74,6 +74,9 @@ export const TCB_MODULES: Readonly<
     'release-authority-admission.service',
     // Split out of the admission service (same code, same component): it must stay measured.
     'release-authority-admission-run.helper',
+    // INV-SEC-263: the typed admission refusals the run helper value-imports are
+    // part of the same engine, so they are measured too (never allowlisted).
+    'release-authority-admission-failure.helper',
     'release-authority-store.service',
     'release-authority-transition.helper',
     'release-authority-boot-installation.service',

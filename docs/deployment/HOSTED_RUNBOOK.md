@@ -175,7 +175,10 @@ node "$RUN/rehearsal.mjs" "$RUN" build
 
 Expected: image export and `REHEARSAL_COMMAND action=build exit_code=0`. The
 command is
-`nice -n 10 docker build --tag <own-project>:candidate --file backend/Dockerfile.selfhost backend`.
+`nice -n 10 docker build --tag <own-project>:candidate --file backend/Dockerfile.selfhost backend`,
+then `nice -n 10 docker build --tag <own-project>:provider-edge deploy/selfhost/provider-edge`
+(the persistent provider credential budget guard that Caddy routes credential
+writes through, INV-SEC-241/242).
 It compiles with the image's pinned toolchain and checks the build catalogue;
 its `.dockerignore` excludes env files. The release root must be measured over
 THAT image's `/app/dist`, not a stale workstation build. No shared image tag is
@@ -1337,11 +1340,20 @@ if (action === 'init') {
   );
   delete config['x-logging'];
   config.name = project;
-  const kept = ['db', 'auth', 'rest', 'storage', 'api-gw', 'backend', 'caddy'];
+  const kept = [
+    'db',
+    'auth',
+    'rest',
+    'storage',
+    'api-gw',
+    'backend',
+    'provider-edge',
+    'caddy',
+  ];
   for (const name of Object.keys(config.services))
     if (!kept.includes(name)) delete config.services[name];
   config.volumes = Object.fromEntries(
-    ['db-config', 'db-data', 'storage-data'].map((k) => [
+    ['db-config', 'db-data', 'storage-data', 'provider-edge-budgets'].map((k) => [
       k,
       { name: `${project}_${k}` },
     ])
@@ -1394,6 +1406,9 @@ if (action === 'init') {
     },
   ];
   config.services.backend.image = `${project}:candidate`;
+  // Caddy sends provider credential writes through this persistent budget
+  // guard (INV-SEC-241/242); the practice stack keeps it, from its own image.
+  config.services['provider-edge'].image = `${project}:provider-edge`;
   Object.assign(config.services.backend.environment, {
     NODE_ENV: 'production',
     AUTH_JWKS_VALIDATION: 'enforce',
@@ -1496,6 +1511,16 @@ if (action === 'init') {
     'backend/Dockerfile.selfhost',
     'backend',
   ]).code;
+  if (!process.exitCode)
+    process.exitCode = cmd('build-provider-edge', 'nice', [
+      '-n',
+      '10',
+      'docker',
+      'build',
+      '--tag',
+      `${project}:provider-edge`,
+      'deploy/selfhost/provider-edge',
+    ]).code;
 } else if (action === 'core') {
   process.exitCode = dc('core', [
     'up',
@@ -2133,6 +2158,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '--no-build',
     '--no-deps',
     'backend',
+    'provider-edge',
     'caddy',
   ]).code;
 } else if (action === 'backend-diagnostic') {

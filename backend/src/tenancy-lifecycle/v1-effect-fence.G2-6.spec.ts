@@ -188,7 +188,7 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
  * restricted after issue refuses acceptance inside the transaction").
  */
 const PRE_PRINCIPAL_EFFECTFUL_ROUTES: ReadonlyArray<
-  readonly [string, string, { prototype: object }, string]
+  readonly [string, string, typeof RecoveryCeremonyController, 'completeSetup']
 > = [
   [
     'BP-INVITATION-ACCEPT-001',
@@ -456,15 +456,10 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
       controller,
       method,
     ] of PRE_PRINCIPAL_EFFECTFUL_ROUTES) {
-      const handler = Reflect.get(controller.prototype, method) as object;
-      expect(handlerBindings(controller as never, handler as never)).toEqual([
-        binding,
-      ]);
+      const handler = controller.prototype[method];
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
       expect(
-        reflector.getAllAndOverride(IS_PUBLIC_KEY, [
-          handler as never,
-          controller as never,
-        ]),
+        reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
       ).toBe(true);
       // Never also pinned as a principal-fenced route.
       expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);

@@ -43,6 +43,22 @@ test('SEC-122 a refused admission charges no scope, not even the narrower ones',
   assert.equal(admitted(budget, 60, (i) => password('203.0.113.7', `other${i}@example.test`)), 55);
 });
 
+test('SEC-122 a scope named twice in one request is charged twice and checked against both charges', () => {
+  const budget = openBudget(':memory:');
+  const twice = [['source', '203.0.113.7', 1, 60], ['source', '203.0.113.7', 1, 60]];
+  assert.equal(budget.admit(twice), false, 'two charges cannot fit a limit of one');
+  assert.equal(budget.admit([['source', '203.0.113.7', 1, 60]]), true, 'the refusal charged nothing');
+});
+
+test('SEC-122 the 10,000-row cap counts the rows a request would add, and a refusal writes nothing', () => {
+  const budget = openBudget(':memory:');
+  assert.equal(admitted(budget, 9999, (i) => [['fill', `row-${i}`, 1, 900]]), 9999);
+  assert.equal(budget.admit(signIn('203.0.113.7')), false, '9,999 rows plus two new rows would pass the cap');
+  assert.equal(budget.admit([['fill', 'row-0', 2, 900]]), true, 'an existing row still fits: it adds no row');
+  assert.equal(budget.admit([['fill', 'new-row', 1, 900]]), true, 'the 10,000th row still fits');
+  assert.equal(budget.admit([['fill', 'one-more', 1, 900]]), false, 'nothing beyond the cap');
+});
+
 test('INV-SEC-241 bounds still hold: the global budget, the identity budget and the source budget', () => {
   const budget = openBudget(':memory:');
   assert.equal(admitted(budget, 300, (i) => signIn(`10.0.${Math.floor(i / 250)}.${i % 250}`)), 300);

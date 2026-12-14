@@ -2487,7 +2487,7 @@ node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'provider edge public routing, origin and provider settings (INV-SEC-146)' deploy/selfhost/tests/provider-edge.test.mjs 7
 [ $? -ne 0 ] && fail=1
-node_test_floor 'provider edge budget charges every scope or none (INV-SEC-123, SEC-122)' deploy/selfhost/tests/provider-edge-budget.test.mjs 4
+node_test_floor 'provider edge budget charges every scope or none (INV-SEC-123, SEC-122)' deploy/selfhost/tests/provider-edge-budget.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'provider-only logout and password policy (INV-SEC-146)' deploy/selfhost/tests/provider-session-logout.test.mjs 2
 [ $? -ne 0 ] && fail=1

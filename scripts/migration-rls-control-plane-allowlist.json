@@ -96,7 +96,7 @@
     {
       "table": "control_plane_pending_elevations",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation for the six control-plane operations in its CHECK constraint (20261213163000); keyed by the server-authenticated tenant-less BFF session (session_id PK) and its principal, no tenant because platform operators have none; RLS on with a deny-direct policy, anon/authenticated revoked, service_role only. Production backend access only through backend/src/release-authority/control-plane-pending-elevation.helper.ts (repository contract tests also name the table to prove its scope class and DDL): the read and the completing update predicate session_id and user_id; the one insert is an upsert keyed by the caller's own session_id with user_id from the same server context. Class assigned by the CTO as for control_plane_audit_facts."
+      "reason": "ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation for the six control-plane operations in its CHECK constraint (20261213163000); keyed by the server-authenticated tenant-less BFF session (session_id PK) and its principal, no tenant because platform operators have none; RLS on with a deny-direct policy, anon/authenticated revoked, service_role only. Backend access only through backend/src/release-authority/control-plane-pending-elevation.helper.ts: the read and the completing update predicate session_id and user_id; the one insert is an upsert keyed by the caller's own session_id with user_id from the same server context. Class assigned by the CTO as for control_plane_audit_facts."
     },
     {
       "table": "country_presets",

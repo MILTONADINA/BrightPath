@@ -12304,6 +12304,49 @@ operation or release profile.
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
 
+### INV-SEC-263 — A release-authority admission refusal MUST be the typed control refusal, never the unavailable 503
+
+**Applies to:** the release-authority control plane's artifact and profile
+admissions (`ReleaseAuthorityControlService.admitArtifact` and `admitProfile`)
+and the admission transaction (`runAdmission`), through
+`controlAdmissionOutcome` and `logAdmissionUnavailable`.
+
+**Normative:** An admission that the store refuses with findings MUST reach the
+operator as the one typed control refusal, HTTP 403
+`RELEASE_AUTHORITY_ADMISSION_REFUSED`. An unspent bound step-up stays the
+registered session refusal (`RELEASE_AUTHORITY_OPERATOR_SESSION_REQUIRED`). The
+findings MUST be written to the server log as one line of closed tokens
+(`release_authority_admission_refused findings=...`): only each finding's
+upper-case code before any `:`, sorted and de-duplicated, with every other value
+logged as `OTHER`, so no digest, identifier or operation name is written. An
+admission that ends `UNAVAILABLE` MUST log
+`release_authority_admission_unavailable error=` with a Prisma `P` code or the
+error's class name, never its message. A genuinely unavailable store MUST still
+answer 503 `RELEASE_AUTHORITY_UNAVAILABLE`, an `ADMITTED` or `REPLAYED` outcome
+is returned unchanged, and the response body gains no finding.
+
+**Falsified by:** a findings refusal answered as 503; a refusal with no server
+log line; a logged finding that carries a lower-case value, a digest or an
+operation name; an `UNAVAILABLE` admission with no cause token or with its error
+message; or an unspent step-up answered as anything but the session refusal.
+
+**Why:** The uncounted from-zero hosted-runbook trial on batch 78 passed
+sections 1–10 and the operator's operation-bound step-up, then artifact
+admission answered 503 `RELEASE_AUTHORITY_UNAVAILABLE` with no log line on the
+backend or the database. Boot installation in step 8 had already admitted the
+same artifact manifest, so the store refused with
+`ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`. The store's refusals carry `findings`, but
+the control transport maps only a refusal with a `code`, so every admission
+refusal became "control plane unavailable" and its cause was unrecoverable.
+
+**Enforced by:**
+`backend/src/release-authority/release-authority-admission-refusal.INV-SEC-263.spec.ts`
+(the real controller, service and transport: the already-admitted and
+verification refusals are 403 with their tokens; the unspent step-up refusal;
+an unavailable store still 503; admitted unchanged; closed finding tokens; a
+Prisma failure inside the real `runAdmission` logs its code; an application
+error logs its class name only) and runbook section 11's practice expectation.
+
 ### INV-SEC-262 — A rotated web-session handle MUST deliver its CSRF value in the same response
 
 **Applies to:** the three web-ceremony routes that rotate the opaque session

@@ -703,6 +703,20 @@ The numeric practice values are taken from the repository's public template
 fixture, not an environment file. The helper changes no key or database row,
 does not raise a budget to mask exhaustion, and recreates only its backend.
 
+Expected on a fresh practice target: elevation HTTP 200, then artifact
+admission HTTP 403 `RELEASE_AUTHORITY_ADMISSION_REFUSED` with
+`REHEARSAL_ADMISSION status=403 ... boot_admitted=true` and
+`REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot`.
+Step 8's boot installation already admitted this exact artifact manifest (its
+`ADMIT_ARTIFACT` audit actor is `signed-boot-installation`), so the operator's
+admission of the same bytes is the typed refusal of INV-SEC-263: it writes
+nothing and leaves the bound step-up unspent. Record its finding with
+`step-up-diagnostic`; the expected denial signal is
+`release_authority_admission_refused findings=ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`.
+Any other finding, a 503, or a 201 (boot did not admit the artifact) is
+BLOCKED. A later artifact, such as an upgrade, goes through this same step-up
+and must answer 201 `ADMITTED`.
+
 If elevation succeeds but artifact admission returns 503, repeat the step-up
 with the same identifier-free denial capture as `login-diagnostic` (one attach
 client to this project's backend only, reason tokens only, no raw log):
@@ -1872,7 +1886,7 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     pending = lines.pop().slice(-4096);
     for (const line of lines) {
       const signal = line.match(
-        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}/
+        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}|release_authority_admission_(?:refused findings|unavailable error)=[A-Za-z0-9_,]+/
       )?.[0];
       if (signal) signals.push(signal);
     }
@@ -2055,7 +2069,26 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
       body
     );
     put('operator-session.private.json', session);
-    if (admitted.status !== 201) process.exit(1);
+    // INV-SEC-263: step 8's boot installation admitted this exact artifact
+    // manifest, so a fresh practice target answers the typed refusal. A 201
+    // means boot did not admit it; a 503 or any other code is BLOCKED.
+    const boot = dbQuery(
+      'boot-artifact-admission',
+      `SELECT count(*) FROM public.release_authority_audit WHERE target_key = 'self-hosted:${project}:practice-${project}' AND action = 'ADMIT_ARTIFACT' AND actor_ref = 'signed-boot-installation'`
+    );
+    const bootAdmitted = !boot.code && boot.output.trim() === '1';
+    console.log(
+      `REHEARSAL_ADMISSION status=${admitted.status} code=${admitted.code ?? 'none'} boot_admitted=${bootAdmitted}`
+    );
+    if (
+      !bootAdmitted ||
+      admitted.status !== 403 ||
+      admitted.code !== 'RELEASE_AUTHORITY_ADMISSION_REFUSED'
+    )
+      process.exit(1);
+    console.log(
+      'REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot'
+    );
   }
 } else if (action === 'buckets') {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));

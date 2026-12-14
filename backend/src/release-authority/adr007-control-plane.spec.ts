@@ -305,14 +305,16 @@ describe('ADR007 authenticated control application service', () => {
         outcome: 'REFUSED',
         code: 'OPERATOR_SESSION_REQUIRED',
       });
-      // Any other admission refusal is passed through unchanged.
+      // INV-SEC-263: any other admission refusal is the one typed control
+      // refusal; its findings go to the server log as closed tokens and never
+      // into the response (exact match: no findings key).
       (admissions[operation] as jest.Mock).mockResolvedValueOnce({
         outcome: 'REFUSED',
         findings: ['KEY_REVOKED'],
       });
       expect(await service[operation]('session', 'unsigned', intent)).toEqual({
         outcome: 'REFUSED',
-        findings: ['KEY_REVOKED'],
+        code: 'ADMISSION_REFUSED',
       });
     },
   );

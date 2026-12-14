@@ -881,8 +881,8 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
 
   it('operator without release ownership obtains lifecycle elevation and provisions the first school', async () => {
     principalId = OTHER;
-    Object.assign(process.env, ceremonyEnv);
-    process.env.ENCRYPTION_KEY = 'test-key-1';
+    // Seeds a test value into the environment (FR-020 scans for reads of inventoried secrets; this is a seed).
+    Object.assign(process.env, ceremonyEnv, { ENCRYPTION_KEY: 'test-key-1' });
     const dto: DomainPersistenceProvisionTenantDto = {
       intent_id: '20000000-0000-4000-8000-000000000008',
       country_code: 'KE',

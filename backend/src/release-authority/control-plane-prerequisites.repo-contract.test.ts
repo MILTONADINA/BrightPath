@@ -777,6 +777,8 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
     await beginPendingElevation(db.prisma, ctx, binding, FACTOR);
     await completePendingElevation(db.prisma, ctx, binding);
     expect(await pendingElevation(db.prisma, ctx, true)).toEqual(binding);
+    // Completed but unexpired: it is never pending again, so MFA cannot rerun on spent evidence.
+    expect(await pendingElevation(db.prisma, ctx)).toBeNull();
   });
 
   it('prerequisite audit, completion and operation-binding storage failures refuse with a typed unavailable response', async () => {

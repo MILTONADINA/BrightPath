@@ -7,6 +7,7 @@ import { BFF_WEB_SESSION_RUNTIME } from '../auth/bff-web-session.token';
 import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ceremony.controller';
 import type { CeremonyContext } from '../auth/web-ceremonies/ceremony-context.helper';
 import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.token';
+import * as roleGrants from '../auth/role-grants/role-grant.resolver';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -431,6 +432,56 @@ describe('authenticated prerequisite decisions', () => {
     expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
       false,
     );
+    await f.module.close();
+  });
+  it.each([
+    ['release control', input()],
+    [
+      'provisioning',
+      input('control-plane:platform.tenant.provision', 'PLATFORM_TENANT_LIFECYCLE'),
+    ],
+  ])(
+    'refuses an incomplete live operator read for %s before any pending write',
+    async (_purpose, body) => {
+      const f = await fixture();
+      // Control: the same request is admitted while the read is complete.
+      expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+        true,
+      );
+      f.execute.mockClear();
+      // The read still returns live rows, but its page budget ran out: the
+      // provisioning check and the owner anchor both still see those rows, so
+      // only the explicit completeness check can refuse here.
+      const read = roleGrants.livePlatformRoleGrantRead;
+      jest
+        .spyOn(roleGrants, 'livePlatformRoleGrantRead')
+        .mockImplementation(async (client, args) => ({
+          ...(await read(client, args)),
+          complete: false,
+        }));
+      expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+        false,
+      );
+      expect(f.execute).not.toHaveBeenCalled();
+      const facts = await f.db.control_plane_audit_facts.findMany({});
+      expect(facts.at(-1)).toEqual(
+        expect.objectContaining({ outcome_code: 'PREREQUISITE_REFUSED' }),
+      );
+      await f.module.close();
+    },
+  );
+  it('audits a failed boot-authority read before propagating it', async () => {
+    const f = await fixture();
+    jest
+      .spyOn(f.authority.store, 'snapshot')
+      .mockRejectedValueOnce(new Error('authority store unavailable'));
+    await expect(
+      f.admission.admitRestricted(f.requestContext(), ELEVATE),
+    ).rejects.toThrow('authority store unavailable');
+    expect(await f.db.control_plane_audit_facts.findMany({})).toEqual([
+      expect.objectContaining({ outcome_code: 'BOOT_AUTHORITY_REFUSED' }),
+    ]);
+    expect(f.execute).not.toHaveBeenCalled();
     await f.module.close();
   });
   it('rejects missing CSRF and records a refusal even when normal intake throws', async () => {

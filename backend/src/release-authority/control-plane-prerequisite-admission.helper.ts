@@ -81,7 +81,11 @@ export class ControlPlanePrerequisiteAdmission {
       this.store,
       operationId,
       control,
-    );
+    ).catch(async (error: unknown) => {
+      // A failed boot-authority read is a refusal too: audit it, then propagate unchanged.
+      await this.audit(operationId, 'BOOT_AUTHORITY_REFUSED');
+      throw error;
+    });
     if (!admission) {
       await this.audit(operationId, 'BOOT_AUTHORITY_REFUSED');
       return false;

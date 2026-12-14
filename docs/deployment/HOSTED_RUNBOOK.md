@@ -1998,6 +1998,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     ).padStart(6, '0');
     const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
       purpose: 'PLATFORM_RELEASE_CONTROL',
+      bound_operation: 'control-plane:release-authority.admit-artifact',
       password: account.password,
       factor_ref: bindingId,
       code,

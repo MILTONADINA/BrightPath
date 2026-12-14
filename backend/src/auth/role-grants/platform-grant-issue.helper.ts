@@ -135,9 +135,16 @@ export async function issuePlatformGrant(
     if (prior) return prior;
     const target = await tx.profiles.findUnique({
       where: { id: dto.principal_id },
-      select: { id: true, status: true, archived_at: true },
+      select: { id: true, status: true, archived_at: true, tenant_id: true },
     });
-    if (!target || !isLiveOperatorProfile(target)) {
+    // INV-AUTHZ-174: a PLATFORM grant goes only to a tenant-less profile. A
+    // tenant-bound account (a school user) is refused like an unknown one, so a
+    // tenant session can never hold platform grantor authority.
+    if (
+      !target ||
+      target.tenant_id !== null ||
+      !isLiveOperatorProfile(target)
+    ) {
       refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     }
     const held = await livePlatformRoleGrantRead(tx, {

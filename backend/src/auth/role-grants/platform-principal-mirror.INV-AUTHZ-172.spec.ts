@@ -205,7 +205,7 @@ describe('INV-AUTHZ-172 platform principal users mirror', () => {
     expect(held.public_users.rows).toHaveLength(1);
   });
 
-  it('a tenant-bound grantee is outside the rule: no mirror is written for it', async () => {
+  it('INV-AUTHZ-174: a tenant-bound grantee is refused before any row: no grant, mirror or audit fact', async () => {
     const db = grantStoreFake();
     seedOperator(db);
     db.profiles.rows.push({
@@ -214,9 +214,12 @@ describe('INV-AUTHZ-172 platform principal users mirror', () => {
       status: 'active',
       email: 'tenant.user@example.test',
     });
-    await expect(issueTo(db, OTHER)).resolves.toMatchObject({
-      principal_id: OTHER,
+    const grantsBefore = db.access_grants.rows.length;
+    await expect(issueTo(db, OTHER)).rejects.toMatchObject({
+      code: 'ACCESS.GRANT.NOT_FOUND',
     });
+    expect(db.access_grants.rows).toHaveLength(grantsBefore);
     expect(db.public_users.rows).toHaveLength(0);
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 });

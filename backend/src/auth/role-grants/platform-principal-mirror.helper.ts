@@ -17,7 +17,8 @@ import type { Prisma } from '@prisma/client';
  * tenant-less and live. A tenant-bound, inactive or deleted mirror, a profile
  * without an e-mail, or an e-mail already held by another identity refuses, and
  * the caller writes nothing. A tenant-bound profile is outside this rule: it
- * can never pass the tenant-less platform admission, so nothing is written.
+ * never receives a PLATFORM grant (INV-AUTHZ-174): platform-grant issuance and
+ * the bootstrap refuse it before any grant row, so nothing is written here.
  */
 export type PlatformMirrorTx = Pick<
   Prisma.TransactionClient,

@@ -18831,3 +18831,45 @@ the real-database first-school HTTP proof in
 `backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`
 with an operator that has no `user_roles` row (201 with the fix; 403
 `OPERATION.NOT_PERMITTED` and no tenant with the label gate restored).
+
+### INV-AUTHZ-174 — A PLATFORM grant MUST be issued only to a tenant-less account
+
+**Applies to:** every path that writes a PLATFORM-scope `access_grants` row for
+a principal: `issuePlatformGrant` (a live operator granting `platform_operator`)
+and `bootstrapFirstPlatformOperator` (the in-product first-operator bootstrap),
+alongside the hosted bootstrap script, which already refuses a profile whose
+`tenant_id` is not null.
+
+**Normative:** A PLATFORM grant MUST be written only for a profile that is
+tenant-less, as well as present, unarchived and active. A tenant-bound account
+(a school user) MUST be refused before any grant row, users mirror row or
+control-plane audit fact is written: issuance answers it like an unknown
+principal (`ACCESS.GRANT.NOT_FOUND`) and the bootstrap answers
+`INVALID_PRINCIPAL`. The live grant reads are not narrowed instead: a refusal
+that counts a principal's PLATFORM grant as privilege (the recovery-assist
+ceiling, the last-operator rule) MUST keep seeing such a grant, so a grant that
+predates this rule never makes its holder less protected.
+
+**Falsified by:** `issuePlatformGrant` or `bootstrapFirstPlatformOperator`
+writing a PLATFORM grant, a users mirror or an audit fact for a profile whose
+`tenant_id` is not null; or a live grant read that drops a tenant-bound holder's
+PLATFORM grant from a privilege check.
+
+**Why:** The independent verifier of batch 78's INV-AUTHZ-172 change noted that
+`issuePlatformGrant` still granted a tenant-bound target, and that
+`isLiveOperatorProfile` (status and archive only) does not rule one out. A
+platform operator could therefore give a school account a PLATFORM grant. Every
+`livePlatformRoleGrants` consumer would then count it: for example,
+`grantorAuthorized` returns `platform_operator` before its tenant check, so that
+school session could issue school role grants in another tenant. Narrowing the
+live read instead broke the recovery-assist ceiling (a tenant-bound holder of a
+platform grant became recoverable by a school administrator), so the rule is
+enforced where the grant is written.
+
+**Enforced by:** `backend/src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts`
+("GRANT-REV-F5-3 refused for INV-AUTHZ-174 an active tenant-bound school
+account", "INV-AUTHZ-174 bootstrap refuses an active tenant-bound school
+account") and `backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts`
+("INV-AUTHZ-174: a tenant-bound grantee is refused before any row"), collected
+by the backend jest suite; each was mutation-proven by removing the issuance or
+bootstrap check it covers.

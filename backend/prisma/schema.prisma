@@ -12626,6 +12626,22 @@ model control_plane_audit_facts {
   @@schema("public")
 }
 
+/// ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation (20261213163000). Backend-only CONTROL_PLANE
+/// state keyed by the tenant-less BFF session; accessed through raw SQL in control-plane-pending-elevation.helper.ts.
+model control_plane_pending_elevations {
+  session_id      String    @id @db.Uuid
+  user_id         String    @db.Uuid
+  operation       String
+  purpose         String
+  idempotency_key String
+  evidence_digest String
+  factor_ref      String    @db.Uuid
+  expires_at      DateTime  @db.Timestamptz(6)
+  completed_at    DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 // Feature 11 country profiles (catalogue, selection, label sets).
 // Migration: supabase/migrations/20261110124514_11_country_profiles.sql
 // Relations to tenants/organizations are enforced by SQL FKs only (no back-relation

@@ -1,6 +1,14 @@
 -- ADR-007 Amendment 4 §§6–7 / INV-AUTHZ-131.
 -- Closed CONTROL_PLANE prerequisite state, never tenant business data. Scope is
 -- the server-authenticated tenant-less BFF session; clients have no table access.
+--
+-- Scope classes (scripts/check-migration-review.mjs):
+--   control_plane_pending_elevations   CONTROL_PLANE  owner: ADR-007 Amendment 4 release-control prerequisite admission; backend service_role only, no client route
+--
+-- Restore path: additive. Every object in this file is new (one table, its deny-direct policy and grants) and
+-- nothing that existed before it changes. Before first use, rollback is DROP TABLE
+-- public.control_plane_pending_elevations. After use its rows are transient pending elevations that expire, so
+-- forward recovery keeps the table and loses nothing durable.
 CREATE TABLE public.control_plane_pending_elevations (
   session_id uuid PRIMARY KEY REFERENCES public.bff_sessions(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES public.bff_session_principals(user_id) ON DELETE CASCADE,

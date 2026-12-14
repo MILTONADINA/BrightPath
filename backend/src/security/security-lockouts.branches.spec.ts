@@ -101,13 +101,22 @@ describe('SEC-092 lockout read defensive branches', () => {
       limit: 100,
       skip: 99900,
     },
-  ])('bounds internal pagination as well as HTTP DTOs (%j)', async (test) => {
-    const result = await service.list('tenant-a', test.query);
-    expect(result).toMatchObject({ page: test.page, limit: test.limit });
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: test.skip, take: test.limit + 1 }),
-    );
-  });
+  ])(
+    'bounds internal pagination as well as HTTP DTOs (%j)',
+    async (scenario) => {
+      const result = await service.list('tenant-a', scenario.query);
+      expect(result).toMatchObject({
+        page: scenario.page,
+        limit: scenario.limit,
+      });
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: scenario.skip,
+          take: scenario.limit + 1,
+        }),
+      );
+    },
+  );
 
   it('requires a tenant before the service queries or the controller delegates', async () => {
     await expect(service.list('', {})).rejects.toBeInstanceOf(
@@ -118,6 +127,19 @@ describe('SEC-092 lockout read defensive branches', () => {
       ForbiddenException,
     );
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('admits a non-impersonating tenant-wide security principal', () => {
+    const context = new ExecutionContextHost([
+      {
+        user: { sub: 'actor-1', tenant_id: 'tenant-a' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+        authorizedRoleRows: [{ role: 'security', organization_id: null }],
+      },
+    ]);
+    const guard = new SecurityLockoutsGuard();
+    expect(guard.canActivate(context)).toBe(true);
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
   });
 
   it.each([

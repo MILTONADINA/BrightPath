@@ -2039,6 +2039,7 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
       purpose,
       bound_operation: boundOperation,
+      password: account.password,
       factor_ref: bindingId,
       code,
       ...JSON.parse(bindingOutput),

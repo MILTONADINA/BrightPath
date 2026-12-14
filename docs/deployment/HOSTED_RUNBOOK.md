@@ -1762,8 +1762,14 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
   ]);
   process.exitCode = measured.code;
 } else if (action === 'scheduler-run') {
+  // A one-shot container of the same image and configuration, as
+  // crontab.example runs jobs: exec inside the live backend starts a second
+  // Nest application under the server's 3g limit and the OOM kill takes the
+  // server down with it.
   process.exitCode = dc('scheduler-runs', [
-    'exec',
+    'run',
+    '--rm',
+    '--no-deps',
     '-T',
     'backend',
     'node',

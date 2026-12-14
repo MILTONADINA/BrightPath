@@ -25,6 +25,8 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
+import { prerequisiteBinding } from '../../release-authority/control-plane-prerequisite-binding.helper';
+import { elevationRequired } from './ceremony-errors.helper';
 import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
 import {
   WebCeremonyElevateDto,
@@ -75,6 +77,8 @@ export class ElevationCeremonyController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<WebCeremonyElevationDto> {
     if (!this.runtime) throw new NotFoundException();
+    if (dto.bound_operation !== undefined && !prerequisiteBinding(dto))
+      throw elevationRequired();
     const ctx = await resolveCeremonyContext(this.runtime.context, req);
     const granted = await this.runtime.elevation.elevate(
       ctx,

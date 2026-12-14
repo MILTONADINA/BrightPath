@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type ExecutionContext,
 } from '@nestjs/common';
 import type { ReleaseOperationAdmitter } from '../common/decorators/release-operation.decorator';
@@ -21,6 +22,13 @@ import {
   type ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { ControlPlanePrerequisiteAdmission } from './control-plane-prerequisite-admission.helper';
+import { prerequisiteFailure } from './control-plane-boot-admission.helper';
+import {
+  completeHttpAdmission,
+  recheckAdmissionFence,
+  type GateRequest,
+} from './release-authority-http-completion.helper';
 import {
   decideAdmission,
   profileOpensOperation,
@@ -35,13 +43,6 @@ import {
   scheduledRequestAdmitted,
   scheduledOperationDisabled,
 } from './scheduled-control-plane-admission.helper';
-
-type GateRequest = {
-  method?: string;
-  route?: { path?: string };
-  user?: { tenant_id?: unknown; school_id?: unknown };
-  [RELEASE_AUTHORITY_ADMISSION]?: ReleaseAuthorityAdmission;
-};
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -58,6 +59,8 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     private readonly store: ReleaseAuthorityStore,
     @Inject(RELEASE_AUTHORITY_BOOT)
     private readonly boot: ReleaseAuthorityBootSource,
+    @Optional()
+    private readonly prerequisites?: ControlPlanePrerequisiteAdmission,
   ) {}
 
   async admitRestricted(context: ExecutionContext): Promise<boolean> {
@@ -72,6 +75,14 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       context.getClass(),
       context.getHandler(),
     );
+    if (
+      await this.prerequisites
+        ?.admitRestricted(context, operationId)
+        .catch((error: unknown) =>
+          prerequisiteFailure(error, (r) => this.deny(r)),
+        )
+    )
+      return true;
     const outcome = await this.decide(operationId, rawResponse, null);
     request[RELEASE_AUTHORITY_ADMISSION] = outcome;
     return true;
@@ -93,6 +104,14 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     }
     const request = context.switchToHttp().getRequest<GateRequest>();
     const admission = request[RELEASE_AUTHORITY_ADMISSION];
+    if (
+      await this.prerequisites
+        ?.completeAdmission(context)
+        .catch((error: unknown) =>
+          prerequisiteFailure(error, (r) => this.deny(r)),
+        )
+    )
+      return;
     if (!admission) {
       if (!isReleaseRestrictedRuntime(process.env)) return;
       if (
@@ -104,24 +123,13 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
         return;
       return this.deny('ADMISSION_MISSING');
     }
-    const rawResponse = usesRawResponse(
-      context.getClass(),
-      context.getHandler(),
-    );
-    const execution = await resolveExecutionBoundary(
-      this.boot.execution,
-      context.getHandler(),
-      request,
-    ).catch(() => this.deny(EXECUTION_IDENTITY_UNRESOLVED));
-    if (
-      execution.definition.kind !== 'HTTP' ||
-      execution.definition.operation_id !== admission.operation_id
-    )
-      this.deny('BINDING_MISMATCH');
-    request[RELEASE_AUTHORITY_ADMISSION] = await this.decide(
-      admission.operation_id,
-      rawResponse,
-      execution,
+    request[RELEASE_AUTHORITY_ADMISSION] = await completeHttpAdmission(
+      this.boot,
+      context,
+      admission,
+      (id, raw, execution) => this.decide(id, raw, execution),
+      (reason) => this.deny(reason),
+      this.prerequisites,
     );
   }
 
@@ -143,16 +151,11 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
   /** Before a safe response's first byte, discard on an advanced/unreadable
    * fence. Mutations use admitEffectOnFence and are not discarded after commit. */
   async recheckBeforeFirstByte(request: GateRequest): Promise<void> {
-    const admission = request[RELEASE_AUTHORITY_ADMISSION];
-    if (!admission) return;
-    if (admission.manifest_digest === null) this.deny('COHORT_UNRESOLVED');
-    let current: bigint;
-    try {
-      current = await this.store.generation(admission.target_key);
-    } catch {
-      this.deny('AUTHORITY_STORE_UNAVAILABLE');
-    }
-    if (current !== admission.generation) this.deny('FENCE_ADVANCED');
+    await recheckAdmissionFence(
+      request[RELEASE_AUTHORITY_ADMISSION],
+      this.store,
+      (r) => this.deny(r),
+    );
   }
 
   /** Amendment 4 point 10: admitted by more than the boot baseline (a development/test runtime gates nothing; else the ENABLED signed profile). */
@@ -179,6 +182,7 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       {
         boot: this.boot,
         store: this.store,
+        control_plane_installed: this.prerequisites !== undefined,
         deny: (reason) => this.deny(reason),
       },
       operationId,

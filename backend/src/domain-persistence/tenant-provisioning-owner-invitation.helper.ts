@@ -91,7 +91,7 @@ export async function writeOwnerInvitation(
     organizationId: input.organizationId,
     capabilityCeilingRef: BOOTSTRAP_OWNER_CEILING_REF,
   };
-  if (!(await ports.withinInviterCeiling(policy))) {
+  if (!(await ports.withinInviterCeiling(policy, tx))) {
     throw new DomainException(
       ErrorCode.ACCESS_AUTHORITY_DENIED,
       'Not permitted',

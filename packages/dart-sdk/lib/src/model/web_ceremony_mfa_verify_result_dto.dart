@@ -21,7 +21,7 @@ abstract class WebCeremonyMfaVerifyResultDto
             WebCeremonyMfaVerifyResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaVerifyResultDtoStatusEnum get status;
-  // enum statusEnum {  ACTIVATED,  REPLACED,  };
+  // enum statusEnum {  ACTIVATED,  REPLACED,  VERIFIED,  };
 
   /// True when every session was revoked (replacement); sign in again.
   @BuiltValueField(wireName: r'sessions_revoked')
@@ -143,6 +143,9 @@ class WebCeremonyMfaVerifyResultDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'REPLACED')
   static const WebCeremonyMfaVerifyResultDtoStatusEnum REPLACED =
       _$webCeremonyMfaVerifyResultDtoStatusEnum_REPLACED;
+  @BuiltValueEnumConst(wireName: r'VERIFIED')
+  static const WebCeremonyMfaVerifyResultDtoStatusEnum VERIFIED =
+      _$webCeremonyMfaVerifyResultDtoStatusEnum_VERIFIED;
 
   static Serializer<WebCeremonyMfaVerifyResultDtoStatusEnum> get serializer =>
       _$webCeremonyMfaVerifyResultDtoStatusEnumSerializer;

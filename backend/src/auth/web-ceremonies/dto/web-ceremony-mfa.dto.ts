@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { CONTROL_PLANE_PREREQUISITE_BINDINGS } from '../../../release-authority/boot-policy-v2.helper';
 import {
   IsIn,
   IsString,
@@ -69,8 +70,8 @@ export class WebCeremonyMfaEnrolmentDto {
 }
 
 export class WebCeremonyMfaVerifyResultDto {
-  @ApiProperty({ enum: ['ACTIVATED', 'REPLACED'] })
-  status!: 'ACTIVATED' | 'REPLACED';
+  @ApiProperty({ enum: ['ACTIVATED', 'REPLACED', 'VERIFIED'] })
+  status!: 'ACTIVATED' | 'REPLACED' | 'VERIFIED';
 
   @ApiProperty({
     description:
@@ -80,6 +81,16 @@ export class WebCeremonyMfaVerifyResultDto {
 }
 
 export class WebCeremonyElevateDto {
+  @ApiProperty({
+    required: false,
+    enum: Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+    description:
+      'Exact operation approved by this pre-profile elevation request.',
+  })
+  @ValidateIf((o: WebCeremonyElevateDto) => o.bound_operation !== undefined)
+  @IsIn(Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS))
+  bound_operation?: string;
+
   @ApiProperty({ enum: ELEVATION_PURPOSES })
   @IsIn(ELEVATION_PURPOSES)
   purpose!: ElevationPurpose;

@@ -13,7 +13,7 @@
  * debt entries stay until the owner re-signs.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { TCB_MODULES } from './production-boot-probe.helper';
 
 type Status = 'OUTSIDE' | 'UNMEASURED_TCB_CODE';
@@ -135,6 +135,11 @@ export const UNMEASURED_CEILING = 12;
 const DIR = __dirname;
 const measured = new Set(Object.values(TCB_MODULES).flat());
 
+/** Imports through a sibling directory still name the same measured module. */
+export function canonicalTcbImport(parent: string, spec: string): string {
+  return relative(DIR, resolve(DIR, dirname(parent), spec));
+}
+
 function strip(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
@@ -166,7 +171,7 @@ function unmeasuredImports(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const name of measured) {
     const file = join(DIR, `${name}.ts`);
-    const target = (spec: string) => normalize(join(dirname(name), spec));
+    const target = (spec: string) => canonicalTcbImport(name, spec);
     for (const spec of valueImports(readFileSync(file, 'utf8'))) {
       const t = target(spec);
       if (measured.has(t)) continue;
@@ -177,6 +182,23 @@ function unmeasuredImports(): Map<string, string[]> {
 }
 
 describe('ADR-007 TCB measurement import closure', () => {
+  it('canonicalizes sibling-directory aliases without admitting an unknown module', () => {
+    expect(
+      canonicalTcbImport(
+        '../auth/example',
+        '../release-authority/boot-policy-v2.helper',
+      ),
+    ).toBe('boot-policy-v2.helper');
+    expect(
+      canonicalTcbImport(
+        '../auth/example',
+        '../release-authority/not-measured',
+      ),
+    ).toBe('not-measured');
+    expect(canonicalTcbImport('example', '../auth/example')).toBe(
+      '../auth/example',
+    );
+  });
   it('every measured module exists on disk', () => {
     expect(
       [...measured].filter((n) => !existsSync(join(DIR, `${n}.ts`))),

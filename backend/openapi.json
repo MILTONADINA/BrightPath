@@ -226629,7 +226629,8 @@
             "type": "string",
             "enum": [
               "ACTIVATED",
-              "REPLACED"
+              "REPLACED",
+              "VERIFIED"
             ]
           },
           "sessions_revoked": {
@@ -226690,6 +226691,18 @@
       "WebCeremonyElevateDto": {
         "type": "object",
         "properties": {
+          "bound_operation": {
+            "type": "string",
+            "enum": [
+              "control-plane:release-authority.admit-artifact",
+              "control-plane:release-authority.admit-profile",
+              "control-plane:release-authority.transition",
+              "control-plane:release-authority.recover",
+              "control-plane:release-authority.lookup",
+              "control-plane:platform.tenant.provision"
+            ],
+            "description": "Exact operation approved by this pre-profile elevation request."
+          },
           "purpose": {
             "type": "string",
             "enum": [

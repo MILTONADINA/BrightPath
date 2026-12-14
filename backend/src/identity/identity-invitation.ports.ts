@@ -14,12 +14,15 @@ import type { Prisma } from '@prisma/client';
  * Real provider calls are out of scope (no live keys).
  */
 export interface InvitationPolicyPorts {
-  withinInviterCeiling(args: {
-    tenantId: string;
-    inviterId: string;
-    organizationId: string;
-    capabilityCeilingRef: string;
-  }): Promise<boolean>;
+  withinInviterCeiling(
+    args: {
+      tenantId: string;
+      inviterId: string;
+      organizationId: string;
+      capabilityCeilingRef: string;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   separationOfDutyClear(args: {
     tenantId: string;
     inviterId: string;

@@ -22,6 +22,7 @@ import {
   sha256,
   toRoleGrantView,
 } from './role-grant-rules.helper';
+import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
 import type {
   PlatformGrantIssueDto,
   RoleGrantViewDto,
@@ -151,6 +152,10 @@ export async function issuePlatformGrant(
         'An identical grant already exists',
       );
     }
+    // INV-AUTHZ-172: a tenant-less grantee gets its live users mirror in this
+    // transaction; a refusal names nothing about the target (as above).
+    if ((await ensurePlatformPrincipalMirror(raw, dto.principal_id)) !== null)
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     const grant = (await tx.access_grants.create({
       data: {
         tenant_id: null,

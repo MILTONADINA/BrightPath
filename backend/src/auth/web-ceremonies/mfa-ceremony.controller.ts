@@ -134,9 +134,13 @@ export class WebSessionMfaCeremonyController {
     const result = await runtime.mfa.verify(ctx, dto.factor_ref, dto.code);
     res.set(BFF_PRIVATE_HEADERS);
     // A replacement revoked every session, this one included.
+    let csrfToken: string | null = null;
     if (result.sessionsRevoked)
       res.setHeader('Set-Cookie', runtime.policy.clearCookie());
-    else writeMfaHandleCookie(ctx, runtime.policy, res);
-    return { status: result.status, sessions_revoked: result.sessionsRevoked };
+    else csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
+    const sessions_revoked = result.sessionsRevoked;
+    return csrfToken === null
+      ? { status: result.status, sessions_revoked }
+      : { status: result.status, sessions_revoked, csrfToken };
   }
 }

@@ -13,7 +13,11 @@ const DEV = { NODE_ENV: 'development', DATABASE_URL: LOCAL_DB };
 
 function harness(env: Record<string, string | undefined> = DEV) {
   const db = grantStoreFake();
-  db.profiles.rows.push({ id: OPERATOR, tenant_id: null });
+  db.profiles.rows.push({
+    id: OPERATOR,
+    tenant_id: null,
+    email: 'operator@example.test',
+  });
   const out: string[] = [];
   const err: string[] = [];
   const createClient = jest.fn(() => ({

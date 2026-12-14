@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CONTROL_PLANE_PREREQUISITE_BINDINGS } from '../../../release-authority/boot-policy-v2.helper';
 import {
   IsIn,
@@ -22,6 +22,19 @@ import {
  * `user_id` or `tenant_id` field is rejected with 400, so local biometric
  * success can never be presented as a server proof.
  */
+/**
+ * INV-SEC-262: present only when this call rotated the session handle. The
+ * value is bound to the new handle; the one the client held is refused from
+ * now on, and before a manifest is admitted /auth/web-session/status cannot
+ * re-derive it, so the rotating response carries it.
+ */
+const ROTATED_CSRF_TOKEN = {
+  description:
+    'Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, ' +
+    'to send as X-BP-CSRF on every later unsafe request. The previous value is refused.',
+  pattern: '^[A-Za-z0-9_-]{43}$',
+} as const;
+
 export class WebCeremonyMfaEnrollDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID('4')
@@ -78,6 +91,9 @@ export class WebCeremonyMfaVerifyResultDto {
       'True when every session was revoked (replacement); sign in again.',
   })
   sessions_revoked!: boolean;
+
+  @ApiPropertyOptional(ROTATED_CSRF_TOKEN)
+  csrfToken?: string;
 }
 
 export class WebCeremonyElevateDto {
@@ -158,6 +174,9 @@ export class WebCeremonyElevationDto {
     description: 'End of the 15-minute window.',
   })
   expires_at!: string;
+
+  @ApiPropertyOptional(ROTATED_CSRF_TOKEN)
+  csrfToken?: string;
 }
 
 export class WebCeremonyMfaChallengeDto extends WebCeremonyMfaVerifyDto {}
@@ -165,6 +184,9 @@ export class WebCeremonyMfaChallengeDto extends WebCeremonyMfaVerifyDto {}
 export class WebCeremonyMfaChallengeResultDto {
   @ApiProperty({ enum: ['VERIFIED'] })
   status!: 'VERIFIED';
+
+  @ApiPropertyOptional(ROTATED_CSRF_TOKEN)
+  csrfToken?: string;
 }
 
 export class WebCeremonyMfaFactorDto {

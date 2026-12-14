@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { replayChain } from './pglite-whole-chain-replay.mjs';
 import { runHostedBootstrap } from '../../backend/scripts/bootstrap-hosted-operator.mjs';
 
@@ -40,7 +42,9 @@ async function schemaSnapshot() {
 
 export async function fixture({ bootstrap = runHostedBootstrap } = {}) {
   snapshot ??= schemaSnapshot();
-  const db = new PGlite({ loadDataDir: await snapshot });
+  // The snapshot was replayed with these extensions; a copy loaded without them
+  // cannot maintain their indexes (public.users carries a trigram index).
+  const db = new PGlite({ loadDataDir: await snapshot, extensions: { btree_gist, pg_trgm } });
   await db.waitReady;
   await db.query(`INSERT INTO auth.users (id,email,role,email_confirmed_at)
     VALUES ($1,'operator@fixture.example','authenticated',now()),
@@ -84,7 +88,7 @@ export async function withFixture(fn) {
 }
 
 export async function assertEmpty(f) {
-  for (const table of ['profiles', 'access_grants', 'mfa_factor_bindings', 'control_plane_audit_facts']) {
+  for (const table of ['profiles', 'users', 'access_grants', 'mfa_factor_bindings', 'control_plane_audit_facts']) {
     assert.equal((await f.db.query(`SELECT * FROM public.${table}`)).rows.length, 0, table);
   }
 }

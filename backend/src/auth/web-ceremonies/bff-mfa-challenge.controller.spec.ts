@@ -138,9 +138,13 @@ describe('BffMfaChallengeController', () => {
       }),
     });
     const ctl = new BffMfaChallengeController({ ...runtime, policy });
+    // INV-SEC-262: the rotating response carries the new handle's CSRF value.
     await expect(
       ctl.challenge({ factor_ref: 'f-1', code: '123456' }, req, res),
-    ).resolves.toEqual({ status: 'VERIFIED' });
+    ).resolves.toEqual({
+      status: 'VERIFIED',
+      csrfToken: policy.csrfToken(handle),
+    });
     expect(res.setHeader).toHaveBeenCalledWith(
       'Set-Cookie',
       expect.stringContaining(

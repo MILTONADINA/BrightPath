@@ -12304,6 +12304,46 @@ operation or release profile.
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
 
+### INV-SEC-262 — A rotated web-session handle MUST deliver its CSRF value in the same response
+
+**Applies to:** the three web-ceremony routes that rotate the opaque session
+handle before release-control activation: elevation, MFA challenge and MFA
+verify (`CONTROL_PLANE_PREREQUISITE_ROUTES`), through
+`recordMfaHandleRotation` and `writeMfaHandleCookie`.
+
+**Normative:** A response that publishes a rotated handle cookie MUST carry,
+in its body, `csrfToken` derived from that new handle by the same
+`BffHttpPolicy` that validates `X-BP-CSRF`, exactly as the sign-in answer and
+session status already do. Both values MUST be derived before the cookie is
+written, so a derivation failure publishes neither. A response that does not
+rotate MUST NOT carry `csrfToken`; a verification that revokes sessions MUST
+clear the cookie and carry none. After rotation the previous CSRF value MUST be
+refused. The CSRF value MUST stay out of every cookie and the header comparison
+is unchanged. Session status MUST NOT be added to the pre-activation
+prerequisite routes to carry the value, and no route, capability or admission
+is added.
+
+**Falsified by:** a rotating response without `csrfToken`; a `csrfToken` that
+does not validate against the new handle; the old value accepted after
+rotation; a cookie published when derivation fails; `csrfToken` on a
+non-rotating or session-revoking response; or admitting session status before
+activation as a workaround.
+
+**Why:** The uncounted hosted-runbook trial on b484ebfad9 reached section 11
+and was refused at admit-artifact with "Web session request refused". The
+step-up ceremonies rotate the handle, and the portal re-derives the CSRF value
+from session status, which answers RELEASE_AUTHORITY_UNAVAILABLE before
+activation by design. Between rotation and activation there was no admitted
+carrier for the new value, so the owner's first release-control act could
+never succeed.
+
+**Enforced by:**
+`backend/src/auth/web-ceremonies/rotation-csrf-delivery.spec.ts` (all three
+routes through the real `BffHttpPolicy` and `BffSessionCrypto`: the rotated
+handle read only from Set-Cookie and the value only from the body; old value
+refused; non-rotating, session-revoking and failed-derivation cases) and
+`backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.spec.ts`.
+
 ### INV-SEC-261 — Bodyless logout MUST fit every valid positive response bound
 
 **Applies to:** the common response envelope and BFF final-wire release fence.
@@ -18465,6 +18505,46 @@ catalogue/whole-chain census checks, plus
 gate [17]'s required migration-lineage regression through
 `scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
 owner signatures or production activation.
+
+### INV-AUTHZ-172 — A tenant-less PLATFORM grantee MUST hold a live tenant-less users mirror written with its grant
+
+**Applies to:** the first-operator bootstrap (the local CLI helper and
+`backend/scripts/bootstrap-hosted-operator.mjs`) and platform grant issuance
+(`issuePlatformGrant`). Release-owner issuance requires a live operator grant
+and therefore inherits the mirror.
+
+**Normative:** In the transaction that writes a PLATFORM grant for a
+tenant-less principal, before the grant row, the principal MUST hold the
+public.users row that the request snapshot reads: `tenant_id` NULL, status
+`active`, `deleted_at` NULL. A missing row MUST be created from the principal's
+own profile or identity e-mail, trimmed and lower-cased, with empty names. An
+existing tenant-less live row MUST be reused unchanged. A tenant-bound,
+inactive or deleted row, a missing e-mail, or an e-mail held by another
+identity MUST refuse with nothing written: nothing is fabricated, merged or
+rehomed, and the refusal uses the existing outcome vocabulary. The snapshot's
+liveness and revocation predicates MUST NOT be relaxed to compensate; a
+principal without a mirror still reads as inactive and revoked.
+
+**Falsified by:** a bootstrapped or API-issued tenant-less operator whose
+request snapshot reads inactive or revoked; a grant row written when the mirror
+refuses; a mirror written for a tenant-bound grantee; an existing identity's
+row merged, rehomed or altered; or `snapshotUserFromRow` /
+`snapshotRevokedFromRow` relaxed for missing rows.
+
+**Why:** The uncounted hosted-runbook trial on b484ebfad9 stopped at section
+11: elevation was PREREQUISITE_REFUSED. The bootstrapped first operator held a
+profile, a factor binding and both grants but no public.users row, and the
+snapshot maps a missing row to inactive and revoked. A diagnostic row alone
+turned the same request into ADMITTED.
+
+**Enforced by:**
+`backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts`
+(the real bootstrap and issuance code, read back through
+`SNAPSHOT_USER_SELECT`, `snapshotUserFromRow` and `snapshotRevokedFromRow`;
+reuse and four refusals with nothing written) and
+`scripts/hosted-operator-factor.test.mjs` (the hosted script on the
+migration-chain PGlite: the success row, four refusals and reuse), run by the
+hosted-operator floor in `scripts/ci-local-gates.sh`.
 
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 

@@ -115,9 +115,22 @@ describe('INV-TRUTH-004: single-principal platform grant read completeness', () 
   it('issuing to a principal whose complete read shows no live grant still succeeds', async () => {
     const db = grantStoreFake();
     seedOperator(db, { principal_id: CALLER });
-    db.profiles.rows.push({ id: OPERATOR, tenant_id: null, status: 'active' });
+    db.profiles.rows.push({
+      id: OPERATOR,
+      tenant_id: null,
+      status: 'active',
+      email: 'operator@example.test',
+    });
     const view = await issue(db);
     expect(view.principal_id).toBe(OPERATOR);
     expect(db.control_plane_audit_facts.rows).toHaveLength(1);
+    // INV-AUTHZ-172: the tenant-less grantee received its live users mirror.
+    expect(db.public_users.rows).toEqual([
+      expect.objectContaining({
+        id: OPERATOR,
+        tenant_id: null,
+        status: 'active',
+      }),
+    ]);
   });
 });

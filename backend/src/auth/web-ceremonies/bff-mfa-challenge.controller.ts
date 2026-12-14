@@ -95,8 +95,11 @@ export class BffMfaChallengeController {
     const runtime = this.live();
     const ctx = await resolveCeremonyContext(runtime.context, req);
     await runtime.mfa.challenge(ctx, dto.factor_ref, dto.code);
-    writeMfaHandleCookie(ctx, runtime.policy, res);
+    const csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
     res.set(BFF_PRIVATE_HEADERS);
-    return { status: 'VERIFIED' };
+    return {
+      status: 'VERIFIED',
+      ...(csrfToken === null ? {} : { csrfToken }),
+    };
   }
 }

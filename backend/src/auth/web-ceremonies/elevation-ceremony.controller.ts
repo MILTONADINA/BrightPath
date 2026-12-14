@@ -92,10 +92,11 @@ export class ElevationCeremonyController {
           },
     );
     res.set(BFF_PRIVATE_HEADERS);
-    writeMfaHandleCookie(ctx, this.runtime.policy, res);
+    const csrfToken = writeMfaHandleCookie(ctx, this.runtime.policy, res);
     return {
       purpose: dto.purpose,
       expires_at: granted.expiresAt.toISOString(),
+      ...(csrfToken === null ? {} : { csrfToken }),
     };
   }
 }

@@ -22,6 +22,11 @@ CREATE TABLE public.control_plane_pending_elevations (
     (operation <> 'control-plane:platform.tenant.provision' AND purpose = 'PLATFORM_RELEASE_CONTROL'))
 );
 ALTER TABLE public.control_plane_pending_elevations ENABLE ROW LEVEL SECURITY;
+-- Deny-direct, as for control_plane_audit_facts: no client role ever reads or writes this table.
+CREATE POLICY control_plane_pending_elevations_deny_direct ON public.control_plane_pending_elevations
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
 REVOKE ALL ON public.control_plane_pending_elevations FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.control_plane_pending_elevations TO service_role;
 COMMENT ON TABLE public.control_plane_pending_elevations IS

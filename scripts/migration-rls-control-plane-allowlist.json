@@ -94,6 +94,11 @@
       "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."
     },
     {
+      "table": "control_plane_pending_elevations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation for the three literal routes (20261213163000); keyed by the server-authenticated tenant-less BFF session (session_id PK) and its principal, no tenant because platform operators have none; RLS on with a deny-direct policy, anon/authenticated revoked, service_role only; every backend read and write predicates session_id and user_id (backend/src/release-authority/control-plane-pending-elevation.helper.ts); closed class reviewed by the independent verifier of PR #911."
+    },
+    {
       "table": "country_presets",
       "class": "GLOBAL_REFERENCE",
       "reason": "Read-only country onboarding preset catalogue shared by all tenants."

@@ -61,8 +61,13 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // (20261202120000_native_session_custody_tenant_scope.sql; tenant-less custody events, no tenant_id, service_role only;
 // the CONTROL_PLANE header class maps to PLATFORM_CONTROL_PLANE as for the other CONTROL_PLANE tables; NOT yet independently
 // reviewed, see docs/architecture/proposals/NATIVE-CUSTODY-UNSCOPED-CONTRACT.md) -> 122.
-export const ALLOWLIST_SIZE = 122;
-export const ALLOWLIST_SHA256 = '4def800c9689837568d62598599aaf5abe99920c08163b7872c96162e59da1fa';
+// 2026-12-14 PR #911 (gate 62): +1 PLATFORM_CONTROL_PLANE entry control_plane_pending_elevations
+// (20261213163000_control_plane_pending_elevations.sql; ADR-007 A4 sections 6-7 pending prerequisite elevation keyed by the
+// tenant-less BFF session and its principal; deny-direct policy, anon/authenticated revoked, service_role only; scope
+// server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; closed class confirmed by
+// the PR's independent verifier) -> 123.
+export const ALLOWLIST_SIZE = 123;
+export const ALLOWLIST_SHA256 = '2383b5c08f26de7446a0926e5f6ea2243ca3ebc18d114a719b478583e52654f0';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

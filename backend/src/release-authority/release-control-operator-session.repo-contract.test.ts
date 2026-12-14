@@ -56,7 +56,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
     const id = randomUUID();
     await p().$executeRawUnsafe(
       `INSERT INTO auth.users (id) VALUES ('${id}');
-       INSERT INTO public.profiles (id, status) VALUES ('${id}', 'active');
+       INSERT INTO public.profiles (id, status, email) VALUES ('${id}', 'active', '${id}@example.test');
        INSERT INTO public.bff_session_principals (user_id, epoch) VALUES ('${id}', 0);`,
     );
     await p().mfa_factor_bindings.create({

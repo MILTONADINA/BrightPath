@@ -703,6 +703,14 @@ The numeric practice values are taken from the repository's public template
 fixture, not an environment file. The helper changes no key or database row,
 does not raise a budget to mask exhaustion, and recreates only its backend.
 
+If elevation succeeds but artifact admission returns 503, repeat the step-up
+with the same identifier-free denial capture as `login-diagnostic` (one attach
+client to this project's backend only, reason tokens only, no raw log):
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" step-up-diagnostic
+```
+
 If the real password login still returns the generic 503 while baseline and
 readiness are up, run the independent provider/JWKS diagnostic:
 
@@ -1842,7 +1850,7 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     '--no-build',
     'backend',
   ]).code;
-} else if (action === 'login-diagnostic') {
+} else if (action === 'login-diagnostic' || action === 'step-up-diagnostic') {
   // Attach is live-only even with logging=none. Never publish/store raw output.
   const target = dc('login-diagnostic-target', ['ps', '-q', 'backend']);
   if (target.code || !/^[a-f0-9]{12,64}$/.test(target.output.trim()))
@@ -1875,7 +1883,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await new Promise((ok) => setTimeout(ok, 1000));
     const child = spawn(
       process.execPath,
-      [join(run, 'rehearsal.mjs'), run, 'operator-login'],
+      [
+        join(run, 'rehearsal.mjs'),
+        run,
+        action === 'step-up-diagnostic' ? 'operator-step-up' : 'operator-login',
+      ],
       {
         env: clean,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -1886,8 +1898,8 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     const code = await new Promise((ok) => child.on('close', ok));
     await new Promise((ok) => setTimeout(ok, 500));
     for (const signal of signals)
-      console.log('REHEARSAL_LOGIN_SIGNAL ' + signal);
-    console.log(`REHEARSAL_COMMAND action=login-diagnostic exit_code=${code}`);
+      console.log('REHEARSAL_DENIAL_SIGNAL ' + signal);
+    console.log(`REHEARSAL_COMMAND action=${action} exit_code=${code}`);
     process.exitCode = code;
   } finally {
     const closed = new Promise((ok) => attached.once('close', ok));

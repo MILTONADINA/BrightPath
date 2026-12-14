@@ -14,6 +14,7 @@ import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import { compareBffSessionPolicy } from './web-credentials/bff-session-policy';
 import { BffSubjectReference } from './bff-subject-reference.helper';
 import { providerInternalTransport } from './provider-internal-transport.helper';
+import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -103,7 +104,14 @@ export function createBffWebSessionRuntime(
         providerInternalTransport(env),
       ),
   );
-  const store = new BffSessionStore(db, crypto);
+  const revoker = new NativeOnlineProviderRevoker(
+    env.SUPABASE_URL ?? '',
+    env.SUPABASE_ANON_KEY ?? '',
+    providerInternalTransport(env),
+  );
+  const store = new BffSessionStore(db, crypto, (accessToken, userId) =>
+    revoker.revoke(accessToken, userId),
+  );
   const authenticator = new BffSessionAuthenticator(
     store,
     strategy,

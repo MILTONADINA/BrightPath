@@ -16,6 +16,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import * as receipt from '../boot-installation-receipt.helper';
 import * as verifier from '../boot-policy-verifier.helper';
 import * as v2 from '../boot-policy-v2.helper';
+import * as v3 from '../boot-policy-v3.helper';
 import * as ownerReceipt from '../owner-receipt.helper';
 import * as identity from '../build-artifact-identity.helper';
 import * as manifest from '../manifest-admission.helper';
@@ -40,7 +41,7 @@ const BACKEND = resolve(__dirname, '..', '..', '..');
 const SCRIPTS = resolve(BACKEND, 'scripts');
 const CORE = resolve(
   BACKEND,
-  '..',
+  'test/fixtures/canonical-mount',
   'deploy',
   'selfhost',
   'practice',
@@ -118,7 +119,7 @@ export interface GeneratedPractice {
 export function generatePractice(
   instance = 'practice-staging-1129',
   environment = 'practice-local-staging',
-  bootPolicyV2 = false,
+  bootPolicyV2: boolean | 'v3' = false,
 ): GeneratedPractice {
   const fixture = spawnSync(
     process.execPath,
@@ -139,8 +140,10 @@ console.log(fixtureArtifact({}).root);`,
       environment,
       tenant: TENANT,
       school: SCHOOL,
-      version: 1,
-      ...(bootPolicyV2 ? { 'boot-policy': 'v2' } : {}),
+      version: bootPolicyV2 === 'v3' ? 3 : 1,
+      ...(bootPolicyV2
+        ? { 'boot-policy': bootPolicyV2 === 'v3' ? 'v3' : 'v2' }
+        : {}),
       omit: ['publication.grade.history.read'],
       artifactRoot: fixture.stdout.trim(),
       responseProofScript: join(SCRIPTS, 'pre-principal-response-proof.mjs'),
@@ -150,6 +153,7 @@ console.log(fixtureArtifact({}).root);`,
       manifest,
       verifier,
       v2,
+      v3,
       ownerReceipt,
       receipt,
       probe,

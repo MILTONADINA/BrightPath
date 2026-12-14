@@ -299,17 +299,17 @@ framing failure is historical, not an expected result on this candidate. If
 generation already published files, it refuses overwrite: allocate a new
 authorized run rather than editing signed artifacts.
 
-The `root` action now requests `--boot-policy v2`. It requires the exact image's
-response proof and emits the signed baseline, protected baseline/profile
-contracts, school profile, and root-signed WIDEN payloads before discarding the
-practice signers. Expected:
+The PRACTICE `root` action now requests `--boot-policy v3` for the Proposed
+scheduler amendment. It requires the exact image's response proof and emits the
+signed baseline, protected baseline/profile contracts, school profile, and
+root-signed WIDEN payloads before discarding the practice signers. Expected:
 `practice release root written: /out/root files=<measured-count>` and
 `REHEARSAL_ROOT_CONFIGURED practice=true activation=false`, exit 0. The
 repository generator runs inside the exact image, network disabled, emits only
 into the external directory, and discards its private keys in memory. The two
 UUID arguments are synthetic manifest scope labels, NOT existing/provisioned
 records. Do not apply its `standin-*.sql`: they are not real admission, and
-still DISABLED. Generation alone is not installation. The first successful v2
+still DISABLED. Generation alone is not installation. The first successful v2/v3
 backend boot atomically installs the signed baseline as ENABLED only while BOTH
 the provider account and application principal populations are empty. Therefore
 complete step 8 BEFORE creating the operator account in step 10. Existing
@@ -490,43 +490,77 @@ forwarded client address requires the trusted edge; do not forge that header to
 claim BFF/provider success. Verify the real trusted-proxy hop and origin at the
 chosen target. Browser traffic is same-origin cookie + CSRF, never provider JWT.
 
-## 9. Scheduler credential, exact schedule and truthful cron readiness
+## 9. Installed scheduler admission, bounded runs and durable receipts
 
-`CRON_SECRET` is an independent generated root from step 2; inject backend-only.
-For an approved function target the scheduler supplies matching Bearer
-transport. For an approved host scheduler reconcile the exact artifact's
-registry, not the incomplete checked-in example. Inventory commands:
+`CRON_SECRET` is the independent root from step 2, injected backend-only. HTTP
+schedulers supply its matching Bearer credential; the host CLI reads the same
+backend credential. Neither credential presence, catalogue membership nor a
+tenant/PUBLICATION profile grants execution. Amendment 6 is Proposed: the owner
+must authorize the new boot-policy version separately for a real target. No
+owner artifact is signed here. The appendix's existing PRACTICE root action
+selects v3 and installs its practice-signed boot receipt in step 8. Existing
+v1/v2 policies still refuse every job: CLI exit 1, HTTP 404
+`RELEASE.OPERATION.DISABLED`. With admission, missing/blank credentials remain
+HTTP 503 `CRON_SECRET_NOT_CONFIGURED`; invalid HTTP Bearer transport
+remains 401.
 
-```sh
-node -e 'for (const j of JSON.parse(require("fs").readFileSync("backend/vercel.json")).crons) console.log(j.schedule+" GET "+j.path)'
-node "$RUN/rehearsal.mjs" "$RUN" probe
-```
+All ten operations have server-derived CONTROL_PLANE scope, no human step-up
+purpose, exact-job credential attestation, and a bounded item contract:
 
-Expected: every checked-in cron schedule/path, and detailed health's cron check
-up once configured; missing/blank credential is `CRON_SECRET_NOT_CONFIGURED`,
-HTTP 503. The expected job-success receipt is a scheduler invocation
-id/path/time and bounded business outcome for EACH job, not an HTTP 401/404/503
-or credential presence. No mutating cron is invoked or installed in this worker.
-The typed catalogue currently leaves these scheduled routes unmapped; CLI
-transport independently refuses a restricted runtime.
-`deploy/selfhost/crontab.example` schedules exactly the ten registry jobs
-(`deploy/selfhost/tests/crontab-example.test.mjs` fails when the two diverge).
-Do NOT install it unchanged or add arbitrary HTTP replays. The example half of
-PRODUCT gap P4 is closed; the unmapped scheduled routes in the typed catalogue
-remain open, and wiring and next-tick evidence on a real scheduler are
-DEPLOYMENT ONLY. Rollback must reconcile schedules independently of code.
+| Registry job             | Exact operation id                      | Maximum logical items per run |
+| ------------------------ | --------------------------------------- | ----------------------------: |
+| drain                    | scheduler.jobs.drain                    |                          1240 |
+| payment-cleanup          | scheduler.payments.cleanup              |                         11000 |
+| subscription-lifecycle   | scheduler.subscriptions.lifecycle       |                          1100 |
+| event-feed-retention     | scheduler.events.retention              |                         25000 |
+| comm-outbox              | scheduler.communication.outbox          |                           150 |
+| principal-exit-fence     | scheduler.principals.exit_fence         |                            50 |
+| cohort-export-generate   | scheduler.exports.generate              |                           100 |
+| comm-evidence-expiry     | scheduler.communication.evidence_expiry |                           100 |
+| audit-integrity          | scheduler.audit.integrity               |                            50 |
+| tertiary-notice-dispatch | scheduler.attendance.notice_dispatch    |                          2000 |
 
-Independent PRACTICE refusal diagnostic (not a scheduled job execution):
+The compiled catalogue describes each effect and item-idempotency mechanism;
+these are work-item limits, not claims about arbitrary child SQL row counts.
+Drain caps include queue, import, account-deletion, orphan and expiry work;
+subscription expiry/dunning does not authorize otherwise-denied suspension or
+win-back effects. Every reached child keeps its independent authority and
+idempotency requirements.
+
+PRACTICE only, after step 8's verified installation readback:
 
 ```sh
 node "$RUN/rehearsal.mjs" "$RUN" scheduler-diagnostic
+node "$RUN/rehearsal.mjs" "$RUN" scheduler-run
+node "$RUN/rehearsal.mjs" "$RUN" scheduler-receipts
 node --test --test-concurrency=2 deploy/selfhost/tests/crontab-example.test.mjs
 ```
 
-The first action measures each registry path against the exact image's typed
-catalogue, then invokes the CLI only to observe its explicit restricted-runtime
-refusal before any application context or business work. Exit 1 is BLOCKED, not
-cron success. The contract test proves the example inventory only.
+The diagnostic measures every exact compiled registry path (`mapped=true`) but
+does not itself execute work or prove admission. The separate run action invokes
+all ten CLI jobs using the installed authority. Each successful run prints `ok`,
+its opaque `receipt_id`, `outcome=SUCCEEDED` and a closed numeric/boolean
+`counters` projection, never business payloads or protected item identifiers.
+Each target/job/server-clock cadence slot has a durable STARTED fact committed
+before work and an indexed terminal fact. The receipt readback filters to the
+installed target and prints each operation's latest terminal outcome and bound.
+Require all ten expected operations, terminal outcomes and counters; an empty
+population may produce zero work, not fabricated first-school evidence.
+
+HTTP and CLI share the same run identity. Replaying a completed slot returns its
+recorded outcome/counters without repeating effects. STARTED without a terminal
+receipt returns INDETERMINATE and does not retry uncertain work; FAILED and
+SCHEMA_PENDING are not success, including on CLI replay (exit 1). Resolve the
+underlying state through its item-specific recovery contract, never generic HTTP
+mutation replay or manual receipt deletion.
+
+`deploy/selfhost/crontab.example` still schedules exactly the ten registry jobs;
+the inventory test pins that set and schedule. Do not install it unchanged:
+reconcile the authorized target's exact artifact, credential custody and
+cadence. Function targets use `backend/vercel.json`'s matching HTTP paths. Real
+scheduler wiring and next-tick evidence are DEPLOYMENT ONLY; local practice is
+not a production scheduler or release-readiness claim. Rollback must reconcile
+the installed boot policy and schedules independently of code.
 
 ## 10. Bootstrap exactly one platform operator and release owner
 
@@ -820,7 +854,7 @@ grant, not just a successful POST. Pending tenant entitlement/trial/SaaS
 activation must use approved admitted lifecycle operations; no default
 subscription tier is granted by this runbook.
 
-## 13. First-school administrator invitation, setup, acceptance and sign-in
+## 13. First-school administrator invitation, setup-complete acceptance and sign-in
 
 Use the invitation mechanism, not a second seed/operator SQL grant. Email is
 off at launch (owner ruling O10). The provisioning call's response carries no
@@ -837,24 +871,40 @@ Idempotency-Key: <not required; the intent id is the replay key>
 ```
 
 The 201 body carries `setup_link` and `link_shown: true` once, over the
-authenticated operator session (INV-SEC-218). The response shape change is a
-recorded owner item: the catalogue admission for the changed 201 body is not yet
-signed, so this call stays refused by the release profile until it is. Hand it to the administrator in
+authenticated operator session (INV-SEC-218). Its exact contract is
+OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md, still unsigned. Amendment 5
+already carries the owner's acceptance in commit `1a1a1f2b28`; no agent repeats
+that signature. The typed entry grants nothing: until the owner accepts that contract,
+issues TRUST-R5 and signs the frozen profile/artifact/non-boot manifest and
+target-specific activation receipt, the operation stays disabled. The signing
+order is in `docs/product/receipts/OWNER-SIGNING-SHEET-20261213.md`.
+Hand the link to the administrator in
 person or over an approved private channel; record only that it was handed over
 and when, never the link. A replay of the same intent returns no link; revoke and
 issue a new invitation to get a new one. Open `/accept#t=...&purpose=setup` in the
 intended browser without exporting the fragment. Complete the BFF setup/password
-ceremony, then accept the single-use invitation and sign in. Exact operation
+ceremony: it IS row 11's invitation acceptance. Then sign in freshly. Never
+call the separate identity/invitations/accept route; it remains unlisted and
+non-pre-principal. Exact operation
 boundaries:
 
 ```text
 POST /api/v1/auth/web-session/setup/complete
-POST /api/v1/identity/invitations/accept
 POST /api/v1/auth/web-session/login
 GET /api/v1/auth/web-session/status
 ```
 
-Expected: setup completes; invitation ACCEPTED once; active verified principal
+Invite a first-school administrator with an address that has no account.
+A pre-existing subject not recorded on THIS invitation's claim is never bound,
+profiled or credentialed: the same opaque setup answer is returned, the
+invitation remains pending, and a redacted audit row records existing-subject-
+not-bound. V1 provides no separate proof-of-control acceptance route. Setup
+reserves its provider subject id durably before creation. An interrupted retry
+uses only that recorded id; an expired invitation needs authorized reissue,
+which inherits the recorded claim through explicit restricted-deletion lineage,
+never through a contact lookup (SETUP-EXISTING-SUBJECT).
+
+Expected: setup completes; invitation consumed once; active verified principal
 and exactly one SCHOOL-scoped `school_administrator` grant at the new leaf;
 sign-in issues only the opaque host-only HttpOnly Secure session cookie and
 session-bound CSRF. Refresh/logout remain same-origin; browser JavaScript gets
@@ -863,10 +913,26 @@ through its separately admitted ceremony, not the platform prerequisite class.
 
 Delivery is the in-app port (INV-SEC-219): it needs `BFF_PORTAL_ORIGIN` set to
 the exact https portal origin, otherwise issue withdraws the invitation. Setup
-and accept completion still need separate signed-profile admission (ADR-007
-Amendment 5, not yet accepted); until then production setup completion answers
-404 `RELEASE.OPERATION.DISABLED`. Stop and record that gap; do not enable
-development capture or public signup.
+completion needs Amendment 5 and TRUST-R5 plus the reviewed non-boot PUBLICATION
+manifest, artifact/TCB/profile signatures and exact live-activation receipt.
+The boot-installed baseline stays exactly sign-in, refresh and logout. Until
+that admission production setup completion remains refused by release
+authority; a typed entry is not ENABLED admission. Stop and record that gap; do not enable
+development capture or public signup. OWNER-INVITE-002's proposed in-app-only
+exception to Amendment 5's mail prerequisite requires the owner's signature;
+it admits no system mail and recovery stays disabled.
+
+The executable onboarding acceptance driver is
+`deploy/selfhost/seed/first-school-onboarding.mjs` (`firstSchoolOnboarding`).
+Supply the already elevated operator BFF client, the same-origin anonymous
+transport, fresh invitee `signIn`, exact portal origin/tenant/leaf, new issue and
+setup intents, and the invitee's owner-custody credentials in memory. It consumes
+only the first in-app response, validates origin/purpose, completes setup, signs
+in and verifies status/tenant/CSRF; it never calls separate accept, reads capture
+or email, or prints the link. The synthetic journey-principal seed calls this
+same driver. Do not run that SQL-backed staging seed against a production target.
+Grant-count and school-workflow readbacks below are still required; the driver's
+successful return alone does not establish a working first school.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 
@@ -1653,15 +1719,27 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
     '-e',
     "const entries=require('./dist/release-catalogue/release-catalogue.entries').RELEASE_CATALOGUE_ENTRIES;for(const job of require('./dist/cli/cron-jobs').CRON_JOBS)console.log('REHEARSAL_CRON path='+job.vercelPath+' mapped='+entries.some(e=>e.binding==='GET '+job.vercelPath));",
   ]);
-  if (measured.code) process.exit(measured.code);
-  process.exitCode = dc('scheduler-refusal', [
+  process.exitCode = measured.code;
+} else if (action === 'scheduler-run') {
+  process.exitCode = dc('scheduler-runs', [
     'exec',
     '-T',
     'backend',
     'node',
-    'dist/cli/run-cron.js',
-    'drain',
+    '-e',
+    "const {spawnSync}=require('node:child_process');let failed=false;for(const job of require('./dist/cli/cron-jobs').CRON_JOBS){const result=spawnSync(process.execPath,['dist/cli/run-cron.js',job.name],{stdio:'inherit'});console.log('REHEARSAL_CRON_RUN job='+job.name+' exit_code='+(result.status??1));failed ||= result.status!==0;}process.exitCode=failed?1:0;",
   ]).code;
+} else if (action === 'scheduler-receipts') {
+  const target = JSON.parse(
+    readFileSync(join(run, 'root/boot-receipt.json'), 'utf8')
+  ).body.target_key;
+  if (typeof target !== 'string')
+    throw new Error('practice receipt target missing');
+  const targetSql = "'" + target.replaceAll("'", "''") + "'";
+  process.exitCode = dbQuery(
+    'scheduler-receipts',
+    `SELECT 'REHEARSAL_SCHEDULER_RECEIPT ' || jsonb_build_object('operation', latest.operation, 'outcome', COALESCE(terminal.outcome_code, 'INDETERMINATE'), 'bound', latest.details->'item_bound', 'receipt_id', latest.resource_id)::text FROM (SELECT DISTINCT ON (details->>'operation') details->>'operation' AS operation, details, resource_id FROM public.control_plane_audit_facts WHERE resource_type='scheduled_control_plane_run' AND details->>'target_key'=${targetSql} AND outcome_code='STARTED' ORDER BY details->>'operation', (details->>'slot')::bigint DESC, created_at DESC, id DESC) latest LEFT JOIN LATERAL (SELECT outcome_code FROM public.control_plane_audit_facts WHERE resource_type='scheduled_control_plane_run' AND resource_id=latest.resource_id AND outcome_code IN ('SUCCEEDED','FAILED','SCHEMA_PENDING') ORDER BY created_at DESC, id DESC LIMIT 1) terminal ON true;`
+  ).code;
 } else if (action === 'identity-diagnostic') {
   const account = JSON.parse(
     readFileSync(join(run, 'operator.private.json'), 'utf8')
@@ -1969,7 +2047,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '--school',
     '20000000-0000-4000-8000-000000000001',
     '--boot-policy',
-    'v2',
+    'v3',
     '--artifact-root',
     '/app/dist',
     '--response-proof-script',
@@ -2066,7 +2144,6 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
           '/api/v1/release-authority/intents/rehearsal-unissued-intent',
           '/api/v1/platform/tenants/provision',
           '/api/v1/auth/web-session/setup/complete',
-          '/api/v1/identity/invitations/accept',
         ]
       : [
           '/api/v1/health',

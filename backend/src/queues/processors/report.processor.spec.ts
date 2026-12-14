@@ -4,6 +4,12 @@ import { ReportCardsService } from '../../academic/report-cards/report-cards.ser
 import { InternalServerErrorException } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
 
+// Exercise retained legacy delivery mechanics, NOT export admission. The real
+// deny-only boundary is proved without this mock in sec-101-report-export-policy.
+jest.mock('../report-export-policy.helper', () => ({
+  assertReportExportAdmitted: jest.fn(),
+}));
+
 // Mock createClient before importing
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn().mockReturnValue(null),
@@ -52,6 +58,33 @@ describe('ReportProcessor', () => {
   });
 
   describe('process', () => {
+    it.each(['generate-report-card', 'generate-bulk-reports'])(
+      'retains the restricted-runtime refusal for %s when the legacy-policy double admits entry',
+      async (name) => {
+        const original = process.env.NODE_ENV;
+        process.env.NODE_ENV = 'production';
+        const job = createMockJob(name, {
+          studentId: 'student-1',
+          classId: 'class-1',
+          termId: 'term-1',
+          tenantId: 'tenant-1',
+        });
+        try {
+          await expect(processor.process(job)).rejects.toMatchObject({
+            code: 'RELEASE.OPERATION.DISABLED',
+          });
+          expect(reportCardsService.generateReportCard).not.toHaveBeenCalled();
+          expect(
+            reportCardsService.generateBulkReportCards,
+          ).not.toHaveBeenCalled();
+          expect(job.updateProgress).not.toHaveBeenCalled();
+        } finally {
+          if (original === undefined) delete process.env.NODE_ENV;
+          else process.env.NODE_ENV = original;
+        }
+      },
+    );
+
     it('should route generate-report-card jobs correctly', async () => {
       const pdfBuffer = Buffer.from('fake-pdf');
       reportCardsService.generateReportCard.mockResolvedValue(pdfBuffer);
@@ -381,6 +414,9 @@ describe('ReportProcessor', () => {
 
       const result = (await proc.process(job)) as { pdfUrl: string };
       expect(result.pdfUrl).toContain('test.supabase.co');
+      expect(
+        mockStorage.from.mock.results[0].value.createSignedUrl,
+      ).toHaveBeenCalledWith('ten1/t1/s1.pdf', 300, { download: true });
 
       process.env.SUPABASE_URL = origUrl;
       process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
@@ -486,8 +522,13 @@ describe('ReportProcessor', () => {
     });
 
     it('uploads every report and returns all URLs when all succeed', async () => {
-      const proc = await buildProcWithUploads(() =>
-        Promise.resolve({ error: null }),
+      const sign = jest.fn().mockResolvedValue({
+        data: { signedUrl: 'https://test.supabase.co/report.pdf' },
+        error: null,
+      });
+      const proc = await buildProcWithUploads(
+        () => Promise.resolve({ error: null }),
+        sign,
       );
       mockReportCardsService.generateBulkReportCards.mockResolvedValue([
         { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
@@ -518,6 +559,12 @@ describe('ReportProcessor', () => {
             downloadUrl: 'https://test.supabase.co/report.pdf',
           },
         ],
+      });
+      expect(sign).toHaveBeenNthCalledWith(1, 'ten1/t1/s1.pdf', 300, {
+        download: true,
+      });
+      expect(sign).toHaveBeenNthCalledWith(2, 'ten1/t1/s2.pdf', 300, {
+        download: true,
       });
     });
 

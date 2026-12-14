@@ -10,7 +10,10 @@ const seed = readFileSync(new URL('../seed/e2e-principals.mjs', import.meta.url)
 
 // Exercise the actual seed functions without running database/credential-file setup.
 function seedFunctions(request) {
-  const source = seed.slice(seed.indexOf('async function signIn('), seed.indexOf('// Local staging delivers invitations'));
+  const start = seed.indexOf('async function signIn(');
+  const end = seed.indexOf('// ---- school role grants', start);
+  assert.ok(start >= 0 && end > start, 'seed auth function boundaries exist');
+  const source = seed.slice(start, end);
   return vm.runInNewContext(`${source}; ({ signIn, enrolTotp, elevate })`, {
     webSessionClient, request, sameOrigin: { Origin: 'https://local.example.test' }, COOKIE: '__Host-bp_session',
     expectStatus: (r, expected, step) => assert.equal(r.status, expected, step),

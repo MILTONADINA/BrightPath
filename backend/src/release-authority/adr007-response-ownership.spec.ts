@@ -9,7 +9,7 @@ import {
   StreamableFile,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { NextFunction, Request, Response } from 'express';
 import { Readable } from 'node:stream';
@@ -29,6 +29,8 @@ import {
   responseStarted,
 } from './release-authority-response-ownership.helper';
 import { passthroughAuthority } from './testing/passthrough-http.fixtures';
+import { productionInterceptors } from './production-response-chain.spec-helper';
+import { SentryService } from '../common/monitoring/sentry.service';
 
 let handled = 0;
 let emit: (res: Response) => unknown = () => ({ ok: true });
@@ -80,10 +82,16 @@ describe('INV-AUTHZ-043 raw and passthrough attacks over real HTTP gate/fence', 
         ReleaseAuthorityGate,
         { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+        ReleaseAuthorityFenceInterceptor,
         {
-          provide: APP_INTERCEPTOR,
-          useClass: ReleaseAuthorityFenceInterceptor,
+          provide: SentryService,
+          useValue: {
+            setUser: () => undefined,
+            clearUser: () => undefined,
+            captureException: () => undefined,
+          },
         },
+        ...productionInterceptors(),
       ],
     }).compile();
     gate = module.get(ReleaseAuthorityGate);
@@ -207,6 +215,44 @@ describe('INV-AUTHZ-043 raw and passthrough attacks over real HTTP gate/fence', 
 });
 
 describe('#909 review P2: discardStagedCookies', () => {
+  it('restores the exact own emitting-method descriptor before framework serialization', () => {
+    const write = jest.fn();
+    const response = { write };
+    Object.defineProperty(response, 'write', {
+      value: write,
+      configurable: true,
+      enumerable: false,
+      writable: false,
+    });
+    const original = Object.getOwnPropertyDescriptor(response, 'write');
+    const refuse = jest.fn((): never => {
+      throw new Error('emission refused');
+    });
+    const guard = guardPassthroughResponse(response, refuse);
+    expect(() => response.write()).toThrow('emission refused');
+    expect(guard.violated()).toBe(true);
+    expect(write).not.toHaveBeenCalled();
+    guard.lift();
+    expect(Object.getOwnPropertyDescriptor(response, 'write')).toEqual(
+      original,
+    );
+    response.write();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(Object.hasOwn(response, 'end')).toBe(false);
+  });
+
+  it.each([undefined, null, 'response', 0, false])(
+    'does not consider non-response %s started',
+    (value) => {
+      expect(responseStarted(value)).toBe(false);
+      const guard = guardPassthroughResponse(value, (): never => {
+        throw new Error('unexpected emission');
+      });
+      expect(guard.violated()).toBe(false);
+      expect(() => guard.lift()).not.toThrow();
+    },
+  );
+
   it('removes a staged Set-Cookie only while the header block is unsent', () => {
     const removeHeader = jest.fn();
     discardStagedCookies({ headersSent: false, removeHeader });

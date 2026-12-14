@@ -115,6 +115,34 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
     expect(await attempt(guard, path, body, '198.51.100.99')).toBeNull();
   });
 
+  it('SEC-091 gives plus-tag recovery variants the same fourth refusal as a plain mailbox', async () => {
+    const path = templateOf('startRecovery');
+    for (const email of ['a+1@x.test', 'a+2@x.test', 'A+3@X.TEST']) {
+      expect(await attempt(guard, path, { email }, '198.51.100.1')).toBeNull();
+    }
+    const taggedFourth = await attempt(
+      guard,
+      path,
+      { email: 'a@x.test' },
+      '198.51.100.1',
+    );
+    for (let i = 0; i < 3; i++) {
+      expect(
+        await attempt(guard, path, { email: 'b@x.test' }, '198.51.100.2'),
+      ).toBeNull();
+    }
+    const plainFourth = await attempt(
+      guard,
+      path,
+      { email: 'b@x.test' },
+      '198.51.100.2',
+    );
+    expect(taggedFourth?.getResponse()).toMatchObject({
+      code: ErrorCode.AUTH_RATE_LIMITED,
+    });
+    expect(taggedFourth?.getResponse()).toEqual(plainFourth?.getResponse());
+  });
+
   it('CTO-LOGIN-BUDGET-001 bounds recovery for one identifier across addresses at the ceiling (4x the allowance)', async () => {
     const path = templateOf('startRecovery');
     const body = { email: 'victim@school.test' };

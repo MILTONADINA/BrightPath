@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   StreamableFile,
   type CallHandler,
   type ExecutionContext,
@@ -11,6 +12,7 @@ import {
   defer,
   from,
   throwError,
+  lastValueFrom,
   type Observable,
 } from 'rxjs';
 import {
@@ -26,6 +28,12 @@ import {
   type PassthroughGuard,
 } from './release-authority-response-ownership.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
+import { ScheduledControlPlaneService } from './scheduled-control-plane.service';
+import {
+  scheduledJobForContext,
+  scheduledOperationDisabled,
+} from './scheduled-control-plane-admission.helper';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 
 /**
  * ADR-007 section 7 / RELEASE-AUTH-AC-007 (local), review F7/F8:
@@ -46,10 +54,21 @@ import { ReleaseAuthorityGate } from './release-authority-gate.service';
  */
 @Injectable()
 export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
-  constructor(private readonly gate: ReleaseAuthorityGate) {}
+  constructor(
+    private readonly gate: ReleaseAuthorityGate,
+    @Optional() private readonly scheduled?: ScheduledControlPlaneService,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
+    const job = scheduledJobForContext(context);
+    const scheduled = this.scheduled;
+    if (job && isReleaseRestrictedRuntime(process.env)) {
+      if (!scheduled) return scheduledOperationDisabled();
+      return defer(() =>
+        scheduled.run(job, () => lastValueFrom(next.handle()), context),
+      );
+    }
     const request = context
       .switchToHttp()
       .getRequest<Record<string, unknown>>();

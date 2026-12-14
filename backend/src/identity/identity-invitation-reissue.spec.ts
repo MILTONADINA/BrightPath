@@ -5,6 +5,9 @@ import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec
 import { createHash } from 'node:crypto';
 import { reissueIdentityInvitation } from './identity-invitation-reissue.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import { IdentityInvitationsService } from './identity-invitations.service';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import * as guardianBinding from './identity-invitation-guardian-binding.helper';
 
 /**
  * INV-SEC-221: reissue revokes the pending invitation and issues its
@@ -108,7 +111,7 @@ function store(initial: Row[] = [oldRow()]) {
         return Promise.resolve({ count: hit.length });
       }),
       create: jest.fn(({ data }: { data: Row }) => {
-        const row = { id: `new-${rows.length}`, ...data };
+        const row: Row = { id: `new-${rows.length}`, ...data };
         const clash = rows.some(
           (r) =>
             r.token_hash === row.token_hash ||
@@ -188,6 +191,8 @@ const run = (
   );
 
 describe('INV-SEC-221 invitation reissue', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('revokes the pending row and issues its replacement together, returning the link once', async () => {
     const s = store();
     const res = await run(s);
@@ -221,6 +226,130 @@ describe('INV-SEC-221 invitation reissue', () => {
       'identity.invitation.reissued',
     ]);
     expect(JSON.stringify([s.rows(), s.audits()])).not.toContain('CANARYTOKEN');
+  });
+
+  it('reissues through the service and rechecks the real guardian release gate', async () => {
+    const previousOrigin = process.env.BFF_PORTAL_ORIGIN;
+    process.env.BFF_PORTAL_ORIGIN = ORIGIN;
+    try {
+      const s = store();
+      const service = new IdentityInvitationsService(s.prisma, ports());
+      await expect(
+        service.reissue(ctx(), OLD, body, []),
+      ).resolves.toMatchObject({
+        link_shown: true,
+        state: 'pending',
+      });
+      const guardian = store([
+        oldRow({ purpose: 'guardian', relationship_id: 'rel-1' }),
+      ]);
+      const gate = new RelationshipReleaseGate();
+      const purpose = jest.spyOn(gate, 'purpose');
+      const denied = new IdentityInvitationsService(
+        guardian.prisma,
+        ports(),
+        gate,
+      );
+      await expect(denied.reissue(ctx(), OLD, body, [])).rejects.toMatchObject({
+        status: 404,
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
+      expect(purpose).toHaveBeenCalledWith('guardian');
+      expect(guardian.rows()[0]).toMatchObject({
+        state: 'pending',
+        version: 1,
+      });
+      expect(guardian.tx.identity_invitations.create).not.toHaveBeenCalled();
+    } finally {
+      if (previousOrigin === undefined) delete process.env.BFF_PORTAL_ORIGIN;
+      else process.env.BFF_PORTAL_ORIGIN = previousOrigin;
+    }
+  });
+
+  it('copies the same live guardian relationship into the replacement', async () => {
+    const s = store([
+      oldRow({ purpose: 'guardian', relationship_id: 'rel-1' }),
+    ]);
+    const binding = jest
+      .spyOn(guardianBinding, 'requireGuardianInvitationBinding')
+      .mockResolvedValue({
+        relationshipId: 'rel-1',
+        organizationId: ORG,
+        learnerId: 'learner-1',
+        guardianId: 'guardian-1',
+      });
+    const guard = jest.fn();
+    await expect(run(s, { authorizeGuardian: guard })).resolves.toMatchObject({
+      link_shown: true,
+    });
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(binding).toHaveBeenCalledWith(s.prisma, {
+      tenantId: TENANT,
+      organizationId: ORG,
+      relationshipId: 'rel-1',
+      now: NOW,
+    });
+    expect(s.rows()[1]).toMatchObject({
+      purpose: 'guardian',
+      relationship_id: 'rel-1',
+    });
+  });
+
+  it('rolls back if the guardian binding resolver returns a different relationship', async () => {
+    const s = store([
+      oldRow({ purpose: 'guardian', relationship_id: 'rel-1' }),
+    ]);
+    // Defensive caller check against an inconsistent dependency answer.
+    jest
+      .spyOn(guardianBinding, 'requireGuardianInvitationBinding')
+      .mockResolvedValue({
+        relationshipId: 'rel-2',
+        organizationId: ORG,
+        learnerId: 'learner-1',
+        guardianId: 'guardian-1',
+      });
+    await expect(run(s)).rejects.toMatchObject({
+      code: 'IDENTITY.INVITATION.NOT_ISSUED',
+    });
+    expect(s.rows()).toHaveLength(1);
+    expect(s.rows()[0]).toMatchObject({ state: 'pending', version: 1 });
+    expect(s.tx.identity_invitations.create).not.toHaveBeenCalled();
+    expect(s.audits()).toHaveLength(0);
+  });
+
+  it.each(['unique', 'unavailable'])(
+    'rolls back a replacement write failure (%s)',
+    async (kind) => {
+      const s = store();
+      const failure =
+        kind === 'unique'
+          ? new Prisma.PrismaClientKnownRequestError('unique', {
+              code: 'P2002',
+              clientVersion: 'test',
+            })
+          : new Error('replacement write unavailable');
+      s.tx.identity_invitations.create.mockRejectedValueOnce(failure);
+      const answer = run(s);
+      if (kind === 'unique')
+        await expect(answer).rejects.toMatchObject({
+          code: 'IDENTITY.INVITATION.NOT_ISSUED',
+        });
+      else await expect(answer).rejects.toBe(failure);
+      expect(s.rows()).toHaveLength(1);
+      expect(s.rows()[0]).toMatchObject({ state: 'pending', version: 1 });
+      expect(s.audits()).toHaveLength(0);
+    },
+  );
+
+  it('refuses a replay whose replacement is absent instead of returning a link', async () => {
+    const s = store([
+      oldRow({ state: 'revoked', version: 2, revoke_intent_id: INTENT }),
+    ]);
+    await expect(run(s)).rejects.toMatchObject({
+      code: 'IDENTITY.INVITATION.CONFLICT',
+    });
+    expect(s.tx.identity_invitations.create).not.toHaveBeenCalled();
+    expect(s.audits()).toHaveLength(0);
   });
 
   it('a replay of the intent answers the replacement without a link and writes nothing', async () => {
@@ -329,5 +458,48 @@ describe('INV-SEC-221 invitation reissue', () => {
     const guard = jest.fn();
     await run(s, { authorizeGuardian: guard });
     expect(guard).not.toHaveBeenCalled();
+  });
+
+  it('INV-AUTHZ-170: expired reissue inherits only the recorded setup claim through explicit lineage', async () => {
+    const subjectId = '44444444-4444-4444-8444-444444444444';
+    const s = store([oldRow({ expires_at: new Date('2000-01-01') })]);
+    await run(s, {
+      ports: ports({
+        separationOfDutyClear: async () => {
+          // Model a claim that committed after the earlier read but before the
+          // revoke CAS: replacement must use the post-CAS locked-row read.
+          s.rows()[0].setup_claim_subject_id = subjectId;
+          s.rows()[0].setup_claimed_at = NOW;
+          return true;
+        },
+      }),
+    });
+    expect(s.rows()[1]).toMatchObject({
+      reissued_from: OLD,
+      setup_claim_subject_id: subjectId,
+      setup_claimed_at: NOW,
+    });
+    expect(s.tx.identity_invitations.findFirst).toHaveBeenCalledWith({
+      where: { id: OLD, tenant_id: TENANT, organization_id: ORG },
+      select: { setup_claim_subject_id: true, setup_claimed_at: true },
+    });
+  });
+
+  it('a missing locked predecessor fails closed and rolls back the revoke', async () => {
+    const s = store();
+    await expect(
+      run(s, {
+        ports: ports({
+          separationOfDutyClear: async () => {
+            s.tx.identity_invitations.findFirst
+              .mockResolvedValueOnce(null)
+              .mockResolvedValueOnce(null);
+            return true;
+          },
+        }),
+      }),
+    ).rejects.toThrow();
+    expect(s.rows()).toHaveLength(1);
+    expect(s.rows()[0].state).toBe('pending');
   });
 });

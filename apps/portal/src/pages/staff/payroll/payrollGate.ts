@@ -12,7 +12,11 @@ type PayrollFlagEnv = Record<string, string | boolean | undefined>;
 
 function readEnv(): PayrollFlagEnv {
   try {
-    return (import.meta.env ?? {}) as PayrollFlagEnv;
+    return {
+      VITE_FF_PAYROLL_PORTAL: import.meta.env.VITE_FF_PAYROLL_PORTAL,
+      VITE_FF_PAYROLL_PAYMENT_INITIATE: import.meta.env.VITE_FF_PAYROLL_PAYMENT_INITIATE,
+      VITE_FF_PAYROLL_RECONCILE: import.meta.env.VITE_FF_PAYROLL_RECONCILE,
+    };
   } catch {
     return {};
   }

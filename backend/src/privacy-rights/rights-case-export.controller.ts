@@ -36,6 +36,7 @@ import {
   PrivacyRightsExportManifestDto,
 } from './dto/privacy-rights-export.dto';
 import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 /**
  * Feature 83 FR-015 / US-83.8: access and portability export. The export is
@@ -108,6 +109,7 @@ export class RightsCaseExportController {
   }
 
   @Post('rights-exports/redeem')
+  @ReleaseOperationDisabled('privacy.rights_export.redeem')
   @HttpCode(200)
   @SkipIdempotency()
   @Header('Cache-Control', 'private, no-store')

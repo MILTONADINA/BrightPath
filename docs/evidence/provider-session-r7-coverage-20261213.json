@@ -1,0 +1,38 @@
+{
+  "base": {
+    "covered": 8857,
+    "percent": 94.0433,
+    "total": 9418
+  },
+  "head": {
+    "covered": 8902,
+    "percent": 94.0716,
+    "total": 9463
+  },
+  "touched": {
+    "backend/src/auth/bff-refresh-family.helper.ts": {
+      "changed_functions": 5,
+      "changed_statements": 27
+    },
+    "backend/src/auth/bff-session-crypto.helper.ts": {
+      "changed_functions": 3,
+      "changed_statements": 6
+    },
+    "backend/src/auth/bff-session-lifecycle.helper.ts": {
+      "changed_functions": 1,
+      "changed_statements": 6
+    },
+    "backend/src/auth/bff-session.store.ts": {
+      "changed_functions": 3,
+      "changed_statements": 6
+    },
+    "backend/src/auth/bff-web-session.runtime.ts": {
+      "changed_functions": 2,
+      "changed_statements": 4
+    }
+  },
+  "uncovered_changed_lines": [],
+  "base_commit": "043a854fd2",
+  "coverage_scope": "auth/**/*.ts; excludes *.spec.ts, *.spec-helper.ts, *.d.ts; no threshold claim",
+  "coverage_audit_command": "python3 -c 'import json, re, subprocess\nfrom pathlib import Path\nroot=Path.cwd()\nbase=json.loads((root/'\"'\"'docs/evidence/sec061-base/sec061-base-coverage/coverage-final.json'\"'\"').read_text())\nhead=json.loads((root/'\"'\"'backend/docs/evidence/sec061-head-coverage/coverage-final.json'\"'\"').read_text())\ndef totals(data):\n    values=[n for file in data.values() for n in file['\"'\"'s'\"'\"'].values()]\n    return {'\"'\"'covered'\"'\"':sum(n>0 for n in values),'\"'\"'total'\"'\"':len(values),'\"'\"'percent'\"'\"':round(sum(n>0 for n in values)*100/len(values),4)}\nchanged={}; current=None\nfor line in subprocess.check_output(['\"'\"'git'\"'\"','\"'\"'diff'\"'\"','\"'\"'--unified=0'\"'\"','\"'\"'--'\"'\"','\"'\"'backend/src/auth'\"'\"'],text=True).splitlines():\n    if line.startswith('\"'\"'+++ b/'\"'\"'): current=line[6:]\n    if line.startswith('\"'\"'@@'\"'\"'):\n        start,count=re.search(r'\"'\"'\\+(\\d+)(?:,(\\d+))?'\"'\"',line).groups()\n        changed.setdefault(current,set()).update(range(int(start),int(start)+int(count or 1)))\nfor path in subprocess.check_output(['\"'\"'git'\"'\"','\"'\"'ls-files'\"'\"','\"'\"'--others'\"'\"','\"'\"'--exclude-standard'\"'\"','\"'\"'backend/src/auth'\"'\"'],text=True).splitlines():\n    if path.endswith('\"'\"'.ts'\"'\"'): changed[path]=set(range(1,len((root/path).read_text().splitlines())+1))\nuncovered=[]; touched={}\nfor path,lines in changed.items():\n    if not path.endswith('\"'\"'.ts'\"'\"') or '\"'\"'.spec.'\"'\"' in path: continue\n    data=head[str(root/path)]\n    changed_statements=[]; changed_functions=[]\n    for i,loc in data['\"'\"'statementMap'\"'\"'].items():\n        if lines.intersection(range(loc['\"'\"'start'\"'\"']['\"'\"'line'\"'\"'],loc['\"'\"'end'\"'\"']['\"'\"'line'\"'\"']+1)):\n            changed_statements.append(i)\n            if not data['\"'\"'s'\"'\"'][i]: uncovered.append(f'\"'\"'{path}:{loc[\"start\"][\"line\"]}:statement'\"'\"')\n    for i,fun in data['\"'\"'fnMap'\"'\"'].items():\n        loc=fun['\"'\"'loc'\"'\"']\n        if lines.intersection(range(loc['\"'\"'start'\"'\"']['\"'\"'line'\"'\"'],loc['\"'\"'end'\"'\"']['\"'\"'line'\"'\"']+1)):\n            changed_functions.append(i)\n            if not data['\"'\"'f'\"'\"'][i]: uncovered.append(f'\"'\"'{path}:{loc[\"start\"][\"line\"]}:function'\"'\"')\n    touched[path]={'\"'\"'changed_statements'\"'\"':len(changed_statements),'\"'\"'changed_functions'\"'\"':len(changed_functions)}\nassert not uncovered, uncovered\nassert totals(head)['\"'\"'percent'\"'\"'] >= totals(base)['\"'\"'percent'\"'\"']\nprint('\"'\"'COVERAGE auth base='\"'\"'+str(totals(base))+'\"'\"' head='\"'\"'+str(totals(head)))\nprint('\"'\"'COVERAGE uncovered_changed_statements_and_functions=none'\"'\"')\nprint(json.dumps({'\"'\"'base'\"'\"':totals(base),'\"'\"'head'\"'\"':totals(head),'\"'\"'uncovered_changed_lines'\"'\"':uncovered,'\"'\"'touched'\"'\"':touched},sort_keys=True))\n'"
+}

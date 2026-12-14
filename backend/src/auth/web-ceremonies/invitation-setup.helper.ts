@@ -65,6 +65,8 @@ export interface InvitationSubjectPort {
   createEmailPasswordSubject(input: {
     email: string;
     password: string;
+    /** Server-reserved invitation claim id; never caller-selected. */
+    subjectId?: string;
   }): Promise<{ subjectId: string }>;
 }
 
@@ -145,15 +147,7 @@ export class InvitationSetupCeremony {
 
     let row: PendingInvitation | null;
     try {
-      row = await this.deps.db.identity_invitations.findUnique({
-        where: { token_hash: hashInvitationToken(input.token) },
-        select: {
-          id: true,
-          state: true,
-          expires_at: true,
-          intended_contact_digest: true,
-        },
-      });
+      row = await readInvitationSetupClaim(this.deps.db, input.token);
     } catch {
       throw ceremonyUnavailable();
     }
@@ -222,17 +216,7 @@ export class InvitationSetupCeremony {
     contactEmail: string,
   ): Promise<void> {
     try {
-      await this.deps.db.profiles.upsert({
-        where: { id: subjectId },
-        update: {},
-        create: {
-          id: subjectId,
-          tenant_id: null,
-          email: normaliseInvitationContact(contactEmail),
-          email_verified: true,
-          status: 'active',
-        },
-      });
+      await ensureInvitationSetupProfile(this.deps.db, subjectId, contactEmail);
     } catch {
       throw ceremonyUnavailable();
     }
@@ -258,4 +242,43 @@ export class InvitationSetupCeremony {
       throw ceremonyUnavailable();
     }
   }
+}
+
+/** Hash-capability lookup shared by setup callers; never takes a caller scope. */
+export function readInvitationSetupClaim(
+  db: Pick<PrismaService, 'identity_invitations'>,
+  token: string,
+) {
+  return db.identity_invitations.findUnique({
+    where: { token_hash: hashInvitationToken(token) },
+    select: {
+      id: true,
+      tenant_id: true,
+      state: true,
+      expires_at: true,
+      intended_contact_digest: true,
+      setup_claim_subject_id: true,
+      consumed_by_subject: true,
+      purpose: true,
+    },
+  });
+}
+
+/** The subject must already be proven by the caller's invitation claim. */
+export function ensureInvitationSetupProfile(
+  db: Pick<PrismaService, 'profiles'>,
+  subjectId: string,
+  contactEmail: string,
+) {
+  return db.profiles.upsert({
+    where: { id: subjectId },
+    update: {},
+    create: {
+      id: subjectId,
+      tenant_id: null,
+      email: normaliseInvitationContact(contactEmail),
+      email_verified: true,
+      status: 'active',
+    },
+  });
 }

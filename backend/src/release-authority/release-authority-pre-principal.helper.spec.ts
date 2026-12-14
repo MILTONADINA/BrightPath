@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-operation-authentication-class.helper';
+import { PRE_PRINCIPAL_CATALOGUE_IDS as PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-pre-principal-ids';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { executionOperationId } from './release-authority-execution-registry.helper';
 import {
@@ -25,6 +25,9 @@ describe('pre-principal manifest ids', () => {
       }),
     );
     expect(Object.isFrozen(PRE_PRINCIPAL_MANIFEST_IDS)).toBe(true);
+    expect(PRE_PRINCIPAL_MANIFEST_IDS).not.toContain(
+      'backend:POST /api/v1/auth/web-session/setup/complete',
+    );
   });
 
   it('are ids of the build catalogue that admission checks manifests against', () => {

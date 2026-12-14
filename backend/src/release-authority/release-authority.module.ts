@@ -5,10 +5,12 @@ import {
   DiscoveryService,
 } from '@nestjs/core';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ReleaseControlModule } from '../release-control/release-control.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.interceptor';
+import { ApplicationResponseFenceInterceptor } from './release-response-scope.interceptor';
 import {
   RELEASE_AUTHORITY_BOOT,
   RELEASE_AUTHORITY_GATE,
@@ -16,6 +18,7 @@ import {
 import { bootReleaseAuthority } from './release-authority-boot.provider';
 import { ReleaseAuthorityBootInstallationStore } from './release-authority-boot-installation.service';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
+import { ScheduledControlPlaneService } from './scheduled-control-plane.service';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.service';
@@ -40,7 +43,7 @@ import {
  * denied.
  */
 @Module({
-  imports: [DiscoveryModule, PrismaModule],
+  imports: [DiscoveryModule, PrismaModule, ReleaseControlModule],
   providers: [
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
@@ -78,16 +81,19 @@ import {
     },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
+    ScheduledControlPlaneService,
     ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
-    { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ApplicationResponseFenceInterceptor },
     releaseAuthorityOperatorSessionSourceProvider(),
     ...releaseAuthorityControlProviders(),
   ],
   controllers: [ReleaseAuthorityControlController],
   exports: [
+    ReleaseAuthorityFenceInterceptor,
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
+    ScheduledControlPlaneService,
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
     ReleaseAuthorityProfileReader,

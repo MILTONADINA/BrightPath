@@ -144,8 +144,14 @@ describe('G3.6 release catalogue route census', () => {
     for (const { binding, arg } of wholeObjectArgs()) {
       const dto = arg.metatype as Dto;
       for (const prop of validatedProperties(dto)) {
+        // A5 contact_email is required for invitation-shaped setup tokens.
+        // Exercise that branch, not its intentionally inapplicable legacy form.
+        const conditional =
+          dto.name === 'WebCeremonyLinkCompleteDto'
+            ? { token: 'a'.repeat(64) }
+            : {};
         const issues = issuePaths(
-          await rejection({ [prop]: HOSTILE_VALUE }, arg),
+          await rejection({ ...conditional, [prop]: HOSTILE_VALUE }, arg),
         );
         if (
           !issues.some((i) => i.path === prop || i.path.startsWith(`${prop}.`))
@@ -215,7 +221,7 @@ describe('G3.6 release catalogue route census', () => {
       'BP-SESSION-CREATE-001',
       'BP-SESSION-REFRESH-001',
       'BP-SESSION-REVOKE-001',
-      'BP-INVITATION-ACCEPT-001',
+
       'BP-ASSESSMENT-POLICY-001',
       'BP-ATTENDANCE-CAPTURE-001',
       'BP-ATTENDANCE-PROJECTION-001',

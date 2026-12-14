@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   CallHandler,
   Logger,
+  StreamableFile,
   Type,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
@@ -89,7 +90,7 @@ export function enforceSensitiveNoStore(
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
-  ApiResponse<T>
+  ApiResponse<T> | StreamableFile | undefined
 > {
   private readonly logger = new Logger(ResponseInterceptor.name);
 
@@ -117,17 +118,25 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiResponse<T>> {
+  ): Observable<ApiResponse<T> | StreamableFile | undefined> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
     // SCALE-5: guards passed; from here a pool timeout may follow a committed write.
     markHandlerStarted(request);
 
     return next.handle().pipe(
-      map((handled: T): ApiResponse<T> => {
+      map((handled: T): ApiResponse<T> | StreamableFile | undefined => {
         // Runs after the handler, and therefore after any `@Header()` or
         // `res.setHeader` it applied, and before the body is written.
         enforceSensitiveNoStore(request, response);
+        // INV-SEC-261: a bodyless 204 has zero wire bytes. Do not invent an
+        // envelope for the outer fence to measure; nonempty results stay fenced.
+        if (handled === undefined && response.statusCode === 204)
+          return undefined;
+        // INV-SEC-236: transport objects are not application DTOs. Preserve
+        // stream identity so the outer release fence can refuse unmeasured
+        // streams; only the HTTP adapter may consume an admitted frozen file.
+        if (handled instanceof StreamableFile) return handled;
         // Feature 53 FR-006: project onto the route's declared response DTO.
         const raw = this.project(context, handled);
         // Feature 40 FR-001 / FR-018: the API carries semantic status values,
@@ -141,9 +150,11 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           return data as unknown as ApiResponse<T>;
         }
 
-        // Determine if this is a list response (has pagination metadata)
+        // INV-CONTRACT-045: primitives are valid response data; `in` requires
+        // a non-null object, even when the value is truthy (e.g. '0001').
         const isListResponse =
-          Array.isArray(data) || (data && 'items' in (data as object));
+          Array.isArray(data) ||
+          (data !== null && typeof data === 'object' && 'items' in data);
 
         // Build standard response
         const apiResponse: ApiResponse<T> = {

@@ -12,8 +12,9 @@ import {
 import { recordDocumentAccess } from './document-access-log.helper';
 import { deriveSafeName } from './documents-upload-admission.helper';
 import { DOCUMENT_SELECT } from './documents.mapper';
+import { SIGNED_URL_MAX_TTL_SECONDS } from '../storage/signed-url-lifetime.helper';
 
-const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
+const SIGNED_DOWNLOAD_TTL_SECONDS = SIGNED_URL_MAX_TTL_SECONDS;
 const logger = new Logger('DocumentDownload');
 
 interface StorageObject {
@@ -97,7 +98,7 @@ export async function signedDocumentUrl(
  * 2. writes the tenant-scoped 'downloaded' receipt — if it cannot be retained the
  *    retrieval fails with DOCUMENT_DISCLOSURE_RECEIPT_UNAVAILABLE and NO signed URL
  *    is minted;
- * 3. only then mints the 3600 s signed URL.
+ * 3. only then mints the bounded, one-object attachment capability.
  *
  * A signing failure after step 2 leaves a receipt for a capability that was never
  * released: the ledger may over-record an attempt but never under-records a
@@ -109,6 +110,7 @@ export async function releaseDocumentDownload(
   row: DocumentDownloadTarget,
   userId: string,
   downloadName?: string,
+  beforeMint?: () => Promise<void>,
 ): Promise<string> {
   const object = storageObject(row.file_url);
   try {
@@ -125,6 +127,7 @@ export async function releaseDocumentDownload(
       'Document download is unavailable because its access receipt could not be recorded',
     );
   }
+  await beforeMint?.();
   return signStorageObject(supabase, object, downloadName);
 }
 
@@ -183,11 +186,10 @@ export interface DocumentDownloadArgs {
  * attachment URL and the access-log row. No caller-supplied return/redirect
  * target exists on this route.
  */
-export async function serveDocumentDownload(
+async function authorizedDownloadTarget(
   prisma: PrismaService,
-  supabase: SupabaseService,
   args: DocumentDownloadArgs,
-): Promise<{ url: string }> {
+) {
   const row = await prisma.documents.findFirst({
     where: {
       id: args.id,
@@ -200,6 +202,15 @@ export async function serveDocumentDownload(
   if (!row) throw new NotFoundException('Document not found');
   assertDocumentAccess(row, args.roles, args.userId);
   assertDownloadUsable(row.lifecycle_state);
+  return row;
+}
+
+export async function serveDocumentDownload(
+  prisma: PrismaService,
+  supabase: SupabaseService,
+  args: DocumentDownloadArgs,
+): Promise<{ url: string }> {
+  const row = await authorizedDownloadTarget(prisma, args);
   // FR-011: receipt committed before the attachment capability is minted.
   const url = await releaseDocumentDownload(
     prisma,
@@ -207,6 +218,14 @@ export async function serveDocumentDownload(
     row,
     args.userId,
     downloadNameFor(row),
+    async () => {
+      // Receipt persistence is asynchronous: scope, lifecycle and the exact
+      // storage reference must still hold at the signing boundary.
+      const current = await authorizedDownloadTarget(prisma, args);
+      if (current.file_url !== row.file_url) {
+        throw new NotFoundException('Document not found');
+      }
+    },
   );
   return { url };
 }

@@ -16,9 +16,12 @@ import type {
 
 export type ExecutionBoundaryKind =
   'HTTP' | 'JOB' | 'CALLBACK' | 'CHILD_EFFECT' | 'BYTE';
+/** Runtime-only scope; signed profiles keep their existing three scope kinds. */
+export type ExecutionScope =
+  TaggedProfileScope | { kind: 'CONTROL_PLANE'; target_key: string };
 export interface ExecutionIdentity {
   /** Resolved from current durable authorization/resource relationships on EVERY call. */
-  scope: TaggedProfileScope;
+  scope: ExecutionScope;
   surface_channel: ProfileManifestBody['surface_channel'];
   authentication: 'PUBLIC' | 'USER' | 'MACHINE' | 'PROVIDER';
   /** Current authorization, entitlement, quota, elevation and policy checks. */
@@ -29,7 +32,7 @@ export interface ExecutionIdentity {
 export interface ExecutionBoundaryDefinition {
   operation_id: string;
   kind: ExecutionBoundaryKind;
-  scope_kind: TaggedProfileScope['kind'];
+  scope_kind: ExecutionScope['kind'];
   authentication: ExecutionIdentity['authentication'];
   /** Trusted catalogue transitive dependency closure, including explicit empty lists. */
   dependencies: readonly string[];
@@ -128,9 +131,13 @@ export async function resolveExecutionBoundary(
   };
 }
 
-function validScope(scope: TaggedProfileScope): boolean {
+function validScope(scope: ExecutionScope): boolean {
   if (!scope) return false;
   switch (scope.kind) {
+    case 'CONTROL_PLANE':
+      return (
+        typeof scope.target_key === 'string' && scope.target_key.length > 0
+      );
     case 'PUBLICATION':
       return (
         typeof scope.publication_id === 'string' &&
@@ -156,6 +163,13 @@ export function executionProfiles(
   trust: BootTrust,
   execution: ResolvedExecution,
 ): SelectableManifest[] {
+  const scope = execution.identity.scope;
+  // Amendment 4 adds no signed profile scope: the target's publication profile
+  // names the exact control operation, while execution remains CONTROL_PLANE.
+  const profileScope: TaggedProfileScope =
+    scope.kind === 'CONTROL_PLANE'
+      ? { kind: 'PUBLICATION', publication_id: scope.target_key }
+      : scope;
   return manifests.filter((manifest) => {
     const body = storedProfileStillTrusted(
       manifest.manifest_bytes,
@@ -164,7 +178,7 @@ export function executionProfiles(
     );
     return (
       body !== null &&
-      canonicalJson(body.scope) === canonicalJson(execution.identity.scope) &&
+      canonicalJson(body.scope) === canonicalJson(profileScope) &&
       canonicalJson(body.surface_channel) ===
         canonicalJson(execution.identity.surface_channel)
     );

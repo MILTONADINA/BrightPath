@@ -228,6 +228,12 @@ export async function writePendingInvitation(
     relationshipId: string | null;
     /** Reissue copies the revoked row's digest; no plaintext address exists then. */
     contactDigest?: string;
+    /** SETUP-EXISTING-SUBJECT: only an authorized reissue copies this lineage. */
+    setupClaim?: {
+      subjectId: string | null;
+      claimedAt: Date | null;
+      predecessorId: string;
+    };
   },
 ): Promise<{ id: string; state: string; expires_at: Date; version: number }> {
   const contactDigest =
@@ -247,6 +253,13 @@ export async function writePendingInvitation(
       capability_ceiling_ref: body.capability_ceiling_ref,
       purpose: body.purpose ?? 'staff',
       relationship_id: secret.relationshipId,
+      ...(secret.setupClaim
+        ? {
+            setup_claim_subject_id: secret.setupClaim.subjectId,
+            setup_claimed_at: secret.setupClaim.claimedAt,
+            reissued_from: secret.setupClaim.predecessorId,
+          }
+        : {}),
       state: 'pending',
       expires_at: secret.expiresAt,
       issued_by: ctx.actorUserId,

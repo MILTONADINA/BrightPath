@@ -139,11 +139,12 @@ describe('BFF typed custody/store adapter', () => {
     db.$queryRaw.mockImplementationOnce(async (sql: Prisma.Sql) => [
       { ...row(), state: 'REFRESHING', refresh_attempt: sql.values[1] },
     ]);
+    db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     const claim = await store.claimRefresh(handle, future());
     expect(claim.binding).toEqual(binding);
     db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     const result = await store.finishRefresh(claim, tokens, future());
-    const statement = db.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    const statement = db.$queryRaw.mock.calls[2][0] as Prisma.Sql;
     expect(statement.values.slice(0, 4)).toEqual([
       binding.sessionId,
       binding.userId,
@@ -157,7 +158,7 @@ describe('BFF typed custody/store adapter', () => {
     ).toEqual(tokens);
     db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     expect(await store.failRefresh(claim)).toBe(true);
-    expect((db.$queryRaw.mock.calls[2][0] as Prisma.Sql).values).toEqual([
+    expect((db.$queryRaw.mock.calls[3][0] as Prisma.Sql).values).toEqual([
       binding.sessionId,
       binding.userId,
       claim.attemptId,

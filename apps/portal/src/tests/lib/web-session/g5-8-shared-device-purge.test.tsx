@@ -25,6 +25,7 @@ import {
   digestOwner,
   isCustodyStoreLocked,
   resetCustodyRegistryForTest,
+  registerCustodyStore,
 } from "@/lib/web-session/custody-quarantine";
 import { purgeLocalPrivateState, type PurgeReason } from "@/lib/web-session/local-private-state";
 
@@ -44,7 +45,7 @@ import { PortalPrincipalBoundary } from "@/layouts/PortalPrincipalBoundary";
 const USER_A = "20000000-0000-4000-8000-00000000000a";
 const USER_B = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "Q".repeat(43);
-const RESUME_KEY = "brightpath:student-import:resume";
+const RESUME_KEY = "onboarding_draft_policy-required-fixture";
 const A_SECRET = "Learner of principal A";
 const ROSTER_KEY = ["learners", "roster"];
 
@@ -172,6 +173,7 @@ describe("G5.8 shared-device purge on logout, revocation and principal change", 
     localStorage.clear();
     sessionStorage.clear();
     resetCustodyRegistryForTest();
+    registerCustodyStore({ name: RESUME_KEY, kind: "sessionStorage-prefix" });
     queryClient = new QueryClient();
     stores = fakeBrowserStores();
     purges = [];

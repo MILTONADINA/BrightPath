@@ -44,7 +44,7 @@ const env = {
   BFF_RECOVERY_LINK_SECONDS: '1800',
   BFF_INVITATION_EXPIRY_SECONDS: '259200',
   BFF_SETUP_LINK_SECONDS: '259200',
-  BFF_CEREMONY_ISSUE_LIMIT: '50',
+  BFF_CEREMONY_ISSUE_LIMIT: '3',
   BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
   BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
   BFF_VERIFICATION_LIMIT: '5',
@@ -193,6 +193,14 @@ async function main() {
         root,
         'supabase/migrations/20260906020000_durable_bff_sessions.sql',
       ),
+      'utf8',
+    ),
+  );
+  // claimRefresh now consumes the parent receipt before provider exchange.
+  // Exercise that real migration too; absence must not masquerade as revocation.
+  await pg.exec(
+    readFileSync(
+      resolve(root, 'supabase/migrations/20261213080000_sec061_refresh_family.sql'),
       'utf8',
     ),
   );

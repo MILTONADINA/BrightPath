@@ -45,7 +45,8 @@ import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
-import { InvitationSetupCeremony } from './invitation-setup.helper';
+import { FirstSchoolInvitationSetup } from './first-school-invitation-setup.helper';
+import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { fenceCredentialChange } from '../credential-change-fence.helper';
 import {
@@ -65,7 +66,7 @@ export interface WebCeremoniesRuntime {
   readonly context: CeremonyContextDeps;
   readonly recovery: RecoveryCeremony;
   /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
-  readonly invitationSetup: InvitationSetupCeremony;
+  readonly invitationSetup: Pick<FirstSchoolInvitationSetup, 'complete'>;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -113,7 +114,7 @@ export function createWebCeremoniesRuntime(
   );
   provider ??= !validator
     ? new DisabledWebCeremonyProvider()
-    : mailer && serviceRoleKey
+    : serviceRoleKey
       ? new GoTrueCeremonyProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
@@ -179,10 +180,10 @@ export function createWebCeremoniesRuntime(
         ),
       origin,
     }),
-    invitationSetup: new InvitationSetupCeremony({
-      db: prisma,
+    invitationSetup: new FirstSchoolInvitationSetup({
+      prisma,
       provider,
-      signals,
+      ports: roleGrantInvitationPorts(prisma),
     }),
     mfa: new MfaCeremony({
       bindings,

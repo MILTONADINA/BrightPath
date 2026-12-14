@@ -49,7 +49,8 @@ import {
   type Provider,
   type Type,
 } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request = require('supertest');
@@ -465,6 +466,11 @@ async function bootServeApp(
     ],
     controllers: [...controllers, HealthController],
     providers: [
+      // INV-SEC-236: AppModule, not ReleaseAuthorityModule, owns global order.
+      {
+        provide: APP_INTERCEPTOR,
+        useClass: BffResponseFenceInterceptor,
+      },
       {
         provide: CRON_AUTHENTICATION_HEALTH,
         useValue: cronAuthenticationHealth,

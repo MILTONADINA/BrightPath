@@ -31,12 +31,12 @@ import {
 } from './release-control-runtime.helper';
 import { RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS } from './dto/release-control.dto';
 import { isReadonlyArray } from '../common/readonly-array.helper';
+import { STATE_ROW_ID } from './release-disable-state.service';
+export { STATE_ROW_ID } from './release-disable-state.service';
 
 export type ReleaseAction =
   'ADMIT' | 'ACTIVATE' | 'ROLLBACK' | 'EMERGENCY_DISABLE';
 type Db = PrismaService | Prisma.TransactionClient;
-
-export const STATE_ROW_ID = 1;
 
 export interface ReceiptRow {
   id: string;

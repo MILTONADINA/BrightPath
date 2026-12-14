@@ -36,8 +36,12 @@ import type { ThrottlerStorage } from '@nestjs/throttler';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import { keyedHash } from '../../auth-ceremonies/ceremony-hash.helper';
+import { exactInsensitive } from '../exact-identifier.helper';
 import { hashKeyOf } from './login-familiar-address.helper';
-import { normalizeBudgetIdentifier } from './budget-identifier.helper';
+import {
+  normalizeBudgetIdentifier,
+  normalizeMailboxIdentifier,
+} from './budget-identifier.helper';
 import type { BudgetRank } from './budget-ledger.helper';
 
 export const BUDGET_LOCKOUT_ACTION = 'auth.budget_ceiling_tripped';
@@ -53,10 +57,37 @@ export interface LockoutEventInput {
   readonly windowSeconds: number;
 }
 
+async function lockoutTenant(
+  prisma: Pick<PrismaService, '$queryRaw'>,
+  identifier: string | null,
+): Promise<string | null> {
+  if (!identifier) return null;
+  try {
+    // Attribution only, never authentication or a response difference. Exact
+    // mailbox identity (tags preserved); ambiguous/unknown tenants stay private
+    // platform facts. No tenant supplied by the anonymous caller is consulted.
+    const email = exactInsensitive(normalizeMailboxIdentifier(identifier));
+    // Prisma distinct + take deduplicates after an unbounded fetch. DISTINCT
+    // must happen in PostgreSQL before LIMIT, including duplicate profiles.
+    const tenants = await prisma.$queryRaw<Array<{ tenant_id: string }>>`
+      SELECT DISTINCT tenant_id FROM public.profiles
+      WHERE email ILIKE ${email.equals} AND tenant_id IS NOT NULL
+      LIMIT 2
+    `;
+    return tenants.length === 1 ? tenants[0].tenant_id : null;
+  } catch {
+    logger.warn('lockout tenant attribution unavailable');
+    return null;
+  }
+}
+
 export async function recordLockoutEvent(
   deps: {
     readonly storage: ThrottlerStorage;
-    readonly prisma?: Pick<PrismaService, 'control_plane_audit_facts'>;
+    readonly prisma?: Pick<
+      PrismaService,
+      'control_plane_audit_facts' | '$queryRaw'
+    >;
   },
   input: LockoutEventInput,
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -88,6 +119,7 @@ export async function recordLockoutEvent(
     );
     if (first.totalHits !== 1) return;
     const key = hashKeyOf(env);
+    const tenantId = await lockoutTenant(deps.prisma, input.identifier);
     await writeControlAudit(deps.prisma, {
       action: BUDGET_LOCKOUT_ACTION,
       resource_type: BUDGET_LOCKOUT_RESOURCE,
@@ -95,6 +127,7 @@ export async function recordLockoutEvent(
       outcome_code: `REFUSED_${input.ceiling.toUpperCase()}`,
       actor_id: null,
       details: {
+        tenant_id: tenantId,
         route_class: input.routeClass,
         ceiling: input.ceiling,
         window_seconds: input.windowSeconds,

@@ -41,6 +41,7 @@ import {
 import { EXPORT_ROLES } from './security-audit-routes.helper';
 import * as routes from './security-audit-routes.helper';
 import * as docs from './security-audit.swagger';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 @ApiTags('Audit')
 @ApiBearerAuth('supabase-jwt')
@@ -115,6 +116,7 @@ export class SecurityAuditController {
   }
 
   @Get(':id/download')
+  @ReleaseOperationDisabled('audit.export.download')
   @Roles(...EXPORT_ROLES)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation(docs.DOWNLOAD_OP)

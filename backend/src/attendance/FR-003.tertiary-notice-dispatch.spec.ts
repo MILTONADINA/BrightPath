@@ -266,6 +266,8 @@ describe('FR-003 / US-86.2 queued advisory notices are revalidated before dispat
           organization_id: SCHOOL,
           notice_id: NOTICE_ID,
           state: 'PENDING',
+          // INV-AUTHZ-156: a withdrawn notice cannot expand the claimed batch.
+          id: { in: ['d-1'] },
         },
         data: expect.objectContaining({
           state: 'DENIED',
@@ -314,6 +316,81 @@ describe('FR-003 / US-86.2 queued advisory notices are revalidated before dispat
     expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
+  it.each(['ISSUED', 'WITHDRAWN'])(
+    'INV-AUTHZ-156 a %s notice cannot expand a 100-delivery claim into its unclaimed recipients',
+    async (state) => {
+      const row = (noticeIndex: number, item: number) => ({
+        id: `delivery-${noticeIndex}-${item}`,
+        notice_id: `notice-${noticeIndex}`,
+        audience: 'GUARDIAN',
+        channel: 'IN_APP',
+        recipient_ref: null,
+        state: 'PENDING',
+      });
+      const pending = [
+        ...Array.from({ length: 100 }, (_, index) => row(index, 0)),
+        ...Array.from({ length: 100 }, (_, index) =>
+          Array.from({ length: 100 }, (_, item) => row(index, item + 1)),
+        ).flat(),
+      ];
+      prisma.attendance_notices.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, (_, index) => ({
+          ...notice(state),
+          id: `notice-${index}`,
+        })),
+      );
+      prisma.attendance_notice_deliveries.findMany.mockImplementation(
+        (args: {
+          where: { notice_id?: string; id?: { in: string[] } };
+          take: number;
+        }) =>
+          Promise.resolve(
+            pending
+              .filter(
+                (delivery) =>
+                  delivery.state === 'PENDING' &&
+                  (!args.where.notice_id ||
+                    delivery.notice_id === args.where.notice_id) &&
+                  (!args.where.id || args.where.id.in.includes(delivery.id)),
+              )
+              .slice(0, args.take),
+          ),
+      );
+      const changed: string[] = [];
+      prisma.attendance_notice_deliveries.updateMany.mockImplementation(
+        (args: {
+          where: { notice_id?: string; id?: string | { in: string[] } };
+          data: { state: string };
+        }) => {
+          const selected = pending.filter(
+            (delivery) =>
+              delivery.state === 'PENDING' &&
+              (!args.where.notice_id ||
+                delivery.notice_id === args.where.notice_id) &&
+              (typeof args.where.id === 'string'
+                ? delivery.id === args.where.id
+                : !args.where.id || args.where.id.in.includes(delivery.id)),
+          );
+          for (const delivery of selected) {
+            delivery.state = args.data.state;
+            changed.push(delivery.id);
+          }
+          return Promise.resolve({ count: selected.length });
+        },
+      );
+      const first = await service([]).dispatchScope(SCOPE);
+      expect(first.claimed).toBe(100);
+      expect(first.denied).toBe(100);
+      expect(changed).toHaveLength(100);
+      const next = await service([]).dispatchScope(SCOPE);
+      expect(next.claimed).toBe(100);
+      expect(next.denied).toBe(100);
+      expect(changed).toHaveLength(200);
+      expect(new Set(changed).size).toBe(200);
+      expect(sandbox.send).not.toHaveBeenCalled();
+    },
+  );
+
   it('sums a bounded batch for every school that still has pending deliveries', async () => {
     prisma.attendance_notice_deliveries.findMany.mockResolvedValueOnce([
       { tenant_id: TENANT, organization_id: SCHOOL },
@@ -326,6 +403,7 @@ describe('FR-003 / US-86.2 queued advisory notices are revalidated before dispat
       expect.objectContaining({
         where: { state: 'PENDING' },
         distinct: ['tenant_id', 'organization_id'],
+        take: 20,
       }),
     );
   });

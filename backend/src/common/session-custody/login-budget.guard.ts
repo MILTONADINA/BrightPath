@@ -137,12 +137,13 @@ export class LoginBudgetGuard implements CanActivate {
           identifier: submittedIdentifier(req.body),
           address: clientAddressKey(req),
           windowSeconds:
-            refusedRank === 'address' || refusedRank === 'global'
+            step.windowSeconds ??
+            (refusedRank === 'address' || refusedRank === 'global'
               ? 60
               : refusedRank === 'ceiling'
                 ? ceilings.identifierCeilingWindowSeconds *
                   ceilings.identifierCeilingBuckets
-                : ceilings.identifierWindowSeconds,
+                : ceilings.identifierWindowSeconds),
         },
       );
     }

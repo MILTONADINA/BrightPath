@@ -116,7 +116,11 @@ async function decideItem(
     return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
 
   const learner = await tx.students.findFirst({
-    where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      admission_number: item.learner_number,
+    },
     select: {
       id: true,
       organization_id: true,

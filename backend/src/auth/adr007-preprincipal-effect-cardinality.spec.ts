@@ -80,6 +80,8 @@ function bffModel() {
   function run(sql: Prisma.Sql): unknown[] {
     const text = sql.text;
     const [a, b, c, d, e, f, g, h, i] = sql.values;
+    // Consumption changes the existing session row, not the effect-row cardinality.
+    if (text.includes('bff_consume_refresh')) return ok(true);
     if (text.includes('FROM auth.users')) {
       const id = users.get(String(a).toLowerCase());
       return id ? [{ id }] : [];

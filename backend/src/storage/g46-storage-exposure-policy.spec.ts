@@ -205,8 +205,8 @@ function guardRefusals(route: CensusRoute): string[] {
  *    issued-documents route, and every route that serves stored bytes or
  *    mints a signed URL there, is refused by a route-layer V1 refusal in
  *    EVERY runtime, before any guard, pipe or provider call;
- * 3. the remaining byte- or URL-serving routes of other modules are refused
- *    in a release-restricted runtime that holds no admitted manifest;
+ * 3. the remaining byte- or URL-serving routes of other modules carry an
+ *    explicit V1 refusal in every runtime, including release-restricted ones;
  * 4. the set of runtime sources that mint a signed URL or a public URL is
  *    pinned, so a new minter fails this spec until it is classified here.
  */
@@ -437,12 +437,12 @@ describe('G4.6 storage exposure policy under FIRST_SCHOOL_PORTAL_V1 defaults', (
 
   describe('byte- and URL-serving routes of other modules', () => {
     it.each(OTHER_BYTE_READS)(
-      '%s is refused in a release runtime with no admitted manifest',
+      '%s carries an explicit operation refusal in a release runtime',
       (name) => {
         const route = byKey.get(name);
         expect(route).toBeDefined();
         expect(restrictedRefusal(route as CensusRoute)).toBe(
-          'RELEASE_AUTHORITY_UNAVAILABLE',
+          'RELEASE.OPERATION.DISABLED',
         );
       },
     );

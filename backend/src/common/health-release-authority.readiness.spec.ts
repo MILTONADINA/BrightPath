@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import type { Response } from 'express';
 import { response as expressResponse } from 'express';
 import { HealthController } from './health.controller';
@@ -88,7 +88,10 @@ function moduleTree(after?: (moduleDir: string) => void): string {
   mkdirSync(join(tree, 'common'), { recursive: true });
   mkdirSync(authority, { recursive: true });
   for (const name of new Set(Object.values(TCB_MODULES).flat())) {
-    copyFileSync(join(LIVE, `${name}${EXT}`), treePath(authority, name));
+    const target = treePath(authority, name);
+    // Amendment 6 measures nested refusal helpers and the literal catalogue too.
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(LIVE, `${name}${EXT}`), target);
   }
   after?.(authority);
   return authority;

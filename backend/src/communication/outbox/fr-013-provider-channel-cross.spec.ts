@@ -1,4 +1,8 @@
 import { Prisma } from '@prisma/client';
+import {
+  pinClock,
+  restoreClock,
+} from '../../common/testing/fixed-clock.spec-helper';
 import { CommOutboxService } from './comm-outbox.service';
 import { CommOutboxWorkerService } from './comm-outbox-worker.service';
 import { CommDispatchStateService } from './comm-dispatch-state.service';
@@ -99,8 +103,9 @@ const readState = (fake: Fake) =>
   );
 
 // --- provider decision fixtures (SMS gate and channel admission) ---------------
+const NOW = new Date('2026-11-10T12:00:00Z');
 const PAST = new Date('2026-01-01T00:00:00Z');
-const LATER = new Date('2027-11-10T12:00:00Z');
+const LATER = new Date(NOW.getTime() + 365 * 86_400_000);
 const evidence = (kind: string, validTo: Date = LATER) => ({
   kind,
   digest: `sha256:${kind}`,
@@ -173,6 +178,9 @@ const emailRequest = {
 };
 
 describe('feature-09 provider channel cross-surface row proofs', () => {
+  beforeEach(() => pinClock(NOW));
+  afterEach(restoreClock);
+
   it('BP-BLUEPRINT-0281-R01-AC-001 FR-013: installed SMS and push with credentials present are neither enabled nor a fallback, and ordinary channel admission grants no emergency override or voice recording', async () => {
     // Installed and credentialed, but no operation decision exists: every channel denies.
     const SCHOOL_ID = SCHOOL;
@@ -187,8 +195,8 @@ describe('feature-09 provider channel cross-surface row proofs', () => {
       environment: 'LIVE',
       country: 'KE',
       currency: null,
-      valid_from: new Date('2026-01-01T00:00:00Z'),
-      valid_to: new Date('2027-01-01T00:00:00Z'),
+      valid_from: PAST,
+      valid_to: LATER,
       revoked_at: null,
     });
     const build = (decisions: Row[]) => {

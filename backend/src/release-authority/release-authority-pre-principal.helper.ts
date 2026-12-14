@@ -12,7 +12,7 @@
  * manifest can list (fail closed).
  */
 import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-operation-authentication-class.helper';
+import { PRE_PRINCIPAL_CATALOGUE_IDS as PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-pre-principal-ids';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
 export function prePrincipalManifestIds(

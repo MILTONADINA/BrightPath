@@ -17,6 +17,16 @@ There is no permanent branch literally named `feature`. The `feature/*`
 namespace represents disposable branches so stale parallel product histories
 cannot accumulate.
 
+Owner receipt commits follow the same namespace. Both
+`scripts/sign-owner-receipt.py` and `scripts/sign-adr007-amendment-4.py` use
+`feature/owner-signature-receipts-<YYYYMMDD>` with the date in
+`America/Chicago`. An already-current `feature/owner-signature-receipts-*`
+branch is reused, including one from an earlier day; a current `owner/*`
+branch is not. Otherwise the dated branch is created at HEAD, or advanced to
+HEAD only when its existing tip is ancestor-or-equal to HEAD. An unrelated
+dated branch is refused. The tools never push, merge or open a pull request,
+and their `show` modes remain read-only.
+
 ### Urgent production fix
 
 There is no `hotfix/*` route and no branch other than `dev` may target `main`.

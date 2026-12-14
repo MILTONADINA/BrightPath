@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=196
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1188
+readonly MINIMUM_MIGRATION_FILES=197
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1192
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=1239
+readonly MINIMUM_MIGRATION_TESTS=1243
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -198,6 +198,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/transcript_request_school_scope.test.mjs
   supabase/migrations/tests/exam_timetable_slots_school_scope.test.mjs
   supabase/migrations/tests/whole_chain_prisma_parity.test.mjs
+  supabase/migrations/tests/invitation_setup_claim_lineage.test.mjs
   supabase/migrations/tests/aid_award_sponsorship_revocations.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-SUBJECT-001.effective-dates.test.mjs
   supabase/migrations/tests/learner_onboard_intents.test.mjs

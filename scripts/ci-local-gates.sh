@@ -475,6 +475,9 @@ echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.ba
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
 node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 9
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-169: portal release-call census detectors, retained inventory and mutation proof."
+node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 19
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -1628,6 +1631,11 @@ node scripts/check-vendored-baseline-freshness.mjs --selftest && node scripts/ch
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[32] Portal full Chromium E2E executes against a fresh production build."
+# INV-SEC-250/251: isolated real-browser navigation/custody proof needs no stack.
+pnpm --filter @brightpath/portal exec playwright test \
+  apps/portal/e2e/portal-session-custody.spec.ts \
+  --config playwright.session.config.ts --workers=2 --fail-on-flaky-tests
+[ $? -ne 0 ] && fail=1
 # R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
@@ -1953,6 +1961,11 @@ node_test_floor 'duplicate gate label mutation proof' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority readiness checker follows the refusal to its helper' \
   scripts/check-release-authority-readiness.test.mjs 5
+[ $? -ne 0 ] && fail=1
+# INV-SEC-257/259: the shipped native allowlist and source census stay joined.
+node_test_floor 'Flutter release-call census proof' scripts/check-flutter-release-calls.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node scripts/check-flutter-release-calls.mjs --check
 [ $? -ne 0 ] && fail=1
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
   node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
@@ -2435,12 +2448,15 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
     deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
+    deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
+    deploy/selfhost/tests/provider-edge-budget.test.mjs) ;; # INV-SEC-123 SEC-122, floor below
+    deploy/selfhost/tests/provider-session-logout.test.mjs) ;; # INV-SEC-146, floor below
     deploy/selfhost/tests/provider-account-limiter.test.mjs) ;; # INV-SEC-196, gate [98]
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
@@ -2448,6 +2464,8 @@ done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1
@@ -2468,6 +2486,14 @@ node_test_floor 'private bucket bootstrap and portable data preflight (INV-STORA
 node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'provider edge public routing, origin and provider settings (INV-SEC-146)' deploy/selfhost/tests/provider-edge.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'provider edge budget charges every scope or none (INV-SEC-123, SEC-122)' deploy/selfhost/tests/provider-edge-budget.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'provider-only logout and password policy (INV-SEC-146)' deploy/selfhost/tests/provider-session-logout.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'public proxy case-boundary census (INV-SEC-231)' scripts/selfhost-proxy-case.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'public proxy hostile HTTP and preservation (SEC-088, SEC-058, SEC-060, SEC-063)' scripts/selfhost-proxy-surface.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' scripts/probe-provider-auth.test.mjs 6
 [ $? -ne 0 ] && fail=1
@@ -2493,6 +2519,8 @@ selfhost_status=$?
 selfhost_pass=$(printf '%s\n' "$selfhost_out" | grep -c '^PASS ')
 if [ "$selfhost_status" -ne 0 ] || [ "$selfhost_pass" -lt 1 ] || printf '%s\n' "$selfhost_out" | grep -q '^FAIL '; then
   echo "FAIL: deploy/selfhost/tests/regression.sh (exit $selfhost_status, $selfhost_pass passed):"
+  # Every failing test with its log first: a tail alone hid the failing test's name on 12-13 (18 of 57 results cut).
+  printf '%s\n' "$selfhost_out" | grep -A12 '^FAIL '
   printf '%s\n' "$selfhost_out" | tail -n 40
   fail=1
 else
@@ -2684,6 +2712,11 @@ echo "     INV-VERIFY-097: a spec that the canonical jest config collects must r
 echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
 echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
 echo "     The floor equals the exact number of moved tests."
+echo "     INV-VERIFY-097: vendored backend Jest inputs must match their canonical sources byte-for-byte."
+node scripts/vendor-backend-jest-inputs.mjs --check
+[ $? -ne 0 ] && fail=1
+node_test_floor 'vendored backend Jest inputs freshness' scripts/vendor-backend-jest-inputs.test.mjs 2
+[ $? -ne 0 ] && fail=1
 # INV-DATA-034: ceremony-db-bounds.repo-contract.test.ts exercises production
 # issuance against every migration, including the stale one-live-index mutation.
 jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
@@ -2792,6 +2825,8 @@ TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commo
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
 # backend/, where the canonical mount has nothing to read.
+node_test_floor 'verbatim backend Jest mount inputs' scripts/vendor-backend-jest-inputs.test.mjs 2
+[ $? -ne 0 ] && fail=1
 node scripts/check-backend-jest-mount-scope.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-backend-jest-mount-scope.mjs
@@ -2829,6 +2864,15 @@ node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-pub
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+echo "     SEC-072 / INV-SEC-234: an unused public-prefixed input must not be serialized."
+node_test_floor 'portal environment projection canary and syntax policy' \
+  scripts/portal-env-projection-canary.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal environment projection SEC-109 patrol' \
+  scripts/portal-env-projection-patrol-b76.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node scripts/portal-env-projection-canary.mjs
+[ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 secret canary fixture' scripts/g62-secret-canary.test.mjs 1
 [ $? -ne 0 ] && fail=1
 echo "     FR-010: one random canary per server-secret name from the committed env"

@@ -15,6 +15,7 @@ import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffSessionStore, BffRefreshClaim } from './bff-session.store';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
 import { probeDependencies } from './bff-account-probe.helper';
+import { BffRefreshReuseException } from './bff-refresh-family.helper';
 import {
   padToLoginFloor,
   resolveLoginTiming,
@@ -211,7 +212,15 @@ export class BffSessionLifecycle {
         active.absoluteExpiresAt.getTime(),
       ),
     );
-    const claim = await this.store.claimRefresh(handle, deadline);
+    let claim: BffRefreshClaim;
+    try {
+      claim = await this.store.claimRefresh(handle, deadline);
+    } catch (error) {
+      // Reuse already revoked this family. A losing concurrent claim did not:
+      // do not clear the winning response's cookie or revoke its successor.
+      if (error instanceof BffRefreshReuseException) onEnded?.();
+      throw error;
+    }
     try {
       const credentials = await this.provider.refresh(
         claim.credentials.refreshToken,

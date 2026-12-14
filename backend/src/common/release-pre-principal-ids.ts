@@ -44,3 +44,25 @@ export const PRE_PRINCIPAL_CATALOGUE_IDS: readonly string[] = Object.freeze(
 export const PRE_PRINCIPAL_EXECUTION_IDS: readonly string[] = Object.freeze(
   PRE_PRINCIPAL_OPERATIONS.map((op) => op.execution_operation_id),
 );
+
+/**
+ * Dormant Amendment 5 implementation vocabulary, NOT the boot baseline.
+ * Only setup is implemented for first-school activation; the other A5 ids
+ * remain unmapped until their own conformance work. A trusted non-boot signed
+ * PUBLICATION manifest and owner receipts are still required to admit setup.
+ */
+export const A5_SETUP_OPERATION: PrePrincipalOperation = Object.freeze({
+  catalogue_operation_id: 'auth.bff.setup_complete',
+  execution_operation_id:
+    'backend:POST /api/v1/auth/web-session/setup/complete',
+});
+export const INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS: readonly string[] =
+  Object.freeze([
+    ...PRE_PRINCIPAL_CATALOGUE_IDS,
+    A5_SETUP_OPERATION.catalogue_operation_id,
+  ]);
+export const INSTALLED_PRE_PRINCIPAL_EXECUTION_IDS: readonly string[] =
+  Object.freeze([
+    ...PRE_PRINCIPAL_EXECUTION_IDS,
+    A5_SETUP_OPERATION.execution_operation_id,
+  ]);

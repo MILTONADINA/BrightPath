@@ -150,6 +150,7 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
   it('bounds settings constrained by the owner decision or database', () => {
     expect(Object.keys(WEB_CEREMONY_BOUNDS).sort()).toEqual([
       'ceremonyClaimAttempts',
+      'ceremonyIssueLimit',
       'recoveryLinkSeconds',
       'setupLinkSeconds',
       'verificationLimit',

@@ -67,6 +67,12 @@ const TIMETABLE_PRINCIPAL_GAP =
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  {
+    id: 'identity.platform_administrator.invitation_issue',
+    proofs: [
+      'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
+    ],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -136,11 +142,26 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Amendment 6: these ten exact machine triggers involve no human requesting actor.
+  'scheduler.jobs.drain',
+  'scheduler.payments.cleanup',
+  'scheduler.subscriptions.lifecycle',
+  'scheduler.events.retention',
+  'scheduler.communication.outbox',
+  'scheduler.principals.exit_fence',
+  'scheduler.exports.generate',
+  'scheduler.communication.evidence_expiry',
+  'scheduler.audit.integrity',
+  'scheduler.attendance.notice_dispatch',
+  // SEC-090/092: read-only lockout disclosure; no second mutation actor.
+  'security.lockouts.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
   'public.lead.contact_submit',
   'auth.bff.web_session_login',
+  // A5 setup accepts only the invitation's own claim subject; not maker/checker.
+  'auth.bff.setup_complete',
   'auth.bff.web_session_status',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',

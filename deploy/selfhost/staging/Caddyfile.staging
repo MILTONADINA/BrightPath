@@ -64,12 +64,84 @@ https://bp-staging.localhost:18443 {
 	# the connecting peer address ({remote_host}); Caddy overwrites any client-sent X-BP-Client-IP, so a client
 	# can never choose its own limiter key. Production (../Caddyfile) keys on CF-Connecting-IP and refuses
 	# /auth/v1 without it, because there the peer is always the Cloudflare edge.
-	@supabase path /auth/v1/* /storage/v1/*
-	handle @supabase {
+	# SEC-062: route preserves literal handler order (ordinary handle sorting
+	# must not move the provider refusal behind the gateway or SPA catch-all).
+	route {
+	@provider_not_public {
+		path_regexp provider_prefix (?i)^/(auth|storage|rest|realtime|functions|graphql)/v1(/|$)
+		not path_regexp provider_public ^/(auth|storage)/v1/
+	}
+	handle @provider_not_public {
+		respond "Not found" 404
+	}
+
+	# INV-SEC-243: no provider CORS grant; native requests carry no Origin.
+	@provider_foreign_origin {
+		path /auth/v1/* /storage/v1/*
+		header Origin *
+		expression `{http.request.header.Origin} != "{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}" || !"{$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}".matches('^https://[^/*]+$')`
+	}
+	handle @provider_foreign_origin {
+		respond "Not found" 404
+	}
+	# Public verification keys are credential-free, unlike every ceremony.
+	@public_jwks {
+		method GET
+		path_regexp public_jwks ^/auth/v1/\.well-known/jwks\.json$
+	}
+	handle @public_jwks {
 		reverse_proxy api-gw:8000 {
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	# Flutter: password/refresh, sign-out and recovery only.
+	# INV-SEC-241/242: all credential work crosses the persistent budget guard.
+	# SDK password/refresh responses include the user; no public GET user/settings.
+	@auth_write {
+		method POST
+		path_regexp auth_write ^/auth/v1/(token|logout|recover)$
+	}
+	handle @auth_write {
+		reverse_proxy provider-edge:8081 {
 			header_up X-Forwarded-For {remote_host}
 			header_up X-BP-Client-IP {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
 		}
+	}
+	@auth_denied path /auth/v1/*
+	handle @auth_denied {
+		respond "Not found" 404
+	}
+	# INV-SEC-240: consume an existing signed capability; never mint/list/manage.
+	@storage_download {
+		method GET HEAD
+		path_regexp storage_download ^/storage/v1/object/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+(&download=[^&]*)?$')`
+	}
+	handle @storage_download {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@storage_upload {
+		method PUT
+		path_regexp storage_upload ^/storage/v1/object/upload/sign/[^/]+/.+$
+		expression `{http.request.uri.query}.matches('^token=[A-Za-z0-9_.-]+$')`
+	}
+	handle @storage_upload {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@storage_denied path /storage/v1/*
+	handle @storage_denied {
+		respond "Not found" 404
 	}
 
 	@api path /api /api/*
@@ -95,6 +167,7 @@ https://bp-staging.localhost:18443 {
 		file_server
 	}
 
+	}
 	log {
 		output stdout
 		import log_redaction

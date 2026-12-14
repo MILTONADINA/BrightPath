@@ -840,18 +840,8 @@ GET /api/v1/internal/cron/admissions-notice-relay
 GET /api/v1/internal/cron/admissions-offer-expiry
 GET /api/v1/internal/cron/alumni-invitation-expiry
 GET /api/v1/internal/cron/asset-stock-advisories
-GET /api/v1/internal/cron/audit-integrity
-GET /api/v1/internal/cron/cohort-export-generate
-GET /api/v1/internal/cron/comm-evidence-expiry
-GET /api/v1/internal/cron/comm-outbox
 GET /api/v1/internal/cron/comm-signals
-GET /api/v1/internal/cron/event-feed-retention
 GET /api/v1/internal/cron/file-purge
-GET /api/v1/internal/cron/payment-cleanup
-GET /api/v1/internal/cron/principal-exit-fence
-GET /api/v1/internal/cron/subscription-lifecycle
-GET /api/v1/internal/cron/tertiary-notice-dispatch
-GET /api/v1/internal/jobs/drain
 GET /api/v1/internal/jobs/effect-reconcile
 GET /api/v1/internal/jobs/retention-purge
 GET /api/v1/internal/jobs/schedule-tick
@@ -1930,7 +1920,6 @@ POST /api/v1/auth/web-session/recovery/complete
 POST /api/v1/auth/web-session/recovery/start
 POST /api/v1/auth/web-session/sessions/:ref/revoke
 POST /api/v1/auth/web-session/sessions/revoke-all
-POST /api/v1/auth/web-session/setup/complete
 POST /api/v1/backup/export
 POST /api/v1/backup/restore
 POST /api/v1/billing/rate-limit/check
@@ -2594,7 +2583,6 @@ POST /api/v1/platform/subscriptions/:id/renewals
 POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
-POST /api/v1/platform/tenants/:tenantId/administrator-invitations
 POST /api/v1/platform/tenants/:tenantId/cancellations
 POST /api/v1/platform/tenants/:tenantId/deletion-plans
 POST /api/v1/platform/tenants/:tenantId/deletion-plans/:planId/execute

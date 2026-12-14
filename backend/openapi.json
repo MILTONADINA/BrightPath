@@ -1771,6 +1771,405 @@
         ]
       }
     },
+    "/api/v1/release-control/admissions": {
+      "post": {
+        "operationId": "ReleaseControlController_admit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseControlAdmitManifestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent reused with different content."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate and admit a signed release manifest (catalogue op release.control.admit)",
+        "tags": [
+          "Release Control"
+        ]
+      }
+    },
+    "/api/v1/release-control/activations": {
+      "post": {
+        "operationId": "ReleaseControlController_activate",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseControlActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Activate an admitted manifest (release.control.activate); fails closed without the TCB",
+        "tags": [
+          "Release Control"
+        ]
+      }
+    },
+    "/api/v1/release-control/rollbacks": {
+      "post": {
+        "operationId": "ReleaseControlController_rollback",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseControlRollbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Re-activate a previous compatible manifest (release.control.rollback)",
+        "tags": [
+          "Release Control"
+        ]
+      }
+    },
+    "/api/v1/release-control/emergency-disable": {
+      "post": {
+        "operationId": "ReleaseControlController_emergencyDisable",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseControlEmergencyDisableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseControlDisableResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Emergency disable (release.control.disable); pre-admitted local policy",
+        "tags": [
+          "Release Control"
+        ]
+      }
+    },
+    "/api/v1/release-control/receipts": {
+      "get": {
+        "operationId": "ReleaseControlController_listReceipts",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor (receipt id).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseControlReceiptPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List redacted release-control receipts (keyset, max 100)",
+        "tags": [
+          "Release Control"
+        ]
+      }
+    },
     "/api/v1/sms/send": {
       "post": {
         "operationId": "SmsController_sendSms",
@@ -24494,6 +24893,87 @@
           }
         ],
         "summary": "Get recent audit logs",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/lockouts": {
+      "get": {
+        "operationId": "SecurityLockoutsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityLockoutsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Operation not permitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read redacted sign-in and recovery lockout events in your tenant",
         "tags": [
           "Security"
         ]
@@ -182349,405 +182829,6 @@
         ]
       }
     },
-    "/api/v1/release-control/admissions": {
-      "post": {
-        "operationId": "ReleaseControlController_admit",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReleaseControlAdmitManifestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "Intent reused with different content."
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Validate and admit a signed release manifest (catalogue op release.control.admit)",
-        "tags": [
-          "Release Control"
-        ]
-      }
-    },
-    "/api/v1/release-control/activations": {
-      "post": {
-        "operationId": "ReleaseControlController_activate",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReleaseControlActivateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Activate an admitted manifest (release.control.activate); fails closed without the TCB",
-        "tags": [
-          "Release Control"
-        ]
-      }
-    },
-    "/api/v1/release-control/rollbacks": {
-      "post": {
-        "operationId": "ReleaseControlController_rollback",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReleaseControlRollbackDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReleaseControlReceiptDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Re-activate a previous compatible manifest (release.control.rollback)",
-        "tags": [
-          "Release Control"
-        ]
-      }
-    },
-    "/api/v1/release-control/emergency-disable": {
-      "post": {
-        "operationId": "ReleaseControlController_emergencyDisable",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReleaseControlEmergencyDisableDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReleaseControlDisableResultDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Emergency disable (release.control.disable); pre-admitted local policy",
-        "tags": [
-          "Release Control"
-        ]
-      }
-    },
-    "/api/v1/release-control/receipts": {
-      "get": {
-        "operationId": "ReleaseControlController_listReceipts",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Keyset cursor (receipt id).",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ReleaseControlReceiptPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List redacted release-control receipts (keyset, max 100)",
-        "tags": [
-          "Release Control"
-        ]
-      }
-    },
     "/api/v1/lms/materials/detailed": {
       "get": {
         "operationId": "LmsController_getMaterialsDetailed",
@@ -211278,6 +211359,238 @@
           "state"
         ]
       },
+      "ReleaseControlAdmitManifestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable intent id (ZERO_OR_ONE)."
+          },
+          "target_tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant the manifest must bind to (wrong-tenant check)."
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Signed release/profile manifest."
+          }
+        },
+        "required": [
+          "intent_id",
+          "target_tenant_id",
+          "manifest"
+        ]
+      },
+      "ReleaseControlReceiptDto": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ADMIT",
+              "ACTIVATE",
+              "ROLLBACK",
+              "EMERGENCY_DISABLE"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "REFUSED",
+              "ACTIVATED",
+              "DENIED",
+              "DISABLED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "manifest_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "generation": {
+            "type": "object",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "intent_id",
+          "action",
+          "result",
+          "reasons",
+          "created_at"
+        ]
+      },
+      "ReleaseControlActivateDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manifest_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "An admitted manifest id."
+          },
+          "expected_prior_generation": {
+            "type": "number",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "description": "Generation the caller saw (compare-and-swap)."
+          }
+        },
+        "required": [
+          "intent_id",
+          "manifest_id",
+          "expected_prior_generation"
+        ]
+      },
+      "ReleaseControlRollbackDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manifest_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "An admitted manifest id."
+          },
+          "expected_prior_generation": {
+            "type": "number",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "description": "Generation the caller saw (compare-and-swap)."
+          }
+        },
+        "required": [
+          "intent_id",
+          "manifest_id",
+          "expected_prior_generation"
+        ]
+      },
+      "ReleaseControlEmergencyDisableDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "ReleaseControlDisableResultDto": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ADMIT",
+              "ACTIVATE",
+              "ROLLBACK",
+              "EMERGENCY_DISABLE"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "REFUSED",
+              "ACTIVATED",
+              "DENIED",
+              "DISABLED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "manifest_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "generation": {
+            "type": "object",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durable": {
+            "type": "boolean",
+            "description": "False when only the pre-admitted local policy applied."
+          }
+        },
+        "required": [
+          "receipt_id",
+          "intent_id",
+          "action",
+          "result",
+          "reasons",
+          "created_at",
+          "durable"
+        ]
+      },
+      "ReleaseControlReceiptPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseControlReceiptDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "SmsRecipientDto": {
         "type": "object",
         "properties": {
@@ -228329,6 +228642,67 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "SecurityLockoutEventDto": {
+        "type": "object",
+        "properties": {
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "route_class": {
+            "type": "string",
+            "enum": [
+              "login",
+              "ceremony"
+            ]
+          },
+          "ceiling": {
+            "type": "string",
+            "enum": [
+              "pair",
+              "address",
+              "ceiling",
+              "global"
+            ]
+          },
+          "window_seconds": {
+            "type": "number",
+            "description": "Budget window, not a claim of current lock state"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "route_class",
+          "ceiling",
+          "window_seconds"
+        ]
+      },
+      "SecurityLockoutsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityLockoutEventDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "limit",
+          "has_more"
         ]
       },
       "EnableMfaDto": {
@@ -335707,238 +336081,6 @@
           "record_id"
         ]
       },
-      "ReleaseControlAdmitManifestDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable intent id (ZERO_OR_ONE)."
-          },
-          "target_tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Tenant the manifest must bind to (wrong-tenant check)."
-          },
-          "manifest": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Signed release/profile manifest."
-          }
-        },
-        "required": [
-          "intent_id",
-          "target_tenant_id",
-          "manifest"
-        ]
-      },
-      "ReleaseControlReceiptDto": {
-        "type": "object",
-        "properties": {
-          "receipt_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "ADMIT",
-              "ACTIVATE",
-              "ROLLBACK",
-              "EMERGENCY_DISABLE"
-            ]
-          },
-          "result": {
-            "type": "string",
-            "enum": [
-              "ADMITTED",
-              "REFUSED",
-              "ACTIVATED",
-              "DENIED",
-              "DISABLED"
-            ]
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "manifest_id": {
-            "type": "string",
-            "nullable": true
-          },
-          "generation": {
-            "type": "object",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "receipt_id",
-          "intent_id",
-          "action",
-          "result",
-          "reasons",
-          "created_at"
-        ]
-      },
-      "ReleaseControlActivateDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "manifest_id": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "An admitted manifest id."
-          },
-          "expected_prior_generation": {
-            "type": "number",
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "description": "Generation the caller saw (compare-and-swap)."
-          }
-        },
-        "required": [
-          "intent_id",
-          "manifest_id",
-          "expected_prior_generation"
-        ]
-      },
-      "ReleaseControlRollbackDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "manifest_id": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "An admitted manifest id."
-          },
-          "expected_prior_generation": {
-            "type": "number",
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "description": "Generation the caller saw (compare-and-swap)."
-          }
-        },
-        "required": [
-          "intent_id",
-          "manifest_id",
-          "expected_prior_generation"
-        ]
-      },
-      "ReleaseControlEmergencyDisableDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "intent_id",
-          "reason"
-        ]
-      },
-      "ReleaseControlDisableResultDto": {
-        "type": "object",
-        "properties": {
-          "receipt_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "ADMIT",
-              "ACTIVATE",
-              "ROLLBACK",
-              "EMERGENCY_DISABLE"
-            ]
-          },
-          "result": {
-            "type": "string",
-            "enum": [
-              "ADMITTED",
-              "REFUSED",
-              "ACTIVATED",
-              "DENIED",
-              "DISABLED"
-            ]
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "manifest_id": {
-            "type": "string",
-            "nullable": true
-          },
-          "generation": {
-            "type": "object",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "durable": {
-            "type": "boolean",
-            "description": "False when only the pre-admitted local policy applied."
-          }
-        },
-        "required": [
-          "receipt_id",
-          "intent_id",
-          "action",
-          "result",
-          "reasons",
-          "created_at",
-          "durable"
-        ]
-      },
-      "ReleaseControlReceiptPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReleaseControlReceiptDto"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "items"
-        ]
-      },
       "LmsMaterialCourseRefDto": {
         "type": "object",
         "properties": {
@@ -340822,7 +340964,7 @@
             "type": "number",
             "nullable": true,
             "description": "Feature 73 FR-010: explicit residual lifetime (seconds) of the issued signedUrl. An issued read capability cannot be recalled; it stays valid for at most this long after issue. Null when no URL was issued.",
-            "example": 3600
+            "example": 300
           },
           "expiresAt": {
             "type": "string",

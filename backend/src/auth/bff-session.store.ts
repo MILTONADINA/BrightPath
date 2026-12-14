@@ -1,6 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Prisma, type bff_sessions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { BffRefreshFamilyFence } from './bff-refresh-family.helper';
 import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -36,6 +37,10 @@ export class BffSessionStore {
   constructor(
     private readonly db: Pick<PrismaService, '$queryRaw'>,
     private readonly crypto: BffSessionCrypto,
+    private readonly providerSignOut?: (
+      accessToken: string,
+      userId: string,
+    ) => Promise<void>,
   ) {}
 
   private async query<T>(sql: Prisma.Sql): Promise<T> {
@@ -204,10 +209,16 @@ export class BffSessionStore {
         const rows = await this.query<bff_sessions[]>(Prisma.sql`
         SELECT * FROM public.bff_claim_refresh(${digest}::text, ${attemptId}::uuid, ${deadline}::timestamptz)`);
         // If decoding fails, the durable claim remains fenced, never retried as ACTIVE.
-        return {
+        const claim = {
           ...this.material(rows, digest, 'REFRESHING', attemptId),
           attemptId,
         };
+        await new BffRefreshFamilyFence(
+          this.db,
+          this.crypto,
+          this.providerSignOut,
+        ).consume(claim);
+        return claim;
       },
     );
   }

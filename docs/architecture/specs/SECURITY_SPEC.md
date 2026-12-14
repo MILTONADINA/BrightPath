@@ -110,6 +110,13 @@ false-positive budget, alert and emergency adjustment/rollback ownership.
 Load and abuse tests must show legitimate offline catch-up succeeds while an
 attacker cannot evade or globally exhaust the bound.
 
+Generic per-handler burst tiers must stay separate from the principal-wide
+aggregate ceiling (`INV-SEC-233`, `INV-SEC-124`). A protected-page boot fan-out
+must not spend one shared five-per-second principal bucket or double-charge
+individual requests. The SEC-104 fixture exercises the real guard and
+production counter SQL without raising any defaults; it does not establish
+production capacity or identify the cause of a particular staging refusal.
+
 The login per-address ceiling is the configured abuse budget, never a generic
 per-request throttle (`INV-SEC-080`). The BFF portal login charges the durable
 per-(identifier, source) (5 per 900 s), cross-source identifier ceiling (100 per

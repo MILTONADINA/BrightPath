@@ -82,7 +82,8 @@ export function prepare(root, request) {
   const runtimeFiles = {};
   if (request.boot_policy_schema !== undefined) {
     const v2 = load('boot-policy-v2.helper');
-    if (request.boot_policy_schema !== v2.BOOT_POLICY_V2_SCHEMA)
+    const v3 = load('boot-policy-v3.helper');
+    if (![v2.BOOT_POLICY_V2_SCHEMA, v3.BOOT_POLICY_V3_SCHEMA].includes(request.boot_policy_schema))
       throw new Error('HOSTED_BOOT_SCHEMA_UNKNOWN');
     artifactBody.members = load(
       'runtime-build-measurement.helper',
@@ -111,6 +112,10 @@ export function prepare(root, request) {
     );
     policy.schema = v2.BOOT_POLICY_V2_SCHEMA;
     policy.control_plane_operations = [...v2.CONTROL_PLANE_V2_OPERATIONS];
+    if (request.boot_policy_schema === v3.BOOT_POLICY_V3_SCHEMA) {
+      policy.schema = v3.BOOT_POLICY_V3_SCHEMA;
+      policy.control_plane_operations = [...v3.CONTROL_PLANE_V3_OPERATIONS];
+    }
     policy.runtime = {
       profile_contract_digest: sha256Digest(
         canonicalJson(runtime.profile_contract),

@@ -35,6 +35,7 @@ import {
   type CohortExportHttpRequest,
 } from './api-cohort-export-request.helper';
 import { refusePhysicalIssue } from './cohort-export-delivery.helper';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 import {
   CohortExportContentQueryDto,
   CohortExportIntentDto,
@@ -112,6 +113,7 @@ export class ApiCohortExportLifecycleController {
   }
 
   @Get(':id/content')
+  @ReleaseOperationDisabled('cohort.export.content.read')
   @ApiProduces('application/octet-stream')
   @ApiOperation({
     summary: 'Proxy read of one chunk; re-authorized at every chunk boundary',

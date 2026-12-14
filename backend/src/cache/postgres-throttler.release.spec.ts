@@ -92,7 +92,7 @@ describe('INV-SEC-123 give-back over the real throttler storage', () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('a successful sign-in releases each of the four keys it charged', async () => {
+  it('a successful sign-in releases each of the five keys, including the unfamiliar source sub-budget', async () => {
     const { storage, increments, releases } = realStorage();
     const req = {
       route: { path: '/api/v1/auth/web-session/login' },
@@ -102,14 +102,17 @@ describe('INV-SEC-123 give-back over the real throttler storage', () => {
     const res = { setHeader: () => undefined };
     const context = new ExecutionContextHost([req, res]);
     await new LoginBudgetGuard(storage).canActivate(context);
-    expect(increments).toHaveLength(4);
+    expect(increments).toHaveLength(5);
     await firstValueFrom(
       new LoginBudgetReleaseInterceptor(storage).intercept(context, {
         handle: () => of('ok'),
       }),
     );
-    expect(releases).toHaveLength(4);
+    expect(releases).toHaveLength(5);
     const charged = increments.map((s) => s.values[0]);
+    expect(charged.some((value) => String(value).endsWith(':unfamiliar'))).toBe(
+      true,
+    );
     expect(releases.map((s) => s.values[0]).sort()).toEqual(
       [...charged].sort(),
     );

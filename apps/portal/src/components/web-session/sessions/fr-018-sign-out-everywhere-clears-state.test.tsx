@@ -18,6 +18,7 @@ import {
   CUSTODY_QUARANTINE_KEY,
   canPrincipalAccessCustodyStore,
   resetCustodyRegistryForTest,
+  registerCustodyStore,
 } from "@/lib/web-session/custody-quarantine";
 import type { FetchLike } from "@/lib/web-session/bff-session-http";
 
@@ -25,7 +26,7 @@ const USER = "20000000-0000-4000-8000-00000000000a";
 const NEXT = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "Z".repeat(43);
 const REF = "currentRefAAAAAAAAAAAAAAAAAAAAAA";
-const RESUME_KEY = "brightpath:student-import:resume";
+const RESUME_KEY = "onboarding_draft_policy-required-fixture";
 const respond = (status: number, json: unknown = null) => ({ status, json: async () => json }) as Response;
 
 const page = {
@@ -44,6 +45,7 @@ describe("FR-018 sign out everywhere clears local state and keeps custody", () =
     localStorage.clear();
     sessionStorage.clear();
     resetCustodyRegistryForTest();
+    registerCustodyStore({ name: RESUME_KEY, kind: "sessionStorage-prefix" });
     setCsrfProof(CSRF);
     localStorage.setItem("authContext_roles_x", "[\"admin\"]");
     sessionStorage.setItem("onboarding_draft_1", "{}");

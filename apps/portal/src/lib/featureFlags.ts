@@ -52,8 +52,28 @@ class FeatureFlagsService {
    */
   async isEnabled(key: FeatureFlagKey): Promise<boolean> {
     // Env var override takes precedence (for emergency rollback)
-    const envKey = `VITE_FF_${key.toUpperCase().replace(/-/g, "_")}`;
-    const envValue = import.meta.env[envKey];
+    // Project the closed flag vocabulary: a computed import.meta.env lookup
+    // causes Vite to serialize every public-prefixed builder input (SEC-072).
+    const envOverrides: Record<FeatureFlagKey, string | boolean | undefined> = {
+      per_schema_isolation: import.meta.env.VITE_FF_PER_SCHEMA_ISOLATION,
+      entitlements_v1: import.meta.env.VITE_FF_ENTITLEMENTS_V1,
+      otp_signup: import.meta.env.VITE_FF_OTP_SIGNUP,
+      platform_console: import.meta.env.VITE_FF_PLATFORM_CONSOLE,
+      networks_flow: import.meta.env.VITE_FF_NETWORKS_FLOW,
+      payments_skeleton: import.meta.env.VITE_FF_PAYMENTS_SKELETON,
+      consents_enforcement: import.meta.env.VITE_FF_CONSENTS_ENFORCEMENT,
+      payments_webhooks: import.meta.env.VITE_FF_PAYMENTS_WEBHOOKS,
+      offline_packs: import.meta.env.VITE_FF_OFFLINE_PACKS,
+      analytics_kpis: import.meta.env.VITE_FF_ANALYTICS_KPIS,
+      multilingual_packs: import.meta.env.VITE_FF_MULTILINGUAL_PACKS,
+      "realtime-messaging": import.meta.env.VITE_FF_REALTIME_MESSAGING,
+      "advanced-analytics": import.meta.env.VITE_FF_ADVANCED_ANALYTICS,
+      "bulk-sms": import.meta.env.VITE_FF_BULK_SMS,
+      "mobile-money-payments": import.meta.env.VITE_FF_MOBILE_MONEY_PAYMENTS,
+      "parent-portal": import.meta.env.VITE_FF_PARENT_PORTAL,
+      "cohort-exports": import.meta.env.VITE_FF_COHORT_EXPORTS,
+    };
+    const envValue = envOverrides[key];
     if (envValue !== undefined) {
       return envValue === "true" || envValue === true;
     }

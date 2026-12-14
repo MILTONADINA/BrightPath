@@ -58,6 +58,7 @@ import { FinanceAdjustmentsAdmissionGuard } from '../finance-adjustments/finance
 import { LocalePolicyCapabilityGuard } from '../locale-policy/locale-policy-capability.guard';
 import { LocalePolicyCapabilityService } from '../locale-policy/locale-policy-capability.service';
 import { RoleGrantsController } from '../auth/role-grants/role-grants.controller';
+import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import {
   LIFECYCLE_BOUNDARY_KEY,
@@ -103,6 +104,11 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals'],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals/:id/decision'],
+  // OWNER-INVITE-002: the platform operator's tenant-administrator invitation.
+  [
+    'BP-INVITATION-ISSUE-001',
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+  ],
   ['BP-INVITATION-ISSUE-001', 'POST /api/v1/identity/invitations'],
   ['BP-INVITATION-REVOKE-001', 'POST /api/v1/identity/invitations/:id/revoke'],
   ['BP-GRANT-ISSUE-001', 'POST /api/v1/access/role-grants'],
@@ -171,6 +177,28 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /**
+ * List A effect-bearing bindings that run BEFORE any principal exists (ADR-007
+ * A5 setup completion from an invitation link). With no principal there is no
+ * tenant for the global LifecycleBoundaryGuard to read, so the route is @Public
+ * by design and is registered only while the BFF ceremony switches are on. Its
+ * lifecycle fence is the acceptance transaction itself: acceptIdentityInvitation
+ * re-reads the invitation tenant through tenantAcceptsInvitations ->
+ * evaluateLifecycleBoundary (the guard's own rule), proven behaviourally by
+ * platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts ("a tenant
+ * restricted after issue refuses acceptance inside the transaction").
+ */
+const PRE_PRINCIPAL_EFFECTFUL_ROUTES: ReadonlyArray<
+  readonly [string, string, typeof RecoveryCeremonyController, 'completeSetup']
+> = [
+  [
+    'BP-INVITATION-ACCEPT-001',
+    'POST /api/v1/auth/web-session/setup/complete',
+    RecoveryCeremonyController,
+    'completeSetup',
+  ],
+];
+
+/**
  * Mutating handlers that declare a list A school capability but have no
  * release catalogue entry yet (UNMAPPED, so a release-restricted runtime
  * answers 404 RELEASE.OPERATION.DISABLED). They are fenced here too, because
@@ -223,6 +251,20 @@ const CURRENT_GRANT_GUARDS: readonly unknown[] = [
   // Extends SchoolCapabilityGuard for tenant principals; the operator lane
   // reads live platform grants (livePlatformRoleGrants).
   AuditSearchAuthorityGuard,
+];
+
+/**
+ * Platform control-plane effects whose CURRENT-grant decision is made in the
+ * service on every request rather than by a guard. Exact list; each entry names
+ * where the live grant is read and the behavioural proofs.
+ *  - administrator invitation (OWNER-INVITE-002): issue reads livePlatformRoleGrants
+ *    in platform-administrator-invitation.helper.ts; proven by
+ *    platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts FR-025
+ *    (a non-operator is refused before any row) and FR-019 (an operator who lost
+ *    the platform grant cannot complete the invitation).
+ */
+const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
+  'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
 ];
 
 type Route = {
@@ -392,7 +434,36 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
         e.effect_class !== 'NONE' &&
         /^[A-Z]+ \//.test(e.binding),
     ).map((e) => [e.requirement_id, e.binding]);
-    expect(derived).toEqual(V1_EFFECTFUL_ROUTES);
+    // Every derived binding is pinned in exactly one list, in catalogue order.
+    const prePrincipal = new Set(
+      PRE_PRINCIPAL_EFFECTFUL_ROUTES.map((r) => r[1]),
+    );
+    expect(derived.filter(([, b]) => !prePrincipal.has(b))).toEqual(
+      V1_EFFECTFUL_ROUTES,
+    );
+    expect(derived.filter(([, b]) => prePrincipal.has(b))).toEqual(
+      PRE_PRINCIPAL_EFFECTFUL_ROUTES.map(([requirement, binding]) => [
+        requirement,
+        binding,
+      ]),
+    );
+  });
+
+  it('each pre-principal effect binding is one public ceremony handler, outside the principal fences by design', () => {
+    for (const [
+      ,
+      binding,
+      controller,
+      method,
+    ] of PRE_PRINCIPAL_EFFECTFUL_ROUTES) {
+      const handler = controller.prototype[method];
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(
+        reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
+      ).toBe(true);
+      // Never also pinned as a principal-fenced route.
+      expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);
+    }
   });
 
   it('pins the separate staff-assist bindings without losing their lifecycle and revocation proofs', () => {
@@ -445,7 +516,10 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
         !guardsOf(r).some((g) => CURRENT_GRANT_GUARDS.includes(g)),
     );
     expect(unauthenticated.map((r) => r.binding)).toEqual([]);
-    expect(noCurrentGrant.map((r) => r.binding)).toEqual([]);
+    // Without a current-grant guard, only the pinned in-service routes, exactly.
+    expect(noCurrentGrant.map((r) => r.binding)).toEqual(
+      IN_SERVICE_CURRENT_GRANT_ROUTES,
+    );
   });
 });
 

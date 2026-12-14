@@ -418,6 +418,26 @@ services:
       VERIFY_JWT: "false"
     command: ["start", "--main-service", "/home/deno/main"]
 
+  # Public native Auth only. BFF continues using api-gw privately (SEC-087).
+  provider-edge:
+    build:
+      context: ./provider-edge
+    networks: [app]
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      PROVIDER_UPSTREAM: http://api-gw:8000
+      PROVIDER_BUDGET_DB: /state/budgets.sqlite
+    volumes:
+      - provider-edge-budgets:/state
+    depends_on:
+      api-gw:
+        condition: service_healthy
+
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
     # Serves the portal SPA from ./portal-dist (built on the Mac, README "Portal build"), same origin as /api.
@@ -432,6 +452,8 @@ services:
       BP_PORTAL_ORIGIN: ${SITE_URL:-}
     depends_on:
       backend:
+        condition: service_healthy
+      provider-edge:
         condition: service_healthy
       api-gw:
         condition: service_healthy
@@ -455,6 +477,7 @@ services:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
 
 volumes:
+  provider-edge-budgets:
   db-config:
   # Select with STORAGE_DATA_VOLUME=storage-data on hosts without bind-mount xattrs.
   storage-data:

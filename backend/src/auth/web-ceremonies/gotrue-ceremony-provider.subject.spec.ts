@@ -22,7 +22,10 @@ function reply(body: unknown, status = 200): Response {
   });
 }
 
-function provider(transport: jest.Mock): GoTrueCeremonyProvider {
+function provider(
+  transport: jest.Mock,
+  withMail = true,
+): GoTrueCeremonyProvider {
   const custody = Object.assign(Object.create(BffMfaCustody.prototype), {
     capture: jest.fn(),
   });
@@ -32,7 +35,7 @@ function provider(transport: jest.Mock): GoTrueCeremonyProvider {
   const mail: CeremonyLinkMailPort = { sendLink: jest.fn() };
   const config: CeremonyProviderConfig = {
     serviceRoleKey: SERVICE_ROLE,
-    mail,
+    ...(withMail ? { mail } : {}),
   };
   return new GoTrueCeremonyProvider(
     ORIGIN,
@@ -54,6 +57,60 @@ async function codeOf(work: Promise<unknown>): Promise<string> {
 }
 
 describe('GoTrueCeremonyProvider.createEmailPasswordSubject', () => {
+  it('uses the reserved claim subject id with mail disabled and never substitutes a provider id', async () => {
+    const transport = jest.fn().mockResolvedValue(reply({ id: SUBJECT }));
+    await expect(
+      provider(transport, false).createEmailPasswordSubject({
+        email: EMAIL,
+        password: PASSWORD,
+        subjectId: SUBJECT,
+      }),
+    ).resolves.toEqual({ subjectId: SUBJECT });
+    expect(JSON.parse(String(transport.mock.calls[0][1].body))).toMatchObject({
+      id: SUBJECT,
+    });
+    const mismatch = jest
+      .fn()
+      .mockResolvedValue(reply({ id: '11111111-1111-4111-8111-111111111111' }));
+    await expect(
+      codeOf(
+        provider(mismatch).createEmailPasswordSubject({
+          email: EMAIL,
+          password: PASSWORD,
+          subjectId: SUBJECT,
+        }),
+      ),
+    ).resolves.toBe(ErrorCode.AUTH_CEREMONY_UNAVAILABLE);
+  });
+
+  it('refuses malformed reserved ids before contacting the provider', async () => {
+    const transport = jest.fn();
+    await expect(
+      codeOf(
+        provider(transport).createEmailPasswordSubject({
+          email: EMAIL,
+          password: PASSWORD,
+          subjectId: 'not-a-subject',
+        }),
+      ),
+    ).resolves.toBe(ErrorCode.AUTH_CEREMONY_UNAVAILABLE);
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it('an in-app setup provider cannot accidentally deliver mail', async () => {
+    const transport = jest.fn().mockResolvedValue(reply({ email: EMAIL }));
+    await expect(
+      codeOf(
+        provider(transport, false).deliverLink(
+          SUBJECT,
+          'SETUP',
+          'https://portal.example.test/accept',
+          SUBJECT,
+        ),
+      ),
+    ).resolves.toBe(ErrorCode.AUTH_CEREMONY_UNAVAILABLE);
+  });
+
   it('creates the subject through the admin API with a confirmed address and returns its id', async () => {
     const transport = jest.fn().mockResolvedValue(reply({ id: SUBJECT }));
 

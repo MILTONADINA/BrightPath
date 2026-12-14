@@ -17,7 +17,7 @@
  *
  * Pure functions; the closed list comes from the one measured data leaf.
  */
-import { PRE_PRINCIPAL_CATALOGUE_IDS } from './release-pre-principal-ids';
+import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from './release-pre-principal-ids';
 import type {
   CatalogueEntry,
   CatalogueFinding,
@@ -34,9 +34,9 @@ export const AUTHENTICATION_CLASSES = [
 ] as const;
 export type AuthenticationClass = (typeof AUTHENTICATION_CLASSES)[number];
 
-/** ADR-007 §7: sign-in, refresh and revoke; no other id until an amendment. */
+/** Original three plus dormant A5 setup; membership is not manifest admission. */
 export const PRE_PRINCIPAL_OPERATION_IDS: readonly string[] =
-  PRE_PRINCIPAL_CATALOGUE_IDS;
+  INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS;
 
 function isAuthenticationClass(value: unknown): value is AuthenticationClass {
   return (

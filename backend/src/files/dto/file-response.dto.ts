@@ -73,7 +73,7 @@ export class FileResponseDto {
       'Feature 73 FR-010: explicit residual lifetime (seconds) of the issued ' +
       'signedUrl. An issued read capability cannot be recalled; it stays ' +
       'valid for at most this long after issue. Null when no URL was issued.',
-    example: 3600,
+    example: 300,
   })
   residualLifetimeSeconds?: number | null;
 

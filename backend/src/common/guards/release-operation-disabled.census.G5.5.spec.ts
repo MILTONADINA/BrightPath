@@ -51,10 +51,18 @@ import {
 // Verified by this suite against the full AppModule graph after both picks.
 // Item 20 adds its reissue/recovery-link binding (3235); FR-016 adds
 // GET /api/v1/assets/stores/alerts (asset.alert.list, catalogued but unadmitted).
-const COMPILED_BINDINGS = 3236;
+// SEC-090/092 landing adds GET /api/v1/security/lockouts: 3236 + 1 compiled binding.
+const COMPILED_BINDINGS = 3237;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
-const TYPED_CATALOGUE_BINDINGS = 129;
+// Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
+// comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
+// audit-integrity and tertiary-notice-dispatch each add one existing compiled binding.
+// Final-batch integration: both additions together (129 on dev+#909, plus the ten scheduler bindings).
+// OWNER-INVITE-002 and A5 setup add two existing bindings, still unadmitted.
+// Combined SEC-090/092 landing adds security.lockouts.read: 141 -> 142,
+// measured against the full graph; typing never grants admission.
+const TYPED_CATALOGUE_BINDINGS = 142;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

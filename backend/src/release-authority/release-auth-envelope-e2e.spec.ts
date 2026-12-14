@@ -30,7 +30,8 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { APP_ROLES } from '../auth/app-roles';
@@ -88,8 +89,8 @@ import {
 /**
  * Stands in for the BFF cookie intake: `hasValidatedBffPrincipal` is a WeakMap
  * bound to the request object. Only this exact-request stamp makes
- * `deriveCredentialChannel` answer BFF_SESSION; the installed registry refuses
- * BEARER because no Bearer surface vocabulary is installed.
+ * `deriveCredentialChannel` answer BFF_SESSION. Native installation does not
+ * change this portal fixture's signed surface or credential channel.
  */
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({
@@ -415,6 +416,11 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
       imports: [ReleaseAuthorityModule],
       controllers: [LearnerBatchController],
       providers: [
+        // INV-SEC-236: mirror AppModule's outermost fence registration.
+        {
+          provide: APP_INTERCEPTOR,
+          useClass: BffResponseFenceInterceptor,
+        },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: LearnerBatchService, useValue: handlerService },
       ],
@@ -558,14 +564,18 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     expect(handlerService.options).not.toHaveBeenCalled();
   });
 
-  it('reports the catalogue gap: no TENANT-scoped BUSINESS_HTTP entry exists', () => {
+  it('pins the tenant business read separately from this school-scoped read', () => {
     const businessHttp = RELEASE_CATALOGUE_ENTRIES.filter(
       (entry) => entry.operation_class === 'BUSINESS_HTTP',
     );
     expect(businessHttp.length).toBeGreaterThan(0);
+    // SEC-090/092 adds the first TENANT business read; re-measured from the
+    // merged catalogue, not a new grant or a change to this school boundary.
     expect(
-      businessHttp.filter((entry) => entry.scope_kind === 'TENANT'),
-    ).toEqual([]);
+      businessHttp
+        .filter((entry) => entry.scope_kind === 'TENANT')
+        .map((entry) => [entry.catalogue_operation_id, entry.binding]),
+    ).toEqual([['security.lockouts.read', 'GET /api/v1/security/lockouts']]);
     expect(
       businessHttp.find(
         (entry) => entry.catalogue_operation_id === CATALOGUE_ID,

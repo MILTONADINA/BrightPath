@@ -63,9 +63,10 @@ export class JobDrainService {
       );
       return { processed: 0, failed: 0, remaining, blocked: 0, disabled: true };
     }
-    const maxWork = Math.max(
-      1,
-      policy?.max_work ?? opts?.maxWork ?? Number.MAX_SAFE_INTEGER,
+    const maxWork = Math.min(
+      1000,
+      Math.max(1, policy?.max_work ?? 1000),
+      Math.max(1, opts?.maxWork ?? 1000),
     );
     const leaseMs = Math.max(
       ...Object.values(JOB_OPERATION_POLICIES).map((p) => p.leaseMs),

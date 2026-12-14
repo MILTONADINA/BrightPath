@@ -75,11 +75,11 @@ describe('FR-010 explicit residual read-capability lifetime', () => {
   it('states a bounded, non-recallable lifetime', () => {
     const at = new Date('2026-11-10T12:00:00Z');
     expect(readCapabilityDisclosure(at)).toEqual({
-      expires_at: '2026-11-10T13:00:00.000Z',
+      expires_at: '2026-11-10T12:05:00.000Z',
       residual_lifetime_seconds: READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
       recallable: false,
     });
-    expect(READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS).toBeLessThanOrEqual(3600);
+    expect(READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS).toBeLessThanOrEqual(300);
   });
 });
 
@@ -94,7 +94,7 @@ describe('FR-010 the guarded read mints URLs with the stated lifetime', () => {
     expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(
       READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
     );
-    expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(3600);
+    expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(300);
     expect(src).toMatch(
       /\.createSignedUrl\(\s*[^,]+,\s*SIGNED_DOWNLOAD_TTL_SECONDS\s*[,)]/,
     );

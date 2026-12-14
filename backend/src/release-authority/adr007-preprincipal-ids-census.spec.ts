@@ -17,6 +17,7 @@ import { PRE_PRINCIPAL_OPERATION_IDS as VOCABULARY_IDS } from '../common/release
 import {
   PRE_PRINCIPAL_CATALOGUE_IDS,
   PRE_PRINCIPAL_EXECUTION_IDS,
+  INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS,
 } from '../common/release-pre-principal-ids';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { measureModules, TCB_MODULES } from './production-boot-probe.helper';
@@ -40,8 +41,12 @@ describe('ADR-007 section 7: census of the three PRE_PRINCIPAL ids', () => {
   });
 
   it('the execution registry and the catalogue vocabulary agree with the leaf', () => {
-    expect([...REGISTRY_IDS].sort()).toEqual([...SIGNED_THREE].sort());
-    expect([...VOCABULARY_IDS].sort()).toEqual([...SIGNED_THREE].sort());
+    expect([...REGISTRY_IDS].sort()).toEqual(
+      [...INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS].sort(),
+    );
+    expect([...VOCABULARY_IDS].sort()).toEqual(
+      [...INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS].sort(),
+    );
     expect(REGISTRY_IDS.size).toBe(VOCABULARY_IDS.length);
     for (const id of VOCABULARY_IDS) expect(REGISTRY_IDS.has(id)).toBe(true);
   });
@@ -50,7 +55,9 @@ describe('ADR-007 section 7: census of the three PRE_PRINCIPAL ids', () => {
     const labelled = RELEASE_CATALOGUE_ENTRIES.filter(
       (e) => e.authentication_class === 'PRE_PRINCIPAL',
     ).map((e) => e.catalogue_operation_id);
-    expect(labelled.sort()).toEqual([...SIGNED_THREE].sort());
+    expect(labelled.sort()).toEqual(
+      [...SIGNED_THREE, 'auth.bff.setup_complete'].sort(),
+    );
     expect(prePrincipalManifestIds(RELEASE_CATALOGUE_ENTRIES)).toEqual(
       PRE_PRINCIPAL_EXECUTION_IDS,
     );

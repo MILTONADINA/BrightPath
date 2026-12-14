@@ -2516,6 +2516,8 @@ selfhost_status=$?
 selfhost_pass=$(printf '%s\n' "$selfhost_out" | grep -c '^PASS ')
 if [ "$selfhost_status" -ne 0 ] || [ "$selfhost_pass" -lt 1 ] || printf '%s\n' "$selfhost_out" | grep -q '^FAIL '; then
   echo "FAIL: deploy/selfhost/tests/regression.sh (exit $selfhost_status, $selfhost_pass passed):"
+  # Every failing test with its log first: a tail alone hid the failing test's name on 12-13 (18 of 57 results cut).
+  printf '%s\n' "$selfhost_out" | grep -A12 '^FAIL '
   printf '%s\n' "$selfhost_out" | tail -n 40
   fail=1
 else

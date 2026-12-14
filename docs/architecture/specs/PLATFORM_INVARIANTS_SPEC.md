@@ -18777,3 +18777,57 @@ route's projection declaration makes this test fail), and
 `backend/src/common/session-custody/budget-lockout-event.attribution.spec.ts`
 (absent identifiers and failed attribution lookups still write platform-only
 refusal facts without logging private lookup errors).
+
+### INV-AUTHZ-173 — A control-plane route MUST be authorized from an authority the product issues, never from a user_roles label no product path writes
+
+**Applies to:** every route in `CONTROL_PLANE_V2_ROUTES` (the v2 boot policy's
+control-plane routes, served by `ReleaseAuthorityControlController` and
+`TenantPlatformLifecycleController`) and the first-school provisioning status
+read `GET /api/v1/platform/tenants/provision/:intentId`.
+
+**Normative:** Such a route MUST reach its handler only through authority the
+product itself issues: the live role-grant store (a live PLATFORM grant whose
+catalogue entry holds the operation), the operation-bound step-up and the
+release-owner act. No `RolesGuard` role requirement, which reads `user_roles`
+labels, may stand in front of it: the product's operator bootstrap writes the
+PLATFORM access grant and no `user_roles` row, so a label gate makes the
+operation unreachable in every hosted deployment. The provisioning write is
+authorized by `TenantProvisioningStepUpGuard` (tenantless principal,
+`assertProvisioningOperator`, the bound elevation and the first-school
+condition); the status read by `TenantProvisioningOperatorGuard` (a tenant-bound
+or impersonated principal refused before any grant read, then
+`assertProvisioningOperator`). An HTTP proof of one of these routes MUST give
+its operator the bootstrap's shape, with no `user_roles` row.
+
+**Falsified by:** a control-plane route that resolves to a handler behind
+`RolesGuard` without `@SkipRoles()`; a listed route that resolves to no handler
+or to more than one; the status read without `TenantProvisioningOperatorGuard`;
+a tenant-bound or impersonated principal admitted by that guard; or an HTTP
+proof that seeds a `platform_admin` role row for the operator.
+
+**Why:** The uncounted from-zero hosted-runbook trial on batch 78 passed
+sections 2–11. Then the bootstrap operator's first-school provisioning, with a
+spent lifecycle-bound step-up, answered 403 `OPERATION.NOT_PERMITTED`. The
+controller's class-level `RolesGuard` required `platform_admin` from
+`user_roles`, which the bootstrap never writes. The repository's HTTP proof
+stayed green because its principal snapshot seeded a `platform_admin` row that
+no product path creates. A sweep of every route the release catalogue admits
+found the same label-only gate on the five catalogued `release-control` routes
+(`GET receipts`, `POST activations`, `POST admissions`,
+`POST emergency-disable`, `POST rollbacks`). They fail closed in a hosted
+deployment and no runbook section uses them (activation runs on the
+release-authority routes); their authority is the release owner's, a separate
+decision, so they stay listed as open rather than being rewired here.
+`tenant.archive` and `tenant.restore` are not in the catalogue.
+
+**Enforced by:**
+`backend/src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts`
+(each boot-policy control-plane route resolves to exactly one handler with no
+label gate; the provisioning write keeps its step-up guard; the status read
+carries the grant-store guard),
+`backend/src/domain-persistence/tenant-provisioning-operator.guard.spec.ts`
+(grant-store admission; no-grant, tenant-bound and impersonated refusals) and
+the real-database first-school HTTP proof in
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`
+with an operator that has no `user_roles` row (201 with the fix; 403
+`OPERATION.NOT_PERMITTED` and no tenant with the label gate restored).

@@ -888,6 +888,14 @@ Expected `REHEARSAL_PROVISION status=201`, then `lifecycle-state` with one
 school, one committed provision and one pending invitation; the SCHOOL
 administrator grant appears only after step 13's acceptance.
 
+The operator's authority here is its PLATFORM access grant, read from the
+grant store; no `user_roles` role label is involved (INV-AUTHZ-173). On a
+refusal, `node "$RUN/rehearsal.mjs" "$RUN" provision-diagnostic` reruns this
+step with the same identifier-free log capture as `step-up-diagnostic`: a
+grant-store refusal shows `tenant.provision denied: ACCESS.AUTHORITY.DENIED`,
+and a role-label gate shows an `authz_denied` line with reason
+`ROLE_INSUFFICIENT` and the route template only.
+
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
 Provisioning creates the tenant, standalone root/leaf school pair and pending
@@ -1881,7 +1889,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     '--no-build',
     'backend',
   ]).code;
-} else if (action === 'login-diagnostic' || action === 'step-up-diagnostic') {
+} else if (
+  action === 'login-diagnostic' ||
+  action === 'step-up-diagnostic' ||
+  action === 'provision-diagnostic'
+) {
   // Attach is live-only even with logging=none. Never publish/store raw output.
   const target = dc('login-diagnostic-target', ['ps', '-q', 'backend']);
   if (target.code || !/^[a-f0-9]{12,64}$/.test(target.output.trim()))
@@ -1903,7 +1915,7 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     pending = lines.pop().slice(-4096);
     for (const line of lines) {
       const signal = line.match(
-        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}|release_authority_admission_(?:refused findings|unavailable error)=[A-Za-z0-9_,]+/
+        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}|release_authority_admission_(?:refused findings|unavailable error)=[A-Za-z0-9_,]+|tenant\.provision denied: [A-Z.]+|"event":"authz_denied","route":"[^"]{1,160}","reason":"[A-Z_]+"/
       )?.[0];
       if (signal) signals.push(signal);
     }
@@ -1917,7 +1929,10 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
       [
         join(run, 'rehearsal.mjs'),
         run,
-        action === 'step-up-diagnostic' ? 'operator-step-up' : 'operator-login',
+        {
+          'step-up-diagnostic': 'operator-step-up',
+          'provision-diagnostic': 'operator-provision',
+        }[action] ?? 'operator-login',
       ],
       {
         env: clean,

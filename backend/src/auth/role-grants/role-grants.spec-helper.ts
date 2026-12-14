@@ -128,6 +128,30 @@ export function table(rows: Row[], uniques: string[][]) {
         return project(row, a.select);
       },
     ),
+    // Postgres INSERT ... ON CONFLICT DO NOTHING when skipDuplicates is set: a
+    // row clashing with any unique key is skipped (not counted), never thrown.
+    createMany: jest.fn(
+      async (a: { data: Row[]; skipDuplicates?: boolean }) => {
+        let count = 0;
+        for (const data of a.data) {
+          const row: Row = {
+            id: randomUUID(),
+            created_at: new Date(),
+            ...data,
+          };
+          const clash = uniques.some((keys) =>
+            rows.some((r) => keys.every((k) => r[k] === row[k])),
+          );
+          if (clash) {
+            if (a.skipDuplicates) continue;
+            throw duplicate();
+          }
+          rows.push(row);
+          count += 1;
+        }
+        return { count };
+      },
+    ),
   };
 }
 
@@ -197,6 +221,9 @@ export function grantPrisma(db: GrantStoreFake): PrismaService {
     jest
       .spyOn(delegate, 'create')
       .mockImplementation(jest.fn().mockImplementation(fake.create));
+    jest
+      .spyOn(delegate, 'createMany')
+      .mockImplementation(jest.fn().mockImplementation(fake.createMany));
   }
   jest
     .spyOn(prisma, '$executeRaw')

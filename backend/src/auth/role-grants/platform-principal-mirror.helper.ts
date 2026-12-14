@@ -19,6 +19,12 @@ import type { Prisma } from '@prisma/client';
  * the caller writes nothing. A tenant-bound profile is outside this rule: it
  * never receives a PLATFORM grant (INV-AUTHZ-174): platform-grant issuance and
  * the bootstrap refuse it before any grant row, so nothing is written here.
+ *
+ * INV-TENANCY-001: every read here is predicated on the tenant-less scope
+ * (`tenant_id: null`); no other tenant's row is ever read. A row of another
+ * scope that already holds this id or this e-mail is found by the table's own
+ * unique keys at insert time (ON CONFLICT DO NOTHING), which refuses without a
+ * write, without a cross-tenant read and without aborting the transaction.
  */
 export type PlatformMirrorTx = Pick<
   Prisma.TransactionClient,
@@ -26,49 +32,43 @@ export type PlatformMirrorTx = Pick<
 >;
 
 export type PlatformMirrorRefusal =
-  | 'MIRROR_TENANT_BOUND'
-  | 'MIRROR_INACTIVE'
-  | 'MIRROR_EMAIL_MISSING'
-  | 'MIRROR_EMAIL_HELD';
+  'MIRROR_INACTIVE' | 'MIRROR_EMAIL_MISSING' | 'MIRROR_IDENTITY_HELD';
 
 export async function ensurePlatformPrincipalMirror(
   tx: PlatformMirrorTx,
   principalId: string,
 ): Promise<PlatformMirrorRefusal | null> {
   const profile = await tx.profiles.findUnique({
-    where: { id: principalId },
-    select: { tenant_id: true, email: true },
+    where: { id: principalId, tenant_id: null },
+    select: { email: true },
   });
-  if (!profile || profile.tenant_id !== null) return null;
-  // A control-plane read by primary key: existence and state only, no data out.
+  if (!profile) return null;
   const existing = await tx.public_users.findUnique({
-    where: { id: principalId },
-    select: { tenant_id: true, status: true, deleted_at: true },
+    where: { id: principalId, tenant_id: null },
+    select: { status: true, deleted_at: true },
   });
   if (existing) {
-    if (existing.tenant_id !== null) return 'MIRROR_TENANT_BOUND';
     if (existing.status !== 'active' || existing.deleted_at !== null)
       return 'MIRROR_INACTIVE';
     return null;
   }
   const email = profile.email?.trim().toLowerCase();
   if (!email) return 'MIRROR_EMAIL_MISSING';
-  const holder = await tx.public_users.findUnique({
-    where: { email },
-    select: { id: true },
+  // Collision-safe insert: an id held by a tenant-bound mirror, or an e-mail
+  // held by any other identity, inserts nothing and refuses (never merges).
+  const { count } = await tx.public_users.createMany({
+    data: [
+      {
+        id: principalId,
+        email,
+        first_name: '',
+        last_name: '',
+        status: 'active',
+        tenant_id: null,
+        deleted_at: null,
+      },
+    ],
+    skipDuplicates: true,
   });
-  if (holder) return 'MIRROR_EMAIL_HELD';
-  await tx.public_users.create({
-    data: {
-      id: principalId,
-      email,
-      first_name: '',
-      last_name: '',
-      status: 'active',
-      tenant_id: null,
-      deleted_at: null,
-    },
-    select: { id: true },
-  });
-  return null;
+  return count === 1 ? null : 'MIRROR_IDENTITY_HELD';
 }

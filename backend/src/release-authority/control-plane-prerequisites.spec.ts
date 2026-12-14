@@ -438,7 +438,10 @@ describe('authenticated prerequisite decisions', () => {
     ['release control', input()],
     [
       'provisioning',
-      input('control-plane:platform.tenant.provision', 'PLATFORM_TENANT_LIFECYCLE'),
+      input(
+        'control-plane:platform.tenant.provision',
+        'PLATFORM_TENANT_LIFECYCLE',
+      ),
     ],
   ])(
     'refuses an incomplete live operator read for %s before any pending write',

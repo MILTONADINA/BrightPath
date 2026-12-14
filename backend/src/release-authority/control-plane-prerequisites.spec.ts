@@ -343,6 +343,56 @@ describe('authenticated prerequisite decisions', () => {
     expect(await f.admission.admit(f.requestContext({}), ELEVATE)).toBe(false);
     await f.module.close();
   });
+  it.each([CHALLENGE, 'backend:POST /api/v1/auth/web-session/mfa/verify'])(
+    'refuses a different active factor than the pending factor for %s',
+    async (operation) => {
+      const f = await fixture();
+      const otherFactor = '00000000-0000-4000-8000-000000000007';
+      f.session.elevation.mfa_factor_bindings.rows.push({
+        ...f.session.elevation.mfa_factor_bindings.rows[0],
+        id: otherFactor,
+      });
+      expect(
+        await f.admission.admit(
+          f.requestContext({ factor_ref: FACTOR }),
+          operation,
+        ),
+      ).toBe(true);
+      expect(
+        await f.admission.admit(
+          f.requestContext({ factor_ref: otherFactor }),
+          operation,
+        ),
+      ).toBe(false);
+      expect(await f.db.control_plane_audit_facts.findMany({})).toEqual([
+        expect.objectContaining({ outcome_code: 'ADMITTED' }),
+        expect.objectContaining({ outcome_code: 'PREREQUISITE_REFUSED' }),
+      ]);
+      expect(f.execute).not.toHaveBeenCalled();
+      await f.module.close();
+    },
+  );
+  it.each([ELEVATE, CHALLENGE])(
+    'refuses a factor absent from the live active set for %s',
+    async (operation) => {
+      const f = await fixture();
+      const otherFactor = '00000000-0000-4000-8000-000000000007';
+      // Keep an unrelated active factor, and match pending state for MFA:
+      // neither an empty set nor the pending-factor check explains refusal.
+      f.query.mockResolvedValue([{ ...pendingRow(), factor_ref: otherFactor }]);
+      expect(
+        await f.admission.admit(
+          f.requestContext({ ...input(), factor_ref: otherFactor }),
+          operation,
+        ),
+      ).toBe(false);
+      expect(await f.db.control_plane_audit_facts.findMany({})).toEqual([
+        expect.objectContaining({ outcome_code: 'PREREQUISITE_REFUSED' }),
+      ]);
+      expect(f.execute).not.toHaveBeenCalled();
+      await f.module.close();
+    },
+  );
   it('requires a live operator, a live owner, a tenant-less active snapshot and a bound active factor', async () => {
     const f = await fixture();
     Object.assign(f.session.snapshot, { userActive: false });

@@ -476,3 +476,261 @@ PASS: mobile Dart SDK matches backend/openapi.json (OpenAPI Generator 7.20.0 + b
 ## Completion boundary
 
 Local implementation/verification only. No production service was touched, no owner receipt was signed, no SQL activation path was introduced, and no claim of graph admission, code convergence, release readiness or live status is made. Recovery is fail-closed removal of the prerequisite authority/boot installation through owner-controlled deployment procedures; rollback of an operation leaves its one-use elevation unspent.
+
+## Test-gap closure 2026-12-13
+
+Scope: INV-AUTHZ-131 / ADR-007 Amendment 4 sections 6–7. Starting HEAD
+`0c6fd9a204`; frozen comparison base `42cb040e3c`, inspected with
+`git diff 42cb040e3c..HEAD`. This section records this worker's local runs,
+not inherited evidence or canonical whole-backend verification. All Jest
+commands below ran from `backend/`, with `--maxWorkers=2`; PGlite replay is
+in-process and no shared Supabase stack was started or reset.
+
+### Cases, independent layers, and decisions
+
+- M1: the real tenant-bound release-owner HTTP case now reads back exactly
+  one new `PREREQUISITE_REFUSED` audit fact. The independent second check is
+  `snapshot.tenantId !== null` at
+  `backend/src/release-authority/control-plane-prerequisite-admission.helper.ts:181`,
+  alongside the preserved context check at line 178. Removing only M1 remains
+  green; removing both tenant-null checks makes this case fail (503 expected,
+  403 received). Both checks remain in the finished implementation.
+- M2: the CTO's 19:35 redundancy allowance applies to BOTH v2 and v3.
+  No verifier is mocked. The fixture installs each real root-signed practice
+  boot policy through `bootReleaseAuthority` and the durable installation store
+  while the database is population-empty. It verifies each installed policy,
+  then omits only `control-plane-prerequisite:POST /api/v1/auth/web-session/elevate`
+  from that installed source's policy inputs and recomputes its anchor. A new
+  in-memory practice-root signature over the hostile policy digest passes the
+  real receipt verifier, but the real installed-policy verifier refuses it with
+  exactly `CONTROL_PLANE_LIST_NOT_EXACT`. A fully formed request through the
+  real Nest HTTP path receives 503 and exactly one `BOOT_AUTHORITY_REFUSED`
+  audit fact (no admitted fact).
+  The independent exact-list checks are
+  `backend/src/release-authority/boot-policy-v2.helper.ts:164-170` and
+  `backend/src/release-authority/boot-policy-v3.helper.ts:117-123`;
+  `installed-boot-policy.helper.ts:33-36` dispatches to them. The M2 includes
+  check at `control-plane-boot-admission.helper.ts:29` stays unchanged.
+  A malformed list cannot be a successfully verified installed policy under
+  either version. This is deliberately an installed-source corruption/refusal
+  test, not a claim that the hostile receipt was durably installed. The root
+  receipt signature is verified separately to exclude unsigned input as the
+  explanation for refusal. The v3 case uses a v2-issued identity session with
+  v3 prerequisite boot inputs; identity sessions are not deployment-target
+  credentials. Its positive control records real `ADMITTED` audit facts, then
+  stops at DTO validation (missing code, HTTP 400) so it spends no shared
+  provider-failure budget and rotates no single-use MFA proof. The hostile
+  request supplies the full valid body. No production-owner receipt is signed.
+- M3: challenge AND verify now present a second, genuinely active factor for
+  the same principal while pending state names the first active factor. The
+  matching-factor positive control is admitted; substitution is refused and
+  audited, with no pending-state write. M3 alone is killed; the active-factor
+  check cannot explain the refusal because both factors are active.
+- M4: elevation and challenge present a factor absent from a nonempty active
+  set. The challenge fixture's pending record matches the submitted factor,
+  so M3 cannot explain its refusal. Both cases assert refusal audit and no
+  pending write. M4 alone is killed.
+- Completion expiry: the UPDATE now includes
+  `AND expires_at > clock_timestamp()` at
+  `backend/src/release-authority/control-plane-pending-elevation.helper.ts:69`.
+  The repository-contract case reads a valid pending binding, expires it with
+  database time, then attempts completion with that previously read binding.
+  It reads back `completed_at = NULL` and no completed binding. Reissuing the
+  same binding with a fresh lifetime completes successfully. Removing only
+  the UPDATE expiry predicate writes a timestamp and kills this test. No
+  sleep, fake clock, migration change or substituted SQL result is involved.
+
+These are bounded internal verification choices under the CTO authorization;
+the expiry predicate is the only runtime change. Existing guard layers,
+assertions, provider budgets, baselines and generated contracts remain intact.
+The requirements are falsifiable at the admission/audit and SQL completion
+boundaries, with the mutation results below. Production signals and recovery
+remain the existing redacted refusal audit and owner-controlled boot removal;
+release, deployment and canonical whole-backend convergence are outside this
+worker's scope.
+
+### Exact mutation commands and restored results
+
+Every mutation was local and temporary. Each mutated file was restored with
+the literal `git show HEAD:<path> > <path>` command recorded below. For the
+completion helper, HEAD contains the old defect, so after that restore the
+intended one-line expiry fix was reapplied before the green run. Failed runs
+below are EXPECTED mutation evidence, not passing gates.
+
+M1 alone, then M1 plus its second tenant-null check removed; same command for
+both runs and the restored run:
+
+```sh
+npx jest --config jest.repo-contract.config.js src/release-authority/control-plane-prerequisites.repo-contract.test.ts --maxWorkers=2
+```
+```text
+M1 alone (redundancy):
+Tests:       29 passed, 29 total
+M1 plus snapshot.tenantId check removed:
+Tests:       1 failed, 28 passed, 29 total
+Restored:
+Tests:       29 passed, 29 total
+```
+
+Restoration after each of the two mutations (repo-root cwd):
+```sh
+git show HEAD:backend/src/release-authority/control-plane-prerequisite-admission.helper.ts > backend/src/release-authority/control-plane-prerequisite-admission.helper.ts
+```
+
+M2 alone; both v2 and v3 hostile-policy cases still refuse through the real
+verifier. Same command with the guard removed and restored:
+```sh
+npx jest --config jest.repo-contract.config.js src/release-authority/control-plane-prerequisites.repo-contract.test.ts --maxWorkers=2
+```
+```text
+M2 alone (redundancy):
+Tests:       29 passed, 29 total
+Restored:
+Tests:       29 passed, 29 total
+PREREQ_POLICY v2 receipt_signature=valid refusal=CONTROL_PLANE_LIST_NOT_EXACT status=503 audit=BOOT_AUTHORITY_REFUSED
+PREREQ_POLICY v3 receipt_signature=valid refusal=CONTROL_PLANE_LIST_NOT_EXACT status=503 audit=BOOT_AUTHORITY_REFUSED
+```
+```sh
+git show HEAD:backend/src/release-authority/control-plane-boot-admission.helper.ts > backend/src/release-authority/control-plane-boot-admission.helper.ts
+```
+
+M2 second-layer mutation proof: remove only v2's exact-list block
+(`const operations` through its refusal), then restore; separately remove only
+v3's exact-list block and restore. M2 itself remains present for these two
+runs. The relevant hostile-policy test fails because the verifier incorrectly
+returns `ok: true` and reconstructs the full operation list. Same command for
+all four runs:
+```sh
+npx jest --config jest.repo-contract.config.js src/release-authority/control-plane-prerequisites.repo-contract.test.ts --maxWorkers=2
+```
+```text
+v2 exact-list block removed:
+Tests:       1 failed, 28 passed, 29 total
+v2 restored:
+Tests:       29 passed, 29 total
+v3 exact-list block removed:
+Tests:       1 failed, 28 passed, 29 total
+v3 restored:
+Tests:       29 passed, 29 total
+```
+```sh
+git show HEAD:backend/src/release-authority/boot-policy-v2.helper.ts > backend/src/release-authority/boot-policy-v2.helper.ts
+git show HEAD:backend/src/release-authority/boot-policy-v3.helper.ts > backend/src/release-authority/boot-policy-v3.helper.ts
+```
+
+M3 only: remove the pending-factor comparison and its `return false`.
+Same command with the guard removed and restored:
+```sh
+npx jest src/release-authority/control-plane-prerequisites.spec.ts --maxWorkers=2
+```
+```text
+Removed:
+Tests:       2 failed, 31 passed, 33 total
+Restored:
+Tests:       33 passed, 33 total
+```
+```sh
+git show HEAD:backend/src/release-authority/control-plane-prerequisite-admission.helper.ts > backend/src/release-authority/control-plane-prerequisite-admission.helper.ts
+```
+
+M4 only: remove the live-active-factor comparison and its `return false`.
+Same command with the guard removed and restored:
+```sh
+npx jest src/release-authority/control-plane-prerequisites.spec.ts --maxWorkers=2
+```
+```text
+Removed:
+Tests:       3 failed, 30 passed, 33 total
+Restored:
+Tests:       33 passed, 33 total
+```
+```sh
+git show HEAD:backend/src/release-authority/control-plane-prerequisite-admission.helper.ts > backend/src/release-authority/control-plane-prerequisite-admission.helper.ts
+```
+
+Completion expiry only: remove `AND expires_at > clock_timestamp()` from
+`completePendingElevation`'s UPDATE. Same command without and with the fix:
+```sh
+npx jest --config jest.repo-contract.config.js src/release-authority/control-plane-prerequisites.repo-contract.test.ts --maxWorkers=2
+```
+```text
+Removed:
+Tests:       1 failed, 28 passed, 29 total
+Restored (HEAD restored, intended expiry clause reapplied):
+Tests:       29 passed, 29 total
+```
+```sh
+git show HEAD:backend/src/release-authority/control-plane-pending-elevation.helper.ts > backend/src/release-authority/control-plane-pending-elevation.helper.ts
+```
+
+### Final focused verification
+
+```sh
+npx jest src/release-authority/control-plane-prerequisites.spec.ts --maxWorkers=2
+```
+```text
+Test Suites: 1 passed, 1 total
+Tests:       33 passed, 33 total
+Snapshots:   0 total
+Time:        0.981 s, estimated 1 s
+Ran all test suites matching src/release-authority/control-plane-prerequisites.spec.ts.
+```
+```sh
+npx jest --config jest.repo-contract.config.js src/release-authority/control-plane-prerequisites.repo-contract.test.ts --maxWorkers=2
+```
+```text
+Test Suites: 1 passed, 1 total
+Tests:       29 passed, 29 total
+Snapshots:   0 total
+Time:        8.49 s
+Ran all test suites matching src/release-authority/control-plane-prerequisites.repo-contract.test.ts.
+```
+
+Backend cwd:
+```sh
+NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.build.json --noEmit && printf 'PASS backend build TypeScript check\n'
+```
+```text
+PASS backend build TypeScript check
+```
+```sh
+npx eslint src/release-authority/control-plane-prerequisites.spec.ts src/release-authority/control-plane-prerequisites.repo-contract.test.ts src/release-authority/control-plane-pending-elevation.helper.ts --max-warnings=0 && printf 'PASS eslint changed TypeScript files\n'
+```
+```text
+PASS eslint changed TypeScript files
+```
+
+ESLint was also invoked on every changed path, including this evidence file;
+the existing backend configuration does not lint Markdown outside its base
+path. Its warning is retained, not suppressed (exit 0):
+```sh
+npx eslint src/release-authority/control-plane-prerequisites.spec.ts src/release-authority/control-plane-prerequisites.repo-contract.test.ts src/release-authority/control-plane-pending-elevation.helper.ts ../docs/evidence/control-plane-prerequisites-20261213.md
+```
+```text
+  0:0  warning  File ignored because outside of base path
+✖ 1 problem (0 errors, 1 warning)
+```
+
+Repo-root cwd:
+```sh
+node scripts/check-spec-traceability.mjs
+```
+```text
+spec traceability: 512 clauses, 108 gates, 497 mechanical, 13 PROCESS, 0 UNENFORCED, 510 falsifiable / 0 not, 510 justified
+PASS
+```
+
+### Retained fixture corrections
+
+Initial diagnostic runs were not green proof: assigning the installed boot
+object hit `TypeError: Cannot set property execution of #<Object> which has only a getter`;
+the test now replaces only the explicit mutable boot inputs. Installing a new
+v3 baseline after creating principals yielded an uninstalled source, so both
+signed sources are installed before population. Extra intentional provider
+failures spent the shared budget (401 expected, 429 received); the new positive
+control now stops at DTO validation, and the expiry case seeds its pending
+record through the real helper. Logging in under v3 inputs with the retained
+v2 execution registry returned 503; identity login now happens before selecting
+v3 prerequisite inputs. None of these fixture corrections changes a production
+guard, budget, policy verifier, floor or ceiling. The final focused results
+above supersede these diagnostic failures.

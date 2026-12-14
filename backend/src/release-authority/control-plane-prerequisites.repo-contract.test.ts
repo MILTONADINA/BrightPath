@@ -80,9 +80,20 @@ import { admissionIdempotencyKey } from './release-authority-admission-write.hel
 import {
   sha256Digest,
   isPlainObject,
+  ed25519PublicKey,
 } from './release-authority-canonical.helper';
 import { signEnvelope } from './testing/release-authority.fixtures';
-import { pendingElevation } from './control-plane-pending-elevation.helper';
+import {
+  beginPendingElevation,
+  completePendingElevation,
+  pendingElevation,
+} from './control-plane-pending-elevation.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import {
+  BOOT_INSTALLATION_RECEIPT_SCHEMA,
+  verifyBootInstallationReceipt,
+} from './boot-installation-receipt.helper';
+import { prerequisiteBinding } from './control-plane-prerequisite-binding.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
 import {
   CONTROL_PLANE_PREREQUISITE_ROUTES,
@@ -179,6 +190,8 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
   let productionMfa: MfaCeremony;
   let boot: ReleaseAuthorityBootSource;
   let practice: GeneratedPractice;
+  let bootV3: ReleaseAuthorityBootSource;
+  let practiceV3: GeneratedPractice;
 
   beforeAll(async () => {
     process.env.MIGRATIONS_DIR = resolve(
@@ -214,6 +227,20 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
         await new ReleaseAuthorityStore(db.prisma).snapshot(practice.target_key)
       ).manifests.filter((m) => m.state === 'ENABLED')[0].enabled_operations,
     ).toHaveLength(3);
+    // Install both real signed policies while the shared fixture is still
+    // population-empty; a new baseline correctly refuses populated targets.
+    practiceV3 = generatePractice(
+      'practice-prerequisite-v3',
+      'practice-local',
+      'v3',
+    );
+    bootV3 = await bootReleaseAuthority(
+      db.prisma,
+      new ReleaseAuthorityBootInstallationStore(db.prisma),
+      practiceV3.env,
+      { artifactRoot: practiceV3.artifact_root },
+    );
+    expect(bootV3.policy_bytes).not.toBeNull();
     await provisionOperatorFixture(db.prisma);
     await db.prisma.public_users.create({
       data: {
@@ -584,6 +611,174 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
     );
   });
 
+  it.each(['v2', 'v3'] as const)(
+    'refuses and audits an omitted prerequisite in an installed %s boot source',
+    async (version) => {
+      // The installed execution registry is a getter; retain it and replace
+      // only boot inputs used by the real prerequisite admission path.
+      const inputs = (source: ReleaseAuthorityBootSource) => ({
+        policy_bytes: source.policy_bytes,
+        anchor_digest: source.anchor_digest,
+        observation: source.observation,
+        catalogue: source.catalogue,
+        target: source.target,
+        artifact_manifest_digest: source.artifact_manifest_digest,
+      });
+      const original = inputs(boot);
+      const originalEnv = { ...process.env };
+      const generated = version === 'v2' ? practice : practiceV3;
+      try {
+        Object.assign(process.env, generated.env);
+        const installed = version === 'v2' ? boot : bootV3;
+        expect(installed.policy_bytes).not.toBeNull();
+        expect(
+          verifyInstalledBootPolicy(
+            installed.policy_bytes,
+            installed.anchor_digest,
+            installed.observation,
+          ).ok,
+        ).toBe(true);
+        await login();
+        Object.assign(boot, inputs(installed));
+        const before = await db.prisma.control_plane_audit_facts.count({
+          where: {
+            action: 'release.control.prerequisite',
+            outcome_code: 'ADMITTED',
+          },
+        });
+        // Reach validation after real admission without spending the shared
+        // provider-failure budget or rotating its single-use MFA proof.
+        const positive = await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/elevate')
+          .set(headers)
+          .send({ ...body, code: undefined });
+        expect(positive.status).toBe(400);
+        expect(
+          await db.prisma.control_plane_audit_facts.count({
+            where: {
+              action: 'release.control.prerequisite',
+              outcome_code: 'ADMITTED',
+            },
+          }),
+        ).toBeGreaterThan(before);
+
+        const omitted =
+          'control-plane-prerequisite:POST /api/v1/auth/web-session/elevate';
+        expect(generated.policy.control_plane_operations).toContain(omitted);
+        const policy = {
+          ...generated.policy,
+          control_plane_operations:
+            generated.policy.control_plane_operations.filter(
+              (operation) => operation !== omitted,
+            ),
+        };
+        boot.policy_bytes = JSON.stringify(policy);
+        boot.anchor_digest = sha256Digest(boot.policy_bytes);
+        if (!boot.observation) throw new Error('installed observation missing');
+        const publicRoot = ed25519PublicKey(generated.root.publicKeyB64);
+        if (!publicRoot) throw new Error('fixture public root missing');
+        // A genuine root signature cannot override the separate exact-list rule.
+        const receipt = signEnvelope(
+          {
+            schema: BOOT_INSTALLATION_RECEIPT_SCHEMA,
+            boot_policy_digest: boot.anchor_digest,
+            verifier_digest: policy.verifier_digest,
+            build_provenance_digest: boot.observation.build_provenance_digest,
+            target_key: generated.target_key,
+            root_key_id: generated.root.key_id,
+            owner_ref: 'practice-owner-1',
+            issued_at: new Date().toISOString(),
+            anti_rollback_version: policy.policy_version,
+            idempotency_key: 'idem-0001',
+          },
+          [generated.root],
+        );
+        expect(
+          verifyBootInstallationReceipt(receipt, {
+            policy,
+            policy_digest: boot.anchor_digest,
+            anchor_digest: boot.anchor_digest,
+            observation: boot.observation,
+            root: {
+              key_id: generated.root.key_id,
+              public_key_b64: generated.root.publicKeyB64,
+              key: publicRoot,
+            },
+            now_ms: Date.now(),
+          }).ok,
+        ).toBe(true);
+        const verdict = verifyInstalledBootPolicy(
+          boot.policy_bytes,
+          boot.anchor_digest,
+          boot.observation,
+        );
+        expect(verdict).toEqual({
+          ok: false,
+          findings: ['CONTROL_PLANE_LIST_NOT_EXACT'],
+        });
+        const since = new Date();
+        const response = await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/elevate')
+          .set(headers)
+          .send(body);
+        expect(response.status).toBe(503);
+        expect(response.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+        const facts = await db.prisma.control_plane_audit_facts.findMany({
+          where: {
+            action: 'release.control.prerequisite',
+            created_at: { gte: since },
+          },
+        });
+        expect(facts).toEqual([
+          expect.objectContaining({ outcome_code: 'BOOT_AUTHORITY_REFUSED' }),
+        ]);
+        console.info(
+          `PREREQ_POLICY ${version} receipt_signature=valid refusal=CONTROL_PLANE_LIST_NOT_EXACT status=${response.status} audit=${facts[0].outcome_code}`,
+        );
+      } finally {
+        Object.assign(boot, original);
+        process.env = originalEnv;
+      }
+    },
+  );
+
+  it('does not complete a pending elevation that expires after it was read', async () => {
+    await login();
+    const material = await session.store.load(headers.Cookie.split('=')[1]);
+    const ctx: CeremonyContext = {
+      userId: OPERATOR,
+      tenantId: null,
+      role: 'authenticated',
+      sessionId: material.binding.sessionId,
+      generation: material.binding.generation,
+      handleDigest: 'test-handle-1',
+    };
+    await beginPendingElevation(
+      db.prisma,
+      ctx,
+      prerequisiteBinding(body)!,
+      FACTOR,
+    );
+    const binding = await pendingElevation(db.prisma, ctx);
+    expect(binding).toMatchObject(prerequisiteBinding(body)!);
+    if (!binding) throw new Error('pending binding missing');
+    await db.prisma.$executeRaw`UPDATE public.control_plane_pending_elevations
+      SET expires_at = clock_timestamp() - interval '1 second'
+      WHERE session_id = ${ctx.sessionId}::uuid`;
+    expect(await pendingElevation(db.prisma, ctx)).toBeNull();
+    await completePendingElevation(db.prisma, ctx, binding);
+    const expired = await db.prisma.$queryRaw<
+      Array<{ completed_at: Date | null }>
+    >`
+      SELECT completed_at FROM public.control_plane_pending_elevations
+      WHERE session_id = ${ctx.sessionId}::uuid`;
+    expect(expired).toEqual([{ completed_at: null }]);
+    expect(await pendingElevation(db.prisma, ctx, true)).toBeNull();
+    await beginPendingElevation(db.prisma, ctx, binding, FACTOR);
+    await completePendingElevation(db.prisma, ctx, binding);
+    expect(await pendingElevation(db.prisma, ctx, true)).toEqual(binding);
+  });
+
   it('prerequisite audit, completion and operation-binding storage failures refuse with a typed unavailable response', async () => {
     await login();
     const audit = jest
@@ -752,6 +947,7 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
   it('a tenant-bound session is refused even for a live release owner', async () => {
     tenantId = (await db.prisma.tenants.findFirstOrThrow()).id;
     await login();
+    const since = new Date();
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/web-session/elevate')
       .set(headers)
@@ -759,6 +955,16 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
     expect(response.status).toBe(503);
     expect(response.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
     expect(denial).toHaveBeenCalledWith('NOT_ENABLED');
+    expect(
+      await db.prisma.control_plane_audit_facts.findMany({
+        where: {
+          action: 'release.control.prerequisite',
+          created_at: { gte: since },
+        },
+      }),
+    ).toEqual([
+      expect.objectContaining({ outcome_code: 'PREREQUISITE_REFUSED' }),
+    ]);
   });
 
   it('an authenticated web session is required, never a Bearer or client principal flag', async () => {

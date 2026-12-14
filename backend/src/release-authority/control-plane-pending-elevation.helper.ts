@@ -66,5 +66,5 @@ export async function completePendingElevation(
   await db.$executeRaw`UPDATE public.control_plane_pending_elevations SET completed_at = clock_timestamp()
     WHERE session_id = ${ctx.sessionId}::uuid AND user_id = ${ctx.userId}::uuid
       AND idempotency_key = ${binding.idempotencyKey} AND evidence_digest = ${binding.evidenceDigest}
-      AND completed_at IS NULL`;
+      AND completed_at IS NULL AND expires_at > clock_timestamp()`;
 }

@@ -10600,6 +10600,8 @@
 "backend/src/release-authority/profile-policy-admission.helper.ts",
 "backend/src/release-authority/profile-selector.helper.ts",
 "backend/src/release-authority/release-admission-set.provider.ts",
+"backend/src/release-authority/release-authority-admission-failure.helper.ts",
+"backend/src/release-authority/release-authority-admission-refusal.helper.ts",
 "backend/src/release-authority/release-authority-admission-run.helper.ts",
 "backend/src/release-authority/release-authority-admission-write.helper.ts",
 "backend/src/release-authority/release-authority-admission.service.ts",

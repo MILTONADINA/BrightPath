@@ -87,6 +87,25 @@ export const LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS: readonly ReviewedClosedCatalog
     reviewedOn: '2026-12-09',
   }));
 
+/**
+ * ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation (PR #911). Neither the CTO fix commits nor the
+ * branch's builder reviewed it: an independent verifier that wrote none of the table, migration or helper reviewed
+ * the class, the server-derived session/principal scope and the grants at 2f892b6328, recorded in
+ * docs/evidence/control-plane-pending-elevations-contract-review-20261214.md.
+ */
+export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'control_plane_pending_elevations',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md#6-authenticated-control-plane-prerequisites',
+      reviewedBy:
+        'independent verifier, not the author (docs/evidence/control-plane-pending-elevations-contract-review-20261214.md)',
+      reviewedOn: '2026-12-14',
+    },
+  ];
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -147,6 +166,7 @@ export function reviewModelScope(
       ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS,
       ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
       ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+      ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

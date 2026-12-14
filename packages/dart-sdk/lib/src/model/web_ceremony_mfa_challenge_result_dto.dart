@@ -13,6 +13,7 @@ part 'web_ceremony_mfa_challenge_result_dto.g.dart';
 ///
 /// Properties:
 /// * [status]
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyMfaChallengeResultDto
     implements
@@ -21,6 +22,10 @@ abstract class WebCeremonyMfaChallengeResultDto
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaChallengeResultDtoStatusEnum get status;
   // enum statusEnum {  VERIFIED,  };
+
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
 
   WebCeremonyMfaChallengeResultDto._();
 
@@ -57,6 +62,13 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
       object.status,
       specifiedType: const FullType(WebCeremonyMfaChallengeResultDtoStatusEnum),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -89,6 +101,13 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
                 const FullType(WebCeremonyMfaChallengeResultDtoStatusEnum),
           ) as WebCeremonyMfaChallengeResultDtoStatusEnum;
           result.status = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);

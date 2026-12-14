@@ -226636,6 +226636,11 @@
           "sessions_revoked": {
             "type": "boolean",
             "description": "True when every session was revoked (replacement); sign in again."
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
           }
         },
         "required": [
@@ -226682,6 +226687,11 @@
             "enum": [
               "VERIFIED"
             ]
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
           }
         },
         "required": [
@@ -226764,6 +226774,11 @@
             "type": "string",
             "format": "date-time",
             "description": "End of the 15-minute window."
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
           }
         },
         "required": [

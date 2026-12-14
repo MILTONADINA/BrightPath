@@ -6139,6 +6139,7 @@
 "backend/src/auth/role-grants/live-grant-pages.helper.ts",
 "backend/src/auth/role-grants/platform-grant-issue.helper.ts",
 "backend/src/auth/role-grants/platform-grant-revoke.helper.ts",
+"backend/src/auth/role-grants/platform-principal-mirror.helper.ts",
 "backend/src/auth/role-grants/request-school-capability-grants.helper.ts",
 "backend/src/auth/role-grants/role-grant-candidates-helper.ts",
 "backend/src/auth/role-grants/role-grant-invitation.ports.ts",

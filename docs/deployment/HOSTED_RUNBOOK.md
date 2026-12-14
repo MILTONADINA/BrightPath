@@ -674,7 +674,13 @@ baseline. Step 10's protected CLI now returns the application `binding_id`, so
 `operator-step-up` uses that reference, not the provider factor id and not
 browser enrollment. It computes the artifact-admission binding through the exact
 image's repository helpers, waits for a fresh TOTP interval, and sends a real
-operation-bound password/TOTP elevation with the private BFF cookie and CSRF. On
+operation-bound password/TOTP elevation with the private BFF cookie and CSRF.
+The request MUST include `bound_operation`:
+`control-plane:release-authority.admit-artifact`, plus purpose
+`PLATFORM_RELEASE_CONTROL`, the operation's `idempotency_key` and
+`evidence_digest`, and the protected application `factor_ref`. An older
+rehearsal helper that omits the operation label is not a valid driver for this
+step; update its request before use, never weaken admission to accommodate it. On
 any elevation refusal, stop dependent control/provisioning there. Only after
 HTTP 200 does it attempt artifact admission; do not insert an elevation or
 binding, substitute a provider factor id, or exempt enrollment from admission.
@@ -798,8 +804,10 @@ explicitly cover this throwaway diagnostic before it is run.
 
 Required authenticated sequence (still dependent on P2/P5, not a success claim):
 install v2's once-per-target, signed, exact-three-operation PUBLICATION
-bootstrap baseline; anonymous operator BFF sign-in; MFA challenge/verify for a
-server-bound pending elevation; operation-bound `PLATFORM_RELEASE_CONTROL`
+bootstrap baseline; anonymous operator BFF sign-in; start the operation-bound
+elevation request so its pending binding exists server-side; if MFA needs a
+separate challenge/verify, use only that session and application factor while
+the elevation remains pending; obtain `PLATFORM_RELEASE_CONTROL`
 step-up; admit artifact, admit profile as DISABLED, STAGE and owner-receipted
 ENABLE. Each control act has a fresh one-use step-up with the same
 intent/evidence digest, consumed atomically, plus live operator AND
@@ -811,13 +819,21 @@ The exact currently served paths are `POST /api/v1/auth/web-session/login`,
 `/api/v1/auth/web-session/mfa`, the four POST paths beneath
 `/api/v1/release-authority/manifests` (`admit-artifact`, `admit-profile`,
 `transitions`, `recover`) and GET `/api/v1/release-authority/intents/:intentId`.
-Positive target is authenticated, CSRF-checked, admitted responses, exact
-receipt readback and an ENABLED baseline; current no-profile result is 503
-`RELEASE_AUTHORITY_UNAVAILABLE`, reason `NOT_ENABLED`. Registered source/context
-is insufficient by itself: v2 now carries measured `observed_build` and the
-pinned `profile_contract`, and boot can install the baseline. P2's separate
-guard/catalogue bindings and P5's provider authentication still need their own
-HTTP evidence; payload generation is not proof of successful login or elevation.
+With a verified installed v2/v3 policy and the exact-three bootstrap baseline,
+the authenticated prerequisite class does not require a product profile.
+Expect HTTP 200 for a correctly bound release-owner elevation and HTTP 201 for
+artifact admission, with durable readback and atomic consumption of its proof.
+Provisioning uses a distinct `control-plane:platform.tenant.provision` binding,
+purpose `PLATFORM_TENANT_LIFECYCLE`, the live provisioning capability and the
+operation's own first-school test; it does not require release ownership.
+V1, missing production owner receipts, a tenant-bound or revoked principal,
+missing live grants and mismatched operation/evidence remain refusals. Status,
+factor discovery, enrolment, recovery and the step 13 invitation/setup paths
+remain subject to their exact signed profiles; record each refused route/code
+without treating it as authority to broaden the bootstrap baseline. Provider
+authentication, real delivery, non-practice installation and profile enablement
+still require their own evidence; payload generation or the repository's
+explicit-provider-double HTTP proof is not live deployment proof.
 
 ## 12. Provision first tenant AND first school (not the slug-only API)
 

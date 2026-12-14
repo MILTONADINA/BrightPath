@@ -17,7 +17,7 @@ import { providerInternalTransport } from './provider-internal-transport.helper'
 import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
-export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
+export { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.token';
 
 /** Owner-supplied attempt windows (not configured by bff-config). */
 const LOGIN_ATTEMPT_MS = 60_000;

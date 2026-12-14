@@ -17651,9 +17651,36 @@ enablement of the provisioning lookup, uncertain-outcome recovery MUST replay
 the same intent and semantic input under fresh operation-bound elevation,
 never infer lookup activation or mint a replacement intent.
 
+Before a signed product profile exists, ONLY the three literal Amendment 4
+prerequisite routes MAY obtain TCB-only admission under a verified, installed
+v2/v3 policy. V1 MUST open none. Normal BFF session intake, credential
+ambiguity, Origin/CSRF and current authorization-snapshot checks MUST remain
+in force; a client principal flag or Bearer token MUST NOT establish this
+class. The principal and session MUST be tenant-less, active and unrevoked,
+with a freshly read live operator grant. The operation-keyed literal table
+MUST additionally require the live release-owner grant for release control,
+or the provisioning operation's own capability and first-school/recovery test
+for its lifecycle purpose. Every other purpose remains profile-governed.
+
+The operation, purpose, idempotency key, evidence digest and active application
+factor reference MUST be bound in durable server state to that exact session
+and principal. MFA challenge/verify MUST require its unexpired pending
+elevation and the same factor. Enrolment, recovery, discovery, status and
+other routes MUST NOT inherit admission. Completed evidence MUST retain its
+operation binding; the real control/provisioning transaction MUST consume
+the one-use elevation. Each prerequisite admission/refusal MUST use the
+existing `control_plane_audit_facts` writer without credentials or proof
+payloads. Missing production signature receipts MUST leave this class closed.
+The prerequisite decision, literal table, audit writer and value-import closure
+MUST be TCB-measured; module identity MUST be canonical across relative imports,
+without increasing the unmeasured-code ratchet.
+
 **Falsified by:** removing a mounted control entry, adding an orphan control
 entry, replacing its purpose/authority pair, enabling a retained deny-only
 entry, or invoking the provisioning handler without its lifecycle elevation.
+Also falsified by admitting a prerequisite with any required session, grant,
+scope, purpose, binding, pending-state, factor or boot-receipt check removed,
+or by reusing its evidence for another operation or after consumption.
 
 **Why:** hosted rehearsal P2 found missing bindings for the mounted authority,
 provisioning and prerequisite routes, and no provisioning lifecycle step-up.
@@ -17668,6 +17695,13 @@ guard, admits a valid bound proof, refuses absent, wrong-purpose, expired and
 replayed proofs before the handler, and preserves the general lifecycle route.
 `backend/src/auth/web-credentials/auth-041-elevation-binding.spec.ts` preserves
 fail-closed verification when synthetic handlers carry no route guard.
+`backend/src/release-authority/control-plane-prerequisites.spec.ts` tests the
+operation/purpose parser, durable pending-state and authenticated decisions;
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`
+exercises production-mode practice boot, real BFF/ceremony/control/provisioning
+controllers and guards, SQL persistence, both positive journeys and the closed
+refusal battery. `backend/src/release-authority/tcb-import-closure.spec.ts`
+checks canonical module identities and the unchanged unmeasured-code ceiling.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 

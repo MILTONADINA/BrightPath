@@ -9,6 +9,7 @@ import { parsePrismaModels } from './prisma-schema-parser.helper';
 import {
   REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
   LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+  RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
   reviewModelScope,
   reviewSchemaScopes,
 } from './scope-class.helper';
@@ -222,5 +223,39 @@ describe('FR-014 scope classes', () => {
     expect(
       reasons('fixture_nullable', declare('fixture_nullable', 'CONTROL_PLANE')),
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+  });
+
+  it('admits control_plane_pending_elevations as CONTROL_PLANE only through its independently reviewed contract', () => {
+    expect(RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS).toEqual([
+      expect.objectContaining({
+        table: 'control_plane_pending_elevations',
+        scopeClass: 'CONTROL_PLANE',
+        contract: expect.stringMatching(
+          /^docs\/architecture\/ADR\/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME\.md#/,
+        ),
+        reviewedBy: expect.stringContaining(
+          'docs/evidence/control-plane-pending-elevations-contract-review-20261214.md',
+        ),
+      }),
+    ]);
+    const [pending] = parsePrismaModels(
+      'model control_plane_pending_elevations {\n session_id String @id @db.Uuid\n user_id String @db.Uuid\n @@schema("public")\n}',
+    );
+    expect(
+      reviewModelScope(
+        pending,
+        declare('control_plane_pending_elevations', 'CONTROL_PLANE'),
+      ),
+    ).toEqual([]);
+    // The review covers CONTROL_PLANE only: another closed class, or no class, is still refused.
+    expect(
+      reviewModelScope(
+        pending,
+        declare('control_plane_pending_elevations', 'PROVISIONING'),
+      ).map((f) => f.reason),
+    ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    expect(reviewModelScope(pending, undefined).map((f) => f.reason)).toEqual([
+      'MISSING_TENANT_WITHOUT_CLOSED_CLASS',
+    ]);
   });
 });

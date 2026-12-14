@@ -32,15 +32,13 @@ export function roleGrantInvitationPorts(
   clock: () => Date = () => new Date(),
 ): InvitationPolicyPorts {
   return {
-    async withinInviterCeiling({
-      tenantId,
-      inviterId,
-      organizationId,
-      capabilityCeilingRef,
-    }) {
+    async withinInviterCeiling(
+      { tenantId, inviterId, organizationId, capabilityCeilingRef },
+      tx,
+    ) {
       const role = roleFromCeilingRef(capabilityCeilingRef);
       if (!role) return false;
-      const grantor = await grantorAuthorized(prisma, {
+      const grantor = await grantorAuthorized(tx ?? prisma, {
         actorId: inviterId,
         role,
         tenantId,

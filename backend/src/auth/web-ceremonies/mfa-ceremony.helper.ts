@@ -31,6 +31,10 @@ export interface MfaCeremonyDeps {
   readonly sessions: Pick<BffSessionStore, 'revokeAll'>;
   readonly signals: CeremonySignalSink;
   readonly now?: () => number;
+  readonly pendingElevation?: (
+    ctx: CeremonyContext,
+    factorRef: string,
+  ) => Promise<boolean>;
 }
 
 export interface MfaEnrolment {
@@ -135,8 +139,18 @@ export class MfaCeremony {
     ctx: CeremonyContext,
     factorRef: string,
     code: string,
-  ): Promise<{ status: 'ACTIVATED' | 'REPLACED'; sessionsRevoked: boolean }> {
+  ): Promise<{
+    status: 'ACTIVATED' | 'REPLACED' | 'VERIFIED';
+    sessionsRevoked: boolean;
+  }> {
     const binding = await this.deps.bindings.find(ctx.userId, factorRef);
+    if (
+      binding?.status === 'ACTIVE' &&
+      (await this.deps.pendingElevation?.(ctx, factorRef))
+    ) {
+      await this.challenge(ctx, factorRef, code);
+      return { status: 'VERIFIED', sessionsRevoked: false };
+    }
     if (!binding || binding.status !== 'PENDING') throw mfaFactorNotPending();
     if (
       binding.enrolmentSessionId === null ||

@@ -29,6 +29,8 @@ export const EXECUTION_IDENTITY_UNRESOLVED = 'EXECUTION_IDENTITY_UNRESOLVED';
 
 export interface ReleaseAuthorityAdmission {
   target_key: string;
+  /** TCB-only authority is not a selected profile. Set only by the verified boot path. */
+  control_operation?: string;
   /** null while the cohort is pending post-authentication resolution (F8). */
   manifest_digest: string | null;
   generation: bigint;

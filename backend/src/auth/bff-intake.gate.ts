@@ -14,10 +14,8 @@ import {
   type BffRouteMode,
 } from './bff-route-mode.decorator';
 import { BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
-import {
-  BFF_WEB_SESSION_RUNTIME,
-  type BffWebSessionRuntime,
-} from './bff-web-session.runtime';
+import type { BffWebSessionRuntime } from './bff-web-session.runtime';
+import { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.token';
 import { BffRequestIntakeGuard } from './bff-request-intake.guard';
 import { presentedCredentials } from '../common/guards/credential-channel.guard';
 import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';

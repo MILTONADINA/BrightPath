@@ -58,6 +58,11 @@ export interface ElevationProofDeps {
     tx?: Prisma.TransactionClient,
   ) => Promise<void>;
   readonly now?: () => number;
+  readonly completePending?: (
+    ctx: CeremonyContext,
+    binding: ReleaseControlBinding | null,
+    tx?: Prisma.TransactionClient,
+  ) => Promise<void>;
 }
 
 const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
@@ -250,6 +255,7 @@ export class ElevationProofCeremony {
       if (tx) await this.deps.platformAudit?.(fact, tx);
       else await this.deps.platformAudit?.(fact);
     }
+    await this.deps.completePending?.(ctx, binding, tx);
     return granted;
   }
 }

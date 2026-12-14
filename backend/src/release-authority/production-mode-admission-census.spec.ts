@@ -202,7 +202,14 @@ const BOOT_ENV: Record<string, string> = {
 };
 
 const bootRows: unknown[] = [];
+const prerequisiteAuditRows: unknown[] = [];
 const fakePrisma = {
+  control_plane_audit_facts: {
+    create: async ({ data }: { data: unknown }) => {
+      prerequisiteAuditRows.push(data);
+      return data;
+    },
+  },
   $queryRaw: async () => [{ now: new Date() }],
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
@@ -839,6 +846,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         rows.push(row);
       }
     }
+    expect(prerequisiteAuditRows.length).toBeGreaterThan(0);
     const matrix = {
       schema: 'brightpath.production-mode-admission-census.v1',
       runtime: 'production',

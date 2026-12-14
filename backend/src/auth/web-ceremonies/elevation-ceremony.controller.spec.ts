@@ -9,6 +9,7 @@ import { ElevationCeremonyController } from './elevation-ceremony.controller';
 import express from 'express';
 import { releaseControlCeremonies } from './release-control.spec-helper';
 import type { WebCeremonyElevateDto } from './dto/web-ceremony-mfa.dto';
+import { elevationRequired } from './ceremony-errors.helper';
 
 describe('ElevationCeremonyController', () => {
   const ctx = { userId: 'u-1' };
@@ -70,6 +71,23 @@ describe('ElevationCeremonyController', () => {
       { password: 'pw', factorRef: 'f', code: '123456' },
       { idempotencyKey: key, evidenceDigest: digest },
     );
+  });
+
+  it('refuses an explicit operation whose purpose or evidence does not match', async () => {
+    const runtime = releaseControlCeremonies();
+    const elevate = jest.spyOn(runtime.elevation, 'elevate');
+    const ctl = new ElevationCeremonyController(runtime);
+    await expect(
+      ctl.elevate(
+        {
+          ...dto,
+          bound_operation: 'control-plane:release-authority.admit-artifact',
+        },
+        express().request,
+        express().response,
+      ),
+    ).rejects.toEqual(elevationRequired());
+    expect(elevate).not.toHaveBeenCalled();
   });
 
   it('denies without a runtime or a valid session context', async () => {

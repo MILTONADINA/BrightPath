@@ -1,4 +1,8 @@
 import { BffMfaCustody } from './bff-mfa-custody.helper';
+import {
+  pendingElevation,
+  completePendingElevation,
+} from '../../release-authority/control-plane-pending-elevation.helper';
 import { firstSchoolOrRecordedRecovery } from '../../domain-persistence/tenant-provisioning-elevation.helper';
 import {
   TENANT_PROVISION_OPERATION,
@@ -59,7 +63,7 @@ import { liftUnfamiliarCeilingForUser } from '../../common/session-custody/login
 import { providerInternalTransport } from '../provider-internal-transport.helper';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
-export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
+export { WEB_CEREMONIES_RUNTIME } from './web-ceremonies.token';
 
 export interface WebCeremoniesRuntime {
   readonly policy: BffHttpPolicy;
@@ -192,6 +196,8 @@ export function createWebCeremoniesRuntime(
       elevations,
       sessions,
       signals,
+      pendingElevation: async (ctx, factorRef) =>
+        (await pendingElevation(prisma, ctx))?.factorRef === factorRef,
     }),
     elevation: new ElevationProofCeremony({
       bindings,
@@ -202,6 +208,8 @@ export function createWebCeremoniesRuntime(
       platformOperator,
       releaseOwner,
       platformAudit: (fact, tx) => writeControlAudit(tx ?? prisma, fact),
+      completePending: (ctx, binding, tx) =>
+        completePendingElevation(tx ?? prisma, ctx, binding),
       firstSchoolProvisioning: async (userId, nowMs, binding) => {
         const grants = await livePlatformRoleGrants(prisma, {
           principalId: userId,

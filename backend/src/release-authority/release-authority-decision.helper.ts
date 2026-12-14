@@ -10,6 +10,7 @@ import {
 } from './boot-policy-v2.helper';
 import { BOOT_POLICY_V3_SCHEMA } from './boot-policy-v3.helper';
 import { controlPlaneOperation } from './control-plane-execution.helper';
+import { controlBootAdmission } from './control-plane-boot-admission.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
 import type {
   ReleaseAuthorityAdmission,
@@ -31,6 +32,8 @@ import {
 /** What a gate decision reads, and how it refuses (the gate's own deny). */
 export interface GateDecisionDeps {
   boot: ReleaseAuthorityBootSource;
+  /** Installed authenticated adapter, never a request/configuration switch. */
+  control_plane_installed?: boolean;
   store: Pick<
     ReleaseAuthorityStore,
     'snapshot' | 'generation' | 'cohortAssignments'
@@ -105,8 +108,18 @@ export async function decideAdmission(
       !trusted.some((manifest) =>
         opensIngress(manifest, operationId, snapshot.now),
       )
-    )
+    ) {
+      if (controlOperation && deps.control_plane_installed) {
+        const admitted = await controlBootAdmission(
+          deps.boot,
+          deps.store,
+          operationId,
+          controlOperation,
+        );
+        if (admitted) return admitted;
+      }
       return deps.deny('NOT_ENABLED');
+    }
     return {
       target_key: targetKey,
       manifest_digest: null,
@@ -140,9 +153,26 @@ export async function decideAdmission(
     { target_key: targetKey, cohort, now: snapshot.now },
     candidates,
   );
-  if (!selection.selected) return deps.deny(selection.reason);
-  if (!selection.manifest.enabled_operations.includes(operationId))
+  if (
+    !selection.selected ||
+    !selection.manifest.enabled_operations.includes(operationId)
+  ) {
+    if (
+      controlOperation &&
+      scope.kind === 'CONTROL_PLANE' &&
+      deps.control_plane_installed
+    ) {
+      const admitted = await controlBootAdmission(
+        deps.boot,
+        deps.store,
+        operationId,
+        controlOperation,
+      );
+      if (admitted) return admitted;
+    }
+    if (!selection.selected) return deps.deny(selection.reason);
     return deps.deny('NOT_ENABLED');
+  }
   try {
     assertExecutionEnabled(selection.manifest, trust, execution);
   } catch {

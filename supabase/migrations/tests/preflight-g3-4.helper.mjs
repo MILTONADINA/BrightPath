@@ -339,8 +339,10 @@ export async function domainProof(t, domain) {
     assert.equal(census.operations.length, 149);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
+    // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
+    // release-control and provisioning import closure reach it; identity-platform domain, RLS on, deny-direct policy.
 
-    assert.equal(census.tables.length, 302);
+    assert.equal(census.tables.length, 303);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

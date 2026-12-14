@@ -98,5 +98,5 @@ export function signInRuntime(prisma: PrismaService) {
       },
     ),
   };
-  return { runtime, store, provider, strategy };
+  return { runtime, store, provider, strategy, crypto };
 }

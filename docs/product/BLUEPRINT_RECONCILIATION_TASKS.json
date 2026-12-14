@@ -7,9 +7,9 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "3f52239174dce5f86d41c671448a0a71af80d8db5ee3638864bf64a5c3c3d090",
+      "manifest_id": "6deec01456b67cbb3fef9ab1cdcf792e8c4353a92d260c08c078e7fb5c94f389",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "3d062125ae479bfd74f62a7270b6962791b13e66e94f8ea186d405637ec676ad"
+      "sha256": "1e24117fb6c356ee4e5fdd9af1b51298c4d92a4bb38d89c72724f8b98142c643"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
@@ -17,7 +17,7 @@
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9"
+      "sha256": "24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852"
     }
   },
   "tasks": [
@@ -30,6 +30,7 @@
         "BP-BLUEPRINT-0384-R01-AC-001",
         "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
         "BP-ENROLMENT-BATCH-AC-001",
+        "BP-IDENTITY-LOCKOUT-READ-AC-001",
         "BP-LEARNER-ONBOARD-AC-001",
         "BP-LEARNER-ONBOARD-BATCH-AC-001",
         "BP-PILOT-OUTCOME-AC-001",
@@ -66,7 +67,8 @@
         "BP-ENROLMENT-BATCH-001",
         "BP-LEARNER-ONBOARD-001",
         "BP-LEARNER-ONBOARD-BATCH-001",
-        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001"
+        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001",
+        "BP-IDENTITY-LOCKOUT-READ-001"
       ],
       "requires": [
         "GRAPH-TOOL-PARITY"

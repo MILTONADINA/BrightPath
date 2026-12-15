@@ -10597,6 +10597,7 @@
 "backend/src/release-authority/pre-principal-response-evidence.helper.ts",
 "backend/src/release-authority/production-boot-policy.loader.ts",
 "backend/src/release-authority/production-boot-probe.helper.ts",
+"backend/src/release-authority/profile-contract-set.helper.ts",
 "backend/src/release-authority/profile-dependency-admission.helper.ts",
 "backend/src/release-authority/profile-evidence-admission.helper.ts",
 "backend/src/release-authority/profile-policy-admission.helper.ts",

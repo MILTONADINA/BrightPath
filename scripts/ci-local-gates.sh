@@ -2802,6 +2802,14 @@ TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commo
   src/students/child-consent-policy.controller.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# SEC-124 / INV-AUTHZ-174: PLATFORM eligibility is checked under a profile row
+# lock; missing tenant-less mirror profiles refuse. Real PostgreSQL interleavings
+# are registered in gate [17]'s run-r124-finance-postgres-regression.sh.
+(cd backend && npx jest --runTestsByPath \
+  src/auth/role-grants/platform-grant-race.SEC-124.spec.ts \
+  src/auth/role-grants/release-owner-grant.helper.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-TENANCY-081: school existence opacity, including no-effect previews.
 (cd backend && npx jest --runTestsByPath \
   src/auth/authorization-snapshot.helper.spec.ts \

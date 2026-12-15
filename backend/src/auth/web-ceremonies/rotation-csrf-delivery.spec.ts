@@ -52,7 +52,7 @@ function context(): CeremonyContext {
 }
 
 /** A same-origin unsafe follow-up request, as the runbook driver and portal send it. */
-function unsafeRequest(handle: string, csrf: unknown) {
+function unsafeRequest(handle: string, csrf: unknown): Request {
   const headers: Record<string, string> = {
     cookie: `__Host-bp_session=${handle}`,
     origin: ORIGIN,
@@ -63,7 +63,11 @@ function unsafeRequest(handle: string, csrf: unknown) {
   };
   if (typeof csrf === 'string') headers['x-bp-csrf'] = csrf;
   const rawHeaders = Object.entries(headers).flat();
-  return { method: 'POST', headers, rawHeaders } as unknown as Request;
+  return Object.assign(Object.create(null), {
+    method: 'POST',
+    headers,
+    rawHeaders,
+  });
 }
 
 /** Reads the rotated handle back from the response's Set-Cookie header only. */
@@ -90,14 +94,14 @@ type Route = {
     ctx: CeremonyContext,
     rotate: () => void,
     res: Response,
-  ) => Promise<Record<string, unknown>>;
+  ) => Promise<{ csrfToken?: string }>;
 };
 
 const routes: Route[] = [
   {
     name: 'POST /auth/web-session/elevate',
     call: async (ctx, rotate, res) => {
-      const runtime = {
+      const runtime: WebCeremoniesRuntime = Object.assign(Object.create(null), {
         policy,
         context: {},
         elevation: {
@@ -106,40 +110,40 @@ const routes: Route[] = [
             return { expiresAt: new Date(Date.now() + 900_000) };
           }),
         },
-      } as unknown as WebCeremoniesRuntime;
+      });
       jest.mocked(resolveCeremonyContext).mockResolvedValue(ctx);
-      return (await new ElevationCeremonyController(runtime).elevate(
+      return new ElevationCeremonyController(runtime).elevate(
         {
           purpose: 'PLATFORM_RELEASE_CONTROL',
           password: 'unused-by-this-fake',
           factor_ref: 'f-1',
           code: '123456',
-        } as never,
+        },
         {} as Request,
         res,
-      )) as unknown as Record<string, unknown>;
+      );
     },
   },
   {
     name: 'POST /auth/web-session/mfa/challenge',
     call: async (ctx, rotate, res) => {
-      const runtime = {
+      const runtime: WebCeremoniesRuntime = Object.assign(Object.create(null), {
         policy,
         context: {},
         mfa: { challenge: jest.fn(async () => rotate()) },
-      } as unknown as WebCeremoniesRuntime;
+      });
       jest.mocked(resolveCeremonyContext).mockResolvedValue(ctx);
-      return (await new BffMfaChallengeController(runtime).challenge(
+      return new BffMfaChallengeController(runtime).challenge(
         { factor_ref: 'f-1', code: '123456' },
         {} as Request,
         res,
-      )) as unknown as Record<string, unknown>;
+      );
     },
   },
   {
     name: 'POST /auth/web-session/mfa/verify',
     call: async (ctx, rotate, res) => {
-      const runtime = {
+      const runtime: WebCeremoniesRuntime = Object.assign(Object.create(null), {
         policy,
         context: {},
         mfa: {
@@ -148,13 +152,13 @@ const routes: Route[] = [
             return { status: 'VERIFIED', sessionsRevoked: false };
           }),
         },
-      } as unknown as WebCeremoniesRuntime;
+      });
       jest.mocked(resolveCeremonyContext).mockResolvedValue(ctx);
-      return (await new WebSessionMfaCeremonyController(runtime).verify(
+      return new WebSessionMfaCeremonyController(runtime).verify(
         { factor_ref: 'f-1', code: '123456' },
         {} as Request,
         res,
-      )) as unknown as Record<string, unknown>;
+      );
     },
   },
 ];
@@ -217,7 +221,7 @@ describe('INV-SEC-262 rotated-handle CSRF delivery', () => {
     const ctx = context();
     const res = response();
     jest.mocked(resolveCeremonyContext).mockResolvedValue(ctx);
-    const runtime = {
+    const runtime: WebCeremoniesRuntime = Object.assign(Object.create(null), {
       policy,
       context: {},
       mfa: {
@@ -230,7 +234,7 @@ describe('INV-SEC-262 rotated-handle CSRF delivery', () => {
           return { status: 'REPLACED', sessionsRevoked: true };
         }),
       },
-    } as unknown as WebCeremoniesRuntime;
+    });
     const body = await new WebSessionMfaCeremonyController(runtime).verify(
       { factor_ref: 'f-1', code: '123456' },
       {} as Request,

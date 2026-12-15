@@ -8,6 +8,7 @@ import {
 import { issuePlatformGrant } from './platform-grant-issue.helper';
 import { bootstrapFirstPlatformOperator } from './platform-operator-bootstrap.helper';
 import {
+  grantPrisma,
   grantStoreFake,
   NOW,
   OPERATOR,
@@ -43,18 +44,18 @@ function withFirst(db: GrantStoreFake, over: Record<string, unknown> = {}) {
 
 /** What buildRequestAuthorizationSnapshot reads for user liveness and revocation. */
 async function snapshotUser(db: GrantStoreFake, id: string) {
-  const row = await db.public_users.findFirst({
+  const row = await grantPrisma(db).public_users.findFirst({
     where: { id },
     select: SNAPSHOT_USER_SELECT,
   });
   return {
-    user: snapshotUserFromRow(row as never),
-    revoked: snapshotRevokedFromRow(row as never),
+    user: snapshotUserFromRow(row),
+    revoked: snapshotRevokedFromRow(row),
   };
 }
 
 const bootstrap = (db: GrantStoreFake) =>
-  bootstrapFirstPlatformOperator(db as never, {
+  bootstrapFirstPlatformOperator(grantPrisma(db), {
     principalId: FIRST,
     reason: 'first BrightPath operator',
     now: NOW,
@@ -62,7 +63,7 @@ const bootstrap = (db: GrantStoreFake) =>
 
 const issueTo = (db: GrantStoreFake, principalId: string) =>
   issuePlatformGrant(
-    db as never,
+    grantPrisma(db),
     { principalId: OPERATOR, impersonated: false, aal2: true },
     { intent_id: randomUUID(), principal_id: principalId, reason: 'recovery' },
     NOW,

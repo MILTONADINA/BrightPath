@@ -29,6 +29,8 @@ readonly NATURAL_KEY_LOCK_JEST_TEST_FLOOR=5
 readonly RELEASE_OWNER_POSTGRES_DATABASE="brightpath_release_owner_proof"
 readonly RELEASE_OWNER_JEST_TEST_FILE="src/release-authority/release-owner-revocation.postgres.integration.spec.ts"
 readonly RELEASE_OWNER_JEST_TEST_FLOOR=3
+readonly PLATFORM_GRANT_RACE_JEST_TEST_FILE="src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts"
+readonly PLATFORM_GRANT_RACE_JEST_TEST_FLOOR=9
 # INV-CONC-039: one behavioural case registers only against the owned database.
 readonly INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"
 readonly INVITATION_REISSUE_JEST_TEST_FILE="src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts"
@@ -765,6 +767,26 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# SEC-124 / INV-AUTHZ-174: separate invocation after the release-owner suite;
+# its schema reset belongs only to this disposable runner-owned database.
+PLATFORM_GRANT_RACE_JEST_OUT=$(cd backend && \
+  BP_RELEASE_OWNER_POSTGRES_URL="$RELEASE_OWNER_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
+  ./node_modules/.bin/jest --config ./test/jest-integration.json \
+    --maxWorkers=2 --runTestsByPath "$PLATFORM_GRANT_RACE_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+PLATFORM_GRANT_RACE_JEST_STATUS=$?
+PLATFORM_GRANT_RACE_JEST_PASSES=$(printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+PLATFORM_GRANT_RACE_JEST_TESTS=$(printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "platform grant profile-binding race PostgreSQL proof" \
+    "$PLATFORM_GRANT_RACE_JEST_STATUS" "$PLATFORM_GRANT_RACE_JEST_TEST_FLOOR" \
+    "$PLATFORM_GRANT_RACE_JEST_TESTS" "$PLATFORM_GRANT_RACE_JEST_PASSES"; then
+  printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT"
+  exit 1
+fi
+
 # INV-CONC-039: the invitation re-issue must run against real PostgreSQL 17
 # with the migration's microsecond updated_at, not the mocked Prisma unit spec.
 if ! docker exec "$CONTAINER_NAME" \
@@ -1026,6 +1048,7 @@ echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JES
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
 echo "PASS: release-owner revocation and bound step-up PostgreSQL proof ($RELEASE_OWNER_JEST_PASSES/$RELEASE_OWNER_JEST_TESTS tests, floor $RELEASE_OWNER_JEST_TEST_FLOOR)"
+echo "PASS: platform grant profile-binding race PostgreSQL proof ($PLATFORM_GRANT_RACE_JEST_PASSES/$PLATFORM_GRANT_RACE_JEST_TESTS tests, floor $PLATFORM_GRANT_RACE_JEST_TEST_FLOOR)"
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
 echo "PASS: ledger headroom PostgreSQL proof ($LEDGER_HEADROOM_JEST_PASSES/$LEDGER_HEADROOM_JEST_TESTS tests, floor $LEDGER_HEADROOM_JEST_TEST_FLOOR)"

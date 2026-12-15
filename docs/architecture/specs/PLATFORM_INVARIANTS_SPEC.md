@@ -18882,6 +18882,17 @@ that counts a principal's PLATFORM grant as privilege (the recovery-assist
 ceiling, the last-operator rule) MUST keep seeing such a grant, so a grant that
 predates this rule never makes its holder less protected.
 
+SEC-124 concurrency refinement: every PLATFORM authority issuer, including
+operator issuance, first-operator bootstrap and release-owner issuance, MUST
+hold a `SELECT ... FOR UPDATE` lock on the target profile through its transaction
+client before checking tenant eligibility, and retain it through grant, mirror
+and audit commit. The platform-grant advisory lock alone is insufficient because
+first tenant binding does not take it. If binding wins first, the issuer MUST
+observe the committed binding and refuse without a grant, mirror or audit write.
+`ensurePlatformPrincipalMirror` MUST return `MIRROR_PROFILE_MISSING`, never
+success, when its tenant-less profile read finds no row. Bootstrap's release-owner
+write inherits the same profile lock from its caller.
+
 **Falsified by:** `issuePlatformGrant` or `bootstrapFirstPlatformOperator`
 writing a PLATFORM grant, a users mirror or an audit fact for a profile whose
 `tenant_id` is not null; or a live grant read that drops a tenant-bound holder's
@@ -18905,3 +18916,11 @@ account") and `backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-
 ("INV-AUTHZ-174: a tenant-bound grantee is refused before any row"), collected
 by the backend jest suite; each was mutation-proven by removing the issuance or
 bootstrap check it covers.
+
+SEC-124 refinement is enforced by
+`backend/src/auth/role-grants/platform-grant-race.SEC-124.spec.ts` and the sibling
+attack in `backend/src/auth/role-grants/release-owner-grant.helper.spec.ts`,
+explicitly registered in `scripts/ci-local-gates.sh`, plus both lock orderings for
+all three issuers in
+`backend/src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts`,
+registered in gate [17] by `scripts/run-r124-finance-postgres-regression.sh`.

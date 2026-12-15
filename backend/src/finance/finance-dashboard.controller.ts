@@ -135,6 +135,7 @@ export class FinanceDashboardController {
     return this.dashboard.getUserOrganization(
       requireActorId(req.user?.sub),
       userId,
+      req.organizationScope,
     );
   }
 }

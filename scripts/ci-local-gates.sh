@@ -3143,6 +3143,12 @@ node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
 
+# SEC-115/116: school-scoped profile disclosure and tenant-root override effects.
+(cd backend && npx jest --runTestsByPath \
+  src/finance/finance-user-organization.SEC-115.http.spec.ts \
+  src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[92] Skipped tests may not rise and every skip carries a ledger identifier (INV-VERIFY-075, row A13)."
 echo "     Skips (.skip, .skipIf, xit/xdescribe/xtest, it.todo, {skip}/{ignore} options,"
 echo "     unittest/pytest skips, Dart skip:) are counted on tokens, never raw text, in"

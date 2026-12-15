@@ -1,10 +1,8 @@
 /**
  * Feature 42 typed BFF session client (FR-007, FR-018, US-42.3, US-42.6).
  *
- * - login / status / refresh / logout / revokeAll against the ADR-005
- *   endpoints, cookie + CSRF only (bff-session-http.ts);
- * - refresh is single-flight: concurrent callers share one request, so this
- *   browser never sends two refreshes for one handle;
+ * - ADR-005 cookie + CSRF endpoints (bff-session-http.ts);
+ * - single-flight refresh: concurrent callers share one request;
  * - a terminal fence (401/403/409), or an ambiguous refresh (lost response,
  *   5xx), ends in the generic `reauth_required` state and is never retried:
  *   a possibly consumed refresh is not replayed (FR-012/FR-013);
@@ -19,6 +17,7 @@ import { sendRevocation } from "./session-revocation";
 import { revokeStaleSignIn } from "./stale-sign-in";
 import { readLogoutProbe, statusUnavailableState } from "./logout-probe";
 import { boundedFetch } from "./bounded-fetch";
+import { reconcileCeremonyRotation } from "./ceremony-rotation-helper";
 import { newIntentId, parseSessionStatus, loginResultOf, parseSignedIn, unavailableReasonFor, type FetchLike, type ParsedSignedIn } from "./bff-session-http";
 import type { BffLoginResult, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
 import type { PurgeReason } from "./local-private-state";
@@ -32,13 +31,12 @@ export class BffSessionClient {
   #refreshing: Promise<BffRefreshOutcome> | null = null;
   #checking: Promise<BffSessionState> | null = null;
   #ending: Promise<BffRevocationOutcome> | null = null;
-  /** Bumped by every local end of session; stale completions are discarded. */
+  /** Bumped by local session ends and rotations; stale completions are discarded. */
   #epoch = 0;
   /** Bumped only by a fence or a sign-out: unlike #epoch, a sign-in that starts does not move it. */
   #ends = 0;
   #holder: { id: string | null; subject: string } | null = null; // account id + ADR-007 §7 subject reference
   readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
-
   readonly #core;
   readonly #purge: SessionPurge;
   /** deps.fetch bounded by the API timeout: a hung session request ends as a lost response (bounded-fetch.ts). */
@@ -96,6 +94,12 @@ export class BffSessionClient {
     if (this.#state.kind === "authenticated") await this.#fence("reauth");
   }
 
+  async reconcileMfaVerification(revoked: boolean, csrfToken?: string): Promise<void> {
+    if (revoked) return this.#fence("reauth");
+    const epoch = ++this.#epoch;
+    this.#checking = null;
+    await reconcileCeremonyRotation(csrfToken, () => this.status(), () => epoch === this.#epoch && !this.#ending);
+  }
   async bootstrap(): Promise<BffSessionState> {
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return this.#state;
     return this.status();
@@ -281,19 +285,15 @@ export class BffSessionClient {
     return outcome;
   }
 }
-
 let singleton: BffSessionClient | null = null;
-
 export function createBffSessionClient(overrides: Partial<BffSessionClientDeps> = {}): BffSessionClient {
   return new BffSessionClient(bffSessionClientDeps(overrides));
 }
-
 /** The portal-wide client used by AuthContext in BFF mode. */
 export function getBffSessionClient(): BffSessionClient {
   singleton ??= createBffSessionClient();
   return singleton;
 }
-
 /** Test seam. */
 export function resetBffSessionClientForTest(): void {
   singleton = null;

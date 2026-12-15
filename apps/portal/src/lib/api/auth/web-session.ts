@@ -43,8 +43,6 @@ export {
   __resetWebSessionForTests,
 } from './web-session-core';
 import { currentCsrfToken } from './web-session-core';
-import { webSessionStatus } from './web-session-core';
-import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import { getBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { retryOnceWhenThrottled } from '../throttle-retry';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
@@ -147,9 +145,7 @@ export const webSessionMfa = {
       fetchImpl,
     });
     // The session client owns principal/proof adoption after handle rotation.
-    clearCsrfProof();
-    if (result.sessions_revoked) await getBffSessionClient().fenceFromDenial();
-    if (!result.sessions_revoked && !await webSessionStatus()) throw new WebSessionError('denied', 401);
+    await getBffSessionClient().reconcileMfaVerification(result.sessions_revoked, result.csrfToken);
     return { ...result, reauthentication_required: result.sessions_revoked };
   },
   remove: (factorId: string, intentId = newIntentId()) =>

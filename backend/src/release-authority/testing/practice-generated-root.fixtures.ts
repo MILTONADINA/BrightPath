@@ -120,6 +120,7 @@ export function generatePractice(
   instance = 'practice-staging-1129',
   environment = 'practice-local-staging',
   bootPolicyV2: boolean | 'v3' = false,
+  contractSet = false,
 ): GeneratedPractice {
   const fixture = spawnSync(
     process.execPath,
@@ -144,6 +145,7 @@ console.log(fixtureArtifact({}).root);`,
       ...(bootPolicyV2
         ? { 'boot-policy': bootPolicyV2 === 'v3' ? 'v3' : 'v2' }
         : {}),
+      ...(contractSet ? { 'profile-contract-set': 'publication-school' } : {}),
       omit: ['publication.grade.history.read'],
       artifactRoot: fixture.stdout.trim(),
       responseProofScript: join(SCRIPTS, 'pre-principal-response-proof.mjs'),

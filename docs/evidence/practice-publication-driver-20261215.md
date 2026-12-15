@@ -1,5 +1,92 @@
 # Practice publication driver — current investigation
 
+## Current result: BLOCKED-PRODUCT at cohort ENABLE (2026-12-15)
+
+CONTRACT-SET-BY-SCOPE authorizes the installed contract-set change. The partial
+implementation adds exact canonical-scope selection, closed set validation,
+duplicate-scope refusal and byte-pinned boot loading, retaining the separate
+bootstrap contract. It adds INV-SEC-265 and unit/repo-contract tests. The
+practice generator option is `--profile-contract-set publication-school` with
+`--boot-policy v2` or `v3`; it writes the five-operation non-boot PUBLICATION
+manifest, its containing SCHOOL cohort and generation-time WIDEN signatures.
+The hosted producer validates the set using the same backend validator.
+
+The next requested behavior conflicts with an existing assertion:
+`backend/src/release-authority/release-authority-transition.helper.ts:87-88`
+returns `COHORT_CANNOT_BE_BASELINE` whenever a cohort transitions to ENABLED
+(or SUSPENDED). The existing
+`release-auth-ac-003.state-machine.spec.ts:235-237` explicitly requires that
+STAGED -> ENABLED refusal. This is separate from the authorized admission
+contract-set selection. No guard or assertion was weakened. Per the task's
+assertion stop condition, driver implementation and stack proof stopped here.
+
+Decisive command (repository root):
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath src/release-authority/release-auth-ac-003.state-machine.spec.ts --testNamePattern='refuses an unknown state and a cohort move onto the baseline' && pnpm --filter backend exec ts-node --transpile-only -e "const {decideTransition}=require('./src/release-authority/release-authority-transition.helper'); console.log('PUBLICATION_DRIVER_BLOCKED cohort_STAGED_to_ENABLED=' + decideTransition('STAGED','ENABLED','practice-cohort'));"
+
+Output:
+
+    PUBLICATION_DRIVER_BLOCKED cohort_STAGED_to_ENABLED=COHORT_CANNOT_BE_BASELINE
+
+Partial verification (diagnostic, not canonical convergence):
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest --maxWorkers=3 --testPathPatterns=release-authority --testPathIgnorePatterns='\.integration\.spec\.ts$'
+    Test Suites: 98 passed, 98 total
+    Tests:       2241 passed, 2241 total
+
+That full release-authority run preceded the generator edits. The new generator
+repo-contract test was subsequently exercised with:
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=3 --runTestsByPath src/release-authority/profile-contract-set.repo-contract.test.ts
+    INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both
+    Test Suites: 1 passed, 1 total
+
+Mutation proofs (same unit-test command below, temporarily patching only the
+specified production expression, then restoring in a finally block):
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath src/release-authority/profile-contract-set.spec.ts
+
+First-contract selection mutation: `Tests:       4 failed, 2 passed, 6 total`.
+Removed duplicate-scope check: `Tests:       2 failed, 4 passed, 6 total`.
+Restored implementation: `Tests:       6 passed, 6 total`.
+The first mutation failed both containment and no-borrowing cases; the second
+failed duplicate validation and boot refusal. The focused coverage run reported
+`profile-contract-set.helper.ts |     100 |      100 |     100 |     100` but its
+combined two-file coverage gate failed (96.2% lines, unchanged 99% floor).
+No canonical backend coverage result is claimed.
+
+Typecheck initially exhausted Node's default heap; retry with
+`NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit -p tsconfig.json --pretty false`
+returned exit 0. The initial test TMPDIR inside the ESM repository caused
+`exports is not defined in ES module scope`; an outside-repository scratch
+directory inside this job resolved that fixture execution issue. Touched
+backend lint returned `TOUCHED_BACKEND_LINT_PASS` before generator/test support
+edits; final verification is recorded separately below when run.
+
+Not completed: full new-branch coverage closure, hosted-producer execution,
+served driver subcommands, sections 11-14 rehearsal, stack rebuild/root upgrade,
+invitation/setup/sign-in/e2e-principals proof. There are no new served requests
+to enumerate and no stack success claim. The earlier two commits and evidence
+remain history below. A product decision must reconcile cohort ENABLE with the
+existing assertion before dependent implementation continues.
+
+## Final partial-tree verification
+
+After the generator edits, the same release-authority command was rerun:
+
+    Test Suites: 98 passed, 98 total
+    Tests:       2241 passed, 2241 total
+
+The final typecheck command above returned `BACKEND_TYPECHECK_PASS` using a
+success-only printf. Final touched-file eslint (`--max-warnings=0`) returned
+`TOUCHED_BACKEND_LINT_PASS`. `node --check` for hosted-release-root.mjs,
+practice-root-core.cjs and gen-practice-release-root.mjs returned the success-only
+marker `TOUCHED_TOOLING_SYNTAX_PASS`. These prove local partial-tree checks,
+not the missing served workflow or canonical coverage acceptance.
+
+## Prior-session history (superseded contract boundary)
+
+
 ## Current result: BLOCKED-PRODUCT at the admission-contract boundary
 
 The CTO's PRACTICE-PUBLICATION-SCOPE decision (2026-12-14 23:57 CST)

@@ -269,7 +269,27 @@ function buildPracticeRoot(args, b, output) {
   };
   const artifactBytes = envelope(b, artifactBody, [owner]);
   const artifactDigest = b.manifest.manifestDigest(artifactBody);
-  const { allow, enabled } = allowlist(b, args.omit);
+  const publicationMode = args['profile-contract-set'] === 'publication-school';
+  if (args['profile-contract-set'] !== undefined && !publicationMode)
+    refuse('Refusing: --profile-contract-set must be publication-school');
+  if (publicationMode && !['v2', 'v3'].includes(args['boot-policy']))
+    refuse('Refusing: publication-school requires boot-policy v2 or v3');
+  let { allow, enabled } = allowlist(b, args.omit);
+  const publicationRequirements = [
+    'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
+    'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
+  ];
+  let publicationRows = [];
+  if (publicationMode) {
+    publicationRows = publicationRequirements.map(id =>
+      b.entries.find(e => e.catalogue_operation_id === id) ?? refuse(`Refusing: missing publication operation ${id}`));
+    // Containment only: no recovery or principal-bind widening.
+    const forbidden = ['auth.bff.recovery_start', 'auth.bff.recovery_complete', 'identity.principal.bind'];
+    enabled = enabled.filter(e => !forbidden.includes(e.catalogue_operation_id) &&
+      (!publicationRows.some(p => p.catalogue_operation_id === e.catalogue_operation_id)));
+    enabled.push(...publicationRows);
+    allow = [...new Map([...allow, ...publicationRows].map(e => [e.catalogue_operation_id, e])).values()];
+  }
   const enabledIds = enabled.map((e) => `backend:${e.binding}`);
   const cohort = { cohort_id: `practice-cohort-${args.instance}`, revision: 1 };
   const now = Date.now();
@@ -400,8 +420,55 @@ function buildPracticeRoot(args, b, output) {
       ...new Set(body.evidence_bindings.map((binding) => binding.evidence_digest)),
     ];
     profileContract.bindings = body.evidence_bindings;
+    let installedContract = profileContract;
+    if (publicationMode) {
+      const publicationIds = publicationRows.map(e => `backend:${e.binding}`);
+      const publication = {
+        ...body,
+        profile_manifest_id: `practice-publication-${args.instance}`,
+        scope: baseline.body.scope,
+        cohort: null,
+        sequence: base + 1,
+        predecessor_digest: b.manifest.manifestDigest(baseline.body),
+        enabled_operations: publicationIds,
+        stream_bounds: Object.fromEntries(publicationIds.map(op => [op, { ...STREAM_BOUND }])),
+        credential_channels: Object.fromEntries(publicationIds.map(op => [op, body.credential_channels[op]])),
+        evidence_bindings: body.evidence_bindings.filter(binding => publicationIds.includes(binding.catalogue_operation_id)),
+      };
+      publication.evidence_digests = [...new Set([
+        publication.compatibility.coexistence_evidence_digest,
+        ...publication.evidence_bindings.map(binding => binding.evidence_digest),
+      ])];
+      body.sequence = base + 2;
+      body.predecessor_digest = b.manifest.manifestDigest(publication);
+      profileContract.operation_scope_kinds = {
+        ...profileContract.operation_scope_kinds,
+        ...Object.fromEntries(publicationIds.map(op => [op, 'PUBLICATION'])),
+      };
+      const publicationContract = {
+        ...profileContract,
+        scope: publication.scope,
+        bindings: publication.evidence_bindings,
+        credential_channels: publication.credential_channels,
+      };
+      installedContract = {
+        schema: 'brightpath.profile-admission-contract-set.v1',
+        contracts: [publicationContract, profileContract],
+      };
+      runtimeFiles['publication-profile.body.json'] = JSON.stringify(publication);
+      runtimeFiles['publication-profile.payload'] = b.canonical.signingPayload(publication.schema, publication).toString('utf8');
+      runtimeFiles['publication-profile.signed.json'] = envelope(b, publication, [owner]);
+      for (const [from, to, act] of [['DISABLED', 'STAGED', 'stage'], ['STAGED', 'ENABLED', 'enable']]) {
+        const widening = {
+          schema: b.ownerReceipt.OWNER_RECEIPT_SCHEMA, action: 'WIDEN', target_key: targetKey,
+          manifest_digest: b.manifest.manifestDigest(publication), from_state: from, to_state: to,
+          intent_id: `practice-publication-${act}-${args.instance}`, issued_at: valid.effective_from, expires_at: valid.effective_to,
+        };
+        runtimeFiles[`publication-widen-${act}.signed.json`] = envelope(b, widening, [root]);
+      }
+    }
     variants.good.bytes = envelope(b, body, [owner]);
-    runtimeFiles['profile-contract.json'] = JSON.stringify(profileContract);
+    runtimeFiles['profile-contract.json'] = JSON.stringify(installedContract);
     runtimeFiles['baseline-contract.json'] = JSON.stringify(baseline.contract);
     policy.schema = b.v2.BOOT_POLICY_V2_SCHEMA;
     policy.control_plane_operations = [...b.v2.CONTROL_PLANE_V2_OPERATIONS];
@@ -433,6 +500,7 @@ function buildPracticeRoot(args, b, output) {
       ['baseline-profile', baseline.body, [owner]],
       ['school-profile', body, [owner]],
       ['school-widen', widening, [root]],
+      ['school-widen-enable', { ...widening, from_state: 'STAGED', to_state: 'ENABLED', intent_id: `practice-enable-${args.instance}` }, [root]],
       [
         'baseline-widen-stage',
         {

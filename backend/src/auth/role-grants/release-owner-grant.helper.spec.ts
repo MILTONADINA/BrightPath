@@ -21,6 +21,7 @@ import {
   NOW,
   OPERATOR,
   STAFF,
+  TENANT_A,
   grantStoreFake,
   grantPrisma,
   seedGrant,
@@ -29,6 +30,11 @@ import {
 } from './role-grants.spec-helper';
 
 const SECOND = '3a000000-0000-4000-8000-00000000003a';
+class RawResult extends Promise<number> {
+  get [Symbol.toStringTag](): 'PrismaPromise' {
+    return 'PrismaPromise';
+  }
+}
 const root = (db: GrantStoreFake) => grantPrisma(db);
 const stepped = () => Promise.resolve(true);
 
@@ -72,6 +78,39 @@ const issue = (
   );
 
 describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
+  it('SEC-124 sibling: locks the target before checking tenant-less eligibility', async () => {
+    const db = world();
+    const target = db.profiles.rows.find((row) => row.id === SECOND);
+    if (!target) throw new Error('target missing');
+    const prisma = root(db);
+    let locked = false;
+    jest.spyOn(prisma, '$executeRaw').mockImplementation((query) => {
+      if ('sql' in query && query.sql.includes('FOR UPDATE')) {
+        expect(query.values).toEqual([SECOND]);
+        locked = true;
+        target.tenant_id = TENANT_A;
+      }
+      return new RawResult((resolve) => resolve(1));
+    });
+    const before = db.access_grants.rows.length;
+    await expect(
+      issueReleaseOwnerGrant(
+        prisma,
+        {
+          issuerId: OPERATOR,
+          principalId: SECOND,
+          reason: 'recovery',
+          intentId: randomUUID(),
+          now: NOW,
+        },
+        stepped,
+      ),
+    ).resolves.toEqual({ ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' });
+    expect(locked).toBe(true);
+    expect(db.access_grants.rows).toHaveLength(before);
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
   it('a live release owner with a fresh step-up issues it to another live operator, audited', async () => {
     const db = world();
     const outcome = await issue(db);

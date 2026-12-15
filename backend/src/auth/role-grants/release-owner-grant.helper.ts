@@ -12,6 +12,7 @@ import {
   type PlatformGrantTx,
 } from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
+import { lockPlatformProfile } from './platform-profile-lock.helper';
 import type { ReleaseControlBinding } from '../web-credentials/session-elevation.policy';
 
 /**
@@ -250,6 +251,13 @@ export async function issueReleaseOwnerGrant(
       return { ok: false, reason: 'GRANT_READ_INCOMPLETE' } as const;
     if (issuerOwner.rows.length === 0 || issuerOperator.rows.length === 0)
       return { ok: false, reason: 'ISSUER_NOT_RELEASE_OWNER' } as const;
+    await lockPlatformProfile(raw, input.principalId);
+    const target = await tx.profiles.findUnique({
+      where: { id: input.principalId, tenant_id: null },
+      select: { id: true },
+    });
+    if (!target)
+      return { ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' } as const;
     const operator = await livePlatformRoleGrantRead(tx, {
       principalId: input.principalId,
       now,

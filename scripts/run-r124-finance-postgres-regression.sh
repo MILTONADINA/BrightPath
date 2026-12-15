@@ -29,6 +29,8 @@ readonly NATURAL_KEY_LOCK_JEST_TEST_FLOOR=5
 readonly RELEASE_OWNER_POSTGRES_DATABASE="brightpath_release_owner_proof"
 readonly RELEASE_OWNER_JEST_TEST_FILE="src/release-authority/release-owner-revocation.postgres.integration.spec.ts"
 readonly RELEASE_OWNER_JEST_TEST_FLOOR=3
+readonly PLATFORM_GRANT_RACE_JEST_TEST_FILE="src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts"
+readonly PLATFORM_GRANT_RACE_JEST_TEST_FLOOR=6
 # INV-CONC-039: one behavioural case registers only against the owned database.
 readonly INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"
 readonly INVITATION_REISSUE_JEST_TEST_FILE="src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts"
@@ -762,6 +764,26 @@ if ! require_jest_floor \
     "$RELEASE_OWNER_JEST_TESTS" \
     "$RELEASE_OWNER_JEST_PASSES"; then
   printf '%s\n' "$RELEASE_OWNER_JEST_OUT"
+  exit 1
+fi
+
+# SEC-124 / INV-AUTHZ-174: separate invocation after the release-owner suite;
+# its schema reset belongs only to this disposable runner-owned database.
+PLATFORM_GRANT_RACE_JEST_OUT=$(cd backend && \
+  BP_RELEASE_OWNER_POSTGRES_URL="$RELEASE_OWNER_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
+  ./node_modules/.bin/jest --config ./test/jest-integration.json \
+    --maxWorkers=2 --runTestsByPath "$PLATFORM_GRANT_RACE_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+PLATFORM_GRANT_RACE_JEST_STATUS=$?
+PLATFORM_GRANT_RACE_JEST_PASSES=$(printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' | tail -1)
+PLATFORM_GRANT_RACE_JEST_TESTS=$(printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' | tail -1)
+if ! require_jest_floor "platform grant profile-binding race PostgreSQL proof" \
+    "$PLATFORM_GRANT_RACE_JEST_STATUS" "$PLATFORM_GRANT_RACE_JEST_TEST_FLOOR" \
+    "$PLATFORM_GRANT_RACE_JEST_TESTS" "$PLATFORM_GRANT_RACE_JEST_PASSES"; then
+  printf '%s\n' "$PLATFORM_GRANT_RACE_JEST_OUT"
   exit 1
 fi
 

@@ -298,7 +298,10 @@ ITEMS.update({
     "A5-ACTIVATION": reviewed_draft_item(
         "A5 activation procedure ONLY (not target-specific live-activation approval)",
         "docs/product/receipts/A5-ACTIVATION-STEP.draft.md",
-        "6faf66677a8c034f395df755271cc49c0354b89d800ab02e962d06fea94ab30e", "A5 ACTIVATION PROCEDURE"),
+        "6faf66677a8c034f395df755271cc49c0354b89d800ab02e962d06fea94ab30e", "A5 ACTIVATION PROCEDURE"),    "A7": reviewed_draft_item(
+        "ADR-007 Amendment 7: cohort-change route, boot policy v4, bound invitation step-up (activates nothing)",
+        "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md",
+        "de7c131d02670690a1e9f3a8ff37f1a379afba3caa473d5c38984aa7cbe5ee82", "ADR-007 AMENDMENT 7"),
 })
 
 

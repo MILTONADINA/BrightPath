@@ -23,6 +23,8 @@ const mutations = [
     "      for (const line of String(driver.stdout).split('\\n')) t.out(line);", 'driver evidence forwards only'],
   ['once', 'custodian-run.mjs', "const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());",
     "const once = (source, before, after) => source.replace(before, after);", 'rewrite refuses when a target'],
+  ['code', 'custodian-run.mjs', "const codeField = code => (code.length <= 64 && errorCode.test(code) ? code : 'withheld');",
+    'const codeField = code => code;', 'withholds a code field'],
 ];
 let failed = false;
 for (const [id, file, before, after, title] of mutations) {

@@ -2485,7 +2485,7 @@ node_test_floor 'self-host immutable image pins and source discovery' deploy/sel
 [ $? -ne 0 ] && fail=1
 node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 9
+node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1

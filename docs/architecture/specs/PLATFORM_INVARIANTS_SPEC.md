@@ -10040,8 +10040,9 @@ derived from the frozen rehearsal's scope constants. Any missing, refused or
 uncertain step MUST stop with a fixed refusal code, without retrying under a
 new identity or intent. Exception text and child stderr MUST NOT be forwarded;
 child stdout is forwarded only as the frozen driver's three fixed evidence
-shapes (served request method, query-free path, status and code; preflight;
-onboarding), and a matching line that contains any operator input is dropped.
+shapes (served request method, query-free path, status and a code in
+error-code shape, any other code value replaced by `withheld`; preflight;
+onboarding), and a line that still contains any operator input is dropped.
 A frozen source the runner rewrites MUST contain each rewrite target exactly once.
 
 **Falsified by:** a generated input or stack secret in spawn argv, a filesystem
@@ -10049,7 +10050,8 @@ write or captured stdout/stderr; spawning rehearsal after a missing/refused step
 using a foreign project/run/cwd; granting before factor verification; or passing
 anything other than the five named operator inputs to the rehearsal environment;
 forwarding a child line outside the three evidence shapes, a path with a query
-string, or a line carrying an operator input; or rewriting a frozen source whose
+string, a code value outside the error-code shape, or a line carrying an operator
+input; or rewriting a frozen source whose
 target is absent or repeated.
 
 **Why:** `docs/evidence/practice-publication-driver-20261215.md` records

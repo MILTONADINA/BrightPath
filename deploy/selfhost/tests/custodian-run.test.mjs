@@ -201,11 +201,23 @@ test('INV-SEC-266 driver evidence forwards only the fixed served-request shapes 
   const forwarded = f.outputs.filter(line => line.startsWith('PRACTICE_HTTP') || line.startsWith('PRACTICE_ONBOARDING'));
   assert.deepEqual(forwarded, [
     'PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none',
+    'PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/login status=401 code=withheld',
     'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
   ]);
   assert.ok(f.outputs.every(line => safe(line, f) && !line.includes('test-token-9')));
   assert.deepEqual(evidenceLines('PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none\nx', []),
     ['PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none']);
+});
+
+test('INV-SEC-266 driver evidence withholds a code field that is not an error-code shape', () => {
+  const line = code => `PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=${code}`;
+  const long = `A${'B'.repeat(64)}`;
+  assert.deepEqual(evidenceLines(['none', 'AUTH_MFA_REQUIRED', 'ANALYTICS.CONSENT.ABSENT', '482913', 'admitted',
+    'Bearer.x', long, ''].map(line).join('\n'), []), [
+    line('none'), line('AUTH_MFA_REQUIRED'), line('ANALYTICS.CONSENT.ABSENT'),
+    line('withheld'), line('withheld'), line('withheld'), line('withheld'), line('withheld'),
+  ]);
+  assert.deepEqual(evidenceLines(line('SECRET_VALUE_7'), ['SECRET_VALUE_7']), []);
 });
 
 test('INV-SEC-266 frozen grant source rewrite refuses when a target is not exactly once', async () => {

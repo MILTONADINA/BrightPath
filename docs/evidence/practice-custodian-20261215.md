@@ -120,3 +120,29 @@ driver line -> "driver evidence forwards only"; "once": unchecked rewrite ->
     node scripts/check-spec-traceability.mjs
 
 Exit 0; PASS (520 clauses, 518 justified).
+
+## Follow-up from the independent verifier (2026-12-15)
+
+The isolated verifier of `fc8d152c87` returned ACCEPT and asked for one
+hardening step before the live run: the `code=` field accepted any token
+shape. The driver prints `json.error.code`, falling back to `json.code`, so a
+success body's own `code` (for example a numeric one-time code) could have
+reached the transcript. The runner now rebuilds each served-request line and
+forwards the code only in error-code shape (`none`, or UPPER_SNAKE segments
+joined by dots, at most 64 characters); any other value becomes `withheld`, so
+the request itself stays on the record. A line that still contains an operator
+input is dropped, as before. One test and one mutant were added; the gate [71]
+floor rose from 9 to 10.
+
+    node --test --test-concurrency=2 deploy/selfhost/tests/custodian-run.test.mjs deploy/selfhost/tests/publication-driver.test.mjs deploy/selfhost/tests/image-pins.test.mjs
+
+Exit 0; tests 25, pass 25, fail 0.
+
+    node deploy/selfhost/practice/custodian-mutation-proof.mjs
+
+Exit 0; 11 of 11 mutants EXPECTED_FAILURE (adds "code": forward any code ->
+"withholds a code field"); RESTORED custodian-run exit=0 pass=10 fail=0.
+
+    node scripts/check-spec-traceability.mjs
+
+Exit 0; PASS.

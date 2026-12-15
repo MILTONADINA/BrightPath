@@ -9,16 +9,25 @@ const actions = ['preflight', 'admit-artifact', 'recover', 'publication', 'cohor
 const refused = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
 // Rewrite a frozen source only when the exact target occurs once; otherwise refuse.
 const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());
-// The frozen driver's three evidence shapes. Paths carry route segments and record ids only (no query string);
-// a line that matches a shape but contains any operator input is still dropped.
-const evidence = [
-  /^PRACTICE_HTTP method=(?:GET|POST|PUT|PATCH|DELETE) path=\/api\/v1\/[A-Za-z0-9/_-]+ status=\d{3} code=[A-Za-z0-9_.-]+$/,
-  /^PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none$/,
-  /^PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified$/,
-];
+// The frozen driver's three evidence shapes. Paths carry route segments and record ids only (no query string).
+// The code field is forwarded only in an error-code shape (none, or UPPER_SNAKE segments joined by dots, at most
+// 64 characters); any other value, such as a numeric one-time code, is replaced by `withheld`. A line that still
+// contains any operator input is dropped.
+const served = /^PRACTICE_HTTP method=(GET|POST|PUT|PATCH|DELETE) path=(\/api\/v1\/[A-Za-z0-9/_-]+) status=(\d{3}) code=(\S*)$/;
+const errorCode = /^(?:none|[A-Z][A-Z0-9_]*(?:\.[A-Z][A-Z0-9_]*)*)$/;
+const fixedLines = new Set([
+  'PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none',
+  'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
+]);
+const codeField = code => (code.length <= 64 && errorCode.test(code) ? code : 'withheld');
+function evidenceShape(line) {
+  const m = served.exec(line);
+  if (m) return `PRACTICE_HTTP method=${m[1]} path=${m[2]} status=${m[3]} code=${codeField(m[4])}`;
+  return fixedLines.has(line) ? line : null;
+}
 export function evidenceLines(stdout, values) {
-  return String(stdout ?? '').split('\n')
-    .filter(line => evidence.some(shape => shape.test(line)) && !values.some(value => value && line.includes(value)));
+  return String(stdout ?? '').split('\n').map(evidenceShape)
+    .filter(line => line !== null && !values.some(value => value && line.includes(value)));
 }
 export function scope(source) {
   const project = /^const project = '([^']+)';$/m.exec(source)?.[1];

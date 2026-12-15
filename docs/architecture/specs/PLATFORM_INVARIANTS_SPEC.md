@@ -10059,7 +10059,11 @@ the HTTP class MUST enable nothing: selected profile membership is required.
 Only an authenticated BFF_SESSION may resolve this class; the durable
 relationship snapshot, never headers, query, claims or body, selects scope.
 Other operations MUST stay denied by MFA policy until current-session factor
-proof. SEC127-DUAL-USE-PREREQ pins exactly POST web-session/elevate,
+proof. Enrolment creates a PENDING binding: portal enrolment transports and
+panels MUST activate it through POST web-session/mfa/verify, never the ACTIVE
+factor sign-in challenge. After activation rotates the handle, the session
+client MUST adopt the authoritative status and CSRF proof before continuation;
+verification MUST NOT be replayed. SEC127-DUAL-USE-PREREQ pins exactly POST web-session/elevate,
 web-session/mfa/challenge and web-session/mfa/verify under /api/v1/auth/ to
 AUTHENTICATION_BFF / TENANT_SCHOOL / USER / INTENT_ID / ZERO_OR_ONE / TCB_ONLY.
 All three MUST remain in the boot policy control-plane prerequisite route list;
@@ -10082,7 +10086,9 @@ ceremonies additionally strand school administrators before factor proof.
 `backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`,
 `backend/src/auth/owner-identity-001-snapshot-grant-mfa.spec.ts`,
 `apps/portal/src/components/auth-ceremonies/mfa/fr-004-provider-mfa.test.tsx` and
-`apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`.
+`apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`, with
+pending activation and session continuity proved by
+`apps/portal/src/components/auth-ceremonies/mfa/sec127-pending-activation.test.tsx`.
 
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 

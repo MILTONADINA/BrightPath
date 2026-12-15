@@ -6,6 +6,7 @@ import {
   type RequestAuthorizationSnapshot,
 } from '../auth/request-authorization-snapshot.helper';
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   grantStoreFake,
   seedGrant,
@@ -65,7 +66,7 @@ beforeAll(async () => {
     access_grants: grants.access_grants,
     access_grant_revocations: grants.access_grant_revocations,
   };
-  administrator = await buildRequestAuthorizationSnapshot(prisma as never, {
+  administrator = await buildRequestAuthorizationSnapshot(asPrisma(prisma), {
     subjectId: 'test-school-administrator',
     sessionId: 'session-1',
   });

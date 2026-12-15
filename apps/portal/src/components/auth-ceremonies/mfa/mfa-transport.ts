@@ -34,6 +34,7 @@ export class MfaTransportError extends Error {
 
 export interface MfaTransport {
   enroll(friendlyName: string, intentId: string): Promise<MfaEnrolment>;
+  verify(factorId: string, code: string, intentId: string): Promise<MfaResult>;
   challenge(factorId: string, code: string, intentId: string): Promise<MfaResult>;
   replace(factorId: string, replacementFactorId: string, intentId: string): Promise<MfaResult>;
   remove(factorId: string, intentId: string): Promise<MfaResult>;
@@ -80,6 +81,7 @@ async function send<T>(path: string, body: Record<string, unknown>, idempotencyK
 
 /** Production transport: request shapes are exactly those of `webSessionMfa`. */
 export const bffMfaTransport: MfaTransport = {
+  verify: (factorId, code) => verifyPending(factorId, code),
   enroll: (_friendlyName, intentId) =>
     send<{ factor_ref: string; otpauth_uri: string }>(
       '/auth/web-session/mfa/enroll', { intent_id: intentId }, intentId,
@@ -98,11 +100,21 @@ export const bffMfaTransport: MfaTransport = {
  * need code discrimination (failures surface with a null code).
  */
 export const sharedWebSessionMfaTransport: MfaTransport = {
+  verify: (f, c) => wrap(webSessionMfa.verify(f, c)),
   enroll: (n, i) => wrap(webSessionMfa.enroll(n, i)),
   challenge: (f, c) => wrap(webSessionMfa.challenge(f, c)),
   replace: (f, r, i) => wrap(webSessionMfa.replace(f, r, i)),
   remove: (f, i) => wrap(webSessionMfa.remove(f, i)),
 };
+
+async function verifyPending(factorId: string, code: string): Promise<MfaResult> {
+  const sink = { code: null as string | null, responded: false };
+  try {
+    return await webSessionMfa.verify(factorId, code, capturingFetch(sink));
+  } catch {
+    throw new MfaTransportError(sink.code, sink.responded);
+  }
+}
 
 async function wrap<T>(p: Promise<T>): Promise<T> {
   try {

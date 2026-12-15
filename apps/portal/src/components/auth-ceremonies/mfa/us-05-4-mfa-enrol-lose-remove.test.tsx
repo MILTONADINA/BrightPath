@@ -30,6 +30,7 @@ function transport(overrides: Partial<MfaTransport> = {}): MfaTransport {
       n += 1;
       return { factor_id: `factor-${n}`, otpauth_uri: uri(n) };
     }),
+    verify: vi.fn(async () => ({ status: 'verified', reauthentication_required: false })),
     challenge: vi.fn(async () => ({ status: 'verified', reauthentication_required: false })),
     replace: vi.fn(async () => ({ status: 'replaced', reauthentication_required: true })),
     remove: vi.fn(async () => ({ status: 'removed', reauthentication_required: true })),
@@ -92,7 +93,7 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
   it('BP-IDENTITY-MFA-AC-001: a rejected code is announced in a live region and paste is allowed', async () => {
     const user = userEvent.setup();
     const t = transport({
-      challenge: vi.fn(async () => {
+      verify: vi.fn(async () => {
         throw new MfaTransportError('AUTH.CEREMONY.REFUSED', true);
       }),
     });
@@ -162,8 +163,8 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     await enrolOne(user, 'New phone');
 
     await waitFor(() => expect(t.replace).toHaveBeenCalledWith('factor-1', 'factor-3', expect.stringMatching(/^intent:/)));
-    const challengeOrder = (t.challenge as ReturnType<typeof vi.fn>).mock.invocationCallOrder;
-    const order = challengeOrder[challengeOrder.length - 1];
+    const verifyOrder = (t.verify as ReturnType<typeof vi.fn>).mock.invocationCallOrder;
+    const order = verifyOrder[verifyOrder.length - 1];
     expect(order).toBeLessThan((t.replace as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]);
     await user.click(await screen.findByRole('button', { name: /Sign in again/i }));
     expect(onSignInAgain).toHaveBeenCalled();

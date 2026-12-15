@@ -206,6 +206,44 @@ const denied = (result: Promise<unknown>) =>
   });
 
 describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
+  it('resolves TENANT business HTTP from the live tenant without requiring a school or trusting caller scope', async () => {
+    const registry = buildExecutionRegistry(
+      [catalogueEntry('GET /api/v1/widgets', { scope_kind: 'TENANT' })],
+      CONTROLLERS,
+    );
+    const request = attestedRequest(
+      {
+        query: { tenant_id: 'foreign', school_id: OTHER_SCHOOL },
+        body: { tenant_id: 'foreign' },
+      },
+      true,
+      { leafSchoolId: null, named: [] },
+    );
+    const resolved = await resolveExecutionBoundary(
+      registry,
+      WidgetsController.prototype.list,
+      request,
+    );
+    expect(resolved.definition.scope_kind).toBe('TENANT');
+    expect(resolved.identity.scope).toEqual({
+      kind: 'TENANT',
+      tenant_id: TENANT,
+    });
+    expect(resolved.channel).toBe('BFF_SESSION');
+    for (const principal of [
+      { tenantId: null },
+      { revoked: true },
+      { userActive: false },
+    ]) {
+      await denied(
+        resolveExecutionBoundary(
+          registry,
+          WidgetsController.prototype.list,
+          attestedRequest({}, true, principal),
+        ),
+      );
+    }
+  });
   it('INV-AUTHZ-170: first-school adapters are exact, publication-bound, and remain disabled without a signed admitted manifest', async () => {
     const controllers = discoverReleaseControllers([
       PlatformAdministratorInvitationsController,

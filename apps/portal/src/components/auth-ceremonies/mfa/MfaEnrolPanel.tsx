@@ -1,6 +1,6 @@
 /**
  * US-05.4 enrolment: name -> provider-owned TOTP enrolment -> one-time QR and
- * setup key -> challenge. The enrolment artifact (otpauth URI and the key in
+ * setup key -> pending-factor activation. The enrolment artifact (otpauth URI and the key in
  * it) lives only in this component's state, is shown once, and is discarded
  * as soon as the factor is verified, the set-up is cancelled or the panel
  * unmounts. It is never logged, stored, cached or put in a URL the app owns.
@@ -61,7 +61,7 @@ export function MfaEnrolPanel({ ceremony, mode, disabled = false, defaultName = 
 
   const verify = async (code: string): Promise<boolean> => {
     if (!enrolment) return false;
-    const outcome = await ceremony.challenge(enrolment.factorId, code);
+    const outcome = await ceremony.verify(enrolment.factorId, code);
     if (!outcome.ok) return false;
     const verified = { factorId: enrolment.factorId, name: enrolment.name };
     setEnrolment(null); // shown once: never again after verification
@@ -147,7 +147,7 @@ export function MfaEnrolPanel({ ceremony, mode, disabled = false, defaultName = 
         {MFA_MESSAGES.openInApp}
       </Link>
       <Typography sx={{ fontWeight: 500 }}>{MFA_MESSAGES.nextStep}</Typography>
-      <MfaChallengeForm busy={ceremony.pending === 'challenge'} disabled={disabled} error={errorText} onSubmit={verify} />
+      <MfaChallengeForm busy={ceremony.pending === 'verify'} disabled={disabled} error={errorText} onSubmit={verify} />
       <Button type="button" variant="text" color="inherit" onClick={() => void cancel()} disabled={ceremony.busy} sx={{ alignSelf: 'flex-start', minHeight: 48 }}>
         {MFA_MESSAGES.cancelEnrolment}
       </Button>

@@ -16,6 +16,7 @@ function fakeTransport(overrides: Partial<MfaTransport> = {}): MfaTransport & { 
   const calls: string[] = [];
   return {
     calls,
+    verify: vi.fn(async () => ({ status: 'VERIFIED' })),
     enroll: vi.fn(async (_n: string, intent: string) => {
       calls.push(intent);
       return { factor_id: 'factor-1', otpauth_uri: CANARY_URI };

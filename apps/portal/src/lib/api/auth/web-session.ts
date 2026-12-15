@@ -43,6 +43,9 @@ export {
   __resetWebSessionForTests,
 } from './web-session-core';
 import { currentCsrfToken } from './web-session-core';
+import { webSessionStatus } from './web-session-core';
+import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
+import { getBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { retryOnceWhenThrottled } from '../throttle-retry';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
 export async function requestRecovery(email: string): Promise<void> {
@@ -135,6 +138,20 @@ export const webSessionMfa = {
     }),
   replace: (factorId: string, replacementFactorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
+  verify: async (factorId: string, code: string, fetchImpl?: typeof fetch) => {
+    const result = await webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/verify',
+      body: { factor_ref: factorId, code },
+      csrf: currentCsrfToken(),
+      fetchImpl,
+    });
+    // The session client owns principal/proof adoption after handle rotation.
+    clearCsrfProof();
+    if (result.sessions_revoked) await getBffSessionClient().fenceFromDenial();
+    if (!result.sessions_revoked && !await webSessionStatus()) throw new WebSessionError('denied', 401);
+    return { ...result, reauthentication_required: result.sessions_revoked };
+  },
   remove: (factorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('remove', { factor_id: factorId }, intentId),
 };

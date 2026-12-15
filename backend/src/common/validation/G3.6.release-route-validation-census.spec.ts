@@ -232,7 +232,7 @@ describe('G3.6 release catalogue route census', () => {
       'BP-OPS-SIGNAL-001',
       'BP-LEARNER-ONBOARD-001',
       'BP-LEARNER-ONBOARD-BATCH-001',
-      'BP-IDENTITY-MFA-001',
+
       'BP-SESSION-ELEVATE-001',
       'BP-CRASH-EVENT-001',
     ]);

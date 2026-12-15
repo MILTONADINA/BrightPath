@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { custodianRun, scope } from '../practice/custodian-run.mjs';
+import { createOperator } from '../practice/custodian-stack.mjs';
+
+function fixture({ refused = '', missing = '' } = {}) {
+  const events = [], spawns = [], outputs = [], sensitive = [];
+  const env = { DATABASE_URL: 'postgres://test:test@db/postgres', SUPABASE_SERVICE_ROLE_KEY: 'test-key-1',
+    BFF_PORTAL_ORIGIN: 'https://practice.example' };
+  sensitive.push(...Object.values(env));
+  const entropy = n => Buffer.alloc(n, 1);
+  const http = async (url, options = {}) => {
+    const path = new URL(url).pathname;
+    const body = options.body ? JSON.parse(options.body) : {};
+    if (body.email) sensitive.push(body.email, body.password);
+    if (options.headers?.Authorization) sensitive.push(options.headers.Authorization);
+    let json;
+    if (path === '/admin/users') { events.push('account'); json = { id: 'subject-1' }; }
+    else if (path === '/token') json = { access_token: 'test-token-1' };
+    else if (path === '/factors') { events.push('factor'); json = { id: 'factor-1', totp: { secret: 'AAAA' } }; }
+    else if (path.endsWith('/challenge')) json = { id: 'challenge-1' };
+    else if (path.endsWith('/verify')) { events.push('verify'); json = {}; }
+    else if (path.endsWith('/login')) {
+      assert.ok(options.headers.Origin === env.BFF_PORTAL_ORIGIN && options.headers['Sec-Fetch-Site'] === 'same-origin');
+      json = { csrfToken: 'test-token-2' };
+    }
+    else if (path.endsWith('/mfa/factors')) {
+      assert.ok(options.headers['Sec-Fetch-Site'] === 'same-origin' && options.headers.Cookie);
+      events.push('readback'); json = { data: [{ factor_ref: missing === 'binding' ? 'other-binding' : 'binding-1' }] };
+    }
+    else throw new Error('unexpected fixture path');
+    sensitive.push('subject-1', 'factor-1', 'AAAA', 'binding-1', 'test-token-1', 'test-token-2', 'test-cookie-1', 'challenge-1');
+    return { ok: path !== refused, headers: { getSetCookie: () => missing === 'cookie' ? [] : ['__Host-bp_session=test-cookie-1; Secure'] },
+      json: async () => path === missing ? {} : json };
+  };
+  const bootstrap = async (argv, grantEnv, out) => {
+    events.push('grant');
+    sensitive.push(grantEnv.BP_BOOTSTRAP_CONFIRMATION);
+    assert.ok(grantEnv.NODE_ENV === 'production' && grantEnv.BRIGHTPATH_BOOTSTRAP_DATABASE_HOST === 'db');
+    assert.ok(argv.includes('--provider-factor-id'));
+    if (refused === 'grant') return 1;
+    out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-1');
+    if (missing !== 'grant') out('HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=binding-1');
+    return 0;
+  };
+  const transport = {
+    read: path => fs.readFileSync(path, 'utf8'),
+    spawn: async (cmd, argv, options) => {
+      spawns.push({ cmd, argv, options });
+      if (cmd === 'docker') {
+        const bundle = JSON.parse(options.input);
+        assert.ok(bundle.helper === fs.readFileSync(new URL('../practice/custodian-stack.mjs', import.meta.url), 'utf8'));
+        assert.ok(bundle.grant.includes('export async function runHostedBootstrap'));
+        assert.ok(!bundle.grant.includes("createRequire(import.meta.url)"));
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        new AsyncFunction(argv.at(-1));
+        try {
+          const account = await createOperator({ http, now: () => 0 }, env, bootstrap, entropy);
+          sensitive.push(...Object.values(account));
+          return { status: 0, stdout: JSON.stringify(account), stderr: 'test-key-1' };
+        } catch { return { status: 1, stdout: 'test-key-1', stderr: 'test-token-1' }; }
+      }
+      events.push('driver');
+      return { status: refused === 'driver' ? 1 : 0, stdout: 'test-key-1', stderr: 'test-token-1' };
+    },
+    ready: async () => { events.push('ready'); },
+    out: line => outputs.push(line), err: line => outputs.push(line),
+  };
+  return { transport, spawns, outputs, sensitive, events };
+}
+const safe = (text, f) => !f.sensitive.some(value => value && text.includes(value));
+const run = f => custodianRun(['preflight'], f.transport, { PATH: '/usr/bin', BP_PRACTICE_OPERATOR_EXTRA: 'test-token-1', CLOUD_SECRET: 'test-key-1' });
+
+test('INV-SEC-266 argv excludes generated inputs and stack secrets at every spawn', async () => {
+  const f = fixture();
+  assert.equal(await run(f), 0);
+  assert.ok(safe(JSON.stringify(f.spawns.map(s => [s.cmd, s.argv])), f), 'argv custody violated');
+  assert.equal(f.spawns.length, 2);
+});
+
+test('INV-SEC-266 filesystem write instrumentation observes no credential persistence', async () => {
+  const writes = [], originals = new Map();
+  const targets = [[fs, 'writeFileSync'], [fs, 'writeFile'], [fs, 'appendFileSync'], [fs, 'appendFile'],
+    [fs, 'createWriteStream'], [fs, 'writeSync'], [fs, 'write'], [fs.promises, 'writeFile'], [fs.promises, 'appendFile']];
+  for (const [object, name] of targets) {
+    originals.set(object === fs ? name : `promise-${name}`, object[name]);
+    object[name] = (...args) => { writes.push(args); throw new Error('filesystem write refused by test'); };
+  }
+  syncBuiltinESMExports();
+  try {
+    const f = fixture();
+    assert.equal(await run(f), 0);
+    assert.equal(writes.length, 0, 'custodian must not write any file');
+  } finally {
+    for (const [object, name] of targets) object[name] = originals.get(object === fs ? name : `promise-${name}`);
+    syncBuiltinESMExports();
+  }
+});
+
+test('INV-SEC-266 stdout and stderr never forward child output or exception text', async () => {
+  const captured = [], out = process.stdout.write, err = process.stderr.write;
+  process.stdout.write = chunk => { captured.push(String(chunk)); return true; };
+  process.stderr.write = chunk => { captured.push(String(chunk)); return true; };
+  const fixtures = [];
+  try {
+    for (const refused of ['', 'grant', 'driver']) {
+      const f = fixture({ refused }); fixtures.push(f);
+      f.transport.out = line => process.stdout.write(line);
+      f.transport.err = line => process.stderr.write(line);
+      assert.equal(await run(f), refused ? 1 : 0);
+    }
+    const f = fixture(); fixtures.push(f);
+    f.transport.spawn = () => { throw new Error('test-key-1'); };
+    f.transport.err = line => process.stderr.write(line);
+    assert.equal(await run(f), 1);
+  } finally { process.stdout.write = out; process.stderr.write = err; }
+  for (const f of fixtures) assert.ok(safe(captured.join('\n'), f), 'output custody violated');
+});
+
+test('INV-SEC-266 missing or refused step stops with fixed code before driver and never retries', async () => {
+  for (const missing of ['cookie', 'binding']) {
+    const f = fixture({ missing });
+    assert.equal(await run(f), 1);
+    assert.equal(f.spawns.length, 1);
+    assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
+  }
+  for (const prepared of [{ status: 0, stdout: '{}' }, { status: null, stdout: '' }]) {
+    const f = fixture();
+    f.transport.spawn = (...args) => { f.spawns.push(args); return prepared; };
+    assert.equal(await run(f), 1);
+    assert.equal(f.spawns.length, 1);
+    assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
+  }
+  for (const step of ['/admin/users', '/token', '/factors', '/factors/factor-1/challenge', '/factors/factor-1/verify',
+    'grant', '/api/v1/auth/web-session/login', '/api/v1/auth/web-session/mfa/factors']) {
+    for (const mode of ['refused', 'missing']) {
+      // Verification's empty success body is valid; refusal is still mandatory.
+      if (mode === 'missing' && (step.endsWith('/verify') || step.endsWith('/login'))) continue;
+      const f = fixture({ [mode]: step });
+      assert.equal(await run(f), 1);
+      assert.equal(f.spawns.length, 1);
+      assert.equal(f.events.includes('driver'), false);
+      assert.equal(f.events.filter(e => e === 'account').length, 1);
+      assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
+    }
+  }
+});
+
+test('INV-SEC-266 runner scope matches constants read from frozen rehearsal source', async () => {
+  const source = fs.readFileSync(new URL('../practice/rehearsal.mjs', import.meta.url), 'utf8');
+  const project = /^const project = '([^']+)';$/m.exec(source)[1];
+  const runDir = /^const allowedRun = '([^']+)';$/m.exec(source)[1];
+  const f = fixture();
+  assert.equal(await run(f), 0);
+  const [docker, driver] = f.spawns;
+  assert.equal(docker.argv[docker.argv.indexOf('--project-name') + 1], project);
+  assert.equal(docker.argv[docker.argv.indexOf('--file') + 1], `${runDir}/compose.json`);
+  assert.equal(docker.options.cwd, `${runDir}/repo`);
+  assert.deepEqual(driver.argv, ['deploy/selfhost/practice/rehearsal.mjs', runDir, 'preflight']);
+  assert.equal(driver.options.cwd, `${runDir}/repo`);
+  assert.throws(() => scope(''), /PRACTICE_CUSTODIAN_REFUSED/);
+});
+
+test('INV-SEC-266 account factor verification grant readback boot driver order and exactly five env names', async () => {
+  const f = fixture();
+  assert.equal(await run(f), 0);
+  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'readback', 'ready', 'driver']);
+  const actual = Object.keys(f.spawns[1].options.env).filter(n => n !== 'PATH');
+  const expected = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'].map(n => `BP_PRACTICE_OPERATOR_${n}`);
+  assert.deepEqual(actual.sort(), expected.sort());
+  assert.deepEqual(Object.keys(f.spawns[0].options.env), ['PATH']);
+  assert.ok(Object.values(f.spawns[1].options.env).filter(v => v !== '/usr/bin').every(v => f.sensitive.includes(v)));
+});
+
+test('INV-SEC-266 invalid action and unavailable stack settings fail closed without effects', async () => {
+  const f = fixture();
+  assert.equal(await custodianRun(['not-an-action'], f.transport), 1);
+  assert.equal(f.spawns.length, 0);
+  await assert.rejects(createOperator({ http: () => assert.fail('no http allowed') }, {}, () => assert.fail('no grant allowed')), /PRACTICE_CUSTODIAN_REFUSED/);
+});

@@ -1,0 +1,5 @@
+# PRACTICE ONLY: temporary first-account/factor readback before production boot.
+services:
+  backend:
+    environment:
+      NODE_ENV: development

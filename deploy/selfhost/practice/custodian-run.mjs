@@ -1,0 +1,86 @@
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { resolve, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createInterface } from 'node:readline/promises';
+
+export const names = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'];
+const actions = ['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'];
+const refused = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
+export function scope(source) {
+  const project = /^const project = '([^']+)';$/m.exec(source)?.[1];
+  const run = /^const allowedRun = '([^']+)';$/m.exec(source)?.[1];
+  if (!project || !run) refused();
+  return { project, run, cwd: join(run, 'repo') };
+}
+const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+
+export function nativeTransport() {
+  return {
+    read: path => readFileSync(path, 'utf8'),
+    spawn: (cmd, argv, options) => spawnSync(cmd, argv, { ...options, encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'], timeout: 30 * 60 * 1000, maxBuffer: 16 * 1024 * 1024 }),
+    ready: async () => {
+      const input = createInterface({ input: process.stdin, output: process.stdout, terminal: false });
+      try { if (await input.question('PRACTICE_CUSTODIAN_READY production_boot=required type=continue\n') !== 'continue') refused(); }
+      finally { input.close(); }
+    },
+    out: line => process.stdout.write(`${line}\n`),
+    err: line => process.stderr.write(`${line}\n`),
+  };
+}
+
+export async function custodianRun(requested, t = nativeTransport(), env = process.env) {
+  try {
+    if (!requested.length || requested.some(a => !actions.includes(a))) refused();
+    const pinned = scope(t.read(new URL('./rehearsal.mjs', import.meta.url)));
+    // Static source only, never private captures or env files. The runtime image
+    // has dist + pg but no scripts; send the frozen CLI modules through stdin.
+    const factorSource = t.read(new URL('../../../backend/scripts/bootstrap-hosted-factor.mjs', import.meta.url));
+    const grantSource = t.read(new URL('../../../backend/scripts/bootstrap-hosted-operator.mjs', import.meta.url))
+      .replace("createRequire(import.meta.url)", "createRequire('/app/package.json')")
+      .replace("'./bootstrap-hosted-factor.mjs'", JSON.stringify(moduleUrl(factorSource)));
+    const helper = t.read(new URL('./custodian-stack.mjs', import.meta.url));
+    const program = `let raw='';for await(const b of process.stdin)raw+=b;
+try {
+ const p=JSON.parse(raw), url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+ const {createOperator}=await import(url(p.helper));
+ const {runHostedBootstrap}=await import(url(p.grant));
+ const {createRequire}=await import('node:module');const require=createRequire('/app/package.json');
+ const bootstrap=(argv,env,out)=>runHostedBootstrap(argv,{env,out,err:()=>{},
+ platformOperations:()=>require('/app/dist/auth/role-grants/first-school-role.catalogue').ROLE_CAPABILITIES.platform_operator,
+ releaseOwnerOperations:()=>require('/app/dist/auth/role-grants/release-owner-grant.helper').RELEASE_OWNER_OPERATIONS,
+ connect:async connectionString=>{const {Client}=require('pg');const c=new Client({connectionString,connectionTimeoutMillis:10000,statement_timeout:30000});await c.connect();return {query:(s,v)=>c.query(s,v),close:()=>c.end()};}});
+ const http=(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(20000),redirect:'error'});
+ const account=await createOperator({http,now:()=>Date.now()},process.env,bootstrap);
+ process.stdout.write(JSON.stringify(account));
+} catch {process.stderr.write('PRACTICE_CUSTODIAN_REFUSED\\n');process.exitCode=1;}`;
+    // Minimal inherited environment: no unrelated host credentials reach Docker
+    // or rehearsal. Operator values exist only in the private pipe and child env.
+    const baseEnv = Object.fromEntries(['PATH', 'HOME', 'DOCKER_HOST', 'DOCKER_CONTEXT'].filter(n => env[n]).map(n => [n, env[n]]));
+    const prepared = await t.spawn('docker', ['compose', '--env-file', '/dev/null', '--project-name', pinned.project,
+      '--file', join(pinned.run, 'compose.json'), 'exec', '-T', 'backend', 'node', '--input-type=module', '-e', program], {
+      cwd: pinned.cwd, env: baseEnv, input: JSON.stringify({ helper, grant: grantSource }) });
+    if (prepared.status !== 0) refused();
+    const account = JSON.parse(prepared.stdout);
+    if (names.some(n => typeof account[n] !== 'string' || !account[n]) || Object.keys(account).length !== names.length) refused();
+    const childEnv = { ...baseEnv, ...Object.fromEntries(names.map(n => [`BP_PRACTICE_OPERATOR_${n}`, account[n]])) };
+    t.out('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed');
+    await t.ready();
+    for (const action of requested) {
+      const driver = await t.spawn('node', ['deploy/selfhost/practice/rehearsal.mjs', pinned.run, action], {
+        cwd: pinned.cwd, env: childEnv });
+      // Child output is untrusted. Never forward it, including failures.
+      if (driver.status !== 0) refused();
+      t.out(`PRACTICE_CUSTODIAN_DRIVER action=${action} status=complete`);
+    }
+    return 0;
+  } catch {
+    // No exception text, child output, provider response or generated input.
+    t.err('PRACTICE_CUSTODIAN_REFUSED');
+    return 1;
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  process.exitCode = await custodianRun(process.argv.slice(2));
+}

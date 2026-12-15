@@ -7,6 +7,10 @@
  * deployment-target kinds. Signed TEST receipts only (in-memory keys).
  */
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
 import { responseFixture } from './testing/response-evidence.fixtures';
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
@@ -46,6 +50,7 @@ function world(
   target: DeploymentTarget,
   subject: { cohort_id: string | null; state: ReleaseActivationState },
   response = responseFixture(target),
+  cohortStore: 'present' | 'missing-revision' | 'missing-members' = 'present',
 ) {
   const key = deploymentTargetKey(target);
   const baselineBody = testBaselineBody(ART, { target });
@@ -125,6 +130,51 @@ function world(
       },
     },
     release_authority_key_revocations: { findMany: async () => [] },
+    release_authority_cohort_revisions: {
+      findFirst: async () =>
+        cohortStore === 'missing-revision' || !subjectBody.cohort
+          ? null
+          : {
+              target_key: key,
+              cohort_id: subjectBody.cohort.cohort_id,
+              revision: subjectBody.cohort.revision,
+              membership_digest: sha256Digest(
+                canonicalJson([
+                  {
+                    tenant_id:
+                      subjectBody.scope.kind === 'PUBLICATION'
+                        ? null
+                        : subjectBody.scope.tenant_id,
+                    school_id:
+                      subjectBody.scope.kind === 'SCHOOL'
+                        ? subjectBody.scope.leaf_school_id
+                        : null,
+                  },
+                ]),
+              ),
+            },
+    },
+    release_authority_cohort_assignments: {
+      findMany: async () =>
+        cohortStore === 'missing-members' ||
+        !subjectBody.cohort ||
+        subjectBody.scope.kind === 'PUBLICATION'
+          ? []
+          : [
+              {
+                target_key: key,
+                cohort_id: subjectBody.cohort.cohort_id,
+                revision: subjectBody.cohort.revision,
+                tenant_id: subjectBody.scope.tenant_id,
+                school_id:
+                  subjectBody.scope.kind === 'SCHOOL'
+                    ? subjectBody.scope.leaf_school_id
+                    : null,
+                effective_from: new Date('2026-06-01T00:00:00Z'),
+                effective_to: new Date('9999-12-31T00:00:00Z'),
+              },
+            ],
+    },
     release_authority_audit: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
         db.audit += 1;
@@ -304,6 +354,42 @@ describe.each(TARGETS.map((t) => [deploymentTargetKey(t), t] as const))(
           )
         ).outcome,
       ).toBe('COMMITTED');
+    });
+
+    it.each(['missing-revision', 'missing-members'] as const)(
+      'a cohort with %s receives a typed refusal without changing fence/audit',
+      async (missing) => {
+        const w = world(
+          target,
+          { cohort_id: 'pilot', state: 'DISABLED' },
+          responseFixture(target),
+          missing,
+        );
+        expect(
+          await w.store.transition(
+            request(
+              w,
+              'DISABLED',
+              'STAGED',
+              receiptFor(w, 'DISABLED', 'STAGED'),
+            ),
+            POLICY,
+          ),
+        ).toEqual({ outcome: 'REFUSED', code: 'TAGGED_SCOPE_MISMATCH' });
+        expect(w.db).toEqual({ generation: 0n, audit: 0 });
+      },
+    );
+
+    it('a publication contract cannot authorize cohort staging', async () => {
+      const w = world(target, { cohort_id: 'pilot', state: 'DISABLED' });
+      expect(
+        await w.store.transition(
+          request(w, 'DISABLED', 'STAGED', receiptFor(w, 'DISABLED', 'STAGED')),
+          POLICY,
+          w.contract,
+        ),
+      ).toEqual({ outcome: 'REFUSED', code: 'TAGGED_SCOPE_MISMATCH' });
+      expect(w.db).toEqual({ generation: 0n, audit: 0 });
     });
   },
 );

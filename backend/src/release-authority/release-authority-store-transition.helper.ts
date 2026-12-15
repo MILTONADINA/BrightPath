@@ -17,6 +17,7 @@ import { profileEvidenceFindings } from './profile-evidence-admission.helper';
 import {
   canonicalJson,
   isPlainObject,
+  sha256Digest,
 } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
@@ -172,6 +173,8 @@ export async function commitTransition(
         target_key: req.target_key,
         cohort_id: body.cohort.cohort_id,
         revision: body.cohort.revision,
+        tenant_id: scope.tenant_id,
+        school_id: scope.kind === 'SCHOOL' ? scope.leaf_school_id : null,
         effective_from: { lte: now },
         effective_to: { gt: now },
       },
@@ -180,12 +183,11 @@ export async function commitTransition(
     if (
       members.length === 0 ||
       members.length > 1000 ||
-      members.some(
-        (m) =>
-          m.tenant_id !== scope.tenant_id ||
-          m.school_id !==
-            (scope.kind === 'SCHOOL' ? scope.leaf_school_id : null),
-      )
+      sha256Digest(
+        canonicalJson(
+          members.map(({ tenant_id, school_id }) => ({ tenant_id, school_id })),
+        ),
+      ) !== revision.membership_digest
     )
       throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
   }

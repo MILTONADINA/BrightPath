@@ -10028,6 +10028,15 @@ root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED
 precede invitation/setup. Every control act needs fresh readable intent and
 HTTP 200 intent read-back before the next act. The signed profile's exact ids
 and signed cohort membership bind staging; a different school MUST refuse.
+The staging assignments read MUST predicate `tenant_id` with the signed scope
+and `school_id` with its leaf school for SCHOOL or null for TENANT. The
+canonical membership bytes reconstructed from those rows using `canonicalJson`
+MUST hash with `sha256Digest` to the committed revision's `membership_digest`.
+An empty, oversized or digest-mismatched set MUST refuse with
+`TAGGED_SCOPE_MISMATCH`, without an audit or activation write. In particular,
+another tenant's or school's committed member MUST refuse even though the
+predicated read cannot return that member; unscoped reads are not an exclusivity
+proof.
 New schools do not change boot policy, its digest or the trusted PUBLICATION
 baseline and require no boot re-installation or restart.
 
@@ -10041,6 +10050,9 @@ driver-minted intent whose lookup step-up the served prerequisite binding
 refuses; a control act sent before an unreadable intent is refused; staging
 school A for school B's membership; signing placeholder school ids before
 provisioning; or losing baseline trust after admitting another school's profile.
+It is also falsified by staging school A when its committed revision contains
+school A plus another school or tenant, or by reading assignments without the
+signed tenant and school predicates.
 
 **Why:** A publication contract must not donate reviewed evidence or authority to
 a different school scope; canonical selection also prevents key-order ambiguity.
@@ -10057,6 +10069,10 @@ bootstrap behavior),
 (six generated PUBLICATION operations; every read-back receipt intent passes
 the served lookup binding) and `deploy/selfhost/tests/publication-driver.test.mjs`
 (readable minted intents; an unreadable intent stops before any control act).
+`backend/src/release-authority/profile-kind-staging.repo-contract.test.ts`
+proves exact single-member staging and refusal of other-school-only,
+extra-school and extra-tenant committed membership; removing the digest
+comparison MUST make the extra-member cases fail.
 
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 

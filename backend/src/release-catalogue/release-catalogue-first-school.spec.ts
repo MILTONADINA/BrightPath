@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Reflector } from '@nestjs/core';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
@@ -40,6 +42,11 @@ it('BP-LEARNER-ONBOARD-AC-001 has one exact scoped, idempotent business mapping'
     semantic_digest: 'sem.v1:learner.onboard.create',
   });
   expect(validateCatalogueEntry(entries[0])).toEqual([]);
+  const unmappedBindings = readFileSync(
+    join(__dirname, '..', '..', 'release-catalogue-unmapped.baseline'),
+    'utf8',
+  ).split('\n');
+  expect(unmappedBindings).not.toContain(binding);
   expect(handlerBindings(LearnerOnboardController, handler)).toEqual([binding]);
   expect(new Reflector().get(SCHOOL_CAPABILITY_KEY, handler)).toEqual([
     'BP-LEARNER-ONBOARD-001',

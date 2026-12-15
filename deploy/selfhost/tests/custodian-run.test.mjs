@@ -24,11 +24,7 @@ function fixture({ refused = '', missing = '' } = {}) {
     else if (path.endsWith('/verify')) { events.push('verify'); json = {}; }
     else if (path.endsWith('/login')) {
       assert.ok(options.headers.Origin === env.BFF_PORTAL_ORIGIN && options.headers['Sec-Fetch-Site'] === 'same-origin');
-      json = { csrfToken: 'test-token-2' };
-    }
-    else if (path.endsWith('/mfa/factors')) {
-      assert.ok(options.headers['Sec-Fetch-Site'] === 'same-origin' && options.headers.Cookie);
-      events.push('readback'); json = { data: [{ factor_ref: missing === 'binding' ? 'other-binding' : 'binding-1' }] };
+      events.push('login'); json = { csrfToken: 'test-token-2' };
     }
     else throw new Error('unexpected fixture path');
     sensitive.push('subject-1', 'factor-1', 'AAAA', 'binding-1', 'test-token-1', 'test-token-2', 'test-cookie-1', 'challenge-1');
@@ -120,7 +116,7 @@ test('INV-SEC-266 stdout and stderr never forward child output or exception text
 });
 
 test('INV-SEC-266 missing or refused step stops with fixed code before driver and never retries', async () => {
-  for (const missing of ['cookie', 'binding']) {
+  for (const missing of ['cookie']) {
     const f = fixture({ missing });
     assert.equal(await run(f), 1);
     assert.equal(f.spawns.length, 1);
@@ -134,7 +130,7 @@ test('INV-SEC-266 missing or refused step stops with fixed code before driver an
     assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
   }
   for (const step of ['/admin/users', '/token', '/factors', '/factors/factor-1/challenge', '/factors/factor-1/verify',
-    'grant', '/api/v1/auth/web-session/login', '/api/v1/auth/web-session/mfa/factors']) {
+    'grant', '/api/v1/auth/web-session/login']) {
     for (const mode of ['refused', 'missing']) {
       // Verification's empty success body is valid; refusal is still mandatory.
       if (mode === 'missing' && (step.endsWith('/verify') || step.endsWith('/login'))) continue;
@@ -163,10 +159,12 @@ test('INV-SEC-266 runner scope matches constants read from frozen rehearsal sour
   assert.throws(() => scope(''), /PRACTICE_CUSTODIAN_REFUSED/);
 });
 
-test('INV-SEC-266 account factor verification grant readback boot driver order and exactly five env names', async () => {
+test('INV-SEC-266 account factor verification grant binding login boot driver order and exactly five env names', async () => {
   const f = fixture();
   assert.equal(await run(f), 0);
-  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'readback', 'ready', 'driver']);
+  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'login', 'ready', 'driver']);
+  // No release image serves the factor-list route: the reference is the grant's bound binding.
+  assert.equal(f.spawns[1].options.env.BP_PRACTICE_OPERATOR_FACTOR_REF, 'binding-1');
   const actual = Object.keys(f.spawns[1].options.env).filter(n => n !== 'PATH');
   const expected = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'].map(n => `BP_PRACTICE_OPERATOR_${n}`);
   assert.deepEqual(actual.sort(), expected.sort());

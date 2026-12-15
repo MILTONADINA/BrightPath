@@ -8,12 +8,17 @@
 // or prints them; an in-process caller (a test) receives them in `keys` and signs with them.
 //
 // Plain CommonJS so jest (CommonJS) and the ESM CLI both load it; the backend modules are passed in (`b`).
-const { generateKeyPairSync, randomBytes, sign } = require('node:crypto');
+const { createHash, generateKeyPairSync, randomBytes, sign } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+// A lookup step-up binds the intent id itself as its idempotency key, and the
+// server accepts only sha256:<64 hex> keys (prerequisiteBinding), so every
+// intent id the driver reads back must already have that shape.
+const readableIntent = (label) => `sha256:${createHash('sha256').update(label).digest('hex')}`;
 
 const STANDIN_LABEL =
   'PRACTICE STAND-IN for the owner profile-admission and cohort acts (OPEN-8 undecided). ' +
@@ -278,6 +283,11 @@ function buildPracticeRoot(args, b, output) {
   const publicationRequirements = [
     'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
     'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
+    // PRACTICE-PUBLICATION-SCOPE-A1: the section 13 path also needs the
+    // operator's unbound PLATFORM_ROLE_GRANT step-up. The operator is a platform
+    // principal with no tenant, so only PUBLICATION applies to it; the invitee's
+    // session status comes from the SCHOOL cohort its school is assigned to.
+    'auth.bff.web_session_elevate',
   ];
   let publicationRows = [];
   if (publicationMode) {
@@ -462,7 +472,7 @@ function buildPracticeRoot(args, b, output) {
         const widening = {
           schema: b.ownerReceipt.OWNER_RECEIPT_SCHEMA, action: 'WIDEN', target_key: targetKey,
           manifest_digest: b.manifest.manifestDigest(publication), from_state: from, to_state: to,
-          intent_id: `practice-publication-${act}-${args.instance}`, issued_at: valid.effective_from, expires_at: valid.effective_to,
+          intent_id: readableIntent(`practice-publication-${act}-${args.instance}`), issued_at: valid.effective_from, expires_at: valid.effective_to,
         };
         runtimeFiles[`publication-widen-${act}.signed.json`] = envelope(b, widening, [root]);
       }
@@ -492,7 +502,7 @@ function buildPracticeRoot(args, b, output) {
       manifest_digest: b.manifest.manifestDigest(body),
       from_state: 'DISABLED',
       to_state: 'STAGED',
-      intent_id: `practice-stage-${args.instance}`,
+      intent_id: readableIntent(`practice-stage-${args.instance}`),
       issued_at: valid.effective_from,
       expires_at: valid.effective_to,
     };

@@ -44,8 +44,9 @@ Two lanes:
   authorized owner, NOT actions authorized for this rehearsal.
 
 Application migration replay requires explicit authorization for the exact
-throwaway database. The 2026-12-10 third rehearsal authorizes step 5 on its own
-`bp-job-rehearsal3-` project only; the earlier rehearsal did not. This never
+throwaway database. A practice rehearsal authorizes step 5 on its own pinned
+practice project `bp-job-p-92b7` only (the 2026-12-10 third rehearsal used the
+retired `bp-job-rehearsal3-` pattern; the earlier rehearsal had none). This never
 authorizes a shared-stack reset or a live migration. In-process repository tests
 are diagnostic fixtures, never completion of step 5.
 
@@ -95,9 +96,19 @@ write.
 
 ```sh
 set +x
-export RUN="$(mktemp -d /Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal3-XXXXXX)"
-chmod 700 "$RUN"
+export RUN=/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora
+mkdir -m 700 "$RUN"
 ```
+
+The folder and Compose project are pinned: Appendix A, the practice driver
+(`deploy/selfhost/practice/rehearsal.mjs`) and the custodian accept only this
+folder and `bp-job-p-92b7`. `mkdir` refuses an existing folder: a rehearsal from
+zero first tears down the previous run (step 16) and moves its folder to the
+Trash. Put the source clone at `$RUN/repo`. On Docker Desktop for macOS, a file
+bind of a freshly created folder can fail with `stat ...: operation not
+permitted` until the folder has been mounted once; mounting the directory
+read-only in a throwaway container first is an environment step, not a product
+failure.
 
 Using a file editor or the agent file tool, save Appendix A verbatim as
 `$RUN/rehearsal.mjs` (not in the repository). Then:
@@ -107,10 +118,10 @@ node "$RUN/rehearsal.mjs" "$RUN" init
 ```
 
 Expected line:
-`REHEARSAL_INITIALIZED project=bp-job-rehearsal3-... proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
+`REHEARSAL_INITIALIZED project=bp-job-p-92b7 proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
 Each port is free when selected and above 20000; neither 19443 nor staging A
 ports can be selected. A later bind collision is a failure: tear down this
-project and allocate a new directory, never stop another service. Named volumes
+project and start again from zero, never stop another service. Named volumes
 and networks carry this exact project prefix; no database/storage bind directory
 is reused. No external network, tunnel, shared stack or global prune is used.
 
@@ -840,10 +851,11 @@ select only the exact matching scope: no merge, trial or fallback.
 For practice, generate with `--profile-contract-set publication-school` and
 `--boot-policy v3` (v2 also supports the set). The non-boot
 `publication-profile.signed.json` follows the boot baseline's sequence and
-digest, enables exactly sign-in/refresh/logout plus invitation issue and
-setup-complete, and has signed generation-time PUBLICATION stage/enable WIDEN
-receipts. `school-profile.signed.json` follows that PUBLICATION manifest and
-contains all five PUBLICATION operations plus its SCHOOL operations. Its only
+digest, enables exactly sign-in/refresh/logout, invitation issue,
+setup-complete and the web-session step-up, and has signed generation-time
+PUBLICATION stage/enable WIDEN receipts with readable intent ids.
+`school-profile.signed.json` follows that PUBLICATION manifest and contains all
+six PUBLICATION operations plus its SCHOOL operations. Its only
 WIDEN receipt is `school-widen.signed.json`: DISABLED -> STAGED.
 
 Admit the non-boot PUBLICATION manifest DISABLED, STAGE it, terminalize the old
@@ -869,7 +881,11 @@ Subcommands are `admit-artifact` (later artifacts; the boot artifact is already
 admitted), `publication`, `cohort`, `provision-onboard`, and the ordered
 `sections-12-14` continuation. A refused control act stops dependent work;
 never retry an ambiguous creation with a new intent. Intent readback is served
-and separately elevated. Only method/path/status/code are logged. Real-target
+and separately elevated. Its step-up binds the intent id itself as the
+idempotency key, and the server accepts only `sha256:<64 lowercase hex>` keys:
+every intent id that will be read back, including the intent id written into a
+real-target owner WIDEN receipt, MUST have that shape. The driver refuses any
+other intent before the control act. Only method/path/status/code are logged. Real-target
 owner signing, acceptance and credential custody are unchanged.
 
 The exact currently served paths are `POST /api/v1/auth/web-session/login`,
@@ -955,9 +971,13 @@ subscription tier is granted by this runbook.
 
 ## 13. First-school administrator invitation, setup-complete acceptance and sign-in
 
-Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST):
-the non-boot PUBLICATION profile is limited to the exact-three baseline plus
-`identity.platform_administrator.invitation_issue` and setup-complete. Recovery
+Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST),
+amended by PRACTICE-PUBLICATION-SCOPE-A1 (2026-12-15): the non-boot PUBLICATION
+profile is limited to the exact-three baseline plus
+`identity.platform_administrator.invitation_issue`, setup-complete and the
+web-session step-up (the operator's PLATFORM_ROLE_GRANT step-up before the
+invitation is outside the control-plane prerequisite bindings). The invitee's
+session status comes from the SCHOOL cohort its school is assigned to. Recovery
 start, recovery complete and `identity.principal.bind` remain unlisted and
 refused; section 13 does not call the separate accept route. This decision
 adds no catalogue entries, adapters or backend authority. Real-target owner
@@ -1128,7 +1148,10 @@ material. Narrow/disable/recovery follow signed release transitions;
 wider/re-enable needs its fresh root owner receipt. For a function target alias
 rollback does not restore active cron configuration. An incompatible database
 requires owner-reviewed forward recovery or a separate restored target, not this
-worker's destructive restore.
+worker's destructive restore. A first deployment from an empty project has no
+prior compatible artifact, root or schedule: record rollback there as not
+applicable (no earlier release exists), never as a pass; the restore drill above
+is the recovery evidence for that run.
 
 ## 16. Always stop and delete ONLY this throwaway project's volumes
 
@@ -1214,12 +1237,13 @@ import { parseEnv } from 'node:util';
 const repo = process.cwd(),
   run = resolve(process.argv[2]),
   action = process.argv[3];
-const project = basename(run).toLowerCase();
+// One pinned practice stack: the same folder and Compose project as
+// deploy/selfhost/practice/rehearsal.mjs and custodian-run.mjs.
+const project = 'bp-job-p-92b7';
 if (
-  !run.startsWith(
-    '/Users/milto/Projects/BrightPath-runtime/work/bp-job-rehearsal3-'
-  ) ||
-  !/^bp-job-rehearsal3-[a-z0-9-]+$/.test(project) ||
+  basename(run) !== 'bp-job-p-92b7e80ed9-IHIora' ||
+  run !==
+    '/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora' ||
   run.startsWith(repo + '/')
 )
   throw new Error('REHEARSAL_SCOPE_REFUSED');
@@ -2293,6 +2317,8 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '20000000-0000-4000-8000-000000000001',
     '--boot-policy',
     'v3',
+    '--profile-contract-set',
+    'publication-school',
     '--artifact-root',
     '/app/dist',
     '--response-proof-script',

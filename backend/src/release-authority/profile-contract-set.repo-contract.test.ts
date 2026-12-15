@@ -11,10 +11,11 @@ import {
   selectProfileContract,
 } from './profile-contract-set.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import { prerequisiteBinding } from './control-plane-prerequisite-binding.helper';
 import type { ProfileManifestBody } from './release-authority.types';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
-it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operations and their containing SCHOOL cohort without recovery or bind', () => {
+it('INV-SEC-265 generator emits two valid exact scopes, the six PUBLICATION operations of the section 13 path and their containing SCHOOL cohort without recovery or bind', () => {
   const p = generatePractice(
     'practice-contract-set',
     'practice-local',
@@ -40,6 +41,9 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     'auth.bff.web_session_logout',
     'identity.platform_administrator.invitation_issue',
     'auth.bff.setup_complete',
+    // PRACTICE-PUBLICATION-SCOPE-A1: the operator's unbound PLATFORM_ROLE_GRANT
+    // step-up has no other admitting rule (a platform principal has no tenant).
+    'auth.bff.web_session_elevate',
   ].map((id) => {
     const entry = RELEASE_CATALOGUE_ENTRIES.find(
       (e) => e.catalogue_operation_id === id,
@@ -130,3 +134,32 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     'INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both',
   );
 }, 120_000);
+
+it('INV-SEC-265 every receipt intent the practice driver reads back passes the served lookup step-up binding', () => {
+  const p = generatePractice(
+    'practice-readable-intents',
+    'practice-local',
+    true,
+    true,
+  );
+  for (const name of [
+    'publication-widen-stage',
+    'publication-widen-enable',
+    'school-widen',
+  ]) {
+    const { intent_id } = (
+      JSON.parse(readFileSync(join(p.dir, `${name}.signed.json`), 'utf8')) as {
+        body: { intent_id: string };
+      }
+    ).body;
+    // The served lookup binds the intent id itself as its idempotency key.
+    expect(
+      prerequisiteBinding({
+        bound_operation: 'control-plane:release-authority.lookup',
+        purpose: 'PLATFORM_RELEASE_CONTROL',
+        idempotency_key: intent_id,
+        evidence_digest: sha256Digest(intent_id),
+      }),
+    ).not.toBeNull();
+  }
+});

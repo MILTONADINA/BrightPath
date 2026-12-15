@@ -169,15 +169,16 @@ parsing. Each candidate selects exactly its canonical scope, without merge or
 fallback. `runtime_inputs.baseline_contract` stays a single bootstrap contract.
 The policy pins both contract files and the baseline content digest.
 
-For a five-operation non-boot PUBLICATION baseline plus a SCHOOL cohort, ship
+For a non-boot PUBLICATION baseline plus a SCHOOL cohort, ship
 the complete PUBLICATION and SCHOOL contracts together. The PUBLICATION
 manifest follows the exact-three boot baseline; the SCHOOL cohort follows that
-PUBLICATION manifest and contains its five PUBLICATION operations. Through
+PUBLICATION manifest and contains every PUBLICATION operation. Through
 served release-control only: PUBLICATION DISABLED -> STAGED, terminalize the
 old baseline with the authorized owner act, then PUBLICATION STAGED -> ENABLED;
 SCHOOL DISABLED -> STAGED only. The cohort never leaves STAGED. Keep the boot
 baseline bytes unchanged, and obtain independent owner signatures for each
-non-boot manifest and required WIDEN receipt. Practice-only generation-time
+non-boot manifest and required WIDEN receipt. A WIDEN receipt's `intent_id` must
+be `sha256:<64 lowercase hex>`, or its outcome can never be read back. Practice-only generation-time
 signatures are not real-target owner approval.
 Protect and ship `profile-contract.json`, `baseline-contract.json` and the
 separately signed `baseline-profile.json` beside the five public files below.

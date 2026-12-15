@@ -64,11 +64,9 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   if (!login.ok) refuse();
   const cookie = login.headers.getSetCookie().find(c => c.startsWith('__Host-bp_session='))?.split(';')[0];
   if (!present(cookie)) refuse();
-  const factors = await t.http('http://127.0.0.1:3000/api/v1/auth/web-session/mfa/factors', {
-    headers: { ...browser, Cookie: cookie } });
-  if (!factors.ok) refuse();
-  const json = await factors.json();
-  const list = json.data ?? json;
-  if (!Array.isArray(list) || list.length !== 1 || list[0]?.factor_ref !== binding) refuse();
-  return { EMAIL, PASSWORD, SUBJECT, FACTOR_REF: list[0].factor_ref, TOTP_KEY };
+  // The web-session factor reference is the grant's bound binding id. No release
+  // image serves GET /auth/web-session/mfa/factors (it has no release-catalogue
+  // entry, so the build removes the route); the driver's first step-up checks
+  // this reference against the account's active bindings and fails closed.
+  return { EMAIL, PASSWORD, SUBJECT, FACTOR_REF: binding, TOTP_KEY };
 }

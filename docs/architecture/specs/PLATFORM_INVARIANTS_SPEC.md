@@ -10006,12 +10006,28 @@ or any malformed set MUST refuse boot. The external digest pin covers the exact
 file bytes and is checked before parsing. Bootstrap baseline-contract inputs and
 the exact three-operation bootstrap baseline remain unchanged.
 
+The practice non-boot PUBLICATION profile MUST enable every operation the
+runbook section 13 first-school path calls that no other rule admits: the
+exact-three baseline, `identity.platform_administrator.invitation_issue`,
+setup-complete and the operator's unbound PLATFORM_ROLE_GRANT web-session
+step-up (outside the control-plane prerequisite bindings; a platform principal
+has no tenant, so only PUBLICATION applies to it). The invitee's session status
+is admitted by the SCHOOL cohort its school is assigned to, never by widening
+PUBLICATION. Every intent id the
+practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
+`sha256:<64 lowercase hex>`: the served lookup binds the intent id itself as its
+step-up idempotency key, and the prerequisite binding accepts only that shape.
+The driver MUST check the shape before any control act, so no effect is
+committed whose outcome cannot be read back.
+
 **Falsified by:** accepting an empty set, wrong schema, extension field or two
 scopes differing only in JSON key order; selecting the first contract regardless
 of scope; admitting a SCHOOL cohort using evidence or bindings available only in
 the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
-both the five-operation non-boot PUBLICATION baseline and its containing SCHOOL
-cohort with their respective complete contracts.
+both the six-operation non-boot PUBLICATION baseline and its containing SCHOOL
+cohort with their respective complete contracts; a generated WIDEN receipt or
+driver-minted intent whose lookup step-up the served prerequisite binding
+refuses; or a control act sent before an unreadable intent is refused.
 
 **Why:** A publication contract must not donate reviewed evidence or authority to
 a different school scope; canonical selection also prevents key-order ambiguity.
@@ -10020,8 +10036,12 @@ a different school scope; canonical selection also prevents key-order ambiguity.
 `backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,
 containment, no borrowing, boot refusals and pin-before-parse),
 `backend/src/release-authority/boot-runtime-bootstrap.spec.ts` (unchanged
-bootstrap behavior), and
-`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier).
+bootstrap behavior),
+`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier),
+`backend/src/release-authority/profile-contract-set.repo-contract.test.ts`
+(six generated PUBLICATION operations; every read-back receipt intent passes
+the served lookup binding) and `deploy/selfhost/tests/publication-driver.test.mjs`
+(readable minted intents; an unreadable intent stops before any control act).
 
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 
@@ -10034,8 +10054,9 @@ its stack helper and its rehearsal child processes.
 only through process memory, private pipes and the intended child's environment;
 never through OS argv, files, logs or the transcript. It MUST create a fresh
 provider account, enrol and verify exactly one provider TOTP factor, obtain the
-canonical hosted grant, and read back the bound web-session factor reference
-before spawning rehearsal. The run directory, cwd and compose project MUST be
+canonical hosted grant, take the web-session factor reference from that grant's
+bound binding (no release image serves the factor-list route), and complete one
+browser-shaped sign-in before spawning rehearsal. The run directory, cwd and compose project MUST be
 derived from the frozen rehearsal's scope constants. Any missing, refused or
 uncertain step MUST stop with a fixed refusal code, without retrying under a
 new identity or intent. Exception text and child stderr MUST NOT be forwarded;
@@ -10047,7 +10068,8 @@ A frozen source the runner rewrites MUST contain each rewrite target exactly onc
 
 **Falsified by:** a generated input or stack secret in spawn argv, a filesystem
 write or captured stdout/stderr; spawning rehearsal after a missing/refused step;
-using a foreign project/run/cwd; granting before factor verification; or passing
+using a foreign project/run/cwd; granting before factor verification; a factor
+reference taken from anything other than the grant's bound binding; or passing
 anything other than the five named operator inputs to the rehearsal environment;
 forwarding a child line outside the three evidence shapes, a path with a query
 string, a code value outside the error-code shape, or a line carrying an operator
@@ -10058,6 +10080,11 @@ target is absent or repeated.
 PRACTICE_OPERATOR_INPUTS_MISSING and prohibits reading the old private capture.
 A fresh identity on a disposable stack removes that dependency without turning
 the worker transcript, host filesystem or process listing into credential custody.
+The first from-zero run (2026-12-15) refused at the factor-list readback: that
+route has no release-catalogue entry, so the release build removes it and it
+answers 404 in every release image. The bound binding is the same identifier the
+list would return, and the driver's first step-up checks it against the
+account's active bindings.
 
 **Enforced by:** `deploy/selfhost/tests/custodian-run.test.mjs`, executed with a
 nonempty test floor by gate `[71]` in `scripts/ci-local-gates.sh`.

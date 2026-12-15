@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { publicationDriver } from '../practice/publication-driver.mjs';
 import { operatorInputs, practiceHeaders, totp } from '../practice/rehearsal.mjs';
 
-function fixture(refuse = '') {
+// Readable intent ids: the lookup step-up binds the intent id itself as its key.
+const id = (n) => `sha256:${String(n).padStart(64, '0')}`;
+const READABLE = /^sha256:[0-9a-f]{64}$/;
+
+function fixture(refuse = '', receipts = {}, defaults = false) {
   const events = [], states = new Map();
   let pending = null, next = 0;
   const documents = {
@@ -11,9 +15,10 @@ function fixture(refuse = '') {
     'baseline-profile.json': { body: { cohort: null } },
     'publication-profile.signed.json': { body: { cohort: null } },
     'school-profile.signed.json': { body: { cohort: { cohort_id: 'school-1' } } },
-    'publication-widen-stage.signed.json': { body: { intent_id: 'pub-stage-1' } },
-    'publication-widen-enable.signed.json': { body: { intent_id: 'pub-enable-1' } },
-    'school-widen.signed.json': { body: { intent_id: 'school-stage-1' } },
+    'publication-widen-stage.signed.json': { body: { intent_id: id('a1') } },
+    'publication-widen-enable.signed.json': { body: { intent_id: id('a2') } },
+    'school-widen.signed.json': { body: { intent_id: id('a3') } },
+    ...receipts,
   };
   const operator = { write: () => ({}), request: async (method, path, { body } = {}) => {
     assert.ok(pending, 'every control act and readback needs fresh proof');
@@ -26,7 +31,7 @@ function fixture(refuse = '') {
     return { status: body.to ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
   } };
   const driver = publicationDriver({ operator, actor: 'actor-1', document: name => JSON.stringify(documents[name]),
-    intent: () => `intent-${++next}`,
+    ...(defaults ? {} : { intent: () => id(++next) }),
     bind: async (kind, body) => kind === 'manifest-identity' ? { target_key: 'target-1', manifest_digest: 'digest-1' } : { idempotency_key: body.intent_id, evidence_digest: 'evidence-1' },
     elevate: async (purpose, operation, binding) => {
       assert.equal(pending, null);
@@ -54,11 +59,11 @@ test('INV-SEC-265 admission readback expects the audited state: a profile reads 
   const f = fixture();
   await f.driver.admitArtifact();
   assert.deepEqual(f.events.map(e => e.slice(0, 2)), [
-    ['POST', '/api/v1/release-authority/manifests/admit-artifact'], ['GET', '/api/v1/release-authority/intents/intent-1'],
+    ['POST', '/api/v1/release-authority/manifests/admit-artifact'], ['GET', `/api/v1/release-authority/intents/${id(1)}`],
   ]);
   const profile = fixture();
   await profile.driver.publication();
-  assert.equal(profile.events[1][1], '/api/v1/release-authority/intents/intent-1');
+  assert.equal(profile.events[1][1], `/api/v1/release-authority/intents/${id(1)}`);
 });
 
 test('INV-SEC-265 driver stops on a served transition refusal without attempting dependent cohort/provisioning', async () => {
@@ -72,9 +77,27 @@ test('INV-SEC-265 recovery uses the distinct served route and a separately eleva
   const f = fixture();
   await assert.rejects(f.driver.recover({ actor_ref: 'actor-1' }), /PRACTICE_RECOVERY_RECEIPTS_REQUIRED/);
   assert.equal(f.events.length, 0);
-  await f.driver.recover({ actor_ref: 'actor-1', intent_id: 'recovery-1', owner_receipt: 'receipt-1', anti_rollback_receipt: 'receipt-2', from: 'DISABLED', to: 'STAGED' });
+  await f.driver.recover({ actor_ref: 'actor-1', intent_id: id('b1'), owner_receipt: 'receipt-1', anti_rollback_receipt: 'receipt-2', from: 'DISABLED', to: 'STAGED' });
   assert.equal(f.events[0][1], '/api/v1/release-authority/manifests/recover');
-  assert.equal(f.events[1][1], '/api/v1/release-authority/intents/recovery-1');
+  assert.equal(f.events[1][1], `/api/v1/release-authority/intents/${id('b1')}`);
+});
+
+test('INV-SEC-265 every intent the driver mints or reads from a receipt is readable: a lookup step-up binds it as its sha256 key', async () => {
+  const f = fixture('', {}, true);
+  await f.driver.publication();
+  await f.driver.cohort();
+  const reads = f.events.filter(e => e[0] === 'GET').map(e => e[1].split('/').pop());
+  assert.equal(reads.length, 6);
+  assert.ok(reads.every(r => READABLE.test(r)), reads.join(','));
+});
+
+test('INV-SEC-265 an unreadable intent stops before any control act, so no effect is committed that could not be read back', async () => {
+  const f = fixture('', { 'publication-widen-stage.signed.json': { body: { intent_id: 'practice-publication-stage-1' } } });
+  await assert.rejects(f.driver.publication(), /PRACTICE_INTENT_NOT_READABLE/);
+  assert.deepEqual(f.events.map(e => e[1]), ['/api/v1/release-authority/manifests/admit-profile', `/api/v1/release-authority/intents/${id(1)}`]);
+  const r = fixture();
+  await assert.rejects(r.driver.recover({ actor_ref: 'actor-1', intent_id: 'recovery-1', owner_receipt: 'receipt-1', anti_rollback_receipt: 'receipt-2', from: 'DISABLED', to: 'STAGED' }), /PRACTICE_INTENT_NOT_READABLE/);
+  assert.equal(r.events.length, 0);
 });
 
 test('INV-SEC-265 provisioning readback replays only the same semantic input under two fresh lifecycle proofs', async () => {

@@ -571,7 +571,7 @@ it('the generated signed school profile and WIDEN payload admit and stage using 
         from: 'DISABLED',
         to: 'STAGED',
         expected_row_version: 1,
-        intent_id: 'practice-stage-practice-boot-v2',
+        intent_id: sha256Digest('practice-stage-practice-boot-v2'),
         request_id: 'practice-stage-request',
         actor_ref: 'practice-owner',
         owner_receipt: widen,

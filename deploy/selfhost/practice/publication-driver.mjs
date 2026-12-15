@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { firstSchoolOnboarding } from '../seed/first-school-onboarding.mjs';
 
 const control = '/api/v1/release-authority';
@@ -14,18 +14,29 @@ function requireResult(r, status, state) {
  * elevate must obtain a NEW operation-bound step-up on every invocation.
  * document reads public signed generation-time inputs, never signing keys.
  */
-export function publicationDriver({ operator, elevate, bind, document, actor, intent = randomUUID }) {
+// The lookup step-up binds the intent id as its idempotency key and the server
+// accepts only sha256:<64 hex> keys, so a read-back intent must have that shape.
+const READABLE_INTENT = /^sha256:[0-9a-f]{64}$/;
+const readableIntent = () => `sha256:${randomBytes(32).toString('hex')}`;
+// Checked before any control act, so an unreadable intent never commits an
+// effect whose outcome could then not be read back.
+const readable = (id) => {
+  if (typeof id !== 'string' || !READABLE_INTENT.test(id)) throw new Error('PRACTICE_INTENT_NOT_READABLE');
+  return id;
+};
+
+export function publicationDriver({ operator, elevate, bind, document, actor, intent = readableIntent }) {
   const write = (method, path, body) => operator.request(method, path, { headers: operator.write(), body });
   const fresh = async (kind, body) => {
     const binding = await bind(kind, body);
     await elevate('PLATFORM_RELEASE_CONTROL', `control-plane:release-authority.${kind}`, binding);
   };
   const readback = async (id, expected) => {
-    await fresh('lookup', { intent_id: id });
+    await fresh('lookup', { intent_id: readable(id) });
     requireResult(await write('GET', `${control}/intents/${id}`), 200, expected);
   };
   const admit = async (name, kind = 'admit-profile') => {
-    const body = { intent_id: intent(), request_id: randomUUID(), actor_ref: actor, document: document(name) };
+    const body = { intent_id: readable(intent()), request_id: randomUUID(), actor_ref: actor, document: document(name) };
     await fresh(kind, body);
     requireResult(await write('POST', `${control}/manifests/${kind}`, body), 201);
     // The backend audits a profile admission as DISABLED; only an artifact
@@ -39,7 +50,7 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
     const identity = await bind('manifest-identity', { document: document(name) });
     const body = {
       ...identity, from, to, expected_row_version: version,
-      intent_id: receipt?.intent_id ?? intent(), request_id: randomUUID(), actor_ref: actor,
+      intent_id: readable(receipt?.intent_id ?? intent()), request_id: randomUUID(), actor_ref: actor,
       owner_act: to === 'REVOKED' ? 'EMERGENCY_DISABLE' : 'OWNER_SESSION',
       ...(ownerReceipt ? { owner_receipt: ownerReceipt } : {}),
     };
@@ -54,6 +65,7 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
     admitArtifact: () => admit('artifact-manifest.json', 'admit-artifact'),
     async recover(body) {
       if (body.actor_ref !== actor || typeof body.owner_receipt !== 'string' || typeof body.anti_rollback_receipt !== 'string') throw new Error('PRACTICE_RECOVERY_RECEIPTS_REQUIRED');
+      readable(body.intent_id);
       await fresh('recover', body);
       requireResult(await write('POST', `${control}/manifests/recover`, body), 200, body.to);
       await readback(body.intent_id, body.to);

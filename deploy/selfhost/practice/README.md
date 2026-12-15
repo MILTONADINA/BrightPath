@@ -102,25 +102,37 @@ enrolment; the runner retains that enrolment reply only in memory, verifies it,
 then invokes the canonical hosted CLI entry function inside the backend process.
 It does not substitute a locally generated TOTP seed or write provider SQL.
 The current CLI also requires --provider-factor-id; invoking its exported entry
-function keeps both provider identifiers out of OS argv. The grant's binding
-reference must match the web-session factors endpoint's sole factor_ref.
+function keeps both provider identifiers out of OS argv. The web-session factor
+reference is the grant's bound binding id: no release image serves
+`GET /auth/web-session/mfa/factors` (no release-catalogue entry, so the build
+removes the route), and the driver's first step-up checks the reference against
+the account's active bindings.
 
 Use two terminals. Commands are in order, with no credential values:
 
-1. Terminal A, development seeding phase (production may refuse initial login):
+1. Terminal A, against the production-mode backend that the `backend` action
+   started (no development phase: preparation and sign-in work in production
+   mode):
 
        cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
-       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json --file deploy/selfhost/practice/custodian-seed.compose.yml up -d --no-build --no-deps --force-recreate backend
-       node deploy/selfhost/practice/custodian-run.mjs preflight admit-artifact publication cohort provision-onboard
+       node deploy/selfhost/practice/custodian-run.mjs preflight publication cohort provision-onboard
 
-   Compose must exit 0 with backend started. The runner must print
+   No `admit-artifact` here: a fresh production boot already admits the boot
+   artifact, so a second admission is refused
+   (`ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`). That action is for a later artifact.
+
+   When the runner's input comes from a pipe or FIFO, run the wrapper under
+   `bash -o pipefail` and take the runner's own exit status; a pipeline's last
+   command can report 0 after a refusal.
+
+   The runner must print
    PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed
    then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
    Leave it waiting; no inputs are persisted for a second invocation.
 
-2. Terminal B, production-mode boot from the original compose file (no seeding
-   overlay). The later job must already have installed its approved public boot
-   materials in compose.json:
+2. Terminal B, a fresh production-mode boot from the compose file. The later job
+   must already have installed its approved public boot materials in
+   compose.json:
 
        cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
        docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
@@ -134,7 +146,6 @@ Use two terminals. Commands are in order, with no credential values:
    exit 0 and produce the runner's fixed status line, in order:
 
        PRACTICE_CUSTODIAN_DRIVER action=preflight status=complete
-       PRACTICE_CUSTODIAN_DRIVER action=admit-artifact status=complete
        PRACTICE_CUSTODIAN_DRIVER action=publication status=complete
        PRACTICE_CUSTODIAN_DRIVER action=cohort status=complete
        PRACTICE_CUSTODIAN_DRIVER action=provision-onboard status=complete

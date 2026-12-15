@@ -283,17 +283,19 @@ test('runbook lists every apt package the Dockerfile installs', () => {
   for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
 });
 
-test('image ships a digest-pinned system Node 22 ahead of the base Node 18', () => {
-  // pnpm/action-setup runs before setup-node and its @pnpm/exe installer crashes on Node 18.
+test('image ships the workflows\' digest-pinned system Node 24 ahead of the base Node 18', () => {
+  // pnpm/action-setup runs before setup-node and its @pnpm/exe installer crashes on Node 18;
+  // d95f946510 moved the image to the workflows' Node pin (INV-VERIFY workflow-node-pin).
   const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
-  assert.match(df, /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m);
+  const pin = /^FROM node:(24\.[0-9]+\.[0-9]+)-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m.exec(df);
+  assert.ok(pin, 'FROM node:24.x.y-bookworm-slim@sha256 pin');
   assert.match(df, /^COPY --from=node \/usr\/local\/bin\/node \/usr\/local\/bin\/node$/m);
-  assert.match(df, /node --version \| grep -q '\^v22\\\.'/);
+  assert.ok(df.includes(`[ "$(node --version)" = "v${pin[1]}" ]`), 'build checks the exact pinned Node version');
   assert.match(df, /^COPY --from=node \/usr\/local\/lib\/node_modules \/usr\/local\/lib\/node_modules$/m);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/npm\/bin\/npm-cli\.js \/usr\/local\/bin\/npm/);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/npm\/bin\/npx-cli\.js \/usr\/local\/bin\/npx/);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/corepack\/dist\/corepack\.js \/usr\/local\/bin\/corepack/);
-  assert.match(df, /&& npm --version$/m);
+  assert.match(df, /&& \[ "\$\(npm --version\)" = "[0-9]+\.[0-9]+\.[0-9]+" \] \\$/m);
   assert.ok(df.indexOf('FROM node:') < df.indexOf('FROM myoung34/github-runner@sha256:'));
 });
 

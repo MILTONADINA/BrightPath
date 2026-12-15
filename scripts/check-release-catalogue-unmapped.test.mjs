@@ -35,6 +35,9 @@ test('P2 two-way control binding check rejects missing, orphaned, duplicate and 
   assert.equal(controls.length, 10);
   assert.deepEqual(contract.bindings['control-plane:release-authority.change-cohort'],
     ['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER']);
+  assert.deepEqual(contract.bindings['identity.platform_administrator.invitation_issue'],
+    ['PLATFORM_ROLE_GRANT', 'FIRST_SCHOOL_AND_PROVISION_GRANT']);
+  assert.equal(contract.routes.some(([, , operation]) => operation === 'identity.platform_administrator.invitation_issue'), false);
   assert.ok(contract.routes.some(([method, path, operation]) =>
     method === 'POST' && path === '/api/v1/release-authority/cohorts/changes' &&
     operation === 'release-authority.change-cohort'));

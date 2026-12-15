@@ -124,6 +124,39 @@ test('INV-SEC-265 provisioning readback replays only the same semantic input und
   assert.equal(requests[0][2], requests[1][2]);
 });
 
+test('INV-SEC-265 onboarding binds operator role-grant step-up to the invitation before issuing it', async () => {
+  const events = [];
+  const options = {
+    tenantId: 'tenant-1', schoolId: 'school-1', email: 'admin@school.example',
+    issueIntentId: 'invite-1', setupIntentId: 'setup-1', password: 'test-password-1',
+    portalOrigin: 'https://portal.example',
+    request: async () => ({ status: 200, json: { message: 'Your password is set. Sign in with your new password.' } }),
+    signIn: async () => ({ cookie: 'test-cookie-1', csrf: 'test-csrf-1', request: async () => ({
+      status: 200, json: { csrfToken: 'test-csrf-1', principal: { userId: 'admin-1', tenantId: 'tenant-1' } },
+    }) }),
+  };
+  const driver = publicationDriver({
+    elevate: async (purpose, operation, binding) => {
+      assert.equal(purpose, 'PLATFORM_ROLE_GRANT');
+      assert.equal(operation, 'identity.platform_administrator.invitation_issue');
+      assert.match(binding.idempotency_key, READABLE);
+      assert.match(binding.evidence_digest, READABLE);
+      events.push('bound-elevate');
+    },
+    operator: { write: () => ({}), request: async (method, path, { body }) => {
+      assert.deepEqual(events, ['bound-elevate']);
+      assert.equal(method, 'POST');
+      assert.equal(path, '/api/v1/platform/tenants/tenant-1/administrator-invitations');
+      assert.deepEqual(body, { intent_id: 'invite-1', leaf_school_id: 'school-1', contact_email: 'admin@school.example' });
+      events.push('invitation');
+      return { status: 201, json: { id: 'invitation-1', link_shown: true,
+        setup_link: `https://portal.example/accept#t=${'0'.repeat(64)}&purpose=setup` } };
+    } },
+  });
+  assert.equal((await driver.onboarding(options)).invitationId, 'invitation-1');
+  assert.deepEqual(events, ['bound-elevate', 'invitation']);
+});
+
 test('INV-SEC-265 the practice client sends its session cookie on reads, and none before sign-in', () => {
   const origin = new URL('https://bp-job.localhost:8443');
   const read = practiceHeaders(origin, '__Host-bp_session=s-1', {});

@@ -50,6 +50,8 @@ const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
 
 /** Catalogue scope kinds this boundary can represent without widening. */
 function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
+  // A school user's elevation remains profile-gated, not a TCB bypass.
+  if (schoolElevationEntry(entry)) return 'SCHOOL';
   switch (entry.scope_kind) {
     case 'TENANT':
       return 'TENANT';
@@ -59,6 +61,17 @@ function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
     default:
       return null;
   }
+}
+
+function schoolElevationEntry(entry: CatalogueEntry): boolean {
+  return (
+    entry.catalogue_operation_id === 'auth.bff.web_session_elevate' &&
+    entry.binding === 'POST /api/v1/auth/web-session/elevate' &&
+    entry.operation_class === 'RELEASE_CONTROL' &&
+    entry.scope_kind === 'CONTROL_PLANE' &&
+    entry.authentication_class === 'CONTROL_PLANE' &&
+    entry.control_plane?.kind === 'PREREQUISITE'
+  );
 }
 
 /**
@@ -295,6 +308,7 @@ export function buildExecutionRegistry(
     if (
       !prePrincipal &&
       !controlPlane &&
+      !schoolElevationEntry(entry) &&
       !HTTP_OPERATION_CLASSES.has(entry.operation_class)
     )
       continue;

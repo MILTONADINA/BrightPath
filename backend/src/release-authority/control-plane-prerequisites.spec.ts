@@ -199,7 +199,71 @@ async function fixture() {
   };
 }
 
+function installPolicy(
+  f: Awaited<ReturnType<typeof fixture>>,
+  version: 2 | 3 | 4,
+) {
+  const policy = {
+    ...JSON.parse(f.authority.boot.policy_bytes!),
+    schema:
+      version === 4
+        ? BOOT_POLICY_V4_SCHEMA
+        : version === 3
+          ? BOOT_POLICY_V3_SCHEMA
+          : BOOT_POLICY_V2_SCHEMA,
+    control_plane_operations:
+      version === 4
+        ? CONTROL_PLANE_V4_OPERATIONS
+        : version === 3
+          ? CONTROL_PLANE_V3_OPERATIONS
+          : CONTROL_PLANE_V2_OPERATIONS,
+  };
+  const ids = new Set([
+    ...f.authority.boot.observation!.catalogue_ids,
+    ...SCHEDULED_CONTROL_PLANE_JOBS.map((job) => `backend:GET ${job.path}`),
+    COHORT_CHANGE_ROUTE_ID,
+  ]);
+  f.authority.boot.policy_bytes = JSON.stringify(policy);
+  f.authority.boot.anchor_digest = sha256Digest(f.authority.boot.policy_bytes);
+  f.authority.boot.observation = {
+    ...f.authority.boot.observation!,
+    catalogue_ids: ids,
+  };
+  f.authority.boot.catalogue = { ...f.authority.boot.catalogue!, ids };
+  expect(
+    verifyInstalledBootPolicy(
+      f.authority.boot.policy_bytes,
+      f.authority.boot.anchor_digest,
+      f.authority.boot.observation,
+    ).ok,
+  ).toBe(true);
+}
+
 describe('operation-keyed prerequisite input', () => {
+  it('selects only the installed policy table, never scheduler credentials or unknown schemas', () => {
+    const invitation = input(
+      'identity.platform_administrator.invitation_issue',
+      'PLATFORM_ROLE_GRANT',
+    );
+    expect(
+      prerequisiteBinding(invitation, BOOT_POLICY_V4_SCHEMA),
+    ).toMatchObject({ purpose: 'PLATFORM_ROLE_GRANT' });
+    for (const schema of [
+      BOOT_POLICY_V2_SCHEMA,
+      BOOT_POLICY_V3_SCHEMA,
+      'unknown',
+    ])
+      expect(prerequisiteBinding(invitation, schema)).toBeNull();
+    expect(prerequisiteBinding(input(), 'unknown')).toBeNull();
+    for (const schema of [BOOT_POLICY_V2_SCHEMA, BOOT_POLICY_V3_SCHEMA])
+      expect(prerequisiteBinding(input(), schema)).not.toBeNull();
+    expect(prerequisiteOperation('control-plane:scheduler.jobs.drain')).toBe(
+      false,
+    );
+    expect(
+      prerequisiteBinding(input('control-plane:scheduler.jobs.drain')),
+    ).toBeNull();
+  });
   it.each(Object.entries(CONTROL_PLANE_PREREQUISITE_BINDINGS))(
     'accepts only the literal purpose for %s',
     (operation, [purpose]) => {
@@ -307,6 +371,138 @@ describe('authenticated prerequisite decisions', () => {
   afterEach(() => {
     process.env = { ...env };
     jest.restoreAllMocks();
+  });
+
+  it('v4 admits the invitation-bound operator step-up after provision without a release-owner grant', async () => {
+    const f = await fixture();
+    installPolicy(f, 4);
+    f.session.access_grants.rows.pop();
+    f.session.tenants.count.mockResolvedValue(1);
+    const body = input(
+      'identity.platform_administrator.invitation_issue',
+      'PLATFORM_ROLE_GRANT',
+    );
+    const ctx = f.requestContext(body);
+    expect(await f.admission.admitRestricted(ctx, ELEVATE)).toBe(true);
+    expect(await f.admission.completeAdmission(ctx)).toBe(true);
+    expect(JSON.stringify(f.execute.mock.calls)).toContain(
+      body.bound_operation,
+    );
+    expect(JSON.stringify(f.execute.mock.calls)).toContain(
+      body.idempotency_key,
+    );
+    expect(JSON.stringify(f.execute.mock.calls)).toContain(
+      body.evidence_digest,
+    );
+    expect(await f.db.control_plane_audit_facts.findMany({})).toEqual([
+      expect.objectContaining({ outcome_code: 'ADMITTED' }),
+      expect.objectContaining({ outcome_code: 'ADMITTED' }),
+    ]);
+    await f.module.close();
+  });
+
+  it.each([2, 3] as const)(
+    'v%s refuses invitation-bound elevation before any pending write',
+    async (version) => {
+      const f = await fixture();
+      installPolicy(f, version);
+      const body = input(
+        'identity.platform_administrator.invitation_issue',
+        'PLATFORM_ROLE_GRANT',
+      );
+      expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+        false,
+      );
+      await expect(
+        f.admission.admitRestricted(f.requestContext(body), ELEVATE),
+      ).rejects.toThrow();
+      expect(f.execute).not.toHaveBeenCalled();
+      await f.module.close();
+    },
+  );
+
+  it('refuses a pending invitation proof after the installed policy is downgraded', async () => {
+    const f = await fixture();
+    installPolicy(f, 4);
+    f.query.mockResolvedValue([
+      {
+        ...pendingRow(),
+        operation: 'identity.platform_administrator.invitation_issue',
+        purpose: 'PLATFORM_ROLE_GRANT',
+      },
+    ]);
+    const ctx = f.requestContext({ factor_ref: FACTOR });
+    expect(await f.admission.admit(ctx, CHALLENGE)).toBe(true);
+    installPolicy(f, 2);
+    expect(await f.admission.admit(ctx, CHALLENGE)).toBe(false);
+    expect(f.execute).not.toHaveBeenCalled();
+    await f.module.close();
+  });
+
+  it('v4 keeps an unbound operator role-grant step-up PROFILE_REQUIRED', async () => {
+    const f = await fixture();
+    installPolicy(f, 4);
+    expect(
+      await f.admission.admitRestricted(
+        f.requestContext({
+          purpose: 'PLATFORM_ROLE_GRANT',
+          factor_ref: FACTOR,
+        }),
+        ELEVATE,
+      ),
+    ).toBe(false);
+    expect(await f.db.control_plane_audit_facts.findMany({})).toEqual([
+      expect.objectContaining({ outcome_code: 'PROFILE_REQUIRED' }),
+    ]);
+    expect(f.execute).not.toHaveBeenCalled();
+    await f.module.close();
+  });
+
+  it.each([
+    { purpose: 'PLATFORM_RELEASE_CONTROL' },
+    { purpose: 'PLATFORM_TENANT_LIFECYCLE' },
+    { purpose: 'ROLE_GRANT' },
+    { idempotency_key: 'idem-0001' },
+    { evidence_digest: 'not-a-digest' },
+    { bound_operation: 'control-plane:platform.tenant.provision' },
+    { bound_operation: COHORT_CHANGE_OPERATION },
+    { bound_operation: 'identity.invitation.issue' },
+  ])('v4 refuses invitation step-up substitution %j', async (change) => {
+    const f = await fixture();
+    installPolicy(f, 4);
+    const body = {
+      ...input(
+        'identity.platform_administrator.invitation_issue',
+        'PLATFORM_ROLE_GRANT',
+      ),
+      ...change,
+    };
+    expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+      false,
+    );
+    expect(f.execute).not.toHaveBeenCalled();
+    await f.module.close();
+  });
+
+  it('v4 refuses invitation elevation without its live provision grant or factor', async () => {
+    const f = await fixture();
+    installPolicy(f, 4);
+    const body = input(
+      'identity.platform_administrator.invitation_issue',
+      'PLATFORM_ROLE_GRANT',
+    );
+    Object.assign(f.session.elevation.mfa_factor_bindings.rows[0], {
+      status: 'REVOKED',
+    });
+    expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+      false,
+    );
+    f.session.access_grants.rows.splice(0);
+    expect(await f.admission.admit(f.requestContext(body), ELEVATE)).toBe(
+      false,
+    );
+    expect(f.execute).not.toHaveBeenCalled();
+    await f.module.close();
   });
 
   it('admits a live tenant-less owner through normal BFF intake, persists binding and rechecks completion', async () => {
@@ -575,6 +771,7 @@ describe('authenticated prerequisite decisions', () => {
       false,
     );
     f.authority.boot.policy_bytes = null;
+    expect(await f.admission.admit(f.requestContext(), ELEVATE)).toBe(false);
     expect(
       await controlBootAdmission(
         f.authority.boot,

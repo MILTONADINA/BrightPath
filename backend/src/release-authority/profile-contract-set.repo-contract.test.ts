@@ -15,7 +15,7 @@ import { prerequisiteBinding } from './control-plane-prerequisite-binding.helper
 import type { ProfileManifestBody } from './release-authority.types';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
-it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind with six publication operations', () => {
+it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind without operator elevation', () => {
   const p = generatePractice(
     'practice-contract-set',
     'practice-local',
@@ -82,9 +82,6 @@ it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind with six p
     'auth.bff.web_session_logout',
     'identity.platform_administrator.invitation_issue',
     'auth.bff.setup_complete',
-    // PRACTICE-PUBLICATION-SCOPE-A1: the operator's unbound PLATFORM_ROLE_GRANT
-    // step-up has no other admitting rule (a platform principal has no tenant).
-    'auth.bff.web_session_elevate',
   ].map((id) => {
     const entry = RELEASE_CATALOGUE_ENTRIES.find(
       (e) => e.catalogue_operation_id === id,
@@ -96,6 +93,17 @@ it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind with six p
     [...expected].sort(),
   );
   expect(publication.cohort).toBeNull();
+  expect(publication.enabled_operations).not.toContain(
+    'backend:POST /api/v1/auth/web-session/elevate',
+  );
+  expect(cohort.enabled_operations).toContain(
+    'backend:POST /api/v1/auth/web-session/elevate',
+  );
+  expect(
+    selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[
+      'backend:POST /api/v1/auth/web-session/elevate'
+    ],
+  ).toBe('SCHOOL');
   expect(publication.predecessor_digest).toBe(manifestDigest(p.baseline_body));
   expect(publication.sequence).toBe(p.baseline_body.sequence + 1);
   expect(cohort.predecessor_digest).toBe(manifestDigest(publication));
@@ -177,7 +185,7 @@ it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind with six p
     false,
   );
   console.log(
-    'INV-SEC-265_GENERATOR publication=6 school_contains=6 recovery=unlisted bind=unlisted admission=both',
+    'INV-SEC-265_GENERATOR publication=5 school_contains=5 elevate=prerequisite recovery=unlisted bind=unlisted admission=both',
   );
 }, 120_000);
 

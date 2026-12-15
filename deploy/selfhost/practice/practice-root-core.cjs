@@ -283,11 +283,7 @@ function buildPracticeRoot(args, b, output) {
   const publicationRequirements = [
     'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
     'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
-    // PRACTICE-PUBLICATION-SCOPE-A1: the section 13 path also needs the
-    // operator's unbound PLATFORM_ROLE_GRANT step-up. The operator is a platform
-    // principal with no tenant, so only PUBLICATION applies to it; the invitee's
-    // session status comes from the SCHOOL cohort its school is assigned to.
-    'auth.bff.web_session_elevate',
+    // Operator step-up is a v4 bound prerequisite, never a PUBLICATION operation.
   ];
   let publicationRows = [];
   if (publicationMode) {
@@ -298,7 +294,10 @@ function buildPracticeRoot(args, b, output) {
     enabled = enabled.filter(e => !forbidden.includes(e.catalogue_operation_id) &&
       (!publicationRows.some(p => p.catalogue_operation_id === e.catalogue_operation_id)));
     enabled.push(...publicationRows);
-    allow = [...new Map([...allow, ...publicationRows].map(e => [e.catalogue_operation_id, e])).values()];
+    const schoolElevation = b.entries.find(e => e.catalogue_operation_id === 'auth.bff.web_session_elevate')
+      ?? refuse('Refusing: missing school elevation operation');
+    if (!enabled.some(e => e.catalogue_operation_id === schoolElevation.catalogue_operation_id)) enabled.push(schoolElevation);
+    allow = [...new Map([...allow, ...publicationRows, schoolElevation].map(e => [e.catalogue_operation_id, e])).values()];
   }
   const enabledIds = enabled.map((e) => `backend:${e.binding}`);
   const cohort = { cohort_id: `practice-cohort-${args.instance}`, revision: 1 };

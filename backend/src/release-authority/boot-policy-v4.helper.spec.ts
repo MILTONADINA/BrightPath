@@ -157,7 +157,7 @@ it('requires the independently catalogued cohort route', () => {
     ],
   });
 });
-it('adds exactly the final cohort operation and prerequisite row to v3', () => {
+it('adds exactly the final cohort operation and the cohort/invitation prerequisite rows to v3', () => {
   expect(CONTROL_PLANE_V4_OPERATIONS).toEqual([
     ...CONTROL_PLANE_V3_OPERATIONS,
     COHORT_CHANGE_OPERATION,
@@ -167,6 +167,10 @@ it('adds exactly the final cohort operation and prerequisite row to v3', () => {
     [COHORT_CHANGE_OPERATION]: [
       'PLATFORM_RELEASE_CONTROL',
       'LIVE_RELEASE_OWNER',
+    ],
+    'identity.platform_administrator.invitation_issue': [
+      'PLATFORM_ROLE_GRANT',
+      'FIRST_SCHOOL_AND_PROVISION_GRANT',
     ],
   });
 });

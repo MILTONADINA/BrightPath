@@ -49,7 +49,13 @@ export function passthroughAuthority(
         if (typeof handler !== 'function') continue;
         for (const binding of handlerBindings(controller.metatype, handler)) {
           const op = `backend:${binding}`;
-          if (definitions.has(handler)) continue;
+          // These tests exercise response projection, not school authorization;
+          // the real SCHOOL elevation adapter has its own principal-bound proof.
+          if (
+            definitions.has(handler) &&
+            op !== 'backend:POST /api/v1/auth/web-session/elevate'
+          )
+            continue;
           enabled.push(op);
           definitions.set(handler, {
             operation_id: op,

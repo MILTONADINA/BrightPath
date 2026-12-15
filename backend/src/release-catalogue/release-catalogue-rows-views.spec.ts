@@ -266,7 +266,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   );
 
   it.each(ROUTES)(
-    'row $row candidate $binding is mounted but has no business execution-registry authority',
+    'row $row candidate $binding is mounted; registry authority is limited to onboarding and school elevation',
     ({ controller, handler, binding }) => {
       expect(handlerBindings(controller, handler)).toEqual([binding]);
       expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
@@ -290,13 +290,17 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         });
       }
       expect(registry.definitions.has(handler)).toBe(
-        handler === onboard.onboard,
+        handler === onboard.onboard ||
+          binding === 'POST /api/v1/auth/web-session/elevate',
       );
     },
   );
 
-  it('the execution registry declares only the single-learner onboarding handler of these rows', () => {
-    expect([...registry.definitions.keys()]).toEqual([onboard.onboard]);
+  it('the execution registry declares onboarding and school-profile elevation only among these rows', () => {
+    expect([...registry.definitions.keys()]).toEqual([
+      onboard.onboard,
+      ElevationCeremonyController.prototype.elevate,
+    ]);
   });
 
   it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {

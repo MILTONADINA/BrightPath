@@ -28,7 +28,9 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
     const body = { intent_id: intent(), request_id: randomUUID(), actor_ref: actor, document: document(name) };
     await fresh(kind, body);
     requireResult(await write('POST', `${control}/manifests/${kind}`, body), 201);
-    await readback(body.intent_id, 'ADMITTED');
+    // The backend audits a profile admission as DISABLED; only an artifact
+    // admission reads back ADMITTED (auditAdmission in the admission service).
+    await readback(body.intent_id, kind === 'admit-artifact' ? 'ADMITTED' : 'DISABLED');
   };
   const transition = async (name, from, to, version, receiptName) => {
     const signed = JSON.parse(document(name));

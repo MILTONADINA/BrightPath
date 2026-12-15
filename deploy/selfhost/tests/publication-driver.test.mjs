@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { publicationDriver } from '../practice/publication-driver.mjs';
-import { operatorInputs, totp } from '../practice/rehearsal.mjs';
+import { operatorInputs, practiceHeaders, totp } from '../practice/rehearsal.mjs';
 
 function fixture(refuse = '') {
   const events = [], states = new Map();
@@ -21,7 +21,8 @@ function fixture(refuse = '') {
     pending = null;
     if (body?.to === refuse) return { status: 403, json: { code: 'TEST_REFUSED' } };
     if (method === 'GET') return { status: 200, json: { outcome: 'REPLAYED', state: states.get(path.split('/').pop()) } };
-    states.set(body.intent_id, body.to ?? 'ADMITTED');
+    // As the backend audits it: a profile admission is DISABLED, only an artifact admission is ADMITTED.
+    states.set(body.intent_id, body.to ?? (path.endsWith('/manifests/admit-artifact') ? 'ADMITTED' : 'DISABLED'));
     return { status: body.to ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
   } };
   const driver = publicationDriver({ operator, actor: 'actor-1', document: name => JSON.stringify(documents[name]),
@@ -47,6 +48,17 @@ test('INV-SEC-265 driver promotes PUBLICATION, terminalizes old baseline and lea
   ]);
   assert.equal(f.events.filter(e => e[0] === 'GET').length, 6);
   assert.ok(f.events.every(e => e[1].startsWith('/api/v1/release-authority/')));
+});
+
+test('INV-SEC-265 admission readback expects the audited state: a profile reads back DISABLED, an artifact ADMITTED', async () => {
+  const f = fixture();
+  await f.driver.admitArtifact();
+  assert.deepEqual(f.events.map(e => e.slice(0, 2)), [
+    ['POST', '/api/v1/release-authority/manifests/admit-artifact'], ['GET', '/api/v1/release-authority/intents/intent-1'],
+  ]);
+  const profile = fixture();
+  await profile.driver.publication();
+  assert.equal(profile.events[1][1], '/api/v1/release-authority/intents/intent-1');
 });
 
 test('INV-SEC-265 driver stops on a served transition refusal without attempting dependent cohort/provisioning', async () => {
@@ -80,6 +92,16 @@ test('INV-SEC-265 provisioning readback replays only the same semantic input und
   assert.ok(proofs.every(p => p[0] === 'PLATFORM_TENANT_LIFECYCLE' && p[1] === 'control-plane:platform.tenant.provision'));
   assert.equal(requests.length, 2);
   assert.equal(requests[0][2], requests[1][2]);
+});
+
+test('INV-SEC-265 the practice client sends its session cookie on reads, and none before sign-in', () => {
+  const origin = new URL('https://bp-job.localhost:8443');
+  const read = practiceHeaders(origin, '__Host-bp_session=s-1', {});
+  assert.equal(read.Cookie, '__Host-bp_session=s-1');
+  assert.equal(read['X-BP-CSRF'], undefined);
+  assert.equal(read.Origin, 'https://bp-job.localhost:8443');
+  assert.equal('Cookie' in practiceHeaders(origin, '', {}), false);
+  assert.equal(practiceHeaders(origin, '__Host-bp_session=s-1', { 'X-BP-CSRF': 'c-1' })['X-BP-CSRF'], 'c-1');
 });
 
 test('INV-SEC-265 driver requires injected operator inputs rather than reading prohibited captures', () => {

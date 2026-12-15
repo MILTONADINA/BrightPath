@@ -28,6 +28,14 @@ export function totp(value, now = Date.now()) {
   return String((hash.readUInt32BE(hash[hash.length - 1] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
+/** Same-origin request headers. The session cookie rides on every request once
+ * set, as a browser sends it; a write adds its CSRF header through `extra`. */
+export function practiceHeaders(origin, cookie, extra = {}) {
+  return { Host: origin.host, Origin: origin.origin, 'Content-Type': 'application/json',
+    'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty',
+    ...(cookie ? { Cookie: cookie } : {}), ...extra };
+}
+
 export async function main(run, action, env = process.env) {
   if (resolve(run) !== allowedRun || process.cwd() !== join(allowedRun, 'repo')) throw new Error('PRACTICE_DRIVER_SCOPE_REFUSED');
   if (!['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'].includes(action)) throw new Error('PRACTICE_DRIVER_ACTION_REFUSED');
@@ -44,8 +52,7 @@ export async function main(run, action, env = process.env) {
     session.request = (method, path, options = {}) => new Promise((ok, no) => {
       if (!path.startsWith('/api/v1/')) return no(new Error('PRACTICE_PATH_REFUSED'));
       const q = httpsRequest({ hostname: '127.0.0.1', port: publicConfig.proxyPort, method, path, ca,
-        headers: { Host: origin.host, Origin: origin.origin, 'Content-Type': 'application/json',
-          'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty', ...options.headers } }, r => {
+        headers: practiceHeaders(origin, session.cookie, options.headers) }, r => {
         let raw = '';
         r.on('data', b => { raw += b; });
         r.on('end', () => {

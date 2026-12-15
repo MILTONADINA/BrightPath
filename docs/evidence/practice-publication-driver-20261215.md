@@ -142,6 +142,45 @@ Driver syntax and canonical fixture identity, exit 0:
     node --check deploy/selfhost/practice/rehearsal.mjs && node --check deploy/selfhost/practice/publication-driver.mjs && cmp deploy/selfhost/practice/practice-root-core.cjs backend/test/fixtures/canonical-mount/deploy/selfhost/practice/practice-root-core.cjs && printf 'GENERATOR_MIRROR_AND_DRIVER_SYNTAX_PASS\n'
     GENERATOR_MIRROR_AND_DRIVER_SYNTAX_PASS
 
+## Follow-up from the PR #913 review (2026-12-15)
+
+The automated review of PR #913 found two defects that the unit fakes hid. Both
+would have stopped the driver against the real backend; neither had run live,
+because the live proof above is still blocked on operator input.
+
+1. Profile admission readback. `auditAdmission` records a profile admission as
+   `DISABLED` and an artifact admission as `ADMITTED`, and the intent lookup
+   returns that audited state. The driver expected `ADMITTED` for both, so
+   `publication()` and `cohort()` would refuse right after their first
+   admission. The driver now expects the state by admission kind. The test fake
+   now records the state the way the backend does, and a new test covers both
+   kinds.
+2. Session cookie on reads. The P client attached the session cookie only when
+   a caller passed `write()`, so the administrator status read in
+   `provision-onboard` went out without the cookie. `practiceHeaders` now sends
+   the cookie on every request once it is set, as a browser does; a write still
+   adds its CSRF header. A new test covers a read with a cookie, a request
+   before sign-in, and a write.
+
+Checks, exit 0 on two runs:
+
+    node --test --test-concurrency=2 deploy/selfhost/tests/publication-driver.test.mjs deploy/selfhost/tests/first-school-onboarding.test.mjs
+    tests 12, pass 12, fail 0
+
+Mutation proof: restoring the old `'ADMITTED'` readback makes the driver tests
+fail (rc=1); removing the cookie default makes them fail (rc=1); restoring each
+file passes again (rc=0). Driver syntax and the generator mirror still pass
+(`GENERATOR_MIRROR_AND_DRIVER_SYNTAX_PASS`).
+
+Sweep of the same class against `release-authority-control.controller.ts` and
+the control service: admissions answer 201 (no `@HttpCode`), transitions,
+recovery and lookups answer 200; admission and lookup both key on
+`deploymentTargetKey` of the deployment target, so PUBLICATION and SCHOOL
+admissions read back under the same key; the lookup requires the audit row's
+`actor_ref` to equal the session principal, which `assertControlActor` already
+enforces at write time. The lookup response DTO keeps `state` (activation
+states plus `ADMITTED`). No other mismatch found.
+
 ## Earlier-session history (superseded assumptions retained for audit)
 
 ## Historical prior-run stop (superseded by CTO answer at 00:35)

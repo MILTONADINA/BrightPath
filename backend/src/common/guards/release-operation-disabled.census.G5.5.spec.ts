@@ -52,7 +52,8 @@ import {
 // Item 20 adds its reissue/recovery-link binding (3235); FR-016 adds
 // GET /api/v1/assets/stores/alerts (asset.alert.list, catalogued but unadmitted).
 // SEC-090/092 landing adds GET /api/v1/security/lockouts: 3236 + 1 compiled binding.
-const COMPILED_BINDINGS = 3237;
+// Standalone academic.year.create adds POST /api/v1/academic/calendar-years.
+const COMPILED_BINDINGS = 3238;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -62,7 +63,8 @@ const COMPILED_BINDINGS = 3237;
 // OWNER-INVITE-002 and A5 setup add two existing bindings, still unadmitted.
 // Combined SEC-090/092 landing adds security.lockouts.read: 141 -> 142,
 // measured against the full graph; typing never grants admission.
-const TYPED_CATALOGUE_BINDINGS = 142;
+// Standalone academic.year.create adds one typed binding: 142 -> 143.
+const TYPED_CATALOGUE_BINDINGS = 143;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

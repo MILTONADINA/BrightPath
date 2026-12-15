@@ -145,18 +145,19 @@ describe('useAcademicData Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPost).toHaveBeenCalledWith('/academic/years', expect.objectContaining({
+      expect(mockPost).toHaveBeenCalledWith('/academic/calendar-years', expect.objectContaining({
+        intent_id: expect.any(String),
         name: '2026',
         start_date: '2026-01-01',
         end_date: '2026-12-31',
         is_current: true,
-        status: 'active',
-        tenant_id: 'tenant1',
       }));
       // school_id must NOT be sent — the DTO rejects unknown keys (400) and the
       // controller stamps tenant from the JWT.
       const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(body).not.toHaveProperty('school_id');
+      expect(body).not.toHaveProperty('tenant_id');
+      expect(body).not.toHaveProperty('status');
     });
   });
 

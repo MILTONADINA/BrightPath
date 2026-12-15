@@ -42,6 +42,7 @@ async function freshDb() {
   const db = new PGlite();
   await db.exec(baseSchema);
   await db.exec(await readFile(join(migrationsDir, await migrationFile()), 'utf8'));
+  await db.exec(await readFile(join(migrationsDir, '20261215120000_academic_year_create_intent.sql'), 'utf8'));
   return db;
 }
 
@@ -78,6 +79,8 @@ test('FR-005: one intent per Idempotency-Key per school and operation; a reused 
   // The same key on another school or another operation is a different intent.
   await insertIntent(db, { organization_id: SIBLING_ORG });
   await insertIntent(db, { operation: 'ASSESSMENT_CHANGE' });
+  await insertIntent(db, { operation: 'ACADEMIC_YEAR_CREATE' });
+  await expectReject(insertIntent(db, { operation: 'ACADEMIC_YEAR_CREATE' }), /duplicate key value|unique/);
   await db.close();
 });
 

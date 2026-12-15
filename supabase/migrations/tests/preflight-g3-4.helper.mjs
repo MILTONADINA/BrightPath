@@ -336,7 +336,8 @@ export async function domainProof(t, domain) {
     // 146 = 136 + the ten scheduler.* SCHEDULED_JOB entries of the scheduled control plane (INV-AUTHZ-156).
     // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup; no proof floor is reduced.
     // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables.
-    assert.equal(census.operations.length, 149);
+    // 150 = 149 + standalone academic.year.create; no new tables or policy changes.
+    assert.equal(census.operations.length, 150);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c75cb6019ce8bf206c37697f79a41dbe4135b1afac58c8c9e335e5a83a9752b5",
-  "count": 3322,
+  "digest": "sha256:f001718f3b9afac4aad2faf4301aea74f130f19eeb01453d72bcc4ae56e0c24c",
+  "count": 3323,
   "unclassified_count": 67,
   "operations": [
     {
@@ -24314,6 +24314,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-versions/academic-assignment-version.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/academic/calendar-years",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/calendar-years",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-year-create.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/academic/calendars",

@@ -410,6 +410,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/timetable/init-data',
     tags: ['Academic Timetable'],
   },
+  AcademicYearCreateController_create: {
+    method: 'POST',
+    path: '/api/v1/academic/calendar-years',
+    tags: ['Academic versions'],
+  },
   AcademicYearsCompatController_create: {
     method: 'POST',
     path: '/api/v1/academic-years',

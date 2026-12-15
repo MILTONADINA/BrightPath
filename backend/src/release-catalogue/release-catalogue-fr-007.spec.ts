@@ -170,6 +170,7 @@ const PINNED: Record<string, string> = {
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
+  'academic.year.create': 'POST /api/v1/academic/calendar-years',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':

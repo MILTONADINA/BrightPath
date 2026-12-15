@@ -3293,6 +3293,47 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // (rows 16, 17) still refuses every locale-policy operation until its own
   // catalogue admits it.
   {
+    catalogue_operation_id: 'academic.year.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendar-years',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'replay the same intent and body to recover the same academic year projection',
+    purpose:
+      'create a tenant academic year at its standalone root school before drafting a calendar',
+    resource_scope:
+      'session tenant and granted leaf, which must be the active root school organization; group leaves refused',
+    duty_separation:
+      'year creation is not calendar publication and grants no broader tenant authority',
+    projection:
+      'year id, name, school-local start/end dates and current flag only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.year.create',
+  },
+  {
     catalogue_operation_id: 'academic.calendar.draft',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,

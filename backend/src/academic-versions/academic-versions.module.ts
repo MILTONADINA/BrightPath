@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AcademicModule } from '../academic/academic.module';
+import { AcademicYearCreateController } from './academic-year-create.controller';
 import { AcademicAssignmentVersionController } from './academic-assignment-version.controller';
 import { AcademicAssignmentVersionService } from './academic-assignment-version.service';
 import { AcademicCalendarVersionController } from './academic-calendar-version.controller';
@@ -13,7 +15,9 @@ import { AcademicResourceVersionService } from './academic-resource-version.serv
  * (US-31.1): calendars, cohorts, staff assignments and room/resource definitions as exact, appended versions.
  */
 @Module({
+  imports: [AcademicModule],
   controllers: [
+    AcademicYearCreateController,
     AcademicCalendarVersionController,
     AcademicCohortVersionController,
     AcademicAssignmentVersionController,

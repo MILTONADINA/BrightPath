@@ -288,6 +288,9 @@ export 'package:brightpath_api/src/model/academic_structure_school_assignment_pa
 export 'package:brightpath_api/src/model/academic_terms_controller_find_all_terms200_response.dart';
 export 'package:brightpath_api/src/model/academic_update_grade_level_dto.dart';
 export 'package:brightpath_api/src/model/academic_version_page_meta_dto.dart';
+export 'package:brightpath_api/src/model/academic_year_create_controller_create201_response.dart';
+export 'package:brightpath_api/src/model/academic_year_create_dto.dart';
+export 'package:brightpath_api/src/model/academic_year_create_view_dto.dart';
 export 'package:brightpath_api/src/model/academic_year_term_dto.dart';
 export 'package:brightpath_api/src/model/accept_recruitment_offer_dto.dart';
 export 'package:brightpath_api/src/model/activate_award_rule_dto.dart';

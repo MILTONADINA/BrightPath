@@ -28,30 +28,25 @@ export function useCreateAcademicYear() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  return useMutation({
+  type Submission = Omit<AcademicYearInsert, "tenant_id" | "school_id">;
+  const mutation = useMutation({
     mutationFn: async (
-      data: Omit<AcademicYearInsert, "tenant_id" | "school_id">
+      { data, intent_id }: { data: Submission; intent_id: string }
     ) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("Missing tenant information");
       }
 
-      await requirePermission(profile.id, "create", "academic_years");
-
-      // The backend CreateAcademicYearDto has no `school_id` (the controller
-      // derives tenant from the JWT and rejects unknown keys via
-      // forbidNonWhitelisted). It also requires `status`. Build an explicit
-      // payload — never spread the form object — so we send exactly the DTO
-      // shape: name, start_date, end_date, is_current, status, tenant_id.
+      // The server's calendar capability grant is authoritative. Never send
+      // tenant/school/status fields from the form to this closed DTO.
       const payload = {
+        intent_id,
         name: data.name,
         start_date: data.start_date,
         end_date: data.end_date,
         is_current: data.is_current ?? false,
-        status: "active",
-        tenant_id: profile.tenant_id,
       };
-      const { data: result } = await backendApi.post("/academic/years", payload);
+      const { data: result } = await backendApi.post("/academic/calendar-years", payload);
 
       await logAuditEvent({
         userId: profile.id,
@@ -73,6 +68,16 @@ export function useCreateAcademicYear() {
       toast.error(`Failed to create academic year: ${err.message || "Unknown error"}`);
     },
   });
+
+  // Allocate outside mutationFn: automatic retries reuse the same variables;
+  // each new user submission receives its own durable intent.
+  return {
+    ...mutation,
+    mutate: (data: Submission, options?: Parameters<typeof mutation.mutate>[1]) =>
+      mutation.mutate({ data, intent_id: crypto.randomUUID() }, options),
+    mutateAsync: (data: Submission, options?: Parameters<typeof mutation.mutateAsync>[1]) =>
+      mutation.mutateAsync({ data, intent_id: crypto.randomUUID() }, options),
+  };
 }
 
 export function useUpdateAcademicYear() {

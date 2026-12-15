@@ -335,6 +335,7 @@ it('INV-SEC-265 loads a pinned installed set and checks every member binding whi
     p.baseline_body.scope,
   );
   if (!original) throw new Error('fixture contract missing');
+  const checked: string[] = [];
   for (const [index, binding] of ['valid', 'artifact', 'catalogue'].entries()) {
     const dir = join(p.dir, `set-${index}`);
     mkdirSync(dir);
@@ -378,7 +379,10 @@ it('INV-SEC-265 loads a pinned installed set and checks every member binding whi
       expect(load().profile_contract).toEqual(installed);
       expect(load().bootstrap.context.profile_contract).toEqual(original);
     } else expect(load).toThrow('BOOT_PROFILE_CONTRACT_BINDING_MISMATCH');
+    checked.push(binding);
   }
+  // Unconditional: every member binding case above actually ran.
+  expect(checked).toEqual(['valid', 'artifact', 'catalogue']);
 });
 
 it('INV-SEC-265 boot refuses duplicate scope, empty list, wrong schema and extra key; pin mismatch precedes parsing', async () => {

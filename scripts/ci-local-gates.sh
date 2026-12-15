@@ -2913,6 +2913,9 @@ node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
 node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
   scripts/unzipper-reachability.test.mjs 1
 [ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
+  scripts/dependency-advisory-floors.test.mjs 3
+[ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
   echo "FAIL: could not allocate the pnpm audit report directory."

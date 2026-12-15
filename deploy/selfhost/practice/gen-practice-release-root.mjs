@@ -47,6 +47,7 @@ function parseArgs(argv) {
         'school',
         'version',
         'boot-policy',
+        'profile-contract-set',
       ].includes(name)
     )
       out[name] = value;

@@ -9989,6 +9989,34 @@ with `lib/tenancy/dbFactory.ts`.
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
 
+### INV-SEC-265 — Installed profile contracts MUST be selected by exact canonical scope
+
+**Statement:** The installed profile admission input MAY be one legacy contract
+object (unchanged semantics), or a closed
+`brightpath.profile-admission-contract-set.v1` object with only `schema` and a
+nonempty `contracts` array. Each entry MUST pass the existing complete contract
+validator. Exactly one complete contract is installed per exact canonical scope;
+manifest admission and transition re-verification MUST select by exact canonical
+scope. No merge, borrowing, fallback or trial of other contracts is permitted.
+No matching contract yields `TAGGED_SCOPE_MISMATCH`. Duplicate canonical scopes
+or any malformed set MUST refuse boot. The external digest pin covers the exact
+file bytes and is checked before parsing. Bootstrap baseline-contract inputs and
+the exact three-operation bootstrap baseline remain unchanged.
+
+**Falsified by:** accepting an empty set, wrong schema, extension field or two
+scopes differing only in JSON key order; selecting the first contract regardless
+of scope; admitting a SCHOOL cohort using evidence or bindings available only in
+the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
+both the five-operation non-boot PUBLICATION baseline and its containing SCHOOL
+cohort with their respective complete contracts.
+
+**Enforced by:**
+`backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,
+containment, no borrowing, boot refusals and pin-before-parse),
+`backend/src/release-authority/boot-runtime-bootstrap.spec.ts` (unchanged
+bootstrap behavior), and
+`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier).
+
 ### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
 
 **Applies to:** every non-test source file under `apps/portal/src`.

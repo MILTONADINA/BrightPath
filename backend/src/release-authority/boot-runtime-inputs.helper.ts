@@ -12,13 +12,8 @@ import {
 } from './manifest-admission.helper';
 import { practiceStackMarked } from './practice-release-stack.helper';
 import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
-import { profileDeclarationFindings } from './profile-evidence-admission.helper';
-import { profilePolicyDeclarationFindings } from './profile-policy-admission.helper';
 import {
   hasDuplicateJsonKeys,
-  isDigest,
-  isPlainObject,
-  isStringArray,
   sha256Digest,
 } from './release-authority-canonical.helper';
 import { releaseControlAmendmentAccepted } from './release-control-acceptance.helper';
@@ -26,6 +21,14 @@ import type {
   BootPolicy,
   ProfileAdmissionContract,
 } from './release-authority.types';
+
+import {
+  isContractSet,
+  isInstalledProfileContract,
+  isProfileContract,
+  selectProfileContract,
+  type InstalledProfileContract,
+} from './profile-contract-set.helper';
 
 type Env = Readonly<Record<string, string | undefined>>;
 export interface BootBootstrapInput {
@@ -35,12 +38,22 @@ export interface BootBootstrapInput {
   baseline_digest: string;
 }
 export interface BootRuntimeInputs {
-  profile_contract: ProfileAdmissionContract;
+  profile_contract: InstalledProfileContract;
   bootstrap: BootBootstrapInput;
 }
 
 /** Separate read-only installation inputs. Check their signed pins BEFORE parsing. */
-function contract(file: string, pin: string): ProfileAdmissionContract {
+function contract(file: string, pin: string): ProfileAdmissionContract;
+function contract(
+  file: string,
+  pin: string,
+  set: true,
+): InstalledProfileContract;
+function contract(
+  file: string,
+  pin: string,
+  set = false,
+): InstalledProfileContract {
   const input = readProtectedFile(file, 'BOOT_PROFILE_CONTRACT');
   if (!input.ok) throw new Error(input.findings[0]);
   if (sha256Digest(input.bytes) !== pin)
@@ -48,40 +61,9 @@ function contract(file: string, pin: string): ProfileAdmissionContract {
   if (hasDuplicateJsonKeys(input.bytes))
     throw new Error('BOOT_PROFILE_CONTRACT_INVALID');
   const value: unknown = JSON.parse(input.bytes);
-  if (!isProfileContract(value))
-    throw new Error('BOOT_PROFILE_CONTRACT_INVALID');
-  return value;
-}
-
-function isProfileContract(value: unknown): value is ProfileAdmissionContract {
-  if (
-    !isPlainObject(value) ||
-    !isDigest(value.artifact_manifest_digest) ||
-    !isDigest(value.catalogue_digest)
-  )
-    return false;
-  const declaration = { ...value, evidence_bindings: value.bindings };
-  return (
-    profileDeclarationFindings(declaration).length === 0 &&
-    profilePolicyDeclarationFindings(declaration).length === 0 &&
-    isPlainObject(value.operation_scope_kinds) &&
-    Object.values(value.operation_scope_kinds).every(
-      (kind) =>
-        kind === 'PUBLICATION' || kind === 'TENANT' || kind === 'SCHOOL',
-    ) &&
-    isPlainObject(value.operation_dependencies) &&
-    Object.values(value.operation_dependencies).every(isStringArray) &&
-    isPlainObject(value.evidence) &&
-    Object.entries(value.evidence).every(
-      ([digest, interval]) =>
-        isDigest(digest) &&
-        isPlainObject(interval) &&
-        typeof interval.effective_from === 'string' &&
-        typeof interval.effective_to === 'string' &&
-        Number.isFinite(Date.parse(interval.effective_from)) &&
-        Date.parse(interval.effective_to) > Date.parse(interval.effective_from),
-    )
-  );
+  if (set && isInstalledProfileContract(value)) return value;
+  if (!set && isProfileContract(value)) return value;
+  throw new Error('BOOT_PROFILE_CONTRACT_INVALID');
 }
 
 export function readBootRuntimeInputs(
@@ -100,10 +82,14 @@ export function readBootRuntimeInputs(
   const profile = contract(
     join(dir, 'profile-contract.json'),
     pins.profile_contract_digest,
+    true,
   );
   if (
-    profile.artifact_manifest_digest !== identity.artifact_manifest_digest ||
-    profile.catalogue_digest !== identity.catalogue.digest
+    (isContractSet(profile) ? profile.contracts : [profile]).some(
+      (entry) =>
+        entry.artifact_manifest_digest !== identity.artifact_manifest_digest ||
+        entry.catalogue_digest !== identity.catalogue.digest,
+    )
   )
     throw new Error('BOOT_PROFILE_CONTRACT_BINDING_MISMATCH');
   const bootstrap = contract(
@@ -163,7 +149,11 @@ export function validateBootstrapInput(input: BootBootstrapInput, now: Date) {
     throw new Error('BOOT_BASELINE_OPERATIONS_NOT_EXACT');
   if (
     !(Date.parse(b.effective_from) <= now.getTime()) ||
-    !prePrincipalResponseProven(b, ctx.profile_contract, now)
+    !prePrincipalResponseProven(
+      b,
+      selectProfileContract(ctx.profile_contract, b.scope),
+      now,
+    )
   )
     throw new Error('BOOT_BASELINE_RESPONSE_UNPROVEN');
   return { artifact, baseline };

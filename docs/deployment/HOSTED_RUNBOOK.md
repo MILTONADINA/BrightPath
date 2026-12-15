@@ -827,17 +827,50 @@ activation driver; without baseline authority it must fail, never choose `dual`
 or generate/install a fake provider session. Migration/seed authorization must
 explicitly cover this throwaway diagnostic before it is run.
 
-Required authenticated sequence (still dependent on P2/P5, not a success claim):
-install v2's once-per-target, signed, exact-three-operation PUBLICATION
-bootstrap baseline; anonymous operator BFF sign-in; start the operation-bound
-elevation request so its pending binding exists server-side; if MFA needs a
-separate challenge/verify, use only that session and application factor while
-the elevation remains pending; obtain `PLATFORM_RELEASE_CONTROL`
-step-up; admit artifact, admit profile as DISABLED, STAGE and owner-receipted
-ENABLE. Each control act has a fresh one-use step-up with the same
-intent/evidence digest, consumed atomically, plus live operator AND
-release-owner grant rereads. Provisioning uses `PLATFORM_TENANT_LIFECYCLE`,
-never the release-control purpose.
+Required authenticated sequence (not a success claim): install v2/v3's
+once-per-target signed exact-three-operation PUBLICATION bootstrap baseline,
+then sign the operator in through the BFF. CONTRACT-SET-BY-SCOPE / INV-SEC-265
+allows the installed `profile-contract.json` to be one unchanged legacy object
+or the closed set `{"schema":"brightpath.profile-admission-contract-set.v1","contracts":[PUBLICATION,SCHOOL]}`. Each member is complete; canonical
+scopes are unique. Boot verifies the exact file-byte pin before parsing and
+refuses malformed/duplicate sets. Admission and transition re-verification
+select only the exact matching scope: no merge, trial or fallback.
+`baseline-contract.json` and the three-only boot baseline remain unchanged.
+
+For practice, generate with `--profile-contract-set publication-school` and
+`--boot-policy v3` (v2 also supports the set). The non-boot
+`publication-profile.signed.json` follows the boot baseline's sequence and
+digest, enables exactly sign-in/refresh/logout plus invitation issue and
+setup-complete, and has signed generation-time PUBLICATION stage/enable WIDEN
+receipts. `school-profile.signed.json` follows that PUBLICATION manifest and
+contains all five PUBLICATION operations plus its SCHOOL operations. Its only
+WIDEN receipt is `school-widen.signed.json`: DISABLED -> STAGED.
+
+Admit the non-boot PUBLICATION manifest DISABLED, STAGE it, terminalize the old
+cohort-free baseline by the served owner emergency-disable REVOKE act (never
+rewrite its signed document or contract), then ENABLE the new PUBLICATION
+manifest. This leaves exactly one non-terminal cohort-free PUBLICATION
+baseline. Admit SCHOOL DISABLED and STAGE only, after the PUBLICATION baseline
+is ENABLED. ADR-007 section 6 says the cohort never leaves STAGED; its STAGE
+transition is go-live. Do not change COHORT_CANNOT_BE_BASELINE or its refusal
+assertion. Every control act and intent readback needs a fresh one-use
+`PLATFORM_RELEASE_CONTROL` step-up bound to that exact operation and semantic
+input. Provisioning instead uses `PLATFORM_TENANT_LIFECYCLE`.
+
+The bounded P driver is `deploy/selfhost/practice/rehearsal.mjs`; from repo/
+run `node deploy/selfhost/practice/rehearsal.mjs "$RUN" preflight` before any
+rebuild/root replacement. The custodian must inject the existing operator's
+`BP_PRACTICE_OPERATOR_EMAIL`, `BP_PRACTICE_OPERATOR_PASSWORD`,
+`BP_PRACTICE_OPERATOR_SUBJECT`, `BP_PRACTICE_OPERATOR_FACTOR_REF` and
+`BP_PRACTICE_OPERATOR_TOTP_KEY` in the process environment. Do not put values
+in argv or history. The driver deliberately does not read private captures,
+secrets.json or .env. Missing inputs stop before network effects.
+Subcommands are `admit-artifact` (later artifacts; the boot artifact is already
+admitted), `publication`, `cohort`, `provision-onboard`, and the ordered
+`sections-12-14` continuation. A refused control act stops dependent work;
+never retry an ambiguous creation with a new intent. Intent readback is served
+and separately elevated. Only method/path/status/code are logged. Real-target
+owner signing, acceptance and credential custody are unchanged.
 
 The exact currently served paths are `POST /api/v1/auth/web-session/login`,
 `POST /api/v1/auth/web-session/elevate`, MFA `challenge`/`verify` beneath
@@ -874,7 +907,7 @@ POST /api/v1/platform/tenants/provision
 PRACTICE, only after step 11's `step_up=proved`:
 
 ```sh
-node "$RUN/rehearsal.mjs" "$RUN" operator-provision
+node deploy/selfhost/practice/rehearsal.mjs "$RUN" provision-onboard
 node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
 ```
 
@@ -921,6 +954,25 @@ activation must use approved admitted lifecycle operations; no default
 subscription tier is granted by this runbook.
 
 ## 13. First-school administrator invitation, setup-complete acceptance and sign-in
+
+Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST):
+the non-boot PUBLICATION profile is limited to the exact-three baseline plus
+`identity.platform_administrator.invitation_issue` and setup-complete. Recovery
+start, recovery complete and `identity.principal.bind` remain unlisted and
+refused; section 13 does not call the separate accept route. This decision
+adds no catalogue entries, adapters or backend authority. Real-target owner
+steps in OWNER-SIGNING-SHEET-20261213.md are unchanged.
+
+The installed contract set in section 11 resolves the former single-contract
+admission boundary. Use PUBLICATION DISABLED -> STAGED -> ENABLED followed by
+SCHOOL DISABLED -> STAGED only. The practice driver reuses the in-memory
+firstSchoolOnboarding helper for invitation -> setup -> fresh administrator
+sign-in -> status readback, with a fresh PLATFORM_ROLE_GRANT elevation before
+invitation. It checks the provisioned tenant/leaf against the signed SCHOOL
+scope and refuses a mismatch rather than inventing authority. See
+[the current bounded evidence](../evidence/practice-publication-driver-20261215.md)
+for executed checks and remaining live prerequisites; this text claims no
+stack success. Recovery and principal binding remain unlisted.
 
 Use the invitation mechanism, not a second seed/operator SQL grant. Email is
 off at launch (owner ruling O10). The provisioning call's response carries no
@@ -1002,7 +1054,12 @@ successful return alone does not establish a working first school.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 
-No success line is pre-recorded. These are required future observed outcomes:
+The `sections-12-14` driver subcommand covers release-control ordering,
+provisioning and the invitation/setup/administrator-session prerequisite; it
+does not claim the academic settings/class/student/attendance smoke below.
+`seed/e2e-principals.mjs` and the full table still need their own executed
+evidence on the authorized practice target. No success line is pre-recorded.
+These are required future observed outcomes:
 
 | Exact request/action, via administrator BFF session and CSRF                                                                                                                                              | Expected result and readback                                                              | If different                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

@@ -1,3 +1,7 @@
+import {
+  selectProfileContract,
+  type InstalledProfileContract,
+} from './profile-contract-set.helper';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,7 +10,6 @@ import { authorizeTransition } from './release-authority-widening.helper';
 import { storedProfileStillTrusted } from './manifest-admission.helper';
 import type {
   BootPolicy,
-  ProfileAdmissionContract,
   ProfileManifestBody,
 } from './release-authority.types';
 import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
@@ -35,7 +38,7 @@ export async function commitTransition(
   req: TransitionRequest,
   requestDigest: string,
   policy: BootPolicy | null,
-  contract?: ProfileAdmissionContract,
+  contract?: InstalledProfileContract,
 ): Promise<TransitionOutcome> {
   const activation = await tx.release_authority_activations.findUnique({
     where: { manifest_digest: req.manifest_digest },
@@ -107,13 +110,16 @@ export async function commitTransition(
         livePolicy,
       );
     if (!body) throw new TransitionRefused('FORBIDDEN_EDGE');
+    const selected = selectProfileContract(contract, body.scope);
+    if (contract && !selected)
+      throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
     if (
       body.scope.kind === 'PUBLICATION' &&
-      (!prePrincipalResponseProven(body, contract, now) ||
+      (!prePrincipalResponseProven(body, selected, now) ||
         profileEvidenceFindings(
           body,
-          contract,
-          contract?.catalogue_digest ?? '',
+          selected,
+          selected?.catalogue_digest ?? '',
           now,
         ).length > 0)
     )
@@ -194,7 +200,7 @@ export async function runTransition(
   prisma: PrismaService,
   req: TransitionRequest,
   policy: BootPolicy | null,
-  contract?: ProfileAdmissionContract,
+  contract?: InstalledProfileContract,
   consume?: StepUpConsume,
 ): Promise<TransitionOutcome> {
   const requestDigest = transitionRequestDigest(req);

@@ -1,3 +1,4 @@
+import type { InstalledProfileContract } from './profile-contract-set.helper';
 /**
  * ADR-007 sections 6-7 (INV-AUTHZ-043): pure pieces of the runtime operation
  * gate. The catalogue operation id is derived from the invoked handler's
@@ -9,7 +10,6 @@ import type { SelectionContext } from './profile-selector.helper';
 import type {
   ArtifactBuildObservation,
   DeploymentTarget,
-  ProfileAdmissionContract,
 } from './release-authority.types';
 import type { ExecutionBoundaryRegistry } from './release-authority-execution-boundary.helper';
 
@@ -47,7 +47,7 @@ export { usesRawResponse } from './release-authority-response-ownership.helper';
  */
 export interface ReleaseAuthorityBootSource {
   observed_build?: ArtifactBuildObservation;
-  profile_contract?: ProfileAdmissionContract;
+  profile_contract?: InstalledProfileContract;
   execution?: ExecutionBoundaryRegistry;
   policy_bytes: string | null;
   anchor_digest: string | null;

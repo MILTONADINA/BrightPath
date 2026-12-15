@@ -1,3 +1,7 @@
+import {
+  selectProfileContract,
+  type InstalledProfileContract,
+} from './profile-contract-set.helper';
 /**
  * ADR-007 sections 3-5 (INV-AUTHZ-041): signed artifact- and profile-manifest
  * schemas and admission. Admission is evidence production, never activation:
@@ -50,7 +54,6 @@ import {
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
-  type ProfileAdmissionContract,
   type QuorumAction,
 } from './release-authority.types';
 
@@ -155,7 +158,7 @@ export interface AdmissionContext {
   /** Trusted build-probe output; mandatory for artifact admission, not profiles. */
   observed_build?: ArtifactBuildObservation;
   /** Trusted evidence/catalogue projection, never taken from the candidate. */
-  profile_contract?: ProfileAdmissionContract;
+  profile_contract?: InstalledProfileContract;
   now: Date;
 }
 
@@ -306,26 +309,23 @@ export function admitProfileManifest(
     f.push('EVIDENCE_DIGESTS_INVALID');
   }
   if (!isStringArray(b.abort_signals)) f.push('ABORT_SIGNALS_INVALID');
+  const contract = selectProfileContract(ctx.profile_contract, b.scope);
+  if (f.length === 0 && ctx.profile_contract && !contract)
+    f.push('TAGGED_SCOPE_MISMATCH');
   // Admission must not turn a signed self-declaration into reviewed evidence.
   if (f.length === 0)
     f.push(
       ...profileEvidenceFindings(
         b,
-        ctx.profile_contract,
+        contract,
         ctx.catalogue_digest,
         ctx.now,
         baselinePublicationSet(b, baseline, ctx.now),
       ),
     );
   if (f.length === 0)
-    f.push(
-      ...catalogueDependencyFindings(
-        b,
-        ctx.profile_contract,
-        ctx.catalogue_ids,
-      ),
-    );
-  if (f.length === 0) f.push(...profilePolicyFindings(b, ctx.profile_contract));
+    f.push(...catalogueDependencyFindings(b, contract, ctx.catalogue_ids));
+  if (f.length === 0) f.push(...profilePolicyFindings(b, contract));
   return finish(
     'PROFILE',
     'ADMIT_PROFILE',

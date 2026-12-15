@@ -21,6 +21,7 @@ import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { bootControlContext } from './release-authority-control-context.helper';
 import { manifestDigest } from './manifest-admission.helper';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
+import { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
 import { verifyOwnerReceipt } from './owner-receipt.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
 import type { ProfileManifestBody } from './release-authority.types';
@@ -549,8 +550,12 @@ it('the generated signed school profile and WIDEN payload admit and stage using 
   expect(installed.findings).toEqual([]);
   const context = bootControlContext(installed.source, p.env, new Date());
   if (!context) throw new Error('verified v2 context missing');
-  const bytes = readFileSync(join(p.dir, 'school-profile.signed.json'), 'utf8');
-  const widen = readFileSync(join(p.dir, 'school-widen.signed.json'), 'utf8');
+  const schoolFiles = p.school(
+    '20000000-0000-4000-8000-00000000000a',
+    '20000000-0000-4000-8000-0000000000b1',
+  );
+  const bytes = schoolFiles['school-profile.signed.json'];
+  const widen = schoolFiles['school-widen.signed.json'];
   const body = JSON.parse(bytes).body;
   expect(
     await new ReleaseAuthorityAdmissionStore(db.prisma).admitProfile(
@@ -563,6 +568,18 @@ it('the generated signed school profile and WIDEN payload admit and stage using 
       },
     ),
   ).toMatchObject({ outcome: 'ADMITTED' });
+  await db.prisma
+    .$executeRaw`INSERT INTO public.tenants (id) VALUES ('20000000-0000-4000-8000-00000000000a')`;
+  await db.prisma
+    .$executeRaw`INSERT INTO public.organizations (id) VALUES ('20000000-0000-4000-8000-0000000000b1')`;
+  expect(
+    await new ReleaseAuthorityControlStore(db.prisma).changeCohort(
+      schoolFiles['school-cohort-change.signed.json'],
+      schoolFiles['school-membership.json'],
+      context,
+      'practice-owner',
+    ),
+  ).toMatchObject({ outcome: 'COMMITTED' });
   expect(
     await new ReleaseAuthorityStore(db.prisma).transition(
       {
@@ -571,7 +588,7 @@ it('the generated signed school profile and WIDEN payload admit and stage using 
         from: 'DISABLED',
         to: 'STAGED',
         expected_row_version: 1,
-        intent_id: sha256Digest('practice-stage-practice-boot-v2'),
+        intent_id: JSON.parse(widen).body.intent_id,
         request_id: 'practice-stage-request',
         actor_ref: 'practice-owner',
         owner_receipt: widen,

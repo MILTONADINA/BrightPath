@@ -303,6 +303,7 @@ PRACTICE ONLY, after the own image is built:
 
 ```sh
 node "$RUN/rehearsal.mjs" "$RUN" root
+# Wait for PRACTICE_ROOT_SIGNER_READY in the named practice signer's public logs.
 node "$RUN/rehearsal.mjs" "$RUN" install-root
 ```
 
@@ -313,17 +314,18 @@ framing failure is historical, not an expected result on this candidate. If
 generation already published files, it refuses overwrite: allocate a new
 authorized run rather than editing signed artifacts.
 
-The PRACTICE `root` action now requests `--boot-policy v3` for the Proposed
-scheduler amendment. It requires the exact image's response proof and emits the
-signed baseline, protected baseline/profile contracts, school profile, and
-root-signed WIDEN payloads before discarding the practice signers. Expected:
+The PRACTICE `root` action requests `--boot-policy v4 --serve true`, including
+the change-cohort control operation. It requires the exact image's response
+proof and emits the signed baseline, protected contracts and PUBLICATION
+profile/WIDEN payloads. The named network-disabled practice signer retains its
+original keys only in memory for the post-provision `school` subcommand. Expected:
 `practice release root written: /out/root files=<measured-count>` and
 `REHEARSAL_ROOT_CONFIGURED practice=true activation=false`, exit 0. The
 repository generator runs inside the exact image, network disabled, emits only
-into the external directory, and discards its private keys in memory. The two
-UUID arguments are synthetic manifest scope labels, NOT existing/provisioned
-records. Do not apply its `standin-*.sql`: they are not real admission, and
-still DISABLED. Generation alone is not installation. The first successful v2/v3
+into the external directory, and never persists private keys. The from-zero
+root takes no placeholder tenant/school ids and emits no stand-in cohort SQL
+or placeholder SCHOOL profile. SCHOOL signing follows provisioning in section
+12. Generation alone is not installation. The first successful v4
 backend boot atomically installs the signed baseline as ENABLED only while BOTH
 the provider account and application principal populations are empty. Therefore
 complete step 8 BEFORE creating the operator account in step 10. Existing
@@ -838,23 +840,30 @@ activation driver; without baseline authority it must fail, never choose `dual`
 or generate/install a fake provider session. Migration/seed authorization must
 explicitly cover this throwaway diagnostic before it is run.
 
-Required authenticated sequence (not a success claim): install v2/v3's
+Required authenticated sequence (not a success claim): install v4's
 once-per-target signed exact-three-operation PUBLICATION bootstrap baseline,
-then sign the operator in through the BFF. CONTRACT-SET-BY-SCOPE / INV-SEC-265
+then sign the operator in through the BFF. CONTRACT-SCHOOL-BY-KIND / INV-SEC-265
 allows the installed `profile-contract.json` to be one unchanged legacy object
 or the closed set `{"schema":"brightpath.profile-admission-contract-set.v1","contracts":[PUBLICATION,SCHOOL]}`. Each member is complete; canonical
-scopes are unique. Boot verifies the exact file-byte pin before parsing and
+kind occurs at most once. PUBLICATION pins the exact publication id; SCHOOL
+and TENANT entries carry only `{kind}`, no ids. Boot verifies the exact file-byte pin before parsing and
 refuses malformed/duplicate sets. Admission and transition re-verification
-select only the exact matching scope: no merge, trial or fallback.
+select PUBLICATION by exact scope and SCHOOL/TENANT by kind: no merge, trial or fallback.
 `baseline-contract.json` and the three-only boot baseline remain unchanged.
 
 For practice, generate with `--profile-contract-set publication-school` and
-`--boot-policy v3` (v2 also supports the set). The non-boot
+`--boot-policy v4 --serve true`. The root's original practice keys remain only
+in that signer's memory; keep the named practice signer running until the
+post-provision school signing completes. It reads no external private-key file.
+Generation emits no placeholder SCHOOL profile and no stand-in cohort SQL.
+The non-boot
 `publication-profile.signed.json` follows the boot baseline's sequence and
 digest, enables exactly sign-in/refresh/logout, invitation issue,
 setup-complete and the web-session step-up, and has signed generation-time
 PUBLICATION stage/enable WIDEN receipts with readable intent ids.
-`school-profile.signed.json` follows that PUBLICATION manifest and contains all
+After provisioning, the root `school --tenant <returned-tenant> --school
+<returned-leaf> --out /out/root` subcommand emits `school-profile.signed.json`
+under `root/schools/<returned-leaf>/`. It follows that PUBLICATION manifest and contains all
 six PUBLICATION operations plus its SCHOOL operations. Its only
 WIDEN receipt is `school-widen.signed.json`: DISABLED -> STAGED.
 
@@ -862,8 +871,13 @@ Admit the non-boot PUBLICATION manifest DISABLED, STAGE it, terminalize the old
 cohort-free baseline by the served owner emergency-disable REVOKE act (never
 rewrite its signed document or contract), then ENABLE the new PUBLICATION
 manifest. This leaves exactly one non-terminal cohort-free PUBLICATION
-baseline. Admit SCHOOL DISABLED and STAGE only, after the PUBLICATION baseline
-is ENABLED. ADR-007 section 6 says the cohort never leaves STAGED; its STAGE
+baseline. Provision and reconcile the exact returned tenant/leaf, then sign
+SCHOOL and its cohort membership for those ids. Admit SCHOOL DISABLED, submit
+`POST /api/v1/release-authority/cohorts/changes` with the signed cohort document
+and exact membership string, then STAGE only. Check HTTP 200 intent read-back
+after each control act before the next. Do not reinstall boot policy or restart:
+the installed kind contract admits new school scopes without changing its pin.
+ADR-007 section 6 says the cohort never leaves STAGED; its STAGE
 transition is go-live. Do not change COHORT_CANNOT_BE_BASELINE or its refusal
 assertion. Every control act and intent readback needs a fresh one-use
 `PLATFORM_RELEASE_CONTROL` step-up bound to that exact operation and semantic
@@ -879,7 +893,9 @@ in argv or history. The driver deliberately does not read private captures,
 secrets.json or .env. Missing inputs stop before network effects.
 Subcommands are `admit-artifact` (later artifacts; the boot artifact is already
 admitted), `publication`, `cohort`, `provision-onboard`, and the ordered
-`sections-12-14` continuation. A refused control act stops dependent work;
+`sections-12-14` continuation (preflight -> publication -> provision -> school
+signing -> admit-profile -> change-cohort -> stage -> onboarding -> smoke).
+Use that single continuation, not `cohort` before provisioning. A refused control act stops dependent work;
 never retry an ambiguous creation with a new intent. Intent readback is served
 and separately elevated. Its step-up binds the intent id itself as the
 idempotency key, and the server accepts only `sha256:<64 lowercase hex>` keys:
@@ -892,8 +908,9 @@ The exact currently served paths are `POST /api/v1/auth/web-session/login`,
 `POST /api/v1/auth/web-session/elevate`, MFA `challenge`/`verify` beneath
 `/api/v1/auth/web-session/mfa`, the four POST paths beneath
 `/api/v1/release-authority/manifests` (`admit-artifact`, `admit-profile`,
-`transitions`, `recover`) and GET `/api/v1/release-authority/intents/:intentId`.
-With a verified installed v2/v3 policy and the exact-three bootstrap baseline,
+`transitions`, `recover`), POST `/api/v1/release-authority/cohorts/changes` and
+GET `/api/v1/release-authority/intents/:intentId`.
+With a verified installed v4 policy and the exact-three bootstrap baseline,
 the authenticated prerequisite class does not require a product profile.
 Expect HTTP 200 for a correctly bound release-owner elevation and HTTP 201 for
 artifact admission, with durable readback and atomic consumption of its proof.
@@ -947,6 +964,10 @@ and a role-label gate shows an `authz_denied` line with reason
 
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
+Before invitation, the practice driver calls the original root's `school`
+subcommand with those exact ids, then admit-profile -> change-cohort -> stage.
+A profile-scope or cohort-membership mismatch refuses before any school control
+request. Every act uses fresh readable intent and separately elevated read-back.
 Provisioning creates the tenant, standalone root/leaf school pair and pending
 owner invitation atomically, not a second independent school creation. A
 slug-only `POST /platform/tenants` is NOT a substitute. GROUP is unsupported
@@ -984,8 +1005,9 @@ adds no catalogue entries, adapters or backend authority. Real-target owner
 steps in OWNER-SIGNING-SHEET-20261213.md are unchanged.
 
 The installed contract set in section 11 resolves the former single-contract
-admission boundary. Use PUBLICATION DISABLED -> STAGED -> ENABLED followed by
-SCHOOL DISABLED -> STAGED only. The practice driver reuses the in-memory
+admission boundary. Use PUBLICATION DISABLED -> STAGED -> ENABLED, provision,
+sign for the provisioned scope, admit SCHOOL, change-cohort, then SCHOOL
+DISABLED -> STAGED only. The practice driver reuses the in-memory
 firstSchoolOnboarding helper for invitation -> setup -> fresh administrator
 sign-in -> status readback, with a fresh PLATFORM_ROLE_GRANT elevation before
 invitation. It checks the provisioned tenant/leaf against the signed SCHOOL
@@ -993,6 +1015,8 @@ scope and refuses a mismatch rather than inventing authority. See
 [the current bounded evidence](../evidence/practice-publication-driver-20261215.md)
 for executed checks and remaining live prerequisites; this text claims no
 stack success. Recovery and principal binding remain unlisted.
+The continuation invokes `deploy/selfhost/practice/first-school-smoke.mjs` if
+present after onboarding; otherwise it stops with `FIRST_SCHOOL_SMOKE_MISSING`.
 
 Use the invitation mechanism, not a second seed/operator SQL grant. Email is
 off at launch (owner ruling O10). The provisioning call's response carries no
@@ -1208,6 +1232,16 @@ specifications or historical tables. Run the branch secret scanner before the
 final commit report with redacted output.
 
 ## Appendix A. External-only rehearsal materializer and command recorder
+
+From-zero continuation order supersedes the older diagnostic-only actions in
+this materializer: root (`--boot-policy v4`, original signer kept alive) ->
+wait for `PRACTICE_ROOT_SIGNER_READY` -> install-root -> production boot ->
+custodian preflight -> `sections-12-14`. That continuation performs publication,
+provision, exact-scope school signing, admit-profile, change-cohort, stage,
+onboarding and smoke in that order. Never run the old `cohort` before provision,
+apply stand-in SQL, or reinstall boot after a new school. The original signer's
+logs and output contain public facts only; stop its exact recorded container
+after signing work completes. No existing stack is authorized by this appendix.
 
 Save this block verbatim as the external `rehearsal.mjs` in step 2. It is
 operational local rehearsal glue, not product code, an activation driver or a
@@ -2289,6 +2323,9 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
 } else if (action === 'root') {
   process.exitCode = cmd(action, 'docker', [
     'run',
+    '-d',
+    '--name',
+    `${project}-practice-signer`,
     '--rm',
     '--network',
     'none',
@@ -2311,12 +2348,10 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     project,
     '--environment',
     `practice-${project}`,
-    '--tenant',
-    '10000000-0000-4000-8000-000000000001',
-    '--school',
-    '20000000-0000-4000-8000-000000000001',
     '--boot-policy',
-    'v3',
+    'v4',
+    '--serve',
+    'true',
     '--profile-contract-set',
     'publication-school',
     '--artifact-root',
@@ -2325,6 +2360,8 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '/scripts/pre-principal-response-proof.mjs',
   ]).code;
 } else if (action === 'install-root') {
+  // Run only after the named signer's logs report PRACTICE_ROOT_SIGNER_READY.
+  // The signer stays alive; install-root never rewrites its boot-policy bytes.
   const allowlist = cmd('build-allowlist', 'docker', [
     'run',
     '--rm',

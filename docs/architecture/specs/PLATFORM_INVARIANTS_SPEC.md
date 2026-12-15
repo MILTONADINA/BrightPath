@@ -9989,7 +9989,7 @@ with `lib/tenancy/dbFactory.ts`.
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
 
-### INV-SEC-265 — Installed profile contracts MUST be selected by exact canonical scope
+### INV-SEC-265 — Installed contract sets MUST pin PUBLICATION exactly and SCHOOL/TENANT by kind
 
 **Applies to:** installed release-authority profile contracts, manifest admission,
 transition re-verification and production boot.
@@ -9997,12 +9997,15 @@ transition re-verification and production boot.
 **Normative:** The installed profile admission input MAY be one legacy contract
 object (unchanged semantics), or a closed
 `brightpath.profile-admission-contract-set.v1` object with only `schema` and a
-nonempty `contracts` array. Each entry MUST pass the existing complete contract
-validator. Exactly one complete contract is installed per exact canonical scope;
-manifest admission and transition re-verification MUST select by exact canonical
-scope. No merge, borrowing, fallback or trial of other contracts is permitted.
-No matching contract yields `TAGGED_SCOPE_MISMATCH`. Duplicate canonical scopes
-or any malformed set MUST refuse boot. The external digest pin covers the exact
+nonempty `contracts` array. Each entry MUST retain complete artifact/catalogue
+bindings and evidence proofs. At most one contract per kind is installed.
+PUBLICATION selects by exact canonical scope, including publication id;
+SCHOOL and TENANT set entries carry only `scope: { kind }`, without ids, and
+select by the signed profile's tagged kind. A SCHOOL/TENANT entry carrying ids,
+duplicate kind or malformed set MUST refuse boot. Single-object contracts retain
+their exact-scope behavior. No merge, borrowing, fallback or trial of other
+contracts is permitted. No matching contract yields `TAGGED_SCOPE_MISMATCH`.
+The external digest pin covers the exact
 file bytes and is checked before parsing. Bootstrap baseline-contract inputs and
 the exact three-operation bootstrap baseline remain unchanged.
 
@@ -10019,18 +10022,30 @@ practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
 step-up idempotency key, and the prerequisite binding accepts only that shape.
 The driver MUST check the shape before any control act, so no effect is
 committed whose outcome cannot be read back.
+Practice MUST provision first, then sign the SCHOOL profile and cohort-change
+membership for exactly the returned tenant and leaf school using that practice
+root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED
+precede invitation/setup. Every control act needs fresh readable intent and
+HTTP 200 intent read-back before the next act. The signed profile's exact ids
+and signed cohort membership bind staging; a different school MUST refuse.
+New schools do not change boot policy, its digest or the trusted PUBLICATION
+baseline and require no boot re-installation or restart.
 
-**Falsified by:** accepting an empty set, wrong schema, extension field or two
-scopes differing only in JSON key order; selecting the first contract regardless
+**Falsified by:** accepting an empty set, wrong schema, extension field, duplicate
+kind or SCHOOL/TENANT entry carrying ids; selecting the first contract regardless
 of scope; admitting a SCHOOL cohort using evidence or bindings available only in
 the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
 both the six-operation non-boot PUBLICATION baseline and its containing SCHOOL
 cohort with their respective complete contracts; a generated WIDEN receipt or
 driver-minted intent whose lookup step-up the served prerequisite binding
-refuses; or a control act sent before an unreadable intent is refused.
+refuses; a control act sent before an unreadable intent is refused; staging
+school A for school B's membership; signing placeholder school ids before
+provisioning; or losing baseline trust after admitting another school's profile.
 
 **Why:** A publication contract must not donate reviewed evidence or authority to
 a different school scope; canonical selection also prevents key-order ambiguity.
+The re-installation design was falsified because changing the boot policy digest
+drops trust in the already ENABLED PUBLICATION baseline's stored policy binding.
 
 **Enforced by:**
 `backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,

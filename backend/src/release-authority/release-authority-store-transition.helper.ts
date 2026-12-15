@@ -14,7 +14,10 @@ import type {
 } from './release-authority.types';
 import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
 import { profileEvidenceFindings } from './profile-evidence-admission.helper';
-import { isPlainObject } from './release-authority-canonical.helper';
+import {
+  canonicalJson,
+  isPlainObject,
+} from './release-authority-canonical.helper';
 import {
   TransitionRefused,
   baselineOrderRefusal,
@@ -134,6 +137,57 @@ export async function commitTransition(
     );
     const order = baselineOrderRefusal(req.target_key, baselines, now);
     if (order) throw new TransitionRefused(order);
+    const body =
+      manifest &&
+      livePolicy &&
+      storedProfileStillTrusted(
+        manifest.manifest_bytes,
+        manifest.manifest_digest,
+        livePolicy,
+      );
+    if (
+      !body ||
+      !body.cohort ||
+      body.cohort.cohort_id !== activation.cohort_id ||
+      body.scope.kind === 'PUBLICATION'
+    )
+      throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
+    const selected = selectProfileContract(contract, body.scope);
+    if (
+      contract &&
+      (!selected || canonicalJson(selected.scope) !== canonicalJson(body.scope))
+    )
+      throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
+    // The installed kind contract never authorizes a concrete tenant/school.
+    // Bind staging to the signed profile and the exact committed membership.
+    const scope = body.scope;
+    const revision = await tx.release_authority_cohort_revisions.findFirst({
+      where: { target_key: req.target_key, cohort_id: body.cohort.cohort_id },
+      orderBy: { revision: 'desc' },
+    });
+    if (!revision || revision.revision !== body.cohort.revision)
+      throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
+    const members = await tx.release_authority_cohort_assignments.findMany({
+      where: {
+        target_key: req.target_key,
+        cohort_id: body.cohort.cohort_id,
+        revision: body.cohort.revision,
+        effective_from: { lte: now },
+        effective_to: { gt: now },
+      },
+      take: 1001,
+    });
+    if (
+      members.length === 0 ||
+      members.length > 1000 ||
+      members.some(
+        (m) =>
+          m.tenant_id !== scope.tenant_id ||
+          m.school_id !==
+            (scope.kind === 'SCHOOL' ? scope.leaf_school_id : null),
+      )
+    )
+      throw new TransitionRefused('TAGGED_SCOPE_MISMATCH');
   }
   const generation = fence.generation + 1n;
   const effectId = randomUUID();

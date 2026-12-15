@@ -17,6 +17,7 @@ import * as receipt from '../boot-installation-receipt.helper';
 import * as verifier from '../boot-policy-verifier.helper';
 import * as v2 from '../boot-policy-v2.helper';
 import * as v3 from '../boot-policy-v3.helper';
+import * as controlDocument from '../release-authority-control-document.helper';
 import * as ownerReceipt from '../owner-receipt.helper';
 import * as identity from '../build-artifact-identity.helper';
 import * as manifest from '../manifest-admission.helper';
@@ -78,6 +79,7 @@ interface Core {
     policy: BootPolicy;
     policyDigest: string;
     targetKey: string;
+    school(tenant: string, school: string): Record<string, string>;
   };
 }
 
@@ -114,6 +116,8 @@ export interface GeneratedPractice {
   baseline_bytes: string;
   proof: PrePrincipalResponseProof;
   sign(body: ProfileManifestBody): string;
+  school(tenant: string, school: string): Record<string, string>;
+  initial_files: string[];
 }
 
 export function generatePractice(
@@ -156,6 +160,7 @@ console.log(fixtureArtifact({}).root);`,
       verifier,
       v2,
       v3,
+      controlDocument,
       ownerReceipt,
       receipt,
       probe,
@@ -171,6 +176,10 @@ console.log(fixtureArtifact({}).root);`,
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (const [name, content] of Object.entries(built.files))
     writeFileSync(join(dir, name), content, { mode: 0o444 });
+  if (contractSet) {
+    for (const [name, content] of Object.entries(built.school(TENANT, SCHOOL)))
+      writeFileSync(join(dir, name), content, { mode: 0o444 });
+  }
   const owner = asSigner(built.keys.owner);
   const file = (name: string) => join(dir, name);
   const practiceEnv = Object.fromEntries(
@@ -222,5 +231,7 @@ console.log(fixtureArtifact({}).root);`,
     baseline_bytes: built.baseline.bytes,
     proof: built.baseline.proof,
     sign: (body) => signEnvelope(body, [owner]),
+    school: (tenant, school) => built.school(tenant, school),
+    initial_files: Object.keys(built.files),
   };
 }

@@ -15,7 +15,7 @@ import { prerequisiteBinding } from './control-plane-prerequisite-binding.helper
 import type { ProfileManifestBody } from './release-authority.types';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
-it('INV-SEC-265 generator emits two valid exact scopes, the six PUBLICATION operations of the section 13 path and their containing SCHOOL cohort without recovery or bind', () => {
+it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind with six publication operations', () => {
   const p = generatePractice(
     'practice-contract-set',
     'practice-local',
@@ -28,6 +28,47 @@ it('INV-SEC-265 generator emits two valid exact scopes, the six PUBLICATION oper
   if (!isInstalledProfileContract(installed) || !isContractSet(installed))
     throw new Error('invalid set');
   expect(installed.contracts).toHaveLength(2);
+  expect(
+    p.initial_files.some(
+      (name) =>
+        name.startsWith('school-') ||
+        name.startsWith('standin-') ||
+        name.startsWith('profile-good'),
+    ),
+  ).toBe(false);
+  const kindContract = installed.contracts.find(
+    (c) => c.scope.kind === 'SCHOOL',
+  );
+  expect(kindContract?.scope).toEqual({ kind: 'SCHOOL' });
+  expect(
+    isInstalledProfileContract({
+      ...installed,
+      contracts: [...installed.contracts, kindContract],
+    }),
+  ).toBe(false);
+  expect(
+    isInstalledProfileContract({
+      ...installed,
+      contracts: installed.contracts.map((c) =>
+        c.scope.kind === 'SCHOOL'
+          ? {
+              ...c,
+              scope: {
+                kind: 'SCHOOL',
+                tenant_id: 'other',
+                leaf_school_id: 'other',
+              },
+            }
+          : c,
+      ),
+    }),
+  ).toBe(false);
+  expect(
+    selectProfileContract(installed, {
+      kind: 'PUBLICATION',
+      publication_id: 'other',
+    }),
+  ).toBeUndefined();
   expect(p.policy.runtime?.profile_contract_digest).toBe(sha256Digest(bytes));
   const publication = JSON.parse(
     readFileSync(join(p.dir, 'publication-profile.signed.json'), 'utf8'),
@@ -109,10 +150,15 @@ it('INV-SEC-265 generator emits two valid exact scopes, the six PUBLICATION oper
       },
       publication,
     ),
-  ).toMatchObject({ ok: false, findings: ['TAGGED_SCOPE_MISMATCH'] });
+  ).toMatchObject({ ok: true });
   const school = selectProfileContract(installed, cohort.scope);
   if (!school) throw new Error('missing school');
   school.evidence = {};
+  const schoolEntry = installed.contracts.find(
+    (c) => c.scope.kind === 'SCHOOL',
+  );
+  if (!schoolEntry) throw new Error('missing school entry');
+  schoolEntry.evidence = school.evidence;
   expect(check(cohort, publication).ok).toBe(false);
   expect(check(publication, null).ok).toBe(true);
   for (const name of [
@@ -131,7 +177,7 @@ it('INV-SEC-265 generator emits two valid exact scopes, the six PUBLICATION oper
     false,
   );
   console.log(
-    'INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both',
+    'INV-SEC-265_GENERATOR publication=6 school_contains=6 recovery=unlisted bind=unlisted admission=both',
   );
 }, 120_000);
 

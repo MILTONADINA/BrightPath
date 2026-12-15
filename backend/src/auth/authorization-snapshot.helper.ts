@@ -412,11 +412,13 @@ export async function assertSnapshotCoversNamedOrganizations(
 ): Promise<void> {
   const tenantId = snapshot.authority.tenantId;
   if (!tenantId) return;
-  const uncovered = snapshot.target.namedOrganizationIds.filter(
-    (id) => !snapshotVerdict(snapshot, id, now).allowed,
+  // SEC-117: tenant-wide authority covers only organizations OF THIS TENANT.
+  // Prove ownership before applying grants, including for tenant-wide actors.
+  const resolved = await resolveNamedOrganizations(
+    prisma,
+    tenantId,
+    snapshot.target.namedOrganizationIds,
   );
-  if (uncovered.length === 0) return;
-  const resolved = await resolveNamedOrganizations(prisma, tenantId, uncovered);
   const foreign = resolved.filter(
     (id) => !snapshotVerdict(snapshot, id, now).allowed,
   );

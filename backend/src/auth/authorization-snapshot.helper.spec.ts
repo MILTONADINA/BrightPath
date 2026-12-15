@@ -247,8 +247,8 @@ describe('FR-009 revocation and named-school enforcement', () => {
     expect(logged).toContain(opaqueRef('user-1'));
   });
 
-  it('skips the DB entirely when every named school is covered', async () => {
-    const prisma = prismaWith([]);
+  it('proves tenant ownership even when every named school is covered', async () => {
+    const prisma = prismaWith([{ id: SCHOOL_B }]);
     const snapshot = snapshotFor([{ role: 'admin', organization_id: null }], {
       named: [SCHOOL_B],
     });
@@ -260,7 +260,11 @@ describe('FR-009 revocation and named-school enforcement', () => {
         logger,
       ),
     ).resolves.toBeUndefined();
-    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
+      select: { id: true },
+      take: 1,
+    });
   });
 
   it('hides a named id that is not an organization or school of this tenant', async () => {

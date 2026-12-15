@@ -2807,6 +2807,7 @@ TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commo
   src/auth/authorization-snapshot.helper.spec.ts \
   src/auth/school-object-opacity.http.spec.ts \
   src/auth/named-school-opacity.SEC-069.http.spec.ts \
+  src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts \
   src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts \
   src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1

@@ -1771,6 +1771,74 @@
         ]
       }
     },
+    "/api/v1/release-authority/cohorts/changes": {
+      "post": {
+        "operationId": "ReleaseAuthorityCohortController_changeCohort",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlCohortChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlCohortChangeResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Apply a signed cohort revision under installed boot policy v4",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
     "/api/v1/release-control/admissions": {
       "post": {
         "operationId": "ReleaseControlController_admit",
@@ -211347,7 +211415,8 @@
               "REVOKED",
               "EXPIRED",
               "SUPERSEDED",
-              "ADMITTED"
+              "ADMITTED",
+              "COHORT_CHANGED"
             ],
             "description": "Audit to_state of the intent: an activation state, or ADMITTED for an admission intent."
           }
@@ -211357,6 +211426,68 @@
           "effect_id",
           "generation",
           "state"
+        ]
+      },
+      "ControlCohortChangeDto": {
+        "type": "object",
+        "properties": {
+          "actor_ref": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "document": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "Exact signed cohort-change envelope string."
+          },
+          "membership": {
+            "type": "string",
+            "maxLength": 262144,
+            "description": "Exact canonical membership bytes whose sha256 is membership_digest."
+          },
+          "intent_id": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "Readable cohortChangeIdempotencyKey of this signed document, target and revision; also used for elevation and intent lookup."
+          }
+        },
+        "required": [
+          "actor_ref",
+          "document",
+          "membership",
+          "intent_id"
+        ]
+      },
+      "ControlCohortChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ]
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "generation": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "evidence_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ]
       },
       "ReleaseControlAdmitManifestDto": {
@@ -226709,7 +226840,8 @@
               "control-plane:release-authority.transition",
               "control-plane:release-authority.recover",
               "control-plane:release-authority.lookup",
-              "control-plane:platform.tenant.provision"
+              "control-plane:platform.tenant.provision",
+              "control-plane:release-authority.change-cohort"
             ],
             "description": "Exact operation approved by this pre-profile elevation request."
           },

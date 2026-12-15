@@ -1,5 +1,5 @@
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import { bootRuntimePins } from './boot-policy-v2.helper';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { practiceStackFindings } from './practice-release-stack.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';

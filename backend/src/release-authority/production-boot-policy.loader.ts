@@ -12,7 +12,7 @@ import {
 } from './boot-installation-receipt.helper';
 import type { BootObservation } from './boot-policy-verifier.helper';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import { bootRuntimePins } from './boot-policy-v2.helper';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
 import {
   readBootRuntimeInputs,
   type BootRuntimeInputs,

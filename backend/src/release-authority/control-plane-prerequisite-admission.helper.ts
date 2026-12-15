@@ -41,6 +41,8 @@ import {
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { releaseAuthorityUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import { controlPlaneOperation } from './control-plane-execution.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { COHORT_CHANGE_OPERATION } from './boot-policy-v4.helper';
 
 const admittedPrerequisites = new WeakMap<object, string>();
 
@@ -67,6 +69,30 @@ export class ControlPlanePrerequisiteAdmission {
   ): Promise<boolean> {
     const control = prerequisiteRoute(operationId);
     if (!control || !operationId) return false;
+    // A refused change-cohort elevation must never fall through to a product profile.
+    const body: unknown = context
+      .switchToHttp()
+      .getRequest<{ body?: unknown }>().body;
+    if (
+      operationId === 'backend:POST /api/v1/auth/web-session/elevate' &&
+      isPlainObject(body) &&
+      body.bound_operation === COHORT_CHANGE_OPERATION
+    ) {
+      const installed = verifyInstalledBootPolicy(
+        this.boot.policy_bytes,
+        this.boot.anchor_digest,
+        this.boot.observation,
+      );
+      if (
+        !installed.ok ||
+        !installed.policy.control_plane_operations.includes(
+          COHORT_CHANGE_OPERATION,
+        )
+      ) {
+        await this.audit(operationId, 'BOOT_AUTHORITY_REFUSED');
+        throw releaseAuthorityUnavailable();
+      }
+    }
     if (
       operationId === 'backend:POST /api/v1/auth/web-session/elevate' &&
       !prerequisiteBinding(
@@ -200,6 +226,16 @@ export class ControlPlanePrerequisiteAdmission {
       )
         return false;
       if (!elevating && (!pending || body.factor_ref !== pending.factorRef))
+        return false;
+      const installed = verifyInstalledBootPolicy(
+        this.boot.policy_bytes,
+        this.boot.anchor_digest,
+        this.boot.observation,
+      );
+      if (
+        !installed.ok ||
+        !installed.policy.control_plane_operations.includes(binding.operation)
+      )
         return false;
       const now = new Date();
       const operator = await livePlatformRoleGrantRead(this.prisma, {

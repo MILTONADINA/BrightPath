@@ -24,6 +24,7 @@ import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.se
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.service';
 import { ReleaseAuthorityControlController } from './release-authority-control.controller';
+import { ReleaseAuthorityCohortController } from './release-authority-cohort.controller';
 import { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
 import {
   releaseAuthorityControlProviders,
@@ -90,7 +91,10 @@ import {
     releaseAuthorityOperatorSessionSourceProvider(),
     ...releaseAuthorityControlProviders(),
   ],
-  controllers: [ReleaseAuthorityControlController],
+  controllers: [
+    ReleaseAuthorityControlController,
+    ReleaseAuthorityCohortController,
+  ],
   exports: [
     ReleaseAuthorityFenceInterceptor,
     RELEASE_AUTHORITY_GATE,

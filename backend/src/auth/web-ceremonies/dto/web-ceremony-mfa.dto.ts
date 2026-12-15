@@ -99,12 +99,18 @@ export class WebCeremonyMfaVerifyResultDto {
 export class WebCeremonyElevateDto {
   @ApiProperty({
     required: false,
-    enum: Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+    enum: [
+      ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+      'control-plane:release-authority.change-cohort',
+    ],
     description:
       'Exact operation approved by this pre-profile elevation request.',
   })
   @ValidateIf((o: WebCeremonyElevateDto) => o.bound_operation !== undefined)
-  @IsIn(Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS))
+  @IsIn([
+    ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+    'control-plane:release-authority.change-cohort',
+  ])
   bound_operation?: string;
 
   @ApiProperty({ enum: ELEVATION_PURPOSES })

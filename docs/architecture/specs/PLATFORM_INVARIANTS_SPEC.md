@@ -12489,6 +12489,36 @@ operation or release profile.
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
 
+### INV-SEC-267 — A served control act MUST be listed by the installed boot policy
+
+**Applies to:** release-authority control-plane admission and its purpose-bound
+elevation prerequisites, including POST /api/v1/release-authority/cohorts/changes.
+
+**Normative:** A control-plane act MUST be served only when the verified installed
+boot policy lists that exact operation. Change-cohort MUST require installed v4,
+a live owner operator session, PLATFORM_RELEASE_CONTROL elevation bound to the
+readable intent and exact signed document digest, and a signed cohort document
+whose membership digest matches the submitted membership bytes. V2 and v3 MUST
+refuse both the route and a change-cohort elevation request. The server MUST
+classify the revision and select the existing D-CP-8 signer class; a client
+MUST NOT select that class. The readable intent MUST be validated before any
+effect, and read-back MUST remain target- and principal-bound.
+
+**Falsified by:** v2/v3 admitting the route or its bound elevation; a missing
+owner, elevation, valid readable intent or matching membership digest producing
+an effect; a client signer-class override; or another principal reading the
+cohort receipt.
+
+**Why:** A provisioned school cannot enter a release cohort through the existing
+HTTP control surface despite an existing signed D-CP-8 service. Serving that
+act must not retroactively broaden an installed policy or bypass owner step-up.
+
+**Enforced by:** `backend/src/release-authority/boot-policy-v4.helper.spec.ts`,
+`backend/src/release-authority/control-plane-prerequisites.spec.ts` and
+`backend/src/release-authority/release-authority-cohort.http.spec.ts`, through
+`verifyInstalledBootPolicy`, `ControlPlanePrerequisiteAdmission`,
+`changeCohortWithAuthority` and the existing D-CP-8 durable transaction.
+
 ### INV-SEC-263 — A release-authority admission refusal MUST be the typed control refusal, never the unavailable 503
 
 **Applies to:** the release-authority control plane's artifact and profile

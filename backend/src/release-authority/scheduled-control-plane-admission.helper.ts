@@ -76,7 +76,8 @@ export function assertScheduledAdmission(
   );
   if (
     !verdict.ok ||
-    verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA ||
+    (verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA &&
+      verdict.policy.schema !== 'brightpath.release-boot-policy.v4') ||
     !boot.target ||
     !boot.catalogue ||
     !boot.artifact_manifest_digest ||

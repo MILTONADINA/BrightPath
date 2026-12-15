@@ -2,6 +2,7 @@
 import { HttpException } from '@nestjs/common';
 import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
 import { BOOT_POLICY_V3_SCHEMA } from './boot-policy-v3.helper';
+import { BOOT_POLICY_V4_SCHEMA } from './boot-policy-v4.helper';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
 import { releaseControlRuntimeRefusal } from './release-control-runtime-admission.helper';
 import type {
@@ -25,7 +26,8 @@ export async function controlBootAdmission(
   if (
     !verdict.ok ||
     (verdict.policy.schema !== BOOT_POLICY_V2_SCHEMA &&
-      verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA) ||
+      verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA &&
+      verdict.policy.schema !== BOOT_POLICY_V4_SCHEMA) ||
     !verdict.policy.control_plane_operations.includes(controlOperation) ||
     !boot.catalogue?.ids.has(operationId) ||
     !boot.target ||

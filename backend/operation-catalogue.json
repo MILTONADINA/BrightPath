@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c75cb6019ce8bf206c37697f79a41dbe4135b1afac58c8c9e335e5a83a9752b5",
-  "count": 3322,
+  "digest": "sha256:28549c6f4f4e5f6586de78f773401f4320939a84cde7062d7c494fd8cdadb1df",
+  "count": 3323,
   "unclassified_count": 67,
   "operations": [
     {
@@ -39333,6 +39333,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/learner-relationships.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/release-authority/cohorts/changes",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/release-authority/cohorts/changes",
+      "owning_module": "release-authority",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority-cohort.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/release-authority/manifests/admit-artifact",

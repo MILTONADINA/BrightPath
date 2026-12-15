@@ -39,9 +39,8 @@ import {
  * piece P1, CTO decisions OPEN-1 and OPEN-2 as corrected 2026-11-25). A route
  * is catalogued only when its handler predicates the session tenant and one
  * school; a pre-principal or platform-scoped route is not
- * TENANT_SCHOOL_RESOURCE. Every row here is NOT_MAPPED: no typed entry names
- * it, no entry binds any of its candidate routes, and the installed execution
- * registry declares none of their handlers. Each test below also pins the
+ * TENANT_SCHOOL_RESOURCE. Row 50 is mapped by the CTO decision 2026-12-15;
+ * the other rows remain NOT_MAPPED. Each test below also pins the
  * source fact that makes the row NOT_MAPPED, so a change to that fact fails
  * here and the row must be re-examined.
  */
@@ -252,13 +251,17 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   });
 
   it.each(ROWS)(
-    'row $row $requirement is NOT_MAPPED: no typed entry names it',
+    'row $row $requirement has only its explicitly mapped entries',
     ({ requirement }) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement,
-        ),
-      ).toEqual([]);
+        ).map((entry) => entry.catalogue_operation_id),
+      ).toEqual(
+        requirement === 'BP-LEARNER-ONBOARD-001'
+          ? ['learner.onboard.create']
+          : [],
+      );
     },
   );
 
@@ -275,7 +278,9 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         'POST /api/v1/auth/web-session/mfa/challenge',
         'POST /api/v1/auth/web-session/elevate',
       ].includes(binding);
-      expect(entry !== undefined).toBe(prerequisite);
+      expect(entry !== undefined).toBe(
+        prerequisite || handler === onboard.onboard,
+      );
       if (prerequisite) {
         expect(entry).toMatchObject({
           requirement_id: 'BP-RELEASE-TCB-001',
@@ -284,12 +289,14 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
           control_plane: { kind: 'PREREQUISITE' },
         });
       }
-      expect(registry.definitions.has(handler)).toBe(false);
+      expect(registry.definitions.has(handler)).toBe(
+        handler === onboard.onboard,
+      );
     },
   );
 
-  it('the execution registry declares no handler of these rows', () => {
-    expect(registry.definitions.size).toBe(0);
+  it('the execution registry declares only the single-learner onboarding handler of these rows', () => {
+    expect([...registry.definitions.keys()]).toEqual([onboard.onboard]);
   });
 
   it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {
@@ -332,7 +339,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     ).toBe(true);
   });
 
-  it("rows 50 and 51: the routes are school-scoped, but each row's own acceptance is undefined and unclassified", () => {
+  it('rows 50 and 51: the routes require their distinct school capabilities', () => {
     expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, onboard.onboard)).toEqual(
       ['BP-LEARNER-ONBOARD-001'],
     );

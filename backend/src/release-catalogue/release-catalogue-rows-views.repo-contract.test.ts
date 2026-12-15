@@ -54,10 +54,8 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 50 and 51 (views) against the product 
   // both hold". The spec half now holds (decision Q3: a register row's own
   // acceptance must exist in the product spec; 4d050c71a1). The other half
   // does not: the register cells are unclassified and PROFILE-R2 is unsigned.
-  // So the clause is pinned to exist under its exact id, the unclassified and
-  // unsigned facts are pinned (a change fails here and the rows must be
-  // re-examined), and the refusal the absence stood in for, that no catalogue
-  // entry names these rows, is asserted directly.
+  // CTO 2026-12-15 permits row 50's mapping, explicitly without activation;
+  // the register and unsigned profile remain unchanged.
   it.each(ONBOARD_ROWS)(
     'row $row: PRODUCT_SPEC.md defines $acceptance once, in the $requirement clause',
     ({ requirement, acceptance }) => {
@@ -94,15 +92,19 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 50 and 51 (views) against the product 
   });
 
   it.each(ONBOARD_ROWS)(
-    'row $row: while unsigned and unclassified, no catalogue entry names $requirement or $acceptance',
+    'row $row: catalogue mapping for $requirement does not approve the unsigned profile',
     ({ requirement, acceptance }) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) =>
             e.requirement_id === requirement ||
             e.acceptance_ids.some((id) => id === acceptance),
-        ),
-      ).toEqual([]);
+        ).map((entry) => entry.catalogue_operation_id),
+      ).toEqual(
+        requirement === 'BP-LEARNER-ONBOARD-001'
+          ? ['learner.onboard.create']
+          : [],
+      );
     },
   );
 });

@@ -188,3 +188,164 @@ that does not establish whole-gate or CI-wide success. Work stops without an
 out-of-lane dependency installation. The root Dockerfile/compose mismatch and
 seven OS advisories per image remain explicitly reported, not fixed by scope
 expansion.
+
+## Resumed OS-scope addendum session — blocked handoff
+
+This section supersedes the preceding session's base version, scan counts and
+test floor for the current working tree. Earlier command evidence remains
+historical; it was not rerun or represented as this session's output.
+
+The resumed session began with HEAD `5a0c311769` and four modified/four untracked
+paths. During this session, HEAD advanced independently to `48d701a3c9` while
+the worker was building/verifying the OS-scope addendum. The worker did not run
+any commit, amend, reset or history-rewriting command. It stops with uncommitted
+addendum changes rather than violating the required single-commit handoff or
+rewriting the independently created commit. Owner reconciliation is required.
+
+Current changes: all five external bases in the two backend Dockerfiles use
+`node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4`.
+The existing self-host image-pin assertion is updated without weakening it.
+The runtime guard now also rejects package-manager CMD/ENTRYPOINT/HEALTHCHECK
+invocations; its floor rises to eleven tests. INV-SEC-264 explicitly includes
+the BusyBox/OpenSSL fixed-base requirement. No runtime package-manager call
+was found requiring translation; the execution census above still applies.
+The inherited image entrypoint was additionally read from the built image:
+`/usr/local/bin/docker-entrypoint.sh:7-11` selects Node when needed and ends
+with `exec "$@"`; it does not invoke a package manager.
+
+### Published base discovery and OS packages
+
+Commands executed in this resumed session:
+
+- `docker buildx imagetools inspect node:24-alpine`, exit 0:
+  `Digest:    sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4`.
+- `docker buildx imagetools inspect node:24.24.0-alpine --format '{{.Manifest.Digest}}'`,
+  exit 0, confirmed the same digest.
+- The latest Alpine 3.24 variant was also inspected and pulled:
+  `node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0`.
+  Its offline `apk list --installed busybox busybox-binsh ssl_client libcrypto3 libssl3`
+  still showed `busybox-1.37.0-r31` and `libcrypto3-3.5.9-r0`.
+- Offline package inspection of the selected Alpine 3.25 image showed:
+  `busybox-1.38.0-r9 aarch64 {busybox} (GPL-2.0-only) [installed]` and
+  `libcrypto3-3.5.10-r0 aarch64 {openssl} (Apache-2.0) [installed]`.
+  busybox-binsh/ssl_client share 1.38.0-r9; libssl3 shares 3.5.10-r0.
+  The newer published base already carries the fixes, so no apk upgrade is needed.
+
+### Guard and production builds
+
+Immediately before EACH of the two builds, this command ran, exit 0:
+
+    python3 -c 'import subprocess,re; m=subprocess.check_output(["memory_pressure","-Q"],text=True); print(m); assert int(re.search(r"free percentage: (\d+)%",m)[1]) >= 20, "memory guard: less than 20% free"; p=subprocess.run(["pgrep","-fl","buildkit|docker.*build"],capture_output=True,text=True); print(p.stdout); builds=[l for l in p.stdout.splitlines() if "/Applications/Docker.app/Contents/MacOS/com.docker.build --log-no-timestamp" not in l and "python3 -c" not in l]; assert not builds, "another image build is running"; print("PASS SEC-125 memory/build guard")'
+
+The first guard command included an additional unused `sys` import; both ran
+the same checks. Decisive output on both: `System-wide memory free percentage: 88%`
+and `PASS SEC-125 memory/build guard`. The pgrep result was only Docker Desktop's
+persistent `com.docker.build --log-no-timestamp` daemon, not an active backend
+image build. The build was chained with `&&`, so guard failure would block it.
+
+| Command after guard | Exit | Decisive verbatim output |
+| --- | --- | --- |
+| `docker build --progress=plain -f backend/Dockerfile.selfhost -t bp-job-sec125-selfhost:candidate backend` | 0 | `#23 naming to docker.io/library/bp-job-sec125-selfhost:candidate done` |
+| Same self-host build | 0 | `#15 69.30 PASS: backend build artifact is complete (7968 source modules, 7968 emitted modules, 29418 local edges)` |
+| `docker build --progress=plain -f backend/Dockerfile -t bp-job-sec125-backend:candidate backend` | 0 | `#22 naming to docker.io/library/bp-job-sec125-backend:candidate done` |
+| Same backend build | 0 | `#15 75.51 PASS: backend build artifact is complete (7968 source modules, 7968 emitted modules, 29418 local edges)` |
+
+Both builds emitted npm peer/deprecation/install-script notices and moderate
+audit findings (production tree: five moderate; full build tree: 34 moderate).
+Those messages are not claimed resolved by removing the runtime toolchain.
+
+### Runtime proof
+
+For EACH candidate image, this command body ran under
+`docker run --rm --network none --entrypoint sh "$image" -c`, exit 0:
+
+    managers="$(command -v npm npx corepack yarn 2>/dev/null || true)"; test -z "$managers" || { printf "%s\n" "$managers"; exit 1; }; command -v npm npx corepack yarn || true; for path in /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /opt/yarn*; do test ! -e "$path" || exit 1; done; node -e "require.resolve('@nestjs/core'); console.log('PASS NestJS resolves without runtime package managers')"; apk list --installed busybox busybox-binsh ssl_client libcrypto3 libssl3
+
+`command -v` printed nothing. Both iterations printed exactly:
+
+    PASS NestJS resolves without runtime package managers
+
+Image inspection (`docker image inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}} {{.Id}}' "$image"`), exit 0, returned:
+
+    ["docker-entrypoint.sh"] ["node","dist/main.js"] sha256:745c9a255ae18cf661863c4e034baa42548694c3b7a8a46dced7094f090dc96d
+    ["docker-entrypoint.sh"] ["node","dist/main.js"] sha256:ba0532374ebf878aa48479804ea55f30fe4b66535e2637916a64624711b44211
+
+An additional probe retained the inherited entrypoint:
+
+    for image in bp-job-sec125-selfhost:candidate bp-job-sec125-backend:candidate; do docker run --rm --network none "$image" node -e 'require.resolve("@nestjs/core"); console.log("PASS inherited entrypoint: NestJS resolves")' || exit; done
+
+Exit 0; each iteration printed `PASS inherited entrypoint: NestJS resolves`.
+
+### Full unmuted image scans
+
+Both commands exited 0, with NO package-type filter, ignores or exceptions added:
+
+    trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-selfhost-trivy-20261215.json bp-job-sec125-selfhost:candidate
+    trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-backend-trivy-20261215.json bp-job-sec125-backend:candidate
+
+These replace the preceding session's JSON reports with reports for the image IDs
+above. The reports include the full package inventory. Parsing every result's
+Vulnerabilities array returned:
+
+    SCAN selfhost: HIGH/CRITICAL=0 npm-path=0 OS=3.25.0
+    SCAN backend: HIGH/CRITICAL=0 npm-path=0 OS=3.25.0
+
+No HIGH/CRITICAL finding remains in either rebuilt image, so there are no
+remaining package/version/path/fixed-version rows to report for these images.
+Trivy 0.77.0 emitted the unmuted warning `This OS version is not on the EOL list`
+for Alpine 3.25, and explicitly ran `[alpine] Detecting vulnerabilities...`
+with `os_version="3.25"` and `pkg_num=19`, followed by node-pkg scanning.
+The scanner result is not a claim of EOL metadata completeness, future advisory
+absence, production readiness or remediation of the out-of-scope root Dockerfile.
+
+The first two attempts to parse captured scanner stdout failed because the
+terminal mixed logs with JSON or truncated it. Those were NOT treated as scans
+passing; the evidence above uses the subsequent complete on-disk JSON reports.
+
+### Regression, mutation and validation limit
+
+Expected failing in-memory mutation, exit 1:
+
+    node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertRuntimeToolchain,instructions} from "./scripts/check-runtime-toolchain.mjs"; const source=instructions(readFileSync("backend/Dockerfile.selfhost","utf8")).filter(i=>!(i.op==="RUN" && i.value.startsWith("rm -r /usr/local/lib/node_modules/npm"))).map(i=>`${i.op} ${i.value}`).join("\n"); assertRuntimeToolchain(source);'
+
+Decisive line: `Error: Runtime package-manager removal missing or incomplete`.
+
+Restored real-source command, exit 0:
+
+    node scripts/check-runtime-toolchain.mjs && node --test --test-concurrency=3 scripts/runtime-toolchain.test.mjs && bash -n scripts/ci-local-gates.sh && git diff --check
+
+Decisive lines: `ℹ tests 11`, `ℹ pass 11`, `ℹ fail 0`, `ℹ skipped 0`.
+The unchanged actual `node_test_floor` function was read from
+`scripts/ci-local-gates.sh:224-249` and executed followed by
+`node_test_floor "runtime package-manager exclusion (INV-SEC-264)" scripts/runtime-toolchain.test.mjs 11`.
+Exit 0; decisive line: `PASS (11/11, floor 11)`.
+
+The auxiliary combined run
+`node --test --test-concurrency=3 scripts/runtime-toolchain.test.mjs deploy/selfhost/tests/image-pins.test.mjs`
+failed with `ℹ tests 20`, `ℹ pass 19`, `ℹ fail 1` and exactly:
+
+    Error: Cannot find module '/Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal/node_modules/vite/bin/vite.js'
+
+That diagnostic shell command continued with `bash -n`, so its overall shell
+exit was 0; the Node test run itself failed. Whole-gate/image-pin-suite success
+is NOT claimed. No out-of-lane dependency installation was attempted.
+
+### Concurrent-HEAD blocker and cleanup
+
+`git log -4 --oneline; git status --short; git diff --cached --stat; git show --format=fuller --no-patch HEAD`, exit 0:
+
+    48d701a3c9 fix(security): remove vulnerable npm toolchains proven by image scans
+    5a0c311769 test(security): hold SEC-080 and SEC-081 with lockfile advisory floors
+
+The resumed worker leaves its addendum edits uncommitted for owner reconciliation.
+The root compose/Dockerfile write-lane discrepancy remains as recorded above.
+
+`docker image rm bp-job-sec125-selfhost:candidate bp-job-sec125-backend:candidate`, exit 0:
+
+    Untagged: bp-job-sec125-selfhost:candidate
+    Untagged: bp-job-sec125-backend:candidate
+
+A chained Python subprocess check attempted `docker image inspect` on each exact
+tag and required both to be absent. Exit 0:
+
+    CLEANUP SEC-125 candidate tags remaining=0

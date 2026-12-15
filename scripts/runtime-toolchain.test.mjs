@@ -44,7 +44,7 @@ test('later installs, copies, triggers and execution-environment changes are rej
 test('every external stage must use the approved immutable Node 24 base', () => {
   const pinned = instructions(source).find(i => i.op === 'FROM').value.split(' ')[0];
   for (const value of ['node:20-alpine', 'node:24.22.1-alpine', 'node:latest', 'alpine:latest',
-    pinned.replace('24.22.1', '20.0.0'), pinned.replace(/.$/, '0')]) {
+    pinned.replace('24.24.0', '20.0.0'), pinned.replace(/.$/, '0')]) {
     assert.throws(() => assertRuntimeToolchain(source.replace(pinned, value)), /Unapproved or unpinned base/);
     assert.throws(() => assertRuntimeToolchain(`${normalized}\nFROM ${value}`), /Unapproved or unpinned base/);
   }
@@ -55,6 +55,14 @@ test('removal in a build stage does not protect a new final stage', () => {
   assert.throws(() => assertRuntimeToolchain('RUN true'), /Missing runtime stage/);
 });
 
+test('runtime startup and health checks cannot invoke or reinstall managers', () => {
+  for (const op of ['CMD', 'ENTRYPOINT', 'HEALTHCHECK CMD']) {
+    for (const manager of ['npm', 'npx', 'corepack', 'yarn', 'yarnpkg', 'pnpm', 'pnpx']) {
+      assert.throws(() => assertRuntimeToolchain(`${normalized}\n${op} ["${manager}", "start"]`), /Runtime invocation/);
+    }
+  }
+});
+
 test('logical instructions handle continuations and reject unparsed FROM syntax', () => {
   assertRuntimeToolchain(source.toLowerCase().replaceAll('node_options', 'NODE_OPTIONS')
     .replaceAll('node_env', 'NODE_ENV'));
@@ -62,7 +70,7 @@ test('logical instructions handle continuations and reject unparsed FROM syntax'
   assert.throws(() => assertRuntimeToolchain(`${normalized}\nFROM --platform=linux/arm64 node:latest`), /Unparsed FROM/);
 });
 
-test('gate 71 retains the ten-test floor and the specification clause', () => {
-  assert.match(read('scripts/ci-local-gates.sh'), /node_test_floor 'runtime package-manager exclusion \(INV-SEC-264\)' scripts\/runtime-toolchain\.test\.mjs 10\n\[ \$\? -ne 0 \] && fail=1/);
+test('gate 71 retains the eleven-test floor and the specification clause', () => {
+  assert.match(read('scripts/ci-local-gates.sh'), /node_test_floor 'runtime package-manager exclusion \(INV-SEC-264\)' scripts\/runtime-toolchain\.test\.mjs 11\n\[ \$\? -ne 0 \] && fail=1/);
   assert.match(read('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), /### INV-SEC-264 — The backend runtime image MUST carry no package-manager toolchain/);
 });

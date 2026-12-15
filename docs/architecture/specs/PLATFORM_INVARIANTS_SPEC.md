@@ -11951,7 +11951,8 @@ against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`
 `backend/Dockerfile.selfhost`.
 
 **Normative:** Every external build stage MUST use the approved digest-pinned
-Node 24 Alpine base. The final runtime stage MUST remove the bundled npm, npx,
+Node 24 Alpine base carrying the BusyBox and OpenSSL advisory fixes recorded
+in the SEC-125 image evidence. The final runtime stage MUST remove the bundled npm, npx,
 corepack and yarn toolchain, including their module directories, `/opt/yarn*`
 and bin links (including yarnpkg and corepack pnpm/pnpx shims), after the last
 package-manager use. No subsequent filesystem-changing or execution-environment
@@ -11964,7 +11965,7 @@ final-stage removal; removal only in a builder stage; a subsequent install,
 copy, trigger or environment change; a runtime image with a discoverable npm,
 npx, corepack or yarn executable or remaining bundled toolchain directory.
 
-**Enforced by:** gate `[71]`, the ten-test `node_test_floor` on
+**Enforced by:** gate `[71]`, the eleven-test `node_test_floor` on
 `scripts/runtime-toolchain.test.mjs` and its production parser
 `scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
 forge cleanup with comments/echo, restore files after cleanup and mutate bases.

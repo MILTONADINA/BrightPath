@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const dockerfiles = ['backend/Dockerfile', 'backend/Dockerfile.selfhost'];
-const base = 'node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53';
+const base = 'node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4';
 const removal = 'rm -r /usr/local/lib/node_modules/npm '
   + '&& rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx '
   + '&& for path in /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /usr/local/lib/node_modules/pnpm /opt/yarn*; do if [ -e "$path" ]; then rm -r "$path"; fi; done';
@@ -35,6 +35,12 @@ export function assertRuntimeToolchain(text) {
   }
   if (runtime < 0) throw new Error('Missing runtime stage');
   const final = parsed.slice(runtime + 1);
+  for (const instruction of final) {
+    if (['CMD', 'ENTRYPOINT', 'HEALTHCHECK'].includes(instruction.op)
+        && /\b(?:npm|npx|corepack|yarn|yarnpkg|pnpm|pnpx)\b/i.test(instruction.value)) {
+      throw new Error('Runtime invocation requires a package manager');
+    }
+  }
   const cleanup = final.findIndex(i => i.op === 'RUN' && i.value === removal);
   if (cleanup < 0) throw new Error('Runtime package-manager removal missing or incomplete');
   for (const instruction of final.slice(cleanup + 1)) {

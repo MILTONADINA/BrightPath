@@ -3267,6 +3267,43 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.subject.in_force',
   },
+  // PRODUCT_SPEC §7.2.1 / feature 22 O-22-5, CTO 2026-12-15:
+  // mapping grants no profile authority; PROFILE-R2 remains an owner decision.
+  {
+    catalogue_operation_id: 'learner.onboard.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/schools/:organizationId/learner-onboarding',
+    client_versions: [],
+    requirement_id: 'BP-LEARNER-ONBOARD-001',
+    acceptance_ids: ['BP-LEARNER-ONBOARD-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'validate has no effect; replay the same commit intent_id and payload after a lost response; changed intent payload is refused',
+    purpose:
+      'validate or create one minimum-data learner record without a membership',
+    resource_scope:
+      'one school learner number at the path organizationId, covered by a live school capability grant inside the session tenant',
+    duty_separation:
+      'school administrator capability only; no membership, guardian, payer, login or imported history is created',
+    projection: 'mode, outcome, optional learner_action and learner_id only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:learner.onboard.create',
+  },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //
   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
@@ -4326,7 +4363,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // decisions OPEN-1 and OPEN-2 as corrected 2026-11-25): a route is catalogued
   // only when its handler predicates the session tenant AND one school, and a
   // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
-  // row is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
+  // row except row 50 is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
   // "Rows (views) update"):
   // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
   //   GET /finance/students/:studentId/statement are role-label gated
@@ -4342,12 +4379,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   POST /audit/search/snapshots serve a tenantless platform-operator lane
   //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
   //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
-  // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
-  //   routes are school-scoped. Since PR #753 both are register rows
-  //   (FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING), but PRODUCT_SPEC.md
-  //   states no acceptance text for either acceptance id and the two blind
-  //   classifications are not reconciled, so no entry names them yet
-  //   (delegated advisor decision 2026-11-25). No acceptance is invented.
+  // - row 50 BP-LEARNER-ONBOARD-001 is mapped above under PRODUCT_SPEC §7.2.1
+  //   and the CTO decision 2026-12-15; mapping enables nothing. Row 51
+  //   BP-LEARNER-ONBOARD-BATCH-001 remains outside this single-learner task.
   // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
   //   ceremonies on the caller's own session (BffRoute('principal')). They
   //   have no tenant or school predicate and no role holds them.

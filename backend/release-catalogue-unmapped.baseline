@@ -2664,7 +2664,6 @@ POST /api/v1/reports/report-card
 POST /api/v1/reports/templates
 POST /api/v1/rubrics
 POST /api/v1/rubrics/submissions/:submissionId/scores
-POST /api/v1/schools/:organizationId/learner-onboarding
 POST /api/v1/security-ops/incidents
 POST /api/v1/security-ops/incidents/:id/actors
 POST /api/v1/security-ops/incidents/:id/evidence-versions

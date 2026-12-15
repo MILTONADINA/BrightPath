@@ -1,6 +1,11 @@
+import * as manifestShape from './manifest-admission.helper-shape';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readBootRuntimeInputs } from './boot-runtime-inputs.helper';
+import {
+  readBootRuntimeInputs,
+  validateBootstrapInput,
+} from './boot-runtime-inputs.helper';
+import { copyFileSync } from 'node:fs';
 import { bootRuntimePins } from './boot-policy-v2.helper';
 import { createProductionBootProbe } from './production-boot-probe.helper';
 import {
@@ -219,6 +224,161 @@ it('INV-SEC-265 rejects malformed contracts and sets without changing legacy obj
     },
   ])
     expect(isInstalledProfileContract(value)).toBe(false);
+});
+
+it('INV-SEC-265 rejects malformed evidence and dependencies before selecting a contract', () => {
+  const f = fixture();
+  for (const [changes, finding] of [
+    [{ evidence_digests: null }, 'EVIDENCE_DIGESTS_INVALID'],
+    [{ dependencies: { absent: [] } }, 'DEPENDENCY_OWNER_NOT_ENABLED:absent'],
+  ] as const) {
+    expect(
+      admitProfileManifest(
+        signEnvelope({ ...f.body, ...changes }, [signer]),
+        f.ctx,
+        new Set([artifact]),
+        { manifest_digest: manifestDigest(f.pub), sequence: 2 },
+        f.pub,
+      ),
+    ).toMatchObject({ ok: false, findings: expect.arrayContaining([finding]) });
+  }
+});
+
+it('INV-SEC-265 retains defense-in-depth findings if an upstream shape guard is bypassed', () => {
+  const f = fixture();
+  const guard = jest
+    .spyOn(manifestShape, 'isProfileManifestBody')
+    .mockReturnValue(true);
+  try {
+    for (const [changes, finding] of [
+      [{ dependencies: null }, 'DEPENDENCIES_INVALID'],
+      [
+        { dependencies: { [five[0]]: null } },
+        `DEPENDENCIES_INVALID:${five[0]}`,
+      ],
+      [{ stream_bounds: null }, 'STREAM_BOUNDS_INVALID'],
+      [{ abort_signals: null }, 'ABORT_SIGNALS_INVALID'],
+      [{ enabled_operations: null }, 'OPERATIONS_INVALID'],
+    ] as const) {
+      expect(
+        admitProfileManifest(
+          signEnvelope({ ...f.body, ...changes }, [signer]),
+          f.ctx,
+          new Set([artifact]),
+          { manifest_digest: manifestDigest(f.pub), sequence: 2 },
+          f.pub,
+        ),
+      ).toMatchObject({
+        ok: false,
+        findings: expect.arrayContaining([finding]),
+      });
+    }
+  } finally {
+    guard.mockRestore();
+  }
+});
+
+it('INV-SEC-265 bootstrap still refuses a widened operation set and unproven responses', () => {
+  const f = fixture();
+  const ctx = {
+    ...f.ctx,
+    observed_build: {
+      members: testArtifactBody().members,
+      client_contracts: testArtifactBody().client_contracts,
+      provenance_digest: testArtifactBody().provenance_digest,
+    },
+    policy: testPolicy([
+      { signer, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER'] },
+    ]),
+  };
+  for (const [body, code] of [
+    [
+      { ...f.pub, sequence: 1, predecessor_digest: null },
+      'BOOT_BASELINE_OPERATIONS_NOT_EXACT',
+    ],
+    [testBaselineBody(artifact), 'BOOT_BASELINE_RESPONSE_UNPROVEN'],
+  ] as const) {
+    expect(() =>
+      validateBootstrapInput(
+        {
+          context: ctx,
+          artifact_bytes: signEnvelope(testArtifactBody(), [signer]),
+          baseline_bytes: signEnvelope(body, [signer]),
+          baseline_digest: manifestDigest(body),
+        },
+        ctx.now,
+      ),
+    ).toThrow(code);
+  }
+});
+
+it('INV-SEC-265 loads a pinned installed set and checks every member binding while leaving bootstrap single', async () => {
+  const p = bootRuntimeUnitFixture();
+  const db = bootRuntimeUnitDb();
+  const probe = await createProductionBootProbe(p.env, db.prisma, {
+    artifactRoot: p.artifact_root,
+  });
+  const identity = probe.buildIdentity(p.policy, {
+    ...probe.observe(),
+    target: p.policy.deployment_targets[0],
+  });
+  if (!identity.ok) throw new Error(identity.findings.join(','));
+  const loaded = readBootRuntimeInputs(
+    p.env,
+    p.policy,
+    p.policy_digest,
+    identity,
+    new Date(),
+  );
+  const original = selectProfileContract(
+    loaded.profile_contract,
+    p.baseline_body.scope,
+  );
+  if (!original) throw new Error('fixture contract missing');
+  for (const [index, binding] of ['valid', 'artifact', 'catalogue'].entries()) {
+    const dir = join(p.dir, `set-${index}`);
+    mkdirSync(dir);
+    const second = {
+      ...original,
+      scope: school,
+      ...(binding === 'artifact'
+        ? { artifact_manifest_digest: sha256Digest('other artifact') }
+        : {}),
+      ...(binding === 'catalogue'
+        ? { catalogue_digest: sha256Digest('other catalogue') }
+        : {}),
+    };
+    const installed = {
+      schema: PROFILE_CONTRACT_SET_SCHEMA,
+      contracts: [original, second],
+    };
+    const bytes = JSON.stringify(installed);
+    writeFileSync(join(dir, 'profile-contract.json'), bytes, { mode: 0o444 });
+    for (const name of ['baseline-contract.json', 'baseline-profile.json'])
+      copyFileSync(join(p.dir, name), join(dir, name));
+    const policy = {
+      ...p.policy,
+      runtime: {
+        ...bootRuntimePins(p.policy),
+        profile_contract_digest: sha256Digest(bytes),
+      },
+    };
+    const load = () =>
+      readBootRuntimeInputs(
+        {
+          ...p.env,
+          BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: join(dir, 'policy.json'),
+        },
+        policy,
+        p.policy_digest,
+        identity,
+        new Date(),
+      );
+    if (binding === 'valid') {
+      expect(load().profile_contract).toEqual(installed);
+      expect(load().bootstrap.context.profile_contract).toEqual(original);
+    } else expect(load).toThrow('BOOT_PROFILE_CONTRACT_BINDING_MISMATCH');
+  }
 });
 
 it('INV-SEC-265 boot refuses duplicate scope, empty list, wrong schema and extra key; pin mismatch precedes parsing', async () => {

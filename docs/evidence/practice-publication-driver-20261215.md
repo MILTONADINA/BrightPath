@@ -1,24 +1,159 @@
 # Practice publication driver — current investigation
 
-## Current result: BLOCKED-PRODUCT at cohort ENABLE (2026-12-15)
+## Current result: operator-input prerequisite blocked; no stack proof claimed
 
-CONTRACT-SET-BY-SCOPE authorizes the installed contract-set change. The partial
-implementation adds exact canonical-scope selection, closed set validation,
-duplicate-scope refusal and byte-pinned boot loading, retaining the separate
-bootstrap contract. It adds INV-SEC-265 and unit/repo-contract tests. The
-practice generator option is `--profile-contract-set publication-school` with
-`--boot-policy v2` or `v3`; it writes the five-operation non-boot PUBLICATION
-manifest, its containing SCHOOL cohort and generation-time WIDEN signatures.
-The hosted producer validates the set using the same backend validator.
+The CTO's 00:35 answer is applied: PUBLICATION DISABLED -> STAGED -> ENABLED;
+SCHOOL DISABLED -> STAGED only. The generator and its byte-identical canonical
+mount fixture no longer emit a SCHOOL enable receipt. The repo-contract test
+now also asserts that receipt is absent. COHORT_CANNOT_BE_BASELINE and its
+existing refusal assertion are unchanged.
 
-The next requested behavior conflicts with an existing assertion:
-`backend/src/release-authority/release-authority-transition.helper.ts:87-88`
-returns `COHORT_CANNOT_BE_BASELINE` whenever a cohort transitions to ENABLED
-(or SUSPENDED). The existing
-`release-auth-ac-003.state-machine.spec.ts:235-237` explicitly requires that
-STAGED -> ENABLED refusal. This is separate from the authorized admission
-contract-set selection. No guard or assertion was weakened. Per the task's
-assertion stop condition, driver implementation and stack proof stopped here.
+New tests cover installed-set boot success, both per-member digest-binding
+refusals, unchanged bootstrap exact-operation/response-proof guards, admission
+validation defenses, and transition re-verification with no matching scope.
+The latter asserts TAGGED_SCOPE_MISMATCH, unchanged activation/fence and no
+audit write. Contract isolation and mutation proofs were rerun this session.
+
+Part B adds the bounded P CLI `deploy/selfhost/practice/rehearsal.mjs` and its
+served-only orchestration helper. PUBLICATION admission/STAGE, old baseline
+REVOKE, PUBLICATION ENABLE and SCHOOL admission/STAGE each obtain fresh
+operation-bound elevation and separately elevated served intent readback.
+Provisioning uses its distinct lifecycle proof, same-intent replay readback,
+and the existing in-memory invitation/setup/fresh-sign-in/status driver. The
+CLI logs only method/path/status/code, refuses foreign scope, and reads no
+private captures. Local orchestration tests use explicit transport doubles;
+they are not P HTTP observations. Runbooks describe this order and the set.
+Recovery has a distinct served subcommand requiring supplied signed receipts.
+
+Actual prerequisite attempt, from repo/:
+
+    node deploy/selfhost/practice/rehearsal.mjs /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora preflight; result=$?; printf 'PRACTICE_PREFLIGHT_EXIT=%s\n' "$result"; exit "$result"
+
+Exit 1:
+
+    PRACTICE_OPERATOR_INPUTS_MISSING names=EMAIL,PASSWORD,SUBJECT,FACTOR_REF,TOTP_KEY private_file_reads=refused
+    PRACTICE_PREFLIGHT_EXIT=1
+
+The existing operator inputs were not injected into this worker. This task
+forbids reading *.private*, secrets.json and operator-session.private.json;
+the old runtime helper eagerly reads secrets.json. No prohibited capture was
+opened to work around the refusal. Stop here for custodian injection through
+BP_PRACTICE_OPERATOR_{EMAIL,PASSWORD,SUBJECT,FACTOR_REF,TOTP_KEY}, without
+values in argv/history or returning them to the worker transcript.
+
+Part C remains unexecuted: no memory-guard admission, image build, root/version
+replacement, container recreation, served P request, seed/e2e-principals run,
+invitation 201, setup or administrator sign-in observation in this session.
+There is therefore no served-request ledger to manufacture. The full academic
+section-14 smoke and hosted-producer execution are also not established by the
+local tests. In particular, an existing-target root upgrade still needs proof
+that the predecessor is the actually admitted old baseline, not merely the
+newly generated bootstrap document, and that the provisioned tenant/leaf is
+exactly the signed SCHOOL scope. No relaxed scope or SQL activation is offered
+as a substitute. These are remaining verification obligations, not guessed
+live failures. This is not canonical backend convergence.
+
+### This-session test commands and results
+
+All Jest commands below ran from repo/, with TMPDIR="$PWD/../scratch" and
+--maxWorkers=3. No whole backend suite was run; the selected suites are only
+release-authority. S = this exact command prefix:
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest --maxWorkers=3 --testPathPatterns=release-authority --testPathIgnorePatterns='\.integration\.spec\.ts$'
+
+C = these exact appended flags (the final invocation used the absolute
+$PWD/../scratch/final-contract-coverage output directory instead):
+
+    --coverage --collectCoverageFrom=release-authority/profile-contract-set.helper.ts --collectCoverageFrom=release-authority/manifest-admission.helper.ts --collectCoverageFrom=release-authority/release-authority-store-transition.helper.ts --collectCoverageFrom=release-authority/boot-runtime-inputs.helper.ts --coverageDirectory=../../scratch/contract-coverage
+
+U = unit selection command:
+
+    TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath src/release-authority/profile-contract-set.spec.ts
+
+F = U with `src/release-authority/release-auth-ac-003.state-machine.spec.ts`
+also appended to --runTestsByPath.
+
+Chronological actual runs (exit and verbatim summary):
+
+- Initial S + C used an erroneous `src/` prefix on all four collectCoverageFrom
+  patterns and `--coverageDirectory=../scratch/contract-coverage`: exit 0,
+  `Test Suites: 98 passed, 98 total`, `Tests:       2241 passed, 2241 total`;
+  coverage was `All files |       0 |        0 |       0 |       0 |` and is
+  explicitly INVALID as coverage evidence, not a passing coverage gate.
+- Corrected S + C, before new tests: exit 1,
+  `Test Suites: 98 passed, 98 total`, `Tests:       2241 passed, 2241 total`;
+  `Jest: Coverage for statements (97.07%) does not meet "global" threshold (99%)`.
+- F, first test-development attempt: exit 1,
+  `Test Suites: 1 failed, 1 passed, 2 total`,
+  `Tests:       1 failed, 87 passed, 88 total`;
+  `Received message:   "ARTIFACT_BUILD_OBSERVATION_MISSING"`.
+- F, second attempt: exit 1,
+  `Test Suites: 1 failed, 1 passed, 2 total`,
+  `Tests:       1 failed, 89 passed, 90 total`;
+  `Received message:   "PREDECESSOR_UNKNOWN"`.
+  Fixed the new fixture's actual observed build and first-version predecessor;
+  no production guard or existing assertion was weakened.
+- S + C after new tests: exit 0, `Test Suites: 98 passed, 98 total`,
+  `Tests:       2246 passed, 2246 total`.
+- U with selectProfileContract mutated to `return installed.contracts[0]`:
+  EXPECTED exit 1, `Tests:       4 failed, 6 passed, 10 total`. Containment,
+  scope refusal, binding isolation and evidence isolation assertions failed.
+- U with duplicate guard mutated to `return scopes.length > 0`:
+  EXPECTED exit 1, `Tests:       2 failed, 8 passed, 10 total`. Validator and
+  boot exact-refusal assertions failed. Each mutation was restored in finally.
+- U restored: exit 0, `Tests:       10 passed, 10 total`.
+- `node --test --test-concurrency=2 deploy/selfhost/tests/publication-driver.test.mjs deploy/selfhost/tests/first-school-onboarding.test.mjs`:
+  first run exit 0, `ℹ tests 8`, `ℹ pass 8`; final expanded run exit 0,
+  `ℹ tests 10`, `ℹ pass 10`, `ℹ fail 0`.
+- `TMPDIR="$PWD/../scratch" pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=3 --runTestsByPath src/release-authority/profile-contract-set.repo-contract.test.ts`:
+  both runs exit 0, `Test Suites: 1 passed, 1 total`,
+  `INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both`.
+- Final S + C, with `--coverageDirectory="$PWD/../scratch/final-contract-coverage"`:
+  exit 0, `FINAL_RELEASE_AUTHORITY_COVERAGE_EXIT=0`,
+  `Test Suites: 98 passed, 98 total`, `Tests:       2246 passed, 2246 total`.
+
+Final focused coverage, unchanged 99/99/99/81 floors (not the canonical runner):
+
+    All files                                     |   99.09 |    96.68 |     100 |   99.74 |
+    boot-runtime-inputs.helper.ts                |   98.36 |    94.11 |     100 |   98.14 | 80
+    manifest-admission.helper.ts                 |   99.59 |    98.23 |     100 |     100 | 212-214,473
+    profile-contract-set.helper.ts               |     100 |      100 |     100 |     100 |
+    release-authority-store-transition.helper.ts |   98.13 |    93.33 |     100 |     100 | 59,67-77,112,122
+
+The remaining uncovered defenses are visible above. No 100% claim over all
+four files or canonical backend receipt is made. The new TAGGED_SCOPE_MISMATCH
+throw is exercised, and the set helper itself is 100% in every metric.
+
+Typecheck, twice, exit 0:
+
+    NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit -p tsconfig.json --pretty false
+    BACKEND_TYPECHECK_PASS
+
+Lint on profile-contract-set.spec.ts and release-auth-ac-003.state-machine.spec.ts
+initially passed. Adding profile-contract-set.repo-contract.test.ts found one
+new wrapping error (`126:75  error  Replace `false` with ... prettier/prettier`).
+After formatting that assertion, final command exit 0:
+
+    pnpm --filter backend exec eslint src/release-authority/profile-contract-set.spec.ts src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/release-auth-ac-003.state-machine.spec.ts --max-warnings=0
+    TOUCHED_BACKEND_LINT_PASS
+
+Driver syntax and canonical fixture identity, exit 0:
+
+    node --check deploy/selfhost/practice/rehearsal.mjs && node --check deploy/selfhost/practice/publication-driver.mjs && cmp deploy/selfhost/practice/practice-root-core.cjs backend/test/fixtures/canonical-mount/deploy/selfhost/practice/practice-root-core.cjs && printf 'GENERATOR_MIRROR_AND_DRIVER_SYNTAX_PASS\n'
+    GENERATOR_MIRROR_AND_DRIVER_SYNTAX_PASS
+
+## Earlier-session history (superseded assumptions retained for audit)
+
+## Historical prior-run stop (superseded by CTO answer at 00:35)
+
+The earlier run implemented the contract set, INV-SEC-265, the five-operation
+PUBLICATION generator and initial tests. It then stopped on the mistaken
+assumption that the SCHOOL cohort needed ENABLE. The CTO clarified that the
+cohort never leaves STAGED; its DISABLED -> STAGED is go-live, after the
+cohort-free PUBLICATION baseline is ENABLED. The unchanged
+`release-authority-transition.helper.ts:87-88` COHORT_CANNOT_BE_BASELINE guard
+and its refusal assertion are correct. The old diagnostic command/output below
+are historical evidence of the guard, not a current product blocker.
 
 Decisive command (repository root):
 
@@ -67,8 +202,8 @@ Not completed: full new-branch coverage closure, hosted-producer execution,
 served driver subcommands, sections 11-14 rehearsal, stack rebuild/root upgrade,
 invitation/setup/sign-in/e2e-principals proof. There are no new served requests
 to enumerate and no stack success claim. The earlier two commits and evidence
-remain history below. A product decision must reconcile cohort ENABLE with the
-existing assertion before dependent implementation continues.
+remain history below. The subsequent CTO answer resolves the earlier
+misunderstanding: SCHOOL stays STAGED; the assertion is preserved.
 
 ## Final partial-tree verification
 

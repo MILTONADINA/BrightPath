@@ -500,7 +500,7 @@ function buildPracticeRoot(args, b, output) {
       ['baseline-profile', baseline.body, [owner]],
       ['school-profile', body, [owner]],
       ['school-widen', widening, [root]],
-      ['school-widen-enable', { ...widening, from_state: 'STAGED', to_state: 'ENABLED', intent_id: `practice-enable-${args.instance}` }, [root]],
+      // ADR-007 section 6: the SCHOOL cohort never leaves STAGED.
       [
         'baseline-widen-stage',
         {

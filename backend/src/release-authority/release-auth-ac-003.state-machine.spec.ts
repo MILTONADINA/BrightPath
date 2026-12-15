@@ -198,6 +198,46 @@ const transition = (store: ReleaseAuthorityStore, req: TransitionRequest) =>
   store.transition(req, POLICY, BASELINE.contract);
 
 describe('RELEASE-AUTH-AC-003 exact state machine', () => {
+  it('INV-SEC-265 re-verifies ENABLE using only the exact scope contract in an installed set', async () => {
+    const other = {
+      ...BASELINE.contract,
+      scope: {
+        kind: 'SCHOOL' as const,
+        tenant_id: 'tenant-1',
+        leaf_school_id: 'school-1',
+      },
+    };
+    const installed = {
+      schema: 'brightpath.profile-admission-contract-set.v1' as const,
+      contracts: [other, BASELINE.contract],
+    };
+    const admitted = fakePrisma('STAGED');
+    await expect(
+      admitted.store.transition(
+        request('STAGED', 'ENABLED'),
+        POLICY,
+        installed,
+      ),
+    ).resolves.toMatchObject({ outcome: 'COMMITTED', state: 'ENABLED' });
+    const absent = fakePrisma('STAGED');
+    await expect(
+      absent.store.transition(request('STAGED', 'ENABLED'), POLICY, {
+        ...installed,
+        contracts: [other],
+      }),
+    ).resolves.toEqual({ outcome: 'REFUSED', code: 'TAGGED_SCOPE_MISMATCH' });
+    expect(absent.db.activation.state).toBe('STAGED');
+    expect(absent.db.fence.generation).toBe(0n);
+    expect(absent.db.audit).toEqual([]);
+    const borrowing = fakePrisma('STAGED');
+    await expect(
+      borrowing.store.transition(request('STAGED', 'ENABLED'), POLICY, {
+        ...installed,
+        contracts: [other, { ...BASELINE.contract, evidence: {} }],
+      }),
+    ).resolves.toEqual({ outcome: 'REFUSED', code: 'FORBIDDEN_EDGE' });
+    expect(borrowing.db.audit).toEqual([]);
+  });
   const pairs = RELEASE_ACTIVATION_STATES.flatMap((from) =>
     RELEASE_ACTIVATION_STATES.map((to) => [from, to] as const),
   );

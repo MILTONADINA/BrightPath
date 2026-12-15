@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generatePractice } from './testing/practice-generated-root.fixtures';
 import {
@@ -115,7 +115,6 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     'publication-widen-stage',
     'publication-widen-enable',
     'school-widen',
-    'school-widen-enable',
   ]) {
     const receipt = JSON.parse(
       readFileSync(join(p.dir, `${name}.signed.json`), 'utf8'),
@@ -124,6 +123,9 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     expect(receipt.signatures).toHaveLength(1);
     expect(receipt.signatures[0].key_id).toBe(p.root.key_id);
   }
+  expect(existsSync(join(p.dir, 'school-widen-enable.signed.json'))).toBe(
+    false,
+  );
   console.log(
     'INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both',
   );

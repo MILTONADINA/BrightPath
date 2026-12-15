@@ -160,7 +160,25 @@ For v2 explicitly set `boot_policy_schema` to
 `brightpath.release-boot-policy.v2` and supply
 `runtime_inputs.profile_contract`, `runtime_inputs.baseline_contract` and
 `runtime_inputs.baseline_profile_body`, each bound to the independently measured
-artifact. The policy pins both contracts and the baseline content digest.
+artifact. `runtime_inputs.profile_contract` accepts either the unchanged
+single object or exactly `{"schema":"brightpath.profile-admission-contract-set.v1","contracts":[C1,...,Cn]}` with at least one complete valid contract and
+pairwise-distinct canonical scopes. Unknown keys/schema, empty sets and duplicate
+scopes refuse. The hosted producer uses the backend validator and pins the
+canonical bytes it actually writes; boot checks the shipped byte pin before
+parsing. Each candidate selects exactly its canonical scope, without merge or
+fallback. `runtime_inputs.baseline_contract` stays a single bootstrap contract.
+The policy pins both contract files and the baseline content digest.
+
+For a five-operation non-boot PUBLICATION baseline plus a SCHOOL cohort, ship
+the complete PUBLICATION and SCHOOL contracts together. The PUBLICATION
+manifest follows the exact-three boot baseline; the SCHOOL cohort follows that
+PUBLICATION manifest and contains its five PUBLICATION operations. Through
+served release-control only: PUBLICATION DISABLED -> STAGED, terminalize the
+old baseline with the authorized owner act, then PUBLICATION STAGED -> ENABLED;
+SCHOOL DISABLED -> STAGED only. The cohort never leaves STAGED. Keep the boot
+baseline bytes unchanged, and obtain independent owner signatures for each
+non-boot manifest and required WIDEN receipt. Practice-only generation-time
+signatures are not real-target owner approval.
 Protect and ship `profile-contract.json`, `baseline-contract.json` and the
 separately signed `baseline-profile.json` beside the five public files below.
 `show-profile BODY [PAYLOAD_OUT]` handles baseline and school/cohort bodies;

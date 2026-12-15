@@ -173,6 +173,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.tenant.provision',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
+  'release.authority.change_cohort',
   'release.authority.transition',
   'release.authority.recover',
   'release.authority.lookup',

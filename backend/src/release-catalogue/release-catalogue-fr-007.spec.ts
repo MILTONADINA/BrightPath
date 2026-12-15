@@ -65,6 +65,8 @@ const PINNED: Record<string, string> = {
   'release.authority.recover':
     'POST /api/v1/release-authority/manifests/recover',
   'release.authority.lookup': 'GET /api/v1/release-authority/intents/:intentId',
+  'release.authority.change_cohort':
+    'POST /api/v1/release-authority/cohorts/changes',
   'platform.tenant.provision': 'POST /api/v1/platform/tenants/provision',
   'auth.bff.web_session_elevate': 'POST /api/v1/auth/web-session/elevate',
   'auth.bff.web_session_mfa_challenge':

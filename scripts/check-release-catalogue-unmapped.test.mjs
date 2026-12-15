@@ -32,7 +32,12 @@ test('P2 two-way control binding check rejects missing, orphaned, duplicate and 
   const contract = loadControlPlaneContract(ROOT);
   assert.deepEqual(checkControlPlaneBindings(real, mounted, contract), []);
   const controls = real.filter((e) => e.control_plane !== undefined);
-  assert.equal(controls.length, 9);
+  assert.equal(controls.length, 10);
+  assert.deepEqual(contract.bindings['control-plane:release-authority.change-cohort'],
+    ['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER']);
+  assert.ok(contract.routes.some(([method, path, operation]) =>
+    method === 'POST' && path === '/api/v1/release-authority/cohorts/changes' &&
+    operation === 'release-authority.change-cohort'));
   for (const control of controls) {
     assert.ok(
       checkControlPlaneBindings(

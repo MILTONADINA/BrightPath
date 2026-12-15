@@ -153,7 +153,7 @@ export const DENY_ONLY_CONTROL_IDS = [
   'release.control.list_receipts',
 ];
 
-/** Read only the three literal declarations; never execute the boot verifier. */
+/** Read versioned literal declarations; never execute a boot verifier. */
 export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   const ts = loadTypeScript(root);
   const path = join(root, 'backend/src/release-authority/boot-policy-v2.helper.ts');
@@ -192,6 +192,30 @@ export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   });
   if (routes.length !== 6 || prerequisites.length !== 3 || Object.keys(bindings).length !== 6)
     throw new Error('control-plane contract is not the closed amendment-4 set');
+  // Amendment 7 extends catalogue vocabulary, never v2/v3 runtime admission.
+  const v4Path = join(root, 'backend/src/release-authority/boot-policy-v4.helper.ts');
+  const v4 = ts.createSourceFile(v4Path, readFileSync(v4Path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const v4Declarations = new Map();
+  for (const statement of v4.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name))
+        v4Declarations.set(declaration.name.text, declaration.initializer);
+    }
+  }
+  const operation = literal(v4Declarations.get('COHORT_CHANGE_OPERATION'));
+  const routeId = literal(v4Declarations.get('COHORT_CHANGE_ROUTE_ID'));
+  const table = v4Declarations.get('CONTROL_PLANE_V4_PREREQUISITE_BINDINGS');
+  if (!table || !ts.isAsExpression(table) || !ts.isObjectLiteralExpression(table.expression))
+    throw new Error('missing literal v4 prerequisite bindings');
+  const added = table.expression.properties.filter(ts.isPropertyAssignment);
+  if (added.length !== 1 || !ts.isComputedPropertyName(added[0].name) ||
+      added[0].name.expression.getText(v4) !== 'COHORT_CHANGE_OPERATION' ||
+      operation !== 'control-plane:release-authority.change-cohort' ||
+      routeId !== 'backend:POST /api/v1/release-authority/cohorts/changes')
+    throw new Error('control-plane v4 contract is not the closed amendment-7 extension');
+  bindings[operation] = literal(added[0].initializer);
+  routes.push(['POST', routeId.slice('backend:POST '.length), operation.slice('control-plane:'.length)]);
   return { routes, prerequisites, bindings };
 }
 

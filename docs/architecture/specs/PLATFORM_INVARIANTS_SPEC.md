@@ -12502,7 +12502,12 @@ whose membership digest matches the submitted membership bytes. V2 and v3 MUST
 refuse both the route and a change-cohort elevation request. The server MUST
 classify the revision and select the existing D-CP-8 signer class; a client
 MUST NOT select that class. The readable intent MUST be validated before any
-effect, and read-back MUST remain target- and principal-bound.
+effect, and read-back MUST remain target- and principal-bound. The compiled typed
+release catalogue MUST bind this route as `release.authority.change_cohort`,
+with control operation `control-plane:release-authority.change-cohort`,
+CONTROL_PLANE scope and authentication, and the PLATFORM_RELEASE_CONTROL /
+LIVE_RELEASE_OWNER prerequisite binding. Catalogue membership alone MUST NOT
+admit the operation under v2 or v3.
 
 **Falsified by:** v2/v3 admitting the route or its bound elevation; a missing
 owner, elevation, valid readable intent or matching membership digest producing
@@ -12517,7 +12522,10 @@ act must not retroactively broaden an installed policy or bypass owner step-up.
 `backend/src/release-authority/control-plane-prerequisites.spec.ts` and
 `backend/src/release-authority/release-authority-cohort.http.spec.ts`, through
 `verifyInstalledBootPolicy`, `ControlPlanePrerequisiteAdmission`,
-`changeCohortWithAuthority` and the existing D-CP-8 durable transaction.
+`changeCohortWithAuthority` and the existing D-CP-8 durable transaction;
+`backend/src/release-catalogue/cohort-release-restricted.http.spec.ts` and
+`backend/src/release-catalogue/release-catalogue-fr-007.spec.ts` pin the compiled
+catalogue binding and release-restricted route behavior.
 
 ### INV-SEC-263 — A release-authority admission refusal MUST be the typed control refusal, never the unavailable 503
 

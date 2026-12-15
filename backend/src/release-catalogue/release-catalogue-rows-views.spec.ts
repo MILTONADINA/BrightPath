@@ -39,7 +39,7 @@ import {
  * piece P1, CTO decisions OPEN-1 and OPEN-2 as corrected 2026-11-25). A route
  * is catalogued only when its handler predicates the session tenant and one
  * school; a pre-principal or platform-scoped route is not
- * TENANT_SCHOOL_RESOURCE. Every row here is NOT_MAPPED: no typed entry names
+ * TENANT_SCHOOL_RESOURCE. Except SEC-127's BFF MFA/elevation, rows remain NOT_MAPPED: no typed entry names
  * it, no entry binds any of its candidate routes, and the installed execution
  * registry declares none of their handlers. Each test below also pins the
  * source fact that makes the row NOT_MAPPED, so a change to that fact fails
@@ -252,18 +252,26 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   });
 
   it.each(ROWS)(
-    'row $row $requirement is NOT_MAPPED: no typed entry names it',
+    'row $row $requirement has only its explicitly catalogued BFF ceremonies',
     ({ requirement }) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement,
-        ),
-      ).toEqual([]);
+        ).map((e) => e.catalogue_operation_id),
+      ).toEqual(
+        requirement === 'BP-IDENTITY-MFA-001'
+          ? [
+              'auth.bff.web_session_mfa_factors',
+              'auth.bff.web_session_mfa_enroll',
+              'auth.bff.web_session_mfa_replace',
+            ]
+          : [],
+      );
     },
   );
 
   it.each(ROUTES)(
-    'row $row candidate $binding is mounted but has no business execution-registry authority',
+    'row $row candidate $binding is mounted with only explicit BFF execution authority',
     ({ controller, handler, binding }) => {
       expect(handlerBindings(controller, handler)).toEqual([binding]);
       expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
@@ -275,21 +283,30 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         'POST /api/v1/auth/web-session/mfa/challenge',
         'POST /api/v1/auth/web-session/elevate',
       ].includes(binding);
-      expect(entry !== undefined).toBe(prerequisite);
+      const schoolBff =
+        prerequisite ||
+        [
+          'POST /api/v1/auth/web-session/mfa/enroll',
+          'POST /api/v1/auth/web-session/mfa/replace',
+          'GET /api/v1/auth/web-session/mfa/factors',
+        ].includes(binding);
+      expect(entry !== undefined).toBe(schoolBff);
       if (prerequisite) {
         expect(entry).toMatchObject({
           requirement_id: 'BP-RELEASE-TCB-001',
-          scope_kind: 'CONTROL_PLANE',
+          scope_kind: 'TENANT_SCHOOL',
+          operation_class: 'AUTHENTICATION_BFF',
+          authentication_class: 'USER',
           boot_rule: 'TCB_ONLY',
           control_plane: { kind: 'PREREQUISITE' },
         });
       }
-      expect(registry.definitions.has(handler)).toBe(false);
+      expect(registry.definitions.has(handler)).toBe(schoolBff);
     },
   );
 
-  it('the execution registry declares no handler of these rows', () => {
-    expect(registry.definitions.size).toBe(0);
+  it('the execution registry declares exactly the six SCHOOL BFF ceremonies, never business rows', () => {
+    expect(registry.definitions.size).toBe(6);
   });
 
   it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {

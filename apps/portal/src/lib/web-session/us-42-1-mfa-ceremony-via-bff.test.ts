@@ -49,7 +49,9 @@ function fetchReturning(status: number, body: unknown = {}) {
   const fn = vi.fn(async (url: string, init: RequestInit) => {
     calls.push({ url, init });
     if (status === 0) throw new TypeError('network');
-    return { status, json: async () => body } as Response;
+    return new Response(JSON.stringify(body), {
+      status, headers: { 'Content-Type': 'application/json' },
+    });
   });
   return { fn, calls };
 }

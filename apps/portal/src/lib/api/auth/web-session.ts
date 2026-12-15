@@ -118,8 +118,14 @@ export const webSessionMfa = {
         webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
       ),
     ),
-  enroll: (friendlyName: string, intentId = newIntentId()) =>
-    mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
+  enroll: (_friendlyName: string, intentId = newIntentId()) =>
+    webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/enroll',
+      body: { intent_id: intentId },
+      csrf: currentCsrfToken(),
+      idempotencyKey: intentId,
+    }).then(({ factor_ref, otpauth_uri }): MfaEnrolment => ({ factor_id: factor_ref, otpauth_uri })),
   challenge: (factorId: string, code: string) =>
     webSessionRequest<{ status: string }>({
       method: 'POST',

@@ -2,7 +2,7 @@
  * FR-004 / FR-011: the portal MFA ceremony's only transport.
  *
  * Mirrors `webSessionMfa` (apps/portal/src/lib/api/auth/web-session.ts)
- * request-for-request: same-origin `/api/v1/auth/mfa/{action}` through the BFF
+ * request-for-request: enrollment uses `/api/v1/auth/web-session/mfa/enroll` through the BFF
  * cookie session, the session-bound CSRF header, `X-Idempotency-Key` equal to
  * the body `intent_id`, and never an Authorization header. It exists only
  * because `WebSessionError` carries the failure class and status but not the
@@ -80,8 +80,10 @@ async function send<T>(path: string, body: Record<string, unknown>, idempotencyK
 
 /** Production transport: request shapes are exactly those of `webSessionMfa`. */
 export const bffMfaTransport: MfaTransport = {
-  enroll: (friendlyName, intentId) =>
-    call<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
+  enroll: (_friendlyName, intentId) =>
+    send<{ factor_ref: string; otpauth_uri: string }>(
+      '/auth/web-session/mfa/enroll', { intent_id: intentId }, intentId,
+    ).then(({ factor_ref, otpauth_uri }): MfaEnrolment => ({ factor_id: factor_ref, otpauth_uri })),
   // INV-SEC-075: the sign-in challenge uses the cookie-session route, admitted
   // before the second factor; the native /auth/mfa/challenge is not.
   challenge: (factorId, code) =>

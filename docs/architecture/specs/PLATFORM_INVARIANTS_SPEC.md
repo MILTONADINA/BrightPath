@@ -10043,6 +10043,40 @@ bootstrap behavior),
 the served lookup binding) and `deploy/selfhost/tests/publication-driver.test.mjs`
 (readable minted intents; an unreadable intent stops before any control act).
 
+### INV-SEC-267 — MFA-required principals MUST have a profile-admitted factor ceremony
+
+NEW-CLAUSE (SEC-127, 2026-12-15).
+
+**Applies to:** release-restricted portal sessions, MFA policy populations and
+the installed authentication BFF execution boundary.
+
+**Normative:** Every principal class that MFA policy can require to prove a
+factor MUST have release-catalogued ways to list, enrol and prove a factor in
+every profile admitting that class. The launch SCHOOL profile MUST explicitly
+enable status, factors, enroll, replace, challenge, verify and elevate as
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / CREDENTIAL operations. Installing
+the HTTP class MUST enable nothing: selected profile membership is required.
+Only an authenticated BFF_SESSION may resolve this class; the durable
+relationship snapshot, never headers, query, claims or body, selects scope.
+Other operations MUST stay denied by MFA policy until current-session factor
+proof. Platform control prerequisites and pre-principal admission remain exact
+and unchanged. Tenant-root principals without a school are outside launch
+scope; this is not a tenant-wide fallback or PUBLICATION activation.
+
+**Falsified by:** admission without an enabled profile entry, bearer admission,
+request-selected scope, failure to list/enrol/prove a factor for an admitted
+school principal, or a weakened platform prerequisite or MFA policy.
+
+**Why:** SEC-127 is Medium availability: absent BFF execution modelling blocks
+every portal session in a release build, including status; uncatalogued MFA
+ceremonies additionally strand school administrators before factor proof.
+
+**Enforced by:** `backend/src/release-authority/sec127-school-mfa-admission.spec.ts`,
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`,
+`backend/src/auth/owner-identity-001-snapshot-grant-mfa.spec.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/fr-004-provider-mfa.test.tsx` and
+`apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`.
+
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 
 NEW-CLAUSE (gate-stackp-custodian, 2026-12-15).

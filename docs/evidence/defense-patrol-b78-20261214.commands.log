@@ -1,0 +1,675 @@
+[R1] evidence_command: git log --oneline 2c5b79d040..92b7e80ed9
+exit_code: 0
+92b7e80ed9 Merge pull request #912 from MILTONADINA/feature/batch78-section11
+f73af7f0df fix(role-grants): platform principal mirror reads only tenant-less rows (INV-TENANCY-001)
+19347b5d5b test(release-authority): control-plane admission refusals are the typed INV-SEC-263 refusal
+5e17337266 test(release-authority): model the columns the platform bootstrap now reads and writes
+b22748a6e4 fix(release-authority): measure the typed admission-refusal helper in its engine component
+903d06f2c5 fix(role-grants): a PLATFORM grant is issued only to a tenant-less account (INV-AUTHZ-174)
+b8d4d04f4e chore(derived): regenerate generated files from the current sources (O14)
+3e01616154 fix(domain-persistence): first-school provisioning is authorized from the grant store, not a role label (INV-AUTHZ-173)
+b5bfe9a1cc docs(runbook): restore the password field in the shared elevate helper
+d2d942841f Merge dev 2c5b79d040 (batch 77 merge) into batch 78
+6a63445218 docs(runbook): section 12 practice provisioning action; call() returns its code
+49c6f36ba2 chore(derived): regenerate generated files from the current sources (O14)
+fb0b426092 fix(release-authority): admission refusals are typed refusals, not the unavailable 503 (INV-SEC-263)
+1921619e27 docs(runbook): step-up diagnostic captures release-authority denial tokens
+63927cb1da docs(runbook): Appendix A runs scheduler jobs in a one-shot container
+59ef8b324d docs(runbook): Appendix A practice stack keeps the provider-edge budget guard
+3307e1fee4 docs(runbook): Appendix A step-up sends its bound operation
+1fce2ca80b Revert "docs(catalogue): control_plane_pending_elevations reason names production-only helper access"
+75cc7861a9 docs(catalogue): control_plane_pending_elevations reason names production-only helper access
+c57353320c chore(derived): regenerate generated files from the current sources (O14)
+e9e016bd38 fix(auth): section-11 step-up blockers found by the hosted-runbook trial
+14296620dd chore(scripts): one-step new-table checklist (check-new-table.mjs)
+[R2] evidence_command: git diff --stat 2c5b79d040..92b7e80ed9
+exit_code: 0
+backend/openapi.json                               |  15 +
+ backend/operation-catalogue.json                   |   5 +-
+ backend/scripts/bootstrap-hosted-operator.mjs      |  28 ++
+ .../grant-review.GRANT-REV-F3-F5.spec.ts           |  27 ++
+ .../role-grants/platform-grant-issue.helper.ts     |  16 +-
+ .../platform-grant-read-incomplete.spec.ts         |  15 +-
+ .../platform-operator-bootstrap.helper.ts          |  13 +-
+ ...platform-principal-mirror.INV-AUTHZ-172.spec.ts | 225 ++++++++++
+ .../platform-principal-mirror.helper.ts            |  74 ++++
+ .../auth/role-grants/role-grants.spec-helper.ts    |  50 ++-
+ .../bff-mfa-challenge.controller.spec.ts           |   6 +-
+ .../web-ceremonies/bff-mfa-challenge.controller.ts |   7 +-
+ .../web-ceremonies/dto/web-ceremony-mfa.dto.ts     |  24 +-
+ .../elevation-ceremony.controller.ts               |   3 +-
+ .../auth/web-ceremonies/mfa-ceremony.controller.ts |   8 +-
+ .../web-ceremonies/mfa-handle-rotation.helper.ts   |  27 +-
+ .../web-ceremonies/rotation-csrf-delivery.spec.ts  | 261 +++++++++++
+ ...latform-operator.BP-GRANT-BOOTSTRAP-001.spec.ts |   6 +-
+ ...ootstrap-platform-operator.GRANT-REV-F6.spec.ts |   7 +-
+ .../tenant-platform-lifecycle.controller.ts        |   7 +-
+ .../tenant-provisioning-operator.guard.spec.ts     |  63 +++
+ .../tenant-provisioning-operator.guard.ts          |  58 +++
+ .../release-authority/adr007-control-plane.spec.ts |   6 +-
+ ...ntrol-plane-prerequisites.repo-contract.test.ts |   4 +-
+ ...rol-plane-route-authority.INV-AUTHZ-173.spec.ts | 103 +++++
+ .../production-boot-probe.helper.ts                |   3 +
+ .../release-authority-admission-failure.helper.ts  |  28 ++
+ ...authority-admission-refusal.INV-SEC-263.spec.ts | 246 +++++++++++
+ .../release-authority-admission-refusal.helper.ts  |  47 ++
+ .../release-authority-admission-run.helper.ts      |   2 +
+ .../release-authority-control.service.ts           |   9 +-
+ ...-control-operator-session.repo-contract.test.ts |   2 +-
+ .../testing/control-plane-http.fixtures.ts         |   4 +-
+ .../testing/release-control-runtime.pglite.sql     |  30 +-
+ .../architecture/specs/PLATFORM_INVARIANTS_SPEC.md | 219 +++++++++
+ docs/deployment/HOSTED_RUNBOOK.md                  | 253 +++++++++--
+ docs/security/inventories/crypto-inventory.json    |   2 +-
+ .../lib/src/model/web_ceremony_elevation_dto.dart  |  19 +
+ .../web_ceremony_mfa_challenge_result_dto.dart     |  19 +
+ .../model/web_ceremony_mfa_verify_result_dto.dart  |  19 +
+ scripts/check-new-table.mjs                        | 487 +++++++++++++++++++++
+ scripts/hosted-operator-factor.test.mjs            |  35 ++
+ scripts/lib/hosted-operator-fixture.mjs            |   8 +-
+ scripts/masterpiece/reachable_files.json           |   4 +
+ 44 files changed, 2413 insertions(+), 81 deletions(-)
+[S1] evidence_command: git grep -n -E 'writeMfaHandleCookie|recordMfaHandleRotation|sessionCookie\(|rotateHandle' -- backend/src deploy/selfhost supabase/functions ':!*.spec.ts' ':!*.test.*' ':!*_test.ts'
+exit_code: 0
+backend/src/auth/bff-http-policy.helper.ts:183:  sessionCookie(handle: string, expiresAt: Date, now: Date): string {
+backend/src/auth/bff-web-session.response.ts:75:    runtime.policy.sessionCookie(session.handle, expiresAt, new Date(now)),
+backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.ts:29:import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
+backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.ts:98:    const csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
+backend/src/auth/web-ceremonies/bff-mfa-custody.helper.ts:10:import { recordMfaHandleRotation } from './mfa-handle-rotation.helper';
+backend/src/auth/web-ceremonies/bff-mfa-custody.helper.ts:123:    recordMfaHandleRotation(ctx, { handle, expiresAt, generation });
+backend/src/auth/web-ceremonies/elevation-ceremony.controller.ts:30:import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
+backend/src/auth/web-ceremonies/elevation-ceremony.controller.ts:95:    const csrfToken = writeMfaHandleCookie(ctx, this.runtime.policy, res);
+backend/src/auth/web-ceremonies/mfa-ceremony.controller.ts:28:import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
+backend/src/auth/web-ceremonies/mfa-ceremony.controller.ts:140:    else csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
+backend/src/auth/web-ceremonies/mfa-handle-rotation.helper.ts:15:export function recordMfaHandleRotation(
+backend/src/auth/web-ceremonies/mfa-handle-rotation.helper.ts:37:export function writeMfaHandleCookie(
+backend/src/auth/web-ceremonies/mfa-handle-rotation.helper.ts:47:  const cookie = policy.sessionCookie(
+[S2] evidence_command: git grep -n -E 'platform_admin|platform_operator|Roles\(' -- backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts backend/src/release-control/release-control.controller.ts supabase/functions/_shared/test-connection-auth.ts deploy/selfhost/seed/synthetic-seed.sql
+exit_code: 0
+backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts:84:  @SkipRoles()
+backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts:103:  @SkipRoles()
+backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts:113:  @Roles(...rolesFor('tenant.archive'))
+backend/src/domain-persistence/tenant-platform-lifecycle.controller.ts:133:  @Roles(...rolesFor('tenant.restore'))
+backend/src/release-control/release-control.controller.ts:60:@Roles(UserRole.PLATFORM_ADMIN)
+deploy/selfhost/seed/synthetic-seed.sql:51:  (1, 'synthetic.operator@example.org',  'Synthetic Platform Operator',  'platform_admin', NULL,                   :'seed_pw_operator'),
+supabase/functions/_shared/test-connection-auth.ts:24:// INV-SEC-039: platform authority is a `platform_admin`/`super_admin`
+supabase/functions/_shared/test-connection-auth.ts:208: *          grant in PLATFORM_ADMIN_ROLE_VALUES (`platform_admin`/`super_admin`). The role
+[S3] evidence_command: git grep -n -E 'ensurePlatformPrincipalMirror|writeBootstrapReleaseOwner|scope_kind: .PLATFORM.' -- backend/src deploy/selfhost supabase/functions ':!*.spec.ts' ':!*.test.*' ':!*_test.ts'
+exit_code: 0
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:25:import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:70:    where: { tenant_id: null, scope_kind: 'PLATFORM', intent_id: intentId },
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:164:    if ((await ensurePlatformPrincipalMirror(raw, dto.principal_id)) !== null)
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:169:        scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/platform-grant-revoke.helper.ts:103:      scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:14:import { writeBootstrapReleaseOwner } from './release-owner-grant.helper';
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:15:import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:86:        scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:113:    const mirror = await ensurePlatformPrincipalMirror(raw, input.principalId);
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:125:        scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:158:    await writeBootstrapReleaseOwner(tx, {
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:37:export async function ensurePlatformPrincipalMirror(
+backend/src/auth/role-grants/release-owner-grant.helper.ts:84:    scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/release-owner-grant.helper.ts:112:export async function writeBootstrapReleaseOwner(
+backend/src/auth/role-grants/release-owner-grant.helper.ts:366:        scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/role-grant.resolver.ts:287:          scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/role-grant.resolver.ts:330:          scope_kind: 'PLATFORM',
+backend/src/auth/role-grants/role-grants.spec-helper.ts:303:    scope_kind: 'PLATFORM',
+backend/src/common/testing/control-authority-matrix.spec-helper.ts:76:    scope_kind: 'PLATFORM',
+backend/src/release-authority/testing/control-plane-http.fixtures.ts:142:        scope_kind: 'PLATFORM',
+[S4] evidence_command: git grep -n -E "outcome: 'REFUSED'|controlAdmissionOutcome" -- backend/src/release-authority/release-authority-control.service.ts backend/src/release-authority/release-authority-cohort-change.helper.ts backend/src/release-authority/release-authority-revocation.helper.ts backend/src/release-authority/release-authority-store-transition.helper.ts backend/src/release-authority/release-authority-store.service.ts
+exit_code: 0
+backend/src/release-authority/release-authority-cohort-change.helper.ts:45:  | { outcome: 'REFUSED'; code: string; findings?: string[] };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:59:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-cohort-change.helper.ts:86:      : { outcome: 'REFUSED', code: 'REVISION_STALE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:94:    return { outcome: 'REFUSED', code: 'REVISION_STALE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:100:    return { outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:104:    return { outcome: 'REFUSED', code: 'COHORT_SET_TOO_LARGE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:115:    return { outcome: 'REFUSED', code: 'SCOPE_IN_OTHER_COHORT' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:148:    return { outcome: 'REFUSED', code: 'COHORT_AUTHORITY_INDETERMINATE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:164:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-control.service.ts:9:import { controlAdmissionOutcome } from './release-authority-admission-refusal.helper';
+backend/src/release-authority/release-authority-control.service.ts:31:const refused = (code: string) => ({ outcome: 'REFUSED' as const, code });
+backend/src/release-authority/release-authority-control.service.ts:90:    return controlAdmissionOutcome(out);
+backend/src/release-authority/release-authority-revocation.helper.ts:40:  | { outcome: 'REFUSED'; code: string; findings?: string[] };
+backend/src/release-authority/release-authority-revocation.helper.ts:55:    return { outcome: 'REFUSED', code: 'IDEMPOTENCY_CONFLICT' };
+backend/src/release-authority/release-authority-revocation.helper.ts:103:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-revocation.helper.ts:119:    return { outcome: 'REFUSED', code: 'KEY_ALREADY_REVOKED' };
+backend/src/release-authority/release-authority-revocation.helper.ts:121:    return { outcome: 'REFUSED', code: 'KEY_UNKNOWN' };
+backend/src/release-authority/release-authority-revocation.helper.ts:132:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-revocation.helper.ts:140:    return { outcome: 'REFUSED', code: 'FENCE_STALE' };
+backend/src/release-authority/release-authority-revocation.helper.ts:143:    return { outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' };
+backend/src/release-authority/release-authority-revocation.helper.ts:172:    return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
+backend/src/release-authority/release-authority-revocation.helper.ts:179:    return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
+backend/src/release-authority/release-authority-store-transition.helper.ts:207:      : { outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' };
+backend/src/release-authority/release-authority-store-transition.helper.ts:223:          outcome: 'REFUSED',
+backend/src/release-authority/release-authority-store-transition.helper.ts:229:    if (preCommit) return { outcome: 'REFUSED', code: preCommit };
+backend/src/release-authority/release-authority-store-transition.helper.ts:259:    return { outcome: 'REFUSED', code: 'INTENT_CONFLICT' };
+backend/src/release-authority/release-authority-store.service.ts:46:        return { outcome: 'REFUSED' as const, code: 'INTENT_NOT_ACCESSIBLE' };
+[S5] evidence_command: git grep -n -E 'outcome.*REFUSED|sessionCookie|recordMfaHandleRotation|ensurePlatformPrincipalMirror' -- deploy/selfhost supabase/functions ':!*test*' ':!*.md' ':!*.sql' ':!*.lock' ':!*key*'
+exit_code: 1
+
+[E1] evidence_command: git grep -n -E 'if \(!profile\)|tenant_id: null|profiles.findUnique' -- backend/src/auth/role-grants/platform-principal-mirror.helper.ts; git grep -n -E 'profiles.findUnique|tenant_id !== null|ensurePlatformPrincipalMirror|access_grants.create' -- backend/src/auth/role-grants/platform-grant-issue.helper.ts backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts
+exit_code: 0
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:24: * (`tenant_id: null`); no other tenant's row is ever read. A row of another
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:41:  const profile = await tx.profiles.findUnique({
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:42:    where: { id: principalId, tenant_id: null },
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:45:  if (!profile) return null;
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:47:    where: { id: principalId, tenant_id: null },
+backend/src/auth/role-grants/platform-principal-mirror.helper.ts:67:        tenant_id: null,
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:25:import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:136:    const target = await tx.profiles.findUnique({
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:145:      target.tenant_id !== null ||
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:164:    if ((await ensurePlatformPrincipalMirror(raw, dto.principal_id)) !== null)
+backend/src/auth/role-grants/platform-grant-issue.helper.ts:166:    const grant = (await tx.access_grants.create({
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:15:import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:98:    const principal = await tx.profiles.findUnique({
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:109:    if (principal.tenant_id !== null)
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:113:    const mirror = await ensurePlatformPrincipalMirror(raw, input.principalId);
+backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:122:    const grant = await tx.access_grants.create({
+[E2] evidence_command: git grep -n -E 'FOR UPDATE|SELECT 1 FROM public.users WHERE email' -- backend/scripts/bootstrap-hosted-operator.mjs; git grep -n -E 'csrfToken|Set-Cookie' -- backend/src/auth/bff-web-session.response.ts; git grep -n -E 'role label|user_roles|platformGranted' -- backend/src/cohort-profiles/cohort-profiles-access.service.ts; git grep -n -E 'label|empty|denied by default' -- backend/src/release-control/release-control-capability.helper.ts
+exit_code: 0
+backend/scripts/bootstrap-hosted-operator.mjs:104:      AND (banned_until IS NULL OR banned_until <= now()) FOR UPDATE`,
+backend/scripts/bootstrap-hosted-operator.mjs:110:      'SELECT tenant_id, school_id, organization_id, status, archived_at FROM public.profiles WHERE id = $1::uuid FOR UPDATE',
+backend/scripts/bootstrap-hosted-operator.mjs:145:      'SELECT tenant_id, status, deleted_at FROM public.users WHERE id = $1::uuid FOR UPDATE',
+backend/scripts/bootstrap-hosted-operator.mjs:158:        'SELECT 1 FROM public.users WHERE email = $1',
+backend/src/auth/bff-web-session.response.ts:74:    'Set-Cookie',
+backend/src/auth/bff-web-session.response.ts:79:    csrfToken: runtime.policy.csrfToken(session.handle),
+backend/src/auth/bff-web-session.response.ts:115:    res.setHeader('Set-Cookie', runtime.policy.clearCookie());
+backend/src/auth/bff-web-session.response.ts:132:    csrfToken: runtime.policy.csrfToken(handle),
+backend/src/cohort-profiles/cohort-profiles-access.service.ts:16: * selected, and no role label confers authority. Unknown and unauthorized
+backend/src/cohort-profiles/cohort-profiles-access.service.ts:32:      (await this.grants.platformGranted(actorUserId, capability));
+backend/src/release-control/release-control-capability.helper.ts:10: * requires. The PLATFORM_ADMIN role label on the controller only selects who
+backend/src/release-control/release-control-capability.helper.ts:11: * may reach the route; it never grants the operation (a role label creates no
+backend/src/release-control/release-control-capability.helper.ts:12: * authority, CLAUDE.md rule 10). TYPED_OFFLINE_GRANTS is empty until the owner
+backend/src/release-control/release-control-capability.helper.ts:13: * decides OWNER-GRANT-001, so every operation below is denied by default.
+[E3] evidence_command: git grep -n -E "code: '|findings:|outcome: 'REFUSED'" -- backend/src/release-authority/release-authority-cohort-change.helper.ts backend/src/release-authority/release-authority-revocation.helper.ts backend/src/release-authority/release-authority-store-transition.helper.ts backend/src/release-authority/release-authority-store.service.ts
+exit_code: 0
+backend/src/release-authority/release-authority-cohort-change.helper.ts:45:  | { outcome: 'REFUSED'; code: string; findings?: string[] };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:59:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-cohort-change.helper.ts:60:      code: 'DOCUMENT_INVALID',
+backend/src/release-authority/release-authority-cohort-change.helper.ts:61:      findings: doc.ok ? [] : doc.findings,
+backend/src/release-authority/release-authority-cohort-change.helper.ts:86:      : { outcome: 'REFUSED', code: 'REVISION_STALE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:94:    return { outcome: 'REFUSED', code: 'REVISION_STALE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:100:    return { outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:104:    return { outcome: 'REFUSED', code: 'COHORT_SET_TOO_LARGE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:115:    return { outcome: 'REFUSED', code: 'SCOPE_IN_OTHER_COHORT' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:148:    return { outcome: 'REFUSED', code: 'COHORT_AUTHORITY_INDETERMINATE' };
+backend/src/release-authority/release-authority-cohort-change.helper.ts:164:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-cohort-change.helper.ts:166:      findings: signed.findings,
+backend/src/release-authority/release-authority-revocation.helper.ts:40:  | { outcome: 'REFUSED'; code: string; findings?: string[] };
+backend/src/release-authority/release-authority-revocation.helper.ts:55:    return { outcome: 'REFUSED', code: 'IDEMPOTENCY_CONFLICT' };
+backend/src/release-authority/release-authority-revocation.helper.ts:103:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-revocation.helper.ts:104:      code: 'DOCUMENT_INVALID',
+backend/src/release-authority/release-authority-revocation.helper.ts:105:      findings: doc.findings,
+backend/src/release-authority/release-authority-revocation.helper.ts:119:    return { outcome: 'REFUSED', code: 'KEY_ALREADY_REVOKED' };
+backend/src/release-authority/release-authority-revocation.helper.ts:121:    return { outcome: 'REFUSED', code: 'KEY_UNKNOWN' };
+backend/src/release-authority/release-authority-revocation.helper.ts:132:      outcome: 'REFUSED',
+backend/src/release-authority/release-authority-revocation.helper.ts:133:      code: 'ROOT_SIGNATURE_REQUIRED',
+backend/src/release-authority/release-authority-revocation.helper.ts:134:      findings: signed.findings,
+backend/src/release-authority/release-authority-revocation.helper.ts:140:    return { outcome: 'REFUSED', code: 'FENCE_STALE' };
+backend/src/release-authority/release-authority-revocation.helper.ts:143:    return { outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' };
+backend/src/release-authority/release-authority-revocation.helper.ts:172:    return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
+backend/src/release-authority/release-authority-revocation.helper.ts:179:    return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
+backend/src/release-authority/release-authority-store-transition.helper.ts:207:      : { outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' };
+backend/src/release-authority/release-authority-store-transition.helper.ts:223:          outcome: 'REFUSED',
+backend/src/release-authority/release-authority-store-transition.helper.ts:224:          code: 'INTENT_CONFLICT',
+backend/src/release-authority/release-authority-store-transition.helper.ts:229:    if (preCommit) return { outcome: 'REFUSED', code: preCommit };
+backend/src/release-authority/release-authority-store-transition.helper.ts:259:    return { outcome: 'REFUSED', code: 'INTENT_CONFLICT' };
+backend/src/release-authority/release-authority-store.service.ts:46:        return { outcome: 'REFUSED' as const, code: 'INTENT_NOT_ACCESSIBLE' };
+[R3] evidence_command: git log --format='%h %s%n%b' 2c5b79d040..92b7e80ed9 --no-merges
+exit_code: 0
+f73af7f0df fix(role-grants): platform principal mirror reads only tenant-less rows (INV-TENANCY-001)
+The batch 78 pre-flight failed gate [91]: the INV-AUTHZ-172 mirror read
+profiles and public_users by id and public_users by e-mail with no tenant
+predicate, three new TENANCY-001 identities.
+
+Every read is now predicated on the tenant-less scope (tenant_id: null). A
+row of another scope that already holds the id (a tenant-bound mirror) or the
+e-mail is found by the table's own unique keys at insert time: createMany with
+skipDuplicates (INSERT ... ON CONFLICT DO NOTHING) inserts nothing and refuses,
+with no cross-tenant read and no aborted transaction. This is the
+collision-safe insert INV-TENANCY-001 requires for identity attachment.
+
+Observable behaviour is unchanged: issuance still refuses every mirror refusal
+as NOT_FOUND, and the bootstrap still maps an inactive mirror to
+PRINCIPAL_INACTIVE and every other refusal to INVALID_PRINCIPAL. Internally,
+MIRROR_TENANT_BOUND and MIRROR_EMAIL_HELD merge into MIRROR_IDENTITY_HELD.
+The shared grant-store fake gains createMany with Postgres skip-duplicate
+semantics.
+
+Evidence: tenancy gate 207 current / 207 recorded identities (was 210/207);
+role-grants, bootstrap CLI, control-plane and snapshot suites 863/863; repo
+contract gate [84] 507/507 on real Prisma over PGlite; tsc and eslint clean.
+Mutation proof: skipDuplicates off fails 3 of 10 INV-AUTHZ-172 cases;
+restored, 10 of 10 pass.
+
+19347b5d5b test(release-authority): control-plane admission refusals are the typed INV-SEC-263 refusal
+The batch 78 pre-flight (touched-module jest and the whole-backend canonical
+run) failed two cases in adr007-control-plane.spec.ts. They still asserted
+that a findings refusal (KEY_REVOKED) passes through unchanged, the behaviour
+INV-SEC-263 (fb0b426092) deliberately replaced: a findings refusal now reaches
+the operator as the one typed control refusal ADMISSION_REFUSED, with the
+findings only in the server log. The exact-match expectation also proves no
+findings key leaks into the response. 28 of 28 pass.
+
+5e17337266 test(release-authority): model the columns the platform bootstrap now reads and writes
+The release-control PGlite schema models "exactly the columns the backend
+reads". Batch 78's users mirror (INV-AUTHZ-172) reads profiles.email and
+profiles.tenant_id and writes a public.users row; the issuance and bootstrap
+rule (INV-AUTHZ-174) reads profiles.tenant_id. The model had none of them, so
+the bootstrap failed on its first query and every later test in
+release-control-operator-session.repo-contract.test.ts cascaded (gate [84]:
+24 of 25 failing).
+
+profiles gains tenant_id and email; public.users is modelled with every scalar
+column of the real table (Prisma's create sends the defaulted ones), its
+defaults and the unique e-mail. The suite's test people get an e-mail, as real
+operator profiles have, so the mirror's own MIRROR_EMAIL_MISSING rule is not
+what the tests hit. 25 of 25 pass.
+
+b22748a6e4 fix(release-authority): measure the typed admission-refusal helper in its engine component
+fb0b426092 (INV-SEC-263) split the typed admission refusals into
+release-authority-admission-failure.helper and value-imported it from
+release-authority-admission-run.helper, a measured module of the
+ADMISSION_ACTIVATION_CAS_ENGINE component. The TCB import-closure test then
+failed: a measured module value-imported an unmeasured one outside the
+shrink-only allowlist.
+
+The helper is the same engine's code, so it joins that component's measured
+modules; the allowlist is untouched. Its only import is @nestjs/common, so the
+closure is complete. The 11 suites that read the measured set pass (208 tests).
+
+903d06f2c5 fix(role-grants): a PLATFORM grant is issued only to a tenant-less account (INV-AUTHZ-174)
+issuePlatformGrant accepted any present, active, unarchived profile as the
+grantee, including a tenant-bound school account. Every live PLATFORM-grant
+read would then count that grant; grantorAuthorized, for one, returns
+platform_operator before its tenant check, so the school session could issue
+school role grants in another tenant. The in-product bootstrap had the same
+gap; the hosted bootstrap script already refused it.
+
+Both writers now refuse a tenant-bound profile before any grant, users mirror
+or audit row (issuance: ACCESS.GRANT.NOT_FOUND; bootstrap: INVALID_PRINCIPAL).
+The live grant reads are deliberately unchanged: narrowing them made a
+tenant-bound holder of a platform grant recoverable by a school administrator,
+weakening the recovery-assist ceiling.
+
+Tests: a tenant-bound target refused by issuance and by the bootstrap, and the
+mirror spec's tenant-bound case turned from "granted without a mirror" into a
+refusal; each mutation-proven. Clause INV-AUTHZ-174 added.
+
+b8d4d04f4e chore(derived): regenerate generated files from the current sources (O14)
+
+3e01616154 fix(domain-persistence): first-school provisioning is authorized from the grant store, not a role label (INV-AUTHZ-173)
+The from-zero hosted-runbook trial on batch 78 passed sections 2-11, then the
+bootstrap operator's first-school provisioning, with a spent lifecycle-bound
+step-up, answered 403 OPERATION.NOT_PERMITTED. The controller's class-level
+RolesGuard required platform_admin from user_roles; the product's operator
+bootstrap writes only the PLATFORM access grant and no user_roles row, so no
+hosted deployment could provision its first school. The HTTP proof stayed
+green because its principal snapshot seeded a platform_admin row no product
+path creates.
+
+- POST /platform/tenants/provision: @SkipRoles(). Its authority was already
+  TenantProvisioningStepUpGuard (tenantless principal,
+  assertProvisioningOperator from the grant store, bound elevation,
+  first-school condition); only the label gate in front of it is removed.
+- GET /platform/tenants/provision/:intentId: @SkipRoles() plus the new
+  TenantProvisioningOperatorGuard (tenant-bound and impersonated principals
+  refused before any grant read, then assertProvisioningOperator).
+- The control-plane HTTP fixtures now give the operator the bootstrap's shape
+  (roleRows: []).
+- New clause INV-AUTHZ-173 with its sweep: the five catalogued release-control
+  v1 routes are also label-only gated; they fail closed, no runbook section
+  uses them, and their authority is the release owner's, so they are listed
+  as open, not rewired. tenant.archive/restore are not catalogued.
+- Runbook: section 12 states the grant-store authority; Appendix A gains
+  provision-diagnostic (reruns operator-provision with the identifier-free log
+  capture, now also matching tenant.provision denials and authz_denied lines).
+
+Proof: control-plane-route-authority.INV-AUTHZ-173.spec.ts (8) and
+tenant-provisioning-operator.guard.spec.ts (4) pass; three mutations (label
+gate back on the write, guard removed from the read, tenant-bound refusal
+removed) each fail one test. The real-database repo-contract test gives
+first_school status=201 durable_tenants=1 (29/29) with the fix and the trial's
+exact 403 OPERATION.NOT_PERMITTED durable_tenants=0 with the label gate
+restored. domain-persistence module plus the three fixture users: 25 suites,
+335 tests pass. tsc, eslint, Semgrep ratchet (0/0), OpenAPI freshness and spec
+traceability (516 clauses, 0 unenforced) pass.
+
+b5bfe9a1cc docs(runbook): restore the password field in the shared elevate helper
+6a63445218 moved section 11's fresh-TOTP elevation into a helper shared with
+section 12 and dropped `password` from the request body. The elevate DTO
+requires it, so the from-zero trial on d2d942841f stopped at operator-step-up
+with HTTP 400 VALIDATION.FIELD_INVALID (sections 2-10 passed). The request now
+carries the same fields as before the refactor; only purpose, bound operation
+and binding are parameters.
+
+6a63445218 docs(runbook): section 12 practice provisioning action; call() returns its code
+Criterion 5 is an empty database to a working provisioned tenant. Provisioning
+is a control-plane operation the boot policy admits under the first-school
+condition (Amendment 4 point 7), so the practice target can run it without a
+signed profile or an owner act. Appendix A had no action for it.
+
+operator-provision posts a synthetic first school (KE, k12, an .example owner
+contact, STANDALONE, a new intent_id) under a fresh PLATFORM_TENANT_LIFECYCLE
+step-up bound through the image's own provisioningBinding; lifecycle-state reads
+back the school, the committed provision and the pending invitation. The fresh
+TOTP elevation is now one helper shared with operator-step-up.
+
+call() now resolves the error code it already printed: section 11's typed
+refusal check (fb0b426092) compared a code call() never returned.
+
+49c6f36ba2 chore(derived): regenerate generated files from the current sources (O14)
+
+fb0b426092 fix(release-authority): admission refusals are typed refusals, not the unavailable 503 (INV-SEC-263)
+The from-zero runbook trial on batch 78 passed sections 1-10 and the
+operator's operation-bound step-up, then artifact admission answered 503
+RELEASE_AUTHORITY_UNAVAILABLE with no log line. The boot installation had
+already admitted that exact manifest, so the store refused with
+ALREADY_ADMITTED_OR_SEQUENCE_TAKEN; the control transport maps only a REFUSED
+outcome carrying a code, and the store refuses with findings, so every
+admission refusal became "control plane unavailable".
+
+controlAdmissionOutcome maps a findings refusal to 403
+RELEASE_AUTHORITY_ADMISSION_REFUSED and logs the findings as closed tokens; an
+unspent step-up stays OPERATOR_SESSION_REQUIRED. runAdmission logs a Prisma code
+or class name when it ends UNAVAILABLE. New clause INV-SEC-263; mutation proof:
+3 of 8 spec cases fail on the original code. Runbook section 11 now expects the
+typed refusal on a fresh practice target (boot admitted the artifact), checks
+the boot admission row, and the denial filter captures the new tokens.
+
+1921619e27 docs(runbook): step-up diagnostic captures release-authority denial tokens
+After a successful elevation, artifact admission can answer 503
+RELEASE_AUTHORITY_UNAVAILABLE. login-diagnostic now also serves as
+step-up-diagnostic: the same single attach client to this project's backend
+and the same identifier-free reason-token filter, repeating operator-step-up.
+Signals print as REHEARSAL_DENIAL_SIGNAL for both.
+
+63927cb1da docs(runbook): Appendix A runs scheduler jobs in a one-shot container
+scheduler-run executed all ten CLI jobs inside the live backend container.
+Each job starts its own Nest application; beside the server it exceeded the
+backend's 3g limit and the OOM kill exited the server (OOMKilled=true,
+exit 137; the uncounted b484 trial hit the same 137). crontab.example runs
+jobs on the host or with docker run --rm, never inside the server. The
+practice action now uses compose run --rm --no-deps with the same image and
+configuration.
+
+59ef8b324d docs(runbook): Appendix A practice stack keeps the provider-edge budget guard
+The compose template routes provider credential writes (POST /auth/v1 token,
+logout, recover) through provider-edge (INV-SEC-241/242) and caddy depends on
+it, but Appendix A dropped the service, so core failed with: service caddy
+depends on undefined service provider-edge. Appendix A now keeps it, builds
+its own image in the build action, gives it a project-prefixed budget volume
+(removed by down --volumes) and starts it with backend and caddy.
+
+3307e1fee4 docs(runbook): Appendix A step-up sends its bound operation
+Section 11 requires the PLATFORM_RELEASE_CONTROL elevation to carry
+bound_operation control-plane:release-authority.admit-artifact and calls a
+helper that omits it invalid, but Appendix A itself omitted it. The
+uncounted b484 trial had to patch its copy; the runbook now matches its own
+requirement so the counted rehearsal runs Appendix A verbatim.
+
+1fce2ca80b Revert "docs(catalogue): control_plane_pending_elevations reason names production-only helper access"
+This reverts commit 75cc7861a928f684699f2b646fddc802427d3b5d.
+
+75cc7861a9 docs(catalogue): control_plane_pending_elevations reason names production-only helper access
+Verifier e nit on #911: repository contract tests also name the table to
+prove its scope class and DDL, so the reason now says production access goes
+only through the helper. Wording only; class, policy and census unchanged.
+
+c57353320c chore(derived): regenerate generated files from the current sources (O14)
+
+e9e016bd38 fix(auth): section-11 step-up blockers found by the hosted-runbook trial
+The uncounted hosted-runbook trial on b484ebfad9 stopped at section 11
+(owner acceptance, signed profiles, release-control session and step-up)
+on two product gaps. Both are fixed here, with a clause each.
+
+INV-AUTHZ-172: a tenant-less PLATFORM grantee holds a live tenant-less
+public.users mirror written in its grant transaction. Neither operator
+bootstrap wrote it, so the request snapshot read the first operator as
+inactive and revoked and the control-plane prerequisite admission refused
+elevation (PREREQUISITE_REFUSED). The local bootstrap helper, the hosted
+bootstrap script and issuePlatformGrant now create the mirror from the
+principal's own e-mail, reuse a tenant-less live mirror unchanged, and
+refuse a tenant-bound, inactive or deleted mirror, a missing e-mail or an
+e-mail held by another identity with nothing written. The snapshot
+predicates are unchanged. Release-owner issuance requires a live operator
+grant and inherits the mirror.
+
+INV-SEC-262: elevate, MFA challenge and MFA verify rotate the session
+handle; the new CSRF value had no admitted carrier before activation
+(status answers RELEASE_AUTHORITY_UNAVAILABLE by design), so admit-artifact
+was refused with 403. A rotating response now returns csrfToken derived
+from the new handle, as sign-in and status already do; both values are
+derived before the cookie is written; non-rotating and session-revoking
+responses carry none.
+
+Proof: platform-principal-mirror.INV-AUTHZ-172.spec.ts (10 tests, through
+the real bootstrap, issuance and snapshot mapping), the hosted-operator
+PGlite tests (19; the fixture now loads the snapshot with its btree_gist
+and pg_trgm extensions), rotation-csrf-delivery.spec.ts. Mutation:
+reverting the bootstrap helper fails 6 of 10, the issuance helper 1 of 10,
+the hosted script 5 of 19, the rotation helper 6 and the controllers 3;
+all pass restored. Role-grant, CLI and web-ceremony suites 823/823 twice;
+backend tsc and eslint clean.
+
+14296620dd chore(scripts): one-step new-table checklist (check-new-table.mjs)
+control_plane_pending_elevations (PR #911) stopped the merge path four
+times, one missing item at a time (access policy, scope class header,
+restore note, Prisma model, G3.4 census pin, FR-014 review record), each
+found only by a long gate run.
+
+check-new-table.mjs checks every table created by migrations added since
+the merge base (or --table) in about 40 s: eight file checks (creating
+migration, RLS, policy with USING and WITH CHECK, restore note, Prisma
+model, not on the shrink-only reverse list, and for a table without
+tenant_id the scope class header, the reasoned control-plane catalogue
+entry and the FR-014 reviewed-contract registry entry), then the gate
+scripts whose verdict covers every table: [62] [73] [72] [47] [88] [16]
+[69] [91] [55] [31] [43] [52] [60] [17] [84].
+
+The list is derived from ci-local-gates.sh: every gate script that reads
+the migration chain or the Prisma schema is either a per-table item or
+named as not per-table; the script rebuilds that set on each run and fails
+CHECKLIST STALE when a new one is in neither list.
+
+Proof: on the 20618f8ea4 state of the table it reports 8 failures in one
+run (policy, restore note, Prisma model, scope header, catalogue entry,
+reviewed contract, gates 62 and 73); on b484ebfad9 every item passes.
+--selftest: 10 named rejection cases, table parsing, stale-gate detection.
+The census pin item [17] can only fail once the Prisma model exists (the
+census follows the model), so a second 40 s run after the first fixes
+covers it.
+[S6] evidence_command: git grep -n -E 'csrf|rotate|PLATFORM|access_grants|platform_operator|outcome|REFUSED' -- deploy/selfhost/seed/web-session-client.mjs supabase/functions/_shared/test-connection-auth.ts supabase/functions/cleanup-test-users/authorization.ts
+exit_code: 0
+deploy/selfhost/seed/web-session-client.mjs:1:// INV-SEC-217: ceremony responses may rotate the opaque handle without projecting
+deploy/selfhost/seed/web-session-client.mjs:5:  const session = { cookie: '', csrf: '', ...initial };
+deploy/selfhost/seed/web-session-client.mjs:6:  session.write = () => ({ ...sameOrigin, Cookie: session.cookie, 'x-bp-csrf': session.csrf });
+deploy/selfhost/seed/web-session-client.mjs:11:    let rotated = false;
+deploy/selfhost/seed/web-session-client.mjs:16:      rotated = rotated || changed;
+deploy/selfhost/seed/web-session-client.mjs:19:      if (changed || !session.cookie) session.csrf = '';
+deploy/selfhost/seed/web-session-client.mjs:22:    if (typeof data?.csrfToken === 'string' && session.cookie) session.csrf = data.csrfToken;
+deploy/selfhost/seed/web-session-client.mjs:23:    return rotated;
+deploy/selfhost/seed/web-session-client.mjs:30:    const rotated = adopt(response);
+deploy/selfhost/seed/web-session-client.mjs:31:    if (rotated && session.cookie && !session.csrf) {
+deploy/selfhost/seed/web-session-client.mjs:36:      if (status.status !== 200 || !session.csrf) {
+deploy/selfhost/seed/web-session-client.mjs:37:        session.csrf = '';
+deploy/selfhost/seed/web-session-client.mjs:38:        throw new Error(`rotated session status answered ${status.status} without a CSRF proof`);
+supabase/functions/_shared/test-connection-auth.ts:5:// SECURITY (R44-01): these functions read PLATFORM-level secrets
+supabase/functions/_shared/test-connection-auth.ts:49:import { PLATFORM_ADMIN_ROLE_VALUES } from "./invitation-roles.ts";
+supabase/functions/_shared/test-connection-auth.ts:208: *          grant in PLATFORM_ADMIN_ROLE_VALUES (`platform_admin`/`super_admin`). The role
+supabase/functions/_shared/test-connection-auth.ts:229:    .in("role", [...PLATFORM_ADMIN_ROLE_VALUES]);
+[E4] evidence_command: git grep -n -E 'found the same label-only|decision, so they stay listed|INV-AUTHZ-173' -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
+exit_code: 0
+docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18781:### INV-AUTHZ-173 — A control-plane route MUST be authorized from an authority the product issues, never from a user_roles label no product path writes
+docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18815:found the same label-only gate on the five catalogued `release-control` routes
+docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18820:decision, so they stay listed as open rather than being rewired here.
+docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18824:`backend/src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts`
+[E5] evidence_command: git grep -n -E 'where: \{ id: \{ in: ids|select: \{ id: true, status|return .platform_operator.' -- backend/src/auth/role-grants/role-grant.resolver.ts backend/src/auth/role-grants/role-grant-rules.helper.ts
+exit_code: 0
+backend/src/auth/role-grants/role-grant-rules.helper.ts:83:      if (rows.length > 0) return 'platform_operator';
+backend/src/auth/role-grants/role-grant.resolver.ts:201:    where: { id: { in: ids } },
+backend/src/auth/role-grants/role-grant.resolver.ts:202:    select: { id: true, status: true, archived_at: true },
+[T1] evidence_command: cd backend && npx --no-install jest --runTestsByPath src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts --maxWorkers=2
+exit_code: 1
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts --maxWorkers=2
+FAIL src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts
+  ● B78 patrol: tenant binding between PLATFORM eligibility and mirror read (SEC-124) › issuance refuses the interleaved first binding without a grant, mirror or audit
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+    -   "audits": 0,
+    -   "grants": 0,
+    +   "audits": 1,
+    +   "grants": 1,
+        "mirrors": 0,
+    -   "outcome": "REFUSED",
+    +   "outcome": "GRANTED",
+      }
+
+      87 |       select: { email: true },
+      88 |     });
+    > 89 |     expect({ outcome, ...effects(db, baseline) }).toEqual({
+         |                                                   ^
+      90 |       outcome: 'REFUSED',
+      91 |       grants: 0,
+      92 |       mirrors: 0,
+
+      at Object.<anonymous> (auth/role-grants/b78-patrol-platform-binding-race.spec.ts:89:51)
+
+  ● B78 patrol: tenant binding between PLATFORM eligibility and mirror read (SEC-124) › bootstrap refuses the interleaved first binding without operator or release-owner effects
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+    -   "audits": 0,
+    -   "grants": 0,
+    +   "audits": 2,
+    +   "grants": 2,
+        "mirrors": 0,
+    -   "ok": false,
+    +   "ok": true,
+      }
+
+      104 |       select: { email: true },
+      105 |     });
+    > 106 |     expect({ ok: result.ok, ...effects(db, 0) }).toEqual({
+          |                                                  ^
+      107 |       ok: false,
+      108 |       grants: 0,
+      109 |       mirrors: 0,
+
+      at Object.<anonymous> (auth/role-grants/b78-patrol-platform-binding-race.spec.ts:106:50)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 passed, 4 total
+Snapshots:   0 total
+Time:        0.758 s, estimated 1 s
+Ran all test suites within paths "src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts".
+[T2] evidence_command: cd backend && npx --no-install jest --runTestsByPath src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts src/auth/web-ceremonies/rotation-csrf-delivery.spec.ts src/release-authority/release-authority-admission-refusal.INV-SEC-263.spec.ts src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts --maxWorkers=2
+exit_code: 0
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts src/auth/web-ceremonies/rotation-csrf-delivery.spec.ts src/release-authority/release-authority-admission-refusal.INV-SEC-263.spec.ts src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts --maxWorkers=2
+
+Test Suites: 4 passed, 4 total
+Tests:       34 passed, 34 total
+Snapshots:   0 total
+Time:        0.85 s, estimated 2 s
+Ran all test suites within paths "src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts", "src/auth/web-ceremonies/rotation-csrf-delivery.spec.ts", "src/release-authority/release-authority-admission-refusal.INV-SEC-263.spec.ts", "src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts".
+[T3] evidence_command: cd backend && npx --no-install eslint src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts --max-warnings=0 && printf "Patrol spec ESLint: PASS\n" && npx --no-install prettier --check src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts
+exit_code: 0
+npm notice run backend@0.0.1 npx
+npm notice run 'eslint' src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts --max-warnings=0
+Patrol spec ESLint: PASS
+npm notice run backend@0.0.1 npx
+npm notice run 'prettier' --check src/auth/role-grants/b78-patrol-platform-binding-race.spec.ts
+Checking formatting...
+All matched files use Prettier code style!
+[T4] evidence_command: cd backend && npx --no-install tsc --noEmit --pretty false && printf "Backend TypeScript noEmit: PASS\n"
+exit_code: 134
+npm notice run backend@0.0.1 npx
+npm notice run 'tsc' --noEmit --pretty false
+
+<--- Last few GCs --->
+
+[96256:0x794680c000]    21352 ms: Scavenge 4081.3 (4105.3) -> 4074.3 (4106.0) MB, pooled: 0.0 MB, 2.22 / 0.00 ms (average mu = 0.317, current mu = 0.283) allocation failure;
+[96256:0x794680c000]    21715 ms: Incremental Mark-Compact (reduce) 4082.0 (4106.0) -> 4072.0 (4091.3) MB, pooled: 0.0 MB, 348.49 / 0.00 ms (+ 3.8 ms in 118 steps since start of marking, biggest step 2.8 ms, walltime since start of marking 363 ms) (averag
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x10980081c node::(anonymous namespace)::DefaultAbortHandler(char const*, char const*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 2: 0x109800aa4 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 3: 0x1087798b0 v8::internal::V8::FatalProcessOutOfMemory(v8::internal::Isolate*, char const*, v8::OOMDetails const&) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 4: 0x10892d130 v8::internal::Heap::NotifyContextDisposed(bool) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 5: 0x10892c818 v8::internal::Heap::GlobalConsumedBytes() const [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 6: 0x10892aba0 v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::internal::PerformHeapLimitCheck, v8::internal::PerformIneffectiveMarkCompactCheck) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 7: 0x108924928 v8::internal::HeapAllocator::CollectGarbageAndRetryAllocation(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 8: 0x108924790 v8::internal::HeapAllocator::RetryCustomAllocate(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+ 9: 0x108924498 v8::internal::HeapAllocator::RetryCustomAllocateOrFail(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+10: 0x108914b40 v8::internal::Factory::NewFillerObject(int, v8::internal::AllocationAlignment, v8::internal::AllocationType, v8::internal::AllocationOrigin) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+11: 0x108be8554 v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+12: 0x10906332c Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+[Anonymous native stack frames 13–65 omitted; diagnostic error above is verbatim.]
+66: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+67: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+68: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+69: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+70: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+71: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+72: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+73: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+74: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+75: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+76: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+77: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+78: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+79: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+80: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+81: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+82: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+83: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+84: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+85: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+86: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+87: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+88: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+89: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+90: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+91: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+92: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+93: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+94: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+95: 0x108fbd524 Builtins_InterpreterEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+96: 0x108fba888 Builtins_JSEntryTrampoline [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+97: 0x108fba578 Builtins_JSEntry [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+98: 0x1088a26c4 v8::internal::(anonymous namespace)::Invoke(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+99: 0x1088a20a0 v8::internal::Execution::Call(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::DirectHandle<v8::internal::Object>, v8::base::Vector<v8::internal::DirectHandle<v8::internal::Object> const>) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+100: 0x10878d008 v8::Function::Call(v8::Isolate*, v8::Local<v8::Context>, v8::Local<v8::Value>, int, v8::Local<v8::Value>*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+101: 0x10852e050 node::builtins::BuiltinLoader::CompileAndCall(v8::Local<v8::Context>, char const*, node::Realm*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+102: 0x1085e9e9c node::Realm::ExecuteBootstrapper(char const*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+103: 0x10850cb34 node::StartExecution(node::Environment*, char const*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+104: 0x10850cae0 node::StartExecution(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfoWithModule const&)>) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+105: 0x1084720fc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfoWithModule const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+106: 0x1085a8d6c node::NodeMainInstance::Run(node::ExitCode*, node::Environment*) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+107: 0x1085a8ad4 node::NodeMainInstance::Run() [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+108: 0x10850f948 node::Start(int, char**) [/opt/homebrew/Cellar/node/26.14.0_2/lib/libnode.147.dylib]
+109: 0x18ed2cd7c start [/usr/lib/dyld]
+/bin/bash: line 7: 96240 Abort trap: 6           npx --no-install tsc --noEmit --pretty false
+[L1] evidence_command: functions.read_file(path="/Users/milto/Projects/BrightPath-runtime/security-lab/findings/FINDINGS-LEDGER.md", offset=685, limit=3)
+exit_code: 0
+| SEC-123 | Medium | A live platform operator could issue a PLATFORM grant to a tenant-bound school account (issuePlatformGrant and the in-product bootstrap checked only status/archive); every live PLATFORM-grant read then counts it, e.g. grantorAuthorized returns platform_operator before its tenant check, so that school session could grant roles in another tenant | Batch 78 independent verifier note on e9e016bd38, confirmed by CTO 12-14 13:45 from source | FIX ON BATCH 78 HEAD 903d06f2c5 (not yet on dev): issuance + bootstrap refuse tenant-bound grantees before any row; tests mutation-proven; clause INV-AUTHZ-174 | retest with batch 78 |
+| SEC-109 | High | (state update) | CTO 2026-12-14 20:35 CST, read from git | FIXED on dev 2c5b79d040: fix b6dd697093 (scheduled work reads HTTP's uncached emergency-disable decision; refuses RELEASE_OPERATION_DISABLED), attack test backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts; reached dev through a699a84053 (batch 76, verifier ACCEPT). The OPEN row above is superseded. Retest on stack P rebuilt from F pending | final batch retest |
+| SEC-124 | Medium | PLATFORM grant issuance and operator bootstrap can grant to a profile that becomes tenant-bound mid-transaction: both check tenant_id IS NULL on one read, then ensurePlatformPrincipalMirror re-reads with tenant_id: null and returns success (null) when the row is no longer tenant-less (platform-principal-mirror.helper.ts 'if (!profile) return null'); the transaction is READ COMMITTED (platform-grant-issue.helper.ts:120) and no read locks the profile row, so a concurrent first binding defeats INV-AUTHZ-174 | Codex verifier gate-verify-b79-role-grants-2034 (interleaving probe on f73af7f0df + 3ed83c2763), CTO read the code 2026-12-14 21:20 CST | CONFIRMED (code): batch 78 code (f73af7f0df added the tenant-less filter that fails open); not on dev; no regression against dev, which has no INV-AUTHZ-174 check at all | fix in batch 79: lock the target profile row for the transaction in issuance and bootstrap, make the mirror refuse a missing tenant-less profile; real-PostgreSQL interleaving test |
+[T5] evidence_command: cd backend && NODE_OPTIONS=--max-old-space-size=8192 npx --no-install tsc --noEmit --pretty false && printf 'Backend TypeScript noEmit (8192 MiB heap): PASS\n'
+exit_code: 0
+npm notice run backend@0.0.1 npx
+npm notice run 'tsc' --noEmit --pretty false
+Backend TypeScript noEmit (8192 MiB heap): PASS

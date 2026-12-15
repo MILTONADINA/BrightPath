@@ -533,3 +533,28 @@ required nonzero exits containing `No such image`, and exited 0:
 `git diff --check; git diff --stat; git status --short` exited 0. No running
 container or compose project was changed; only disposable network-disabled
 probe containers were run.
+
+## Raw scanner output, kept outside the repository
+
+The five raw Trivy JSON files named in the commands above were committed on
+2026-12-15 and removed the same day. Raw scanner output lists every installed
+third-party package by name, and the repository's document gate
+(INV-STRUCT-011, gate [68]) refuses third-party names in committed documents.
+The files are kept byte for byte in the operator's runtime evidence archive
+(`BrightPath-runtime/evidence/sec125-trivy-20261215/`); each copy was read
+back and its sha256 matched before removal. The counts below were taken from
+those bytes.
+
+| File | sha256 | Artifact | Created (UTC) | HIGH/CRITICAL vulnerabilities | Misconfigurations |
+| --- | --- | --- | --- | --- | --- |
+| `sec125-backend-trivy-20261215.json` | `fceffc7f5b3134436fe9688545f9d741bd8df04f0b4bb69673edfa1a679d4722` | `bp-job-sec125-backend:candidate` | 2026-12-15T00:20:49 | 0 | 0 |
+| `sec125-root-trivy-20261215.json` | `16c2437cc160e1fe3e30e9fb9a4321190ec1aa0a44c05da3cfc5e3b0dd61f53e` | `bp-job-sec125s-root:candidate` | 2026-12-15T00:34:50 | 0 | 0 |
+| `sec125-selfhost-trivy-20261215.json` | `d536fca3586620aed9df51f6e37d41564dff7e9b503bedc481d474f241da4e83` | `bp-job-sec125-selfhost:candidate` | 2026-12-15T00:20:48 | 0 | 0 |
+| `sec125-provider-edge-trivy-20261215.json` | `7746cd19a9c597ee325c01631dc44bb4d152297772b94fd948c3aeb75857005c` | `bp-job-sec125s-provider-edge:candidate` | 2026-12-15T00:32:47 | 0 | 0 |
+| `sec125-sweep-iac-trivy-20261215.json` | `f76ac2b7ce8f16f2ecb9c73315625b773443d55571935dcaf9096e45025a5c36` | `repository (config scan)` | 2026-12-15T00:33:11 | 0 | 7 |
+
+The config scan's seven misconfigurations are six LOW `DS-0026` (no
+HEALTHCHECK) and one HIGH `DS-0002` on `scripts/ops/runner/Dockerfile`, which
+the existing container-IaC exception already covers; the gate output above
+records `container-iac-scan: PASS ... excepted=1`. This sweep added no
+exception.

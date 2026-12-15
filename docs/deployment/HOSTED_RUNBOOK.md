@@ -1098,31 +1098,56 @@ successful return alone does not establish a working first school.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 
-The `sections-12-14` driver subcommand covers release-control ordering,
-provisioning and the invitation/setup/administrator-session prerequisite; it
-does not claim the academic settings/class/student/attendance smoke below.
-`seed/e2e-principals.mjs` and the full table still need their own executed
-evidence on the authorized practice target. No success line is pre-recorded.
-These are required future observed outcomes:
+First school is NOT REACHED until observed. The `sections-12-14` publication
+driver covers release-control ordering and step 13, not completion of this smoke.
+The separate `deploy/selfhost/practice/first-school-smoke.mjs` driver uses the
+invited administrator's new password, a fresh BFF cookie and rotating CSRF, then
+enrols, verifies and challenges TOTP in process. It never prints response bodies,
+credentials, cookies, codes or the enrolment URI. Do not substitute the operator,
+seed credentials, SQL-created records or invented prerequisite IDs.
 
-| Exact request/action, via administrator BFF session and CSRF                                                                                                                                              | Expected result and readback                                                              | If different                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `GET /api/v1/health`, `GET /api/v1/health/detailed`                                                                                                                                                       | HTTP 200; detailed status healthy, every named check up                                   | refuse launch; resolve named dependency/authority           |
-| Sign in as the invited administrator; `GET /api/v1/auth/web-session/status`                                                                                                                               | authenticated canonical administrator at the provisioned leaf; cookie flags only recorded | resolve step 13, never substitute operator/seed credentials |
-| Establish academic year and grade level using admitted school settings                                                                                                                                    | real persisted IDs for the exact leaf                                                     | do not invent UUIDs or SQL seed them                        |
-| `POST /api/v1/classes` with `name`, leaf `organization_id`, real `academic_year_id`, `grade_level_id`; `GET /api/v1/classes/<returned-id>`                                                                | HTTP 201 then 200, same class id/leaf                                                     | reconcile intent and scope; retain failure                  |
-| `POST /api/v1/students` with synthetic `first_name`, `admission_number`, `date_of_birth`, `gender`, `enrollment_date`, paired `class_section_id`/`academic_year_id`; `GET /api/v1/students/<returned-id>` | HTTP 201 then 200, same learner in this class/school                                      | do not copy real child data or force a tenant field         |
-| `POST /api/v1/attendance/records/bulk` with `classId`, current non-future `date`, one returned v4 `studentIds` entry and `status:"present"`                                                               | HTTP 201, one persisted mark                                                              | do not replay ambiguous writes with a fresh intent          |
-| `GET /api/v1/attendance/student/<student-id>/records?fromDate=<date>&toDate=<date>&page=1&limit=25`                                                                                                       | HTTP 200 with that exact learner/class/date/present mark                                  | not working; investigate persisted/read authority boundary  |
+The old class/student/bulk-mark bindings were not release-catalogued. Their
+replacement map below is bound to
+`backend/src/release-catalogue/release-catalogue.entries.ts`, the practice SCHOOL
+profile selection in `deploy/selfhost/practice/practice-root-core.cjs`, and the
+controllers/DTOs named below. Catalogue membership is not activation or a grant.
+Every actual refusal stops the driver immediately; a missing product operation
+is a GAP, and independent steps continue. No live success is pre-recorded.
 
-These request shapes are source-bound to `CreateClassDto`, `CreateStudentDto`,
-`BulkMarkAttendanceDto` and the actual controllers, not invented generated APIs.
-Academic setup, school entitlement, and each operation's profile/capability are
-prerequisites; the current frozen tree provides no complete empty-school smoke
-runner. Consequently no exact successful CLI output for the whole smoke exists
-today; this is an explicit runbook/product gap to close with an authenticated
-end-to-end driver, not a placeholder script advertised as executable. Until the
-whole table is actually observed, first school is NOT REACHED.
+| Step | Catalogued mapping and required observation | Empty-school gap / driver behavior |
+| --- | --- | --- |
+| Health | `GET /api/v1/health` and `/health/detailed`: 200, healthy and every check up | Independent measurements below; not proof of a working school. |
+| Invited administrator | `POST /api/v1/auth/web-session/login` with `email`, `password`; `GET /api/v1/auth/web-session/status` | Check tenant/principal and password setup; all later calls carry cookie, unsafe calls carry `X-BP-CSRF` and same-origin metadata. Backend grants, not role labels, authorize school effects. |
+| MFA | `POST /api/v1/auth/web-session/mfa/enroll` with v4 `intent_id`, then `/verify` and `/challenge` with `factor_ref`, six-digit `code`; status read must show `aal2` | `WebCeremonyMfaEnrollDto`/`VerifyDto`/`ChallengeDto`; secret comes from `otpauth_uri`. Wait for a fresh TOTP time-step before challenge; preserve rotated cookie/CSRF. Enrol/verify catalogue admission is parallel work: until admitted, expect an honest 404 refusal, not a bypass. |
+| Academic year and calendar | `POST /api/v1/academic/calendars` with `intent_id`, existing `academic_year_id`, `terms` (`term_no`, `label`, `starts_on`, `ends_on`); `POST /academic/calendars/:id/publish` with `intent_id` | GAP: neither legacy year-create binding is catalogued (catalogue academic block explicitly excludes `/academic-years`). `RecordBoundaryCalendarDraftDto` and `academic-calendar-draft.helper.ts` require an existing year; calendar publication cannot create it. Driver stops this dependent step, not other work. Calendar history/validation GETs are also uncatalogued. |
+| Grade/level | `POST /api/v1/academic/level-structures` with `intent_id`, `organization_id`, `schema_variant_id`, `effective_from`, `levels` (`code`, `name`, `ordinal`); read `GET /academic/level-structures/in-force?organization_id=...` before and after | `LocalePolicyCreateLevelStructureDto`: use only the observed leaf and independently admitted schema variant supplied by caller. Driver takes the school date from the first read, creates one synthetic level only if no structure exists, and compares persisted ID, leaf, variant and levels on readback. Missing references or an existing structure are explicit gaps; never overwrite a school's structure. |
+| Class | `POST /api/v1/academic/cohorts` with `intent_id`, `calendar_version_id`, `name`, `level_code`, `capacity` | `RecordBoundaryCohortPublishDto` requires a published period and active grade. GAP: blocked by absent year/calendar, and cohort list/version GETs are uncatalogued. Driver does not call legacy `/classes`. |
+| Learner enrolled into class | `POST /api/v1/enrolment-memberships` or enrolment-batch create/items/commit; catalogued `GET /api/v1/enrolment-batches/:batchId/items` reads item outcomes | GAP: catalogue `enrolmentBatchEntry` explicitly says existing learners only, no learner creation. Membership creation consumes an authorized prerequisite and existing learner/cohort. There is no catalogued student-create binding; a batch read cannot bootstrap an empty school or prove learner creation. Driver emits learner and enrolment gaps without seeding children. |
+| Attendance policy | `POST /api/v1/attendance/policies` with `intent_id`, `configuration`; `POST /attendance/policies/:id/publish` with fresh `intent_id`, returned `base_version` | `CreatePolicyDraftDto`/`PublishPolicyDto`: driver independently drafts/publishes synthetic session `smoke`, enabled status `PRESENT`, correction window zero; checks returned ID/status/configuration. GAP: policy GETs are uncatalogued, so the publication response is not an independent readback. |
+| One attendance mark and readback | `POST /api/v1/attendance/configured-sessions` with `intent_id`, `cohort_id`, `session_date`, `configured_session_id`; `POST /:id/commits` with `intent_id`, `base_roster_version`, `policy_version_id`, `marks` (`learner_id`, uppercase `status`) | `OpenConfiguredSessionDto` expects `classes.id`, not an invented cohort-version ID. `CommitConfiguredSessionDto` requires every roster learner explicitly marked. GAP: no enrolled class/learner; no catalogued configured-session/roster GET for independent mark readback. Catalogue attendance comments explicitly identify this projection gap. Driver must not call legacy bulk-mark or silently treat session open as a mark. |
+
+Run only on the independently authorized synthetic practice target after step 13.
+The caller must supply `email` and `password` as JSON on stdin from memory (for
+example the onboarding custodian pipes its in-memory JSON directly); never use a
+credential file, command-line password or captured session. The two optional
+public UUID arguments are the observed provisioned leaf and admitted schema
+variant; omit both to record the level prerequisite gap. Do not guess them.
+
+```sh
+# stdin: caller-owned in-memory JSON {"email": ..., "password": ...}
+node deploy/selfhost/practice/first-school-smoke.mjs "$BASE_URL" "$SCHOOL_ID" "$SCHEMA_VARIANT_ID"
+```
+
+The module also exports `firstSchoolSmoke({ baseUrl, email, password, schoolId,
+schemaVariantId })` for a custodian that already holds the sign-in in memory.
+One line per attempted step is printed as `STEP14 <name> <status>`. A refusal
+includes the exact HTTP status and machine error code (credential-like or absent
+codes are redacted), stops all later requests and exits 1. Transport failures use
+status 0. Completed independent work with product gaps ends `NOT_REACHED` and
+exits 2, never 0. Preserve that output as evidence; do not replay ambiguous
+mutations with fresh intents. The fake-server tests exercise protocol behavior,
+not a release build or first-school acceptance. All rows remain NOT REACHED
+until their actual served effects and independent readbacks are observed.
 
 Independent final measurement on the own target, even after ingress is blocked:
 

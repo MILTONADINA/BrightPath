@@ -14,6 +14,7 @@ part 'web_ceremony_mfa_verify_result_dto.g.dart';
 /// Properties:
 /// * [status]
 /// * [sessionsRevoked] - True when every session was revoked (replacement); sign in again.
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyMfaVerifyResultDto
     implements
@@ -26,6 +27,10 @@ abstract class WebCeremonyMfaVerifyResultDto
   /// True when every session was revoked (replacement); sign in again.
   @BuiltValueField(wireName: r'sessions_revoked')
   bool get sessionsRevoked;
+
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
 
   WebCeremonyMfaVerifyResultDto._();
 
@@ -67,6 +72,13 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
       object.sessionsRevoked,
       specifiedType: const FullType(bool),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -106,6 +118,13 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.sessionsRevoked = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);

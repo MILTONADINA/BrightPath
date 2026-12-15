@@ -175,7 +175,10 @@ node "$RUN/rehearsal.mjs" "$RUN" build
 
 Expected: image export and `REHEARSAL_COMMAND action=build exit_code=0`. The
 command is
-`nice -n 10 docker build --tag <own-project>:candidate --file backend/Dockerfile.selfhost backend`.
+`nice -n 10 docker build --tag <own-project>:candidate --file backend/Dockerfile.selfhost backend`,
+then `nice -n 10 docker build --tag <own-project>:provider-edge deploy/selfhost/provider-edge`
+(the persistent provider credential budget guard that Caddy routes credential
+writes through, INV-SEC-241/242).
 It compiles with the image's pinned toolchain and checks the build catalogue;
 its `.dockerignore` excludes env files. The release root must be measured over
 THAT image's `/app/dist`, not a stale workstation build. No shared image tag is
@@ -700,6 +703,28 @@ The numeric practice values are taken from the repository's public template
 fixture, not an environment file. The helper changes no key or database row,
 does not raise a budget to mask exhaustion, and recreates only its backend.
 
+Expected on a fresh practice target: elevation HTTP 200, then artifact
+admission HTTP 403 `RELEASE_AUTHORITY_ADMISSION_REFUSED` with
+`REHEARSAL_ADMISSION status=403 ... boot_admitted=true` and
+`REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot`.
+Step 8's boot installation already admitted this exact artifact manifest (its
+`ADMIT_ARTIFACT` audit actor is `signed-boot-installation`), so the operator's
+admission of the same bytes is the typed refusal of INV-SEC-263: it writes
+nothing and leaves the bound step-up unspent. Record its finding with
+`step-up-diagnostic`; the expected denial signal is
+`release_authority_admission_refused findings=ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`.
+Any other finding, a 503, or a 201 (boot did not admit the artifact) is
+BLOCKED. A later artifact, such as an upgrade, goes through this same step-up
+and must answer 201 `ADMITTED`.
+
+If elevation succeeds but artifact admission returns 503, repeat the step-up
+with the same identifier-free denial capture as `login-diagnostic` (one attach
+client to this project's backend only, reason tokens only, no raw log):
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" step-up-diagnostic
+```
+
 If the real password login still returns the generic 503 while baseline and
 readiness are up, run the independent provider/JWKS diagnostic:
 
@@ -845,6 +870,31 @@ through the portal's same-origin BFF/CSRF transport:
 POST /api/v1/platform/tenants/provision
 {"owner_contact_email":"<intended-school-owner>","country_code":"<approved-country>","institution_type":"<approved-type>","institution_name":"<school-name>","legal_ack":true,"topology":"STANDALONE","intent_id":"<stable-uuid>"}
 ```
+
+PRACTICE, only after step 11's `step_up=proved`:
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" operator-provision
+node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
+```
+
+`operator-provision` posts a synthetic first school (`KE`, `k12`,
+`Practice First School`, an `.example` owner contact, `STANDALONE`, a new
+`intent_id` recorded in `provision-intent.public.json`) under a fresh
+`PLATFORM_TENANT_LIFECYCLE` step-up bound to that exact input through the
+image's own `provisioningBinding`. It is admitted by the boot policy's
+first-school condition (Amendment 4 point 7): the tenant table must be empty.
+Expected `REHEARSAL_PROVISION status=201`, then `lifecycle-state` with one
+school, one committed provision and one pending invitation; the SCHOOL
+administrator grant appears only after step 13's acceptance.
+
+The operator's authority here is its PLATFORM access grant, read from the
+grant store; no `user_roles` role label is involved (INV-AUTHZ-173). On a
+refusal, `node "$RUN/rehearsal.mjs" "$RUN" provision-diagnostic` reruns this
+step with the same identifier-free log capture as `step-up-diagnostic`: a
+grant-store refusal shows `tenant.provision denied: ACCESS.AUTHORITY.DENIED`,
+and a role-label gate shows an `authz_denied` line with reason
+`ROLE_INSUFFICIENT` and the route template only.
 
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
@@ -1337,11 +1387,20 @@ if (action === 'init') {
   );
   delete config['x-logging'];
   config.name = project;
-  const kept = ['db', 'auth', 'rest', 'storage', 'api-gw', 'backend', 'caddy'];
+  const kept = [
+    'db',
+    'auth',
+    'rest',
+    'storage',
+    'api-gw',
+    'backend',
+    'provider-edge',
+    'caddy',
+  ];
   for (const name of Object.keys(config.services))
     if (!kept.includes(name)) delete config.services[name];
   config.volumes = Object.fromEntries(
-    ['db-config', 'db-data', 'storage-data'].map((k) => [
+    ['db-config', 'db-data', 'storage-data', 'provider-edge-budgets'].map((k) => [
       k,
       { name: `${project}_${k}` },
     ])
@@ -1394,6 +1453,9 @@ if (action === 'init') {
     },
   ];
   config.services.backend.image = `${project}:candidate`;
+  // Caddy sends provider credential writes through this persistent budget
+  // guard (INV-SEC-241/242); the practice stack keeps it, from its own image.
+  config.services['provider-edge'].image = `${project}:provider-edge`;
   Object.assign(config.services.backend.environment, {
     NODE_ENV: 'production',
     AUTH_JWKS_VALIDATION: 'enforce',
@@ -1496,6 +1558,16 @@ if (action === 'init') {
     'backend/Dockerfile.selfhost',
     'backend',
   ]).code;
+  if (!process.exitCode)
+    process.exitCode = cmd('build-provider-edge', 'nice', [
+      '-n',
+      '10',
+      'docker',
+      'build',
+      '--tag',
+      `${project}:provider-edge`,
+      'deploy/selfhost/provider-edge',
+    ]).code;
 } else if (action === 'core') {
   process.exitCode = dc('core', [
     'up',
@@ -1737,8 +1809,14 @@ process.stdout.write(JSON.stringify({events,result,ok:true}));
   ]);
   process.exitCode = measured.code;
 } else if (action === 'scheduler-run') {
+  // A one-shot container of the same image and configuration, as
+  // crontab.example runs jobs: exec inside the live backend starts a second
+  // Nest application under the server's 3g limit and the OOM kill takes the
+  // server down with it.
   process.exitCode = dc('scheduler-runs', [
-    'exec',
+    'run',
+    '--rm',
+    '--no-deps',
     '-T',
     'backend',
     'node',
@@ -1811,7 +1889,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     '--no-build',
     'backend',
   ]).code;
-} else if (action === 'login-diagnostic') {
+} else if (
+  action === 'login-diagnostic' ||
+  action === 'step-up-diagnostic' ||
+  action === 'provision-diagnostic'
+) {
   // Attach is live-only even with logging=none. Never publish/store raw output.
   const target = dc('login-diagnostic-target', ['ps', '-q', 'backend']);
   if (target.code || !/^[a-f0-9]{12,64}$/.test(target.output.trim()))
@@ -1833,7 +1915,7 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     pending = lines.pop().slice(-4096);
     for (const line of lines) {
       const signal = line.match(
-        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}/
+        /preprincipal_unavailable cause=[a-z_]+(?: code=[A-Z][A-Z0-9_.]{0,63})?|release_authority_denied_total\{reason=[A-Z_]+\}|release_authority_admission_(?:refused findings|unavailable error)=[A-Za-z0-9_,]+|tenant\.provision denied: [A-Z.]+|"event":"authz_denied","route":"[^"]{1,160}","reason":"[A-Z_]+"/
       )?.[0];
       if (signal) signals.push(signal);
     }
@@ -1844,7 +1926,14 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await new Promise((ok) => setTimeout(ok, 1000));
     const child = spawn(
       process.execPath,
-      [join(run, 'rehearsal.mjs'), run, 'operator-login'],
+      [
+        join(run, 'rehearsal.mjs'),
+        run,
+        {
+          'step-up-diagnostic': 'operator-step-up',
+          'provision-diagnostic': 'operator-provision',
+        }[action] ?? 'operator-login',
+      ],
       {
         env: clean,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -1855,8 +1944,8 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     const code = await new Promise((ok) => child.on('close', ok));
     await new Promise((ok) => setTimeout(ok, 500));
     for (const signal of signals)
-      console.log('REHEARSAL_LOGIN_SIGNAL ' + signal);
-    console.log(`REHEARSAL_COMMAND action=login-diagnostic exit_code=${code}`);
+      console.log('REHEARSAL_DENIAL_SIGNAL ' + signal);
+    console.log(`REHEARSAL_COMMAND action=${action} exit_code=${code}`);
     process.exitCode = code;
   } finally {
     const closed = new Promise((ok) => attached.once('close', ok));
@@ -1864,7 +1953,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await closed;
     console.log('REHEARSAL_ATTACH_CLIENT stopped=true');
   }
-} else if (action === 'operator-login' || action === 'operator-step-up') {
+} else if (
+  action === 'operator-login' ||
+  action === 'operator-step-up' ||
+  action === 'operator-provision'
+) {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));
   const account = JSON.parse(
     readFileSync(join(run, 'operator.private.json'), 'utf8')
@@ -1921,7 +2014,11 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
             console.log(
               `REHEARSAL_OPERATOR_HTTP method=${method} path=${path} status=${r.statusCode} code=${json?.error?.code ?? json?.code ?? 'none'}`
             );
-            ok({ status: r.statusCode, data });
+            ok({
+              status: r.statusCode,
+              data,
+              code: json?.error?.code ?? json?.code ?? null,
+            });
           });
         }
       );
@@ -1931,6 +2028,40 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
       q.on('error', () => no(new Error('REHEARSAL_OPERATOR_TRANSPORT_FAILED')));
       q.end(body ? JSON.stringify(body) : undefined);
     });
+  // One fresh-TOTP, operation-bound elevation (sections 11 and 12).
+  const elevate = async (purpose, boundOperation, bindingOutput) => {
+    const { bindingId } = JSON.parse(
+      readFileSync(join(run, 'bootstrap-binding.public.json'), 'utf8')
+    );
+    // Never reuse the code used by provider bootstrap or a prior elevation.
+    await new Promise((ok) =>
+      setTimeout(ok, 30000 - (Date.now() % 30000) + 1000)
+    );
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = '';
+    for (const c of account.totpKey.toUpperCase().replace(/=+$/, ''))
+      bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+    const key = Buffer.from(
+      (bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))
+    );
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const h = createHmac('sha1', key).update(counter).digest();
+    const offset = h[h.length - 1] & 15;
+    const code = String(
+      (h.readUInt32BE(offset) & 0x7fffffff) % 1000000
+    ).padStart(6, '0');
+    const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
+      purpose,
+      bound_operation: boundOperation,
+      password: account.password,
+      factor_ref: bindingId,
+      code,
+      ...JSON.parse(bindingOutput),
+    });
+    put('operator-session.private.json', session);
+    return elevated;
+  };
   if (action === 'operator-login') {
     const login = await call('POST', '/api/v1/auth/web-session/login', {
       email: account.email,
@@ -1942,6 +2073,52 @@ catch(e){console.log('REHEARSAL_IDENTITY backend-verifier status='+(typeof e.get
     await call('GET', '/api/v1/auth/web-session/status');
     await call('GET', '/api/v1/auth/web-session/mfa/factors');
     console.log('REHEARSAL_OPERATOR_INGRESS login=true step_up=not-proved');
+  } else if (action === 'operator-provision') {
+    // Synthetic first school; never a real contact or institution.
+    const body = {
+      owner_contact_email: `school-owner@${project}.example`,
+      country_code: 'KE',
+      institution_type: 'k12',
+      institution_name: 'Practice First School',
+      legal_ack: true,
+      topology: 'STANDALONE',
+      intent_id: randomUUID(),
+    };
+    put('provision-intent.public.json', { intent_id: body.intent_id });
+    const binding = dc(
+      'provision-binding',
+      [
+        'exec',
+        '-T',
+        'backend',
+        'node',
+        '-e',
+        `
+let input='';process.stdin.on('data',b=>input+=b);process.stdin.on('end',()=>{
+const {provisioningBinding}=require('./dist/domain-persistence/tenant-provisioning-elevation.helper');
+const b=provisioningBinding(JSON.parse(input));
+console.log(JSON.stringify({idempotency_key:b.idempotencyKey,evidence_digest:b.evidenceDigest}));
+});`,
+      ],
+      { input: JSON.stringify(body) }
+    );
+    if (binding.code) process.exit(binding.code);
+    const elevated = await elevate(
+      'PLATFORM_TENANT_LIFECYCLE',
+      'control-plane:platform.tenant.provision',
+      binding.output
+    );
+    if (elevated.status !== 200) process.exit(1);
+    const provisioned = await call(
+      'POST',
+      '/api/v1/platform/tenants/provision',
+      body
+    );
+    put('operator-session.private.json', session);
+    console.log(
+      `REHEARSAL_PROVISION status=${provisioned.status} code=${provisioned.code ?? 'none'} state=${provisioned.data?.state ?? 'none'} organizations=${provisioned.data?.organization_ids?.length ?? 0}`
+    );
+    if (provisioned.status !== 201) process.exit(1);
   } else {
     const document = readFileSync(
       join(run, 'root/artifact-manifest.json'),
@@ -1975,35 +2152,11 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
       { input: JSON.stringify(body) }
     );
     if (binding.code) process.exit(binding.code);
-    const { bindingId } = JSON.parse(
-      readFileSync(join(run, 'bootstrap-binding.public.json'), 'utf8')
+    const elevated = await elevate(
+      'PLATFORM_RELEASE_CONTROL',
+      'control-plane:release-authority.admit-artifact',
+      binding.output
     );
-    // Never reuse the code used by provider bootstrap or a prior elevation.
-    await new Promise((ok) =>
-      setTimeout(ok, 30000 - (Date.now() % 30000) + 1000)
-    );
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let bits = '';
-    for (const c of account.totpKey.toUpperCase().replace(/=+$/, ''))
-      bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
-    const key = Buffer.from(
-      (bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2))
-    );
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-    const h = createHmac('sha1', key).update(counter).digest();
-    const offset = h[h.length - 1] & 15;
-    const code = String(
-      (h.readUInt32BE(offset) & 0x7fffffff) % 1000000
-    ).padStart(6, '0');
-    const elevated = await call('POST', '/api/v1/auth/web-session/elevate', {
-      purpose: 'PLATFORM_RELEASE_CONTROL',
-      password: account.password,
-      factor_ref: bindingId,
-      code,
-      ...JSON.parse(binding.output),
-    });
-    put('operator-session.private.json', session);
     if (elevated.status !== 200) process.exit(1);
     const admitted = await call(
       'POST',
@@ -2011,7 +2164,26 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
       body
     );
     put('operator-session.private.json', session);
-    if (admitted.status !== 201) process.exit(1);
+    // INV-SEC-263: step 8's boot installation admitted this exact artifact
+    // manifest, so a fresh practice target answers the typed refusal. A 201
+    // means boot did not admit it; a 503 or any other code is BLOCKED.
+    const boot = dbQuery(
+      'boot-artifact-admission',
+      `SELECT count(*) FROM public.release_authority_audit WHERE target_key = 'self-hosted:${project}:practice-${project}' AND action = 'ADMIT_ARTIFACT' AND actor_ref = 'signed-boot-installation'`
+    );
+    const bootAdmitted = !boot.code && boot.output.trim() === '1';
+    console.log(
+      `REHEARSAL_ADMISSION status=${admitted.status} code=${admitted.code ?? 'none'} boot_admitted=${bootAdmitted}`
+    );
+    if (
+      !bootAdmitted ||
+      admitted.status !== 403 ||
+      admitted.code !== 'RELEASE_AUTHORITY_ADMISSION_REFUSED'
+    )
+      process.exit(1);
+    console.log(
+      'REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot'
+    );
   }
 } else if (action === 'buckets') {
   const p = JSON.parse(readFileSync(join(run, 'public.json'), 'utf8'));
@@ -2132,6 +2304,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '--no-build',
     '--no-deps',
     'backend',
+    'provider-edge',
     'caddy',
   ]).code;
 } else if (action === 'backend-diagnostic') {

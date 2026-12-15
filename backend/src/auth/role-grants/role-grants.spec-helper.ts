@@ -128,6 +128,30 @@ export function table(rows: Row[], uniques: string[][]) {
         return project(row, a.select);
       },
     ),
+    // Postgres INSERT ... ON CONFLICT DO NOTHING when skipDuplicates is set: a
+    // row clashing with any unique key is skipped (not counted), never thrown.
+    createMany: jest.fn(
+      async (a: { data: Row[]; skipDuplicates?: boolean }) => {
+        let count = 0;
+        for (const data of a.data) {
+          const row: Row = {
+            id: randomUUID(),
+            created_at: new Date(),
+            ...data,
+          };
+          const clash = uniques.some((keys) =>
+            rows.some((r) => keys.every((k) => r[k] === row[k])),
+          );
+          if (clash) {
+            if (a.skipDuplicates) continue;
+            throw duplicate();
+          }
+          rows.push(row);
+          count += 1;
+        }
+        return { count };
+      },
+    ),
   };
 }
 
@@ -151,10 +175,18 @@ export function grantStoreFake() {
     organizations: table(organizations, []),
     profiles: table(
       [ADMIN, ADMIN_2, STAFF, STAFF_2]
-        .map((id) => ({ id, tenant_id: TENANT_A }))
-        .concat([{ id: OUTSIDER, tenant_id: TENANT_B }]),
+        .map((id) => ({ id, tenant_id: TENANT_A, email: `${id}@example.test` }))
+        .concat([
+          {
+            id: OUTSIDER,
+            tenant_id: TENANT_B,
+            email: `${OUTSIDER}@example.test`,
+          },
+        ]),
       [],
     ),
+    // INV-AUTHZ-172: the users mirror a tenant-less platform grantee receives.
+    public_users: table([], [['id'], ['email']]),
     $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),
@@ -173,6 +205,7 @@ export function grantPrisma(db: GrantStoreFake): PrismaService {
     [prisma.access_grants, db.access_grants],
     [prisma.platform_grant_revocations, db.platform_grant_revocations],
     [prisma.profiles, db.profiles],
+    [prisma.public_users, db.public_users],
     [prisma.control_plane_audit_facts, db.control_plane_audit_facts],
   ] as const;
   for (const [delegate, fake] of tables) {
@@ -183,8 +216,14 @@ export function grantPrisma(db: GrantStoreFake): PrismaService {
       .spyOn(delegate, 'findFirst')
       .mockImplementation(jest.fn().mockImplementation(fake.findFirst));
     jest
+      .spyOn(delegate, 'findUnique')
+      .mockImplementation(jest.fn().mockImplementation(fake.findUnique));
+    jest
       .spyOn(delegate, 'create')
       .mockImplementation(jest.fn().mockImplementation(fake.create));
+    jest
+      .spyOn(delegate, 'createMany')
+      .mockImplementation(jest.fn().mockImplementation(fake.createMany));
   }
   jest
     .spyOn(prisma, '$executeRaw')
@@ -251,7 +290,12 @@ export function seedGrant(db: GrantStoreFake, over: Row): Row {
 export function seedOperator(db: GrantStoreFake, over: Row = {}): Row {
   const principal = (over.principal_id as string | undefined) ?? OPERATOR;
   if (!db.profiles.rows.some((p) => p.id === principal)) {
-    db.profiles.rows.push({ id: principal, tenant_id: null, status: 'active' });
+    db.profiles.rows.push({
+      id: principal,
+      tenant_id: null,
+      status: 'active',
+      email: `${principal}@example.test`,
+    });
   }
   return seedGrant(db, {
     tenant_id: null,

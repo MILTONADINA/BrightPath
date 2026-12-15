@@ -137,6 +137,34 @@ async function bootstrap(db, input, operations, releaseOwnerOperations) {
         [input.subject, identity.rows[0].email],
       );
     }
+    // INV-AUTHZ-172: the tenant-less, live public.users mirror every request
+    // snapshot reads; without it the operator reads as inactive and revoked and
+    // the section-11 step-up is refused. An existing mirror is reused only when
+    // already tenant-less and live; nothing is fabricated, merged or rehomed.
+    const mirror = await db.query(
+      'SELECT tenant_id, status, deleted_at FROM public.users WHERE id = $1::uuid FOR UPDATE',
+      [input.subject],
+    );
+    if (
+      mirror.rows.some(
+        (u) =>
+          u.tenant_id !== null || u.status !== 'active' || u.deleted_at !== null,
+      )
+    )
+      refuse();
+    if (mirror.rows.length === 0) {
+      const email = String(identity.rows[0].email).trim().toLowerCase();
+      const held = await db.query(
+        'SELECT 1 FROM public.users WHERE email = $1',
+        [email],
+      );
+      if (held.rows.length !== 0) refuse();
+      await db.query(
+        `INSERT INTO public.users (id, email, first_name, last_name, status, tenant_id, deleted_at)
+        VALUES ($1::uuid, $2, '', '', 'active', NULL, NULL)`,
+        [input.subject, email],
+      );
+    }
     const grantId = randomUUID(),
       intentId = randomUUID();
     await db.query(

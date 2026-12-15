@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { deploymentTargetKey } from './release-authority.types';
+import { logAdmissionUnavailable } from './release-authority-admission-failure.helper';
 import {
   KEY_REVOKED_DB_MESSAGE,
   KEY_REVOKED_REFUSAL,
@@ -87,6 +88,7 @@ export async function runAdmission(
         findings: ['ALREADY_ADMITTED_OR_SEQUENCE_TAKEN'],
       };
     }
+    logAdmissionUnavailable(error);
     return { outcome: 'UNAVAILABLE' };
   }
 }

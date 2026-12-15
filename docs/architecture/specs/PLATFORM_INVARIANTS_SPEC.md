@@ -12304,6 +12304,89 @@ operation or release profile.
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
 
+### INV-SEC-263 — A release-authority admission refusal MUST be the typed control refusal, never the unavailable 503
+
+**Applies to:** the release-authority control plane's artifact and profile
+admissions (`ReleaseAuthorityControlService.admitArtifact` and `admitProfile`)
+and the admission transaction (`runAdmission`), through
+`controlAdmissionOutcome` and `logAdmissionUnavailable`.
+
+**Normative:** An admission that the store refuses with findings MUST reach the
+operator as the one typed control refusal, HTTP 403
+`RELEASE_AUTHORITY_ADMISSION_REFUSED`. An unspent bound step-up stays the
+registered session refusal (`RELEASE_AUTHORITY_OPERATOR_SESSION_REQUIRED`). The
+findings MUST be written to the server log as one line of closed tokens
+(`release_authority_admission_refused findings=...`): only each finding's
+upper-case code before any `:`, sorted and de-duplicated, with every other value
+logged as `OTHER`, so no digest, identifier or operation name is written. An
+admission that ends `UNAVAILABLE` MUST log
+`release_authority_admission_unavailable error=` with a Prisma `P` code or the
+error's class name, never its message. A genuinely unavailable store MUST still
+answer 503 `RELEASE_AUTHORITY_UNAVAILABLE`, an `ADMITTED` or `REPLAYED` outcome
+is returned unchanged, and the response body gains no finding.
+
+**Falsified by:** a findings refusal answered as 503; a refusal with no server
+log line; a logged finding that carries a lower-case value, a digest or an
+operation name; an `UNAVAILABLE` admission with no cause token or with its error
+message; or an unspent step-up answered as anything but the session refusal.
+
+**Why:** The uncounted from-zero hosted-runbook trial on batch 78 passed
+sections 1–10 and the operator's operation-bound step-up, then artifact
+admission answered 503 `RELEASE_AUTHORITY_UNAVAILABLE` with no log line on the
+backend or the database. Boot installation in step 8 had already admitted the
+same artifact manifest, so the store refused with
+`ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`. The store's refusals carry `findings`, but
+the control transport maps only a refusal with a `code`, so every admission
+refusal became "control plane unavailable" and its cause was unrecoverable.
+
+**Enforced by:**
+`backend/src/release-authority/release-authority-admission-refusal.INV-SEC-263.spec.ts`
+(the real controller, service and transport: the already-admitted and
+verification refusals are 403 with their tokens; the unspent step-up refusal;
+an unavailable store still 503; admitted unchanged; closed finding tokens; a
+Prisma failure inside the real `runAdmission` logs its code; an application
+error logs its class name only) and runbook section 11's practice expectation.
+
+### INV-SEC-262 — A rotated web-session handle MUST deliver its CSRF value in the same response
+
+**Applies to:** the three web-ceremony routes that rotate the opaque session
+handle before release-control activation: elevation, MFA challenge and MFA
+verify (`CONTROL_PLANE_PREREQUISITE_ROUTES`), through
+`recordMfaHandleRotation` and `writeMfaHandleCookie`.
+
+**Normative:** A response that publishes a rotated handle cookie MUST carry,
+in its body, `csrfToken` derived from that new handle by the same
+`BffHttpPolicy` that validates `X-BP-CSRF`, exactly as the sign-in answer and
+session status already do. Both values MUST be derived before the cookie is
+written, so a derivation failure publishes neither. A response that does not
+rotate MUST NOT carry `csrfToken`; a verification that revokes sessions MUST
+clear the cookie and carry none. After rotation the previous CSRF value MUST be
+refused. The CSRF value MUST stay out of every cookie and the header comparison
+is unchanged. Session status MUST NOT be added to the pre-activation
+prerequisite routes to carry the value, and no route, capability or admission
+is added.
+
+**Falsified by:** a rotating response without `csrfToken`; a `csrfToken` that
+does not validate against the new handle; the old value accepted after
+rotation; a cookie published when derivation fails; `csrfToken` on a
+non-rotating or session-revoking response; or admitting session status before
+activation as a workaround.
+
+**Why:** The uncounted hosted-runbook trial on b484ebfad9 reached section 11
+and was refused at admit-artifact with "Web session request refused". The
+step-up ceremonies rotate the handle, and the portal re-derives the CSRF value
+from session status, which answers RELEASE_AUTHORITY_UNAVAILABLE before
+activation by design. Between rotation and activation there was no admitted
+carrier for the new value, so the owner's first release-control act could
+never succeed.
+
+**Enforced by:**
+`backend/src/auth/web-ceremonies/rotation-csrf-delivery.spec.ts` (all three
+routes through the real `BffHttpPolicy` and `BffSessionCrypto`: the rotated
+handle read only from Set-Cookie and the value only from the body; old value
+refused; non-rotating, session-revoking and failed-derivation cases) and
+`backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.spec.ts`.
+
 ### INV-SEC-261 — Bodyless logout MUST fit every valid positive response bound
 
 **Applies to:** the common response envelope and BFF final-wire release fence.
@@ -18466,6 +18549,46 @@ gate [17]'s required migration-lineage regression through
 `scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
 owner signatures or production activation.
 
+### INV-AUTHZ-172 — A tenant-less PLATFORM grantee MUST hold a live tenant-less users mirror written with its grant
+
+**Applies to:** the first-operator bootstrap (the local CLI helper and
+`backend/scripts/bootstrap-hosted-operator.mjs`) and platform grant issuance
+(`issuePlatformGrant`). Release-owner issuance requires a live operator grant
+and therefore inherits the mirror.
+
+**Normative:** In the transaction that writes a PLATFORM grant for a
+tenant-less principal, before the grant row, the principal MUST hold the
+public.users row that the request snapshot reads: `tenant_id` NULL, status
+`active`, `deleted_at` NULL. A missing row MUST be created from the principal's
+own profile or identity e-mail, trimmed and lower-cased, with empty names. An
+existing tenant-less live row MUST be reused unchanged. A tenant-bound,
+inactive or deleted row, a missing e-mail, or an e-mail held by another
+identity MUST refuse with nothing written: nothing is fabricated, merged or
+rehomed, and the refusal uses the existing outcome vocabulary. The snapshot's
+liveness and revocation predicates MUST NOT be relaxed to compensate; a
+principal without a mirror still reads as inactive and revoked.
+
+**Falsified by:** a bootstrapped or API-issued tenant-less operator whose
+request snapshot reads inactive or revoked; a grant row written when the mirror
+refuses; a mirror written for a tenant-bound grantee; an existing identity's
+row merged, rehomed or altered; or `snapshotUserFromRow` /
+`snapshotRevokedFromRow` relaxed for missing rows.
+
+**Why:** The uncounted hosted-runbook trial on b484ebfad9 stopped at section
+11: elevation was PREREQUISITE_REFUSED. The bootstrapped first operator held a
+profile, a factor binding and both grants but no public.users row, and the
+snapshot maps a missing row to inactive and revoked. A diagnostic row alone
+turned the same request into ADMITTED.
+
+**Enforced by:**
+`backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts`
+(the real bootstrap and issuance code, read back through
+`SNAPSHOT_USER_SELECT`, `snapshotUserFromRow` and `snapshotRevokedFromRow`;
+reuse and four refusals with nothing written) and
+`scripts/hosted-operator-factor.test.mjs` (the hosted script on the
+migration-chain PGlite: the success row, four refusals and reuse), run by the
+hosted-operator floor in `scripts/ci-local-gates.sh`.
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting
@@ -18654,3 +18777,99 @@ route's projection declaration makes this test fail), and
 `backend/src/common/session-custody/budget-lockout-event.attribution.spec.ts`
 (absent identifiers and failed attribution lookups still write platform-only
 refusal facts without logging private lookup errors).
+
+### INV-AUTHZ-173 — A control-plane route MUST be authorized from an authority the product issues, never from a user_roles label no product path writes
+
+**Applies to:** every route in `CONTROL_PLANE_V2_ROUTES` (the v2 boot policy's
+control-plane routes, served by `ReleaseAuthorityControlController` and
+`TenantPlatformLifecycleController`) and the first-school provisioning status
+read `GET /api/v1/platform/tenants/provision/:intentId`.
+
+**Normative:** Such a route MUST reach its handler only through authority the
+product itself issues: the live role-grant store (a live PLATFORM grant whose
+catalogue entry holds the operation), the operation-bound step-up and the
+release-owner act. No `RolesGuard` role requirement, which reads `user_roles`
+labels, may stand in front of it: the product's operator bootstrap writes the
+PLATFORM access grant and no `user_roles` row, so a label gate makes the
+operation unreachable in every hosted deployment. The provisioning write is
+authorized by `TenantProvisioningStepUpGuard` (tenantless principal,
+`assertProvisioningOperator`, the bound elevation and the first-school
+condition); the status read by `TenantProvisioningOperatorGuard` (a tenant-bound
+or impersonated principal refused before any grant read, then
+`assertProvisioningOperator`). An HTTP proof of one of these routes MUST give
+its operator the bootstrap's shape, with no `user_roles` row.
+
+**Falsified by:** a control-plane route that resolves to a handler behind
+`RolesGuard` without `@SkipRoles()`; a listed route that resolves to no handler
+or to more than one; the status read without `TenantProvisioningOperatorGuard`;
+a tenant-bound or impersonated principal admitted by that guard; or an HTTP
+proof that seeds a `platform_admin` role row for the operator.
+
+**Why:** The uncounted from-zero hosted-runbook trial on batch 78 passed
+sections 2–11. Then the bootstrap operator's first-school provisioning, with a
+spent lifecycle-bound step-up, answered 403 `OPERATION.NOT_PERMITTED`. The
+controller's class-level `RolesGuard` required `platform_admin` from
+`user_roles`, which the bootstrap never writes. The repository's HTTP proof
+stayed green because its principal snapshot seeded a `platform_admin` row that
+no product path creates. A sweep of every route the release catalogue admits
+found the same label-only gate on the five catalogued `release-control` routes
+(`GET receipts`, `POST activations`, `POST admissions`,
+`POST emergency-disable`, `POST rollbacks`). They fail closed in a hosted
+deployment and no runbook section uses them (activation runs on the
+release-authority routes); their authority is the release owner's, a separate
+decision, so they stay listed as open rather than being rewired here.
+`tenant.archive` and `tenant.restore` are not in the catalogue.
+
+**Enforced by:**
+`backend/src/release-authority/control-plane-route-authority.INV-AUTHZ-173.spec.ts`
+(each boot-policy control-plane route resolves to exactly one handler with no
+label gate; the provisioning write keeps its step-up guard; the status read
+carries the grant-store guard),
+`backend/src/domain-persistence/tenant-provisioning-operator.guard.spec.ts`
+(grant-store admission; no-grant, tenant-bound and impersonated refusals) and
+the real-database first-school HTTP proof in
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`
+with an operator that has no `user_roles` row (201 with the fix; 403
+`OPERATION.NOT_PERMITTED` and no tenant with the label gate restored).
+
+### INV-AUTHZ-174 — A PLATFORM grant MUST be issued only to a tenant-less account
+
+**Applies to:** every path that writes a PLATFORM-scope `access_grants` row for
+a principal: `issuePlatformGrant` (a live operator granting `platform_operator`)
+and `bootstrapFirstPlatformOperator` (the in-product first-operator bootstrap),
+alongside the hosted bootstrap script, which already refuses a profile whose
+`tenant_id` is not null.
+
+**Normative:** A PLATFORM grant MUST be written only for a profile that is
+tenant-less, as well as present, unarchived and active. A tenant-bound account
+(a school user) MUST be refused before any grant row, users mirror row or
+control-plane audit fact is written: issuance answers it like an unknown
+principal (`ACCESS.GRANT.NOT_FOUND`) and the bootstrap answers
+`INVALID_PRINCIPAL`. The live grant reads are not narrowed instead: a refusal
+that counts a principal's PLATFORM grant as privilege (the recovery-assist
+ceiling, the last-operator rule) MUST keep seeing such a grant, so a grant that
+predates this rule never makes its holder less protected.
+
+**Falsified by:** `issuePlatformGrant` or `bootstrapFirstPlatformOperator`
+writing a PLATFORM grant, a users mirror or an audit fact for a profile whose
+`tenant_id` is not null; or a live grant read that drops a tenant-bound holder's
+PLATFORM grant from a privilege check.
+
+**Why:** The independent verifier of batch 78's INV-AUTHZ-172 change noted that
+`issuePlatformGrant` still granted a tenant-bound target, and that
+`isLiveOperatorProfile` (status and archive only) does not rule one out. A
+platform operator could therefore give a school account a PLATFORM grant. Every
+`livePlatformRoleGrants` consumer would then count it: for example,
+`grantorAuthorized` returns `platform_operator` before its tenant check, so that
+school session could issue school role grants in another tenant. Narrowing the
+live read instead broke the recovery-assist ceiling (a tenant-bound holder of a
+platform grant became recoverable by a school administrator), so the rule is
+enforced where the grant is written.
+
+**Enforced by:** `backend/src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts`
+("GRANT-REV-F5-3 refused for INV-AUTHZ-174 an active tenant-bound school
+account", "INV-AUTHZ-174 bootstrap refuses an active tenant-bound school
+account") and `backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts`
+("INV-AUTHZ-174: a tenant-bound grantee is refused before any row"), collected
+by the backend jest suite; each was mutation-proven by removing the issuance or
+bootstrap check it covers.

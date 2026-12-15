@@ -164,7 +164,9 @@ function snapshot(
       updatedAtMs: null,
     },
     tenantState: null,
-    roleRows: [{ role: 'platform_admin', organization_id: null }],
+    // INV-AUTHZ-173: the product bootstrap writes no user_roles row; the
+    // operator's only authority is its PLATFORM access grant.
+    roleRows: [],
     mfa: {
       requireMfa: true,
       factor: null,

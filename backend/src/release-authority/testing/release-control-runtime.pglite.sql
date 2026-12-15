@@ -10,7 +10,35 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY,
   status text,
-  archived_at timestamptz
+  archived_at timestamptz,
+  -- INV-AUTHZ-172/174: the platform principal mirror and platform-grant
+  -- issuance read these.
+  tenant_id uuid,
+  email text
+);
+-- INV-AUTHZ-172: the tenant-less users mirror the bootstrap writes. Every
+-- scalar column of the real public.users (Prisma's create sends the defaulted
+-- ones too), with its types, defaults and the unique e-mail.
+CREATE TABLE public.users (
+  id uuid PRIMARY KEY,
+  tenant_id uuid,
+  email varchar(255) NOT NULL UNIQUE,
+  phone varchar(20),
+  first_name varchar(100) NOT NULL,
+  last_name varchar(100) NOT NULL,
+  preferred_name varchar(100),
+  avatar_url text,
+  status varchar(50) NOT NULL DEFAULT 'active',
+  email_verified_at timestamptz(6),
+  phone_verified_at timestamptz(6),
+  last_login_at timestamptz(6),
+  two_factor_enabled boolean NOT NULL DEFAULT false,
+  preferred_language varchar(10) NOT NULL DEFAULT 'en',
+  timezone varchar(100),
+  settings jsonb DEFAULT '{}',
+  created_at timestamptz(6) NOT NULL DEFAULT now(),
+  updated_at timestamptz(6) NOT NULL DEFAULT now(),
+  deleted_at timestamptz(6)
 );
 CREATE TABLE public.access_grants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

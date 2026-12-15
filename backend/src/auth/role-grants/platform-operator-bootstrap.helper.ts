@@ -12,6 +12,7 @@ import {
 } from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
 import { writeBootstrapReleaseOwner } from './release-owner-grant.helper';
+import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -96,7 +97,7 @@ export async function bootstrapFirstPlatformOperator(
     }
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },
-      select: { id: true, status: true, archived_at: true },
+      select: { id: true, status: true, archived_at: true, tenant_id: true },
     });
     if (!principal)
       return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
@@ -104,6 +105,16 @@ export async function bootstrapFirstPlatformOperator(
     if (!isLiveOperatorProfile(principal)) {
       return { ok: false, reason: 'PRINCIPAL_INACTIVE' } as const;
     }
+    // INV-AUTHZ-174: the operator is tenant-less, as the hosted script requires.
+    if (principal.tenant_id !== null)
+      return { ok: false, reason: 'INVALID_PRINCIPAL' } as const;
+    // INV-AUTHZ-172: the tenant-less users mirror every request snapshot reads,
+    // before any grant row, so a refusal writes nothing.
+    const mirror = await ensurePlatformPrincipalMirror(raw, input.principalId);
+    if (mirror === 'MIRROR_INACTIVE')
+      return { ok: false, reason: 'PRINCIPAL_INACTIVE' } as const;
+    if (mirror !== null)
+      return { ok: false, reason: 'INVALID_PRINCIPAL' } as const;
     const digest = roleGrantDigest('platform_grant.bootstrap', {
       principal_id: input.principalId,
       reason: input.reason,

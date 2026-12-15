@@ -153,10 +153,16 @@ const issueBody = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as never;
 
+/** INV-AUTHZ-174: a platform grantee is a tenant-less account. */
+function tenantLess(db: ReturnType<typeof grantStoreFake>, id: string): void {
+  db.profiles.rows.find((p) => p.id === id)!.tenant_id = null;
+}
+
 describe('GRANT-REV-F5 a live operator grants platform_operator to another active profile', () => {
   it('GRANT-REV-F5-1 one PLATFORM grant and one control-plane audit fact; the grantee holds the role', async () => {
     const db = grantStoreFake();
     seedOperator(db);
+    tenantLess(db, STAFF);
     const view = await issuePlatformGrant(
       root(db),
       actorOf(OPERATOR),
@@ -244,6 +250,12 @@ describe('GRANT-REV-F5 a live operator grants platform_operator to another activ
       'operator',
       'ACCESS.GRANT.DUPLICATE',
     ],
+    [
+      'INV-AUTHZ-174 an active tenant-bound school account',
+      STAFF,
+      null,
+      'ACCESS.GRANT.NOT_FOUND',
+    ],
   ])('GRANT-REV-F5-3 refused for %s', async (_l, target, over, code) => {
     const db = grantStoreFake();
     seedOperator(db);
@@ -269,6 +281,7 @@ describe('GRANT-REV-F5 a live operator grants platform_operator to another activ
   it('GRANT-REV-F5-4 a retried intent replays; the same intent with a different body conflicts', async () => {
     const db = grantStoreFake();
     seedOperator(db);
+    tenantLess(db, STAFF);
     const body = issueBody();
     await issuePlatformGrant(root(db), actorOf(OPERATOR), body);
     const again = await issuePlatformGrant(root(db), actorOf(OPERATOR), body);
@@ -319,6 +332,20 @@ describe('GRANT-REV-F5 a live operator grants platform_operator to another activ
     });
     expect(out).toEqual({ ok: false, reason: 'BOOTSTRAP_ALREADY_USED' });
     expect(db.access_grants.rows).toHaveLength(2);
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
+  it('INV-AUTHZ-174 bootstrap refuses an active tenant-bound school account: nothing written', async () => {
+    const db = grantStoreFake();
+    const grantsBefore = db.access_grants.rows.length;
+    expect(
+      await bootstrapFirstPlatformOperator(root(db), {
+        principalId: STAFF,
+        reason: 'r',
+      }),
+    ).toEqual({ ok: false, reason: 'INVALID_PRINCIPAL' });
+    expect(db.access_grants.rows).toHaveLength(grantsBefore);
+    expect(db.public_users.rows).toHaveLength(0);
     expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 

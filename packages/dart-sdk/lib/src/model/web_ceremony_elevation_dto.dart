@@ -14,6 +14,7 @@ part 'web_ceremony_elevation_dto.g.dart';
 /// Properties:
 /// * [purpose]
 /// * [expiresAt] - End of the 15-minute window.
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyElevationDto
     implements Built<WebCeremonyElevationDto, WebCeremonyElevationDtoBuilder> {
@@ -24,6 +25,10 @@ abstract class WebCeremonyElevationDto
   /// End of the 15-minute window.
   @BuiltValueField(wireName: r'expires_at')
   DateTime get expiresAt;
+
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
 
   WebCeremonyElevationDto._();
 
@@ -65,6 +70,13 @@ class _$WebCeremonyElevationDtoSerializer
       object.expiresAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -103,6 +115,13 @@ class _$WebCeremonyElevationDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.expiresAt = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);

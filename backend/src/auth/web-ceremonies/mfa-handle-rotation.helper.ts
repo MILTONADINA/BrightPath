@@ -24,16 +24,31 @@ export function mfaSessionGeneration(ctx: CeremonyContext): number {
   return committed.get(ctx)?.generation ?? ctx.generation;
 }
 
+/**
+ * Publishes a committed rotation as the session cookie and returns the CSRF
+ * value bound to the rotated handle; null when this request rotated nothing.
+ * INV-SEC-262: the rotating route answers that value in its own body. The value
+ * the client held is bound to the old handle and is refused from now on, and a
+ * release-restricted runtime refuses GET /auth/web-session/status until a
+ * manifest is admitted, so this response is the only admitted carrier of the
+ * value the next unsafe request must present. Derivation and enforcement are
+ * unchanged (ADR-007 Amendment 4: the normal session and CSRF contract).
+ */
 export function writeMfaHandleCookie(
   ctx: CeremonyContext,
-  policy: Pick<BffHttpPolicy, 'sessionCookie'>,
+  policy: Pick<BffHttpPolicy, 'sessionCookie' | 'csrfToken'>,
   response: Pick<Response, 'setHeader'>,
-): void {
+): string | null {
   const rotation = committed.get(ctx);
-  if (!rotation) return;
+  if (!rotation) return null;
   committed.delete(ctx);
-  response.setHeader(
-    'Set-Cookie',
-    policy.sessionCookie(rotation.handle, rotation.expiresAt, new Date()),
+  // Both values first: a failure never publishes a cookie without its CSRF value.
+  const csrfToken = policy.csrfToken(rotation.handle);
+  const cookie = policy.sessionCookie(
+    rotation.handle,
+    rotation.expiresAt,
+    new Date(),
   );
+  response.setHeader('Set-Cookie', cookie);
+  return csrfToken;
 }

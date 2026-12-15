@@ -6,7 +6,7 @@ import {
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
-import { STEP_UP_NOT_CONSUMED } from './release-authority-admission-run.helper';
+import { controlAdmissionOutcome } from './release-authority-admission-refusal.helper';
 import { deploymentTargetKey } from './release-authority.types';
 import {
   authenticateOperator,
@@ -86,11 +86,8 @@ export class ReleaseAuthorityControlService {
       intent,
       auth.consume,
     );
-    // An unspent bound step-up is the registered session refusal, not a 503.
-    return out.outcome === 'REFUSED' &&
-      out.findings.includes(STEP_UP_NOT_CONSUMED)
-      ? refused(STEP_UP_NOT_CONSUMED)
-      : out;
+    // INV-SEC-263: every admission refusal is a typed refusal, not a 503.
+    return controlAdmissionOutcome(out);
   }
 
   async transition(reference: string, request: TransitionRequest) {

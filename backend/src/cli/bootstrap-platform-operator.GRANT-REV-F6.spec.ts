@@ -23,7 +23,12 @@ const BASE = ['--principal', OPERATOR, '--reason', 'first operator'];
 
 function harness(env: Record<string, string | undefined>) {
   const db = grantStoreFake();
-  db.profiles.rows.push({ id: OPERATOR, tenant_id: null, status: 'active' });
+  db.profiles.rows.push({
+    id: OPERATOR,
+    tenant_id: null,
+    status: 'active',
+    email: 'operator@example.test',
+  });
   const err: string[] = [];
   const createClient = jest.fn((_url: string) => ({
     client: db as never,

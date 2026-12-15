@@ -20,6 +20,10 @@ test('P7 success: two grants, one ACTIVE bootstrap binding, three audit facts, o
     }
     assert.ok(b.activated_at);
     assert.equal((await f.db.query('SELECT * FROM access_grants')).rows.length, 2);
+    // INV-AUTHZ-172: the tenant-less, live users mirror the request snapshot reads.
+    const users = (await f.db.query('SELECT id, email, first_name, last_name, status, tenant_id, deleted_at FROM public.users')).rows;
+    assert.deepEqual(users, [{ id: SUBJECT, email: 'operator@fixture.example', first_name: '', last_name: '',
+      status: 'active', tenant_id: null, deleted_at: null }]);
     const audit = (await f.db.query('SELECT * FROM control_plane_audit_facts')).rows;
     assert.equal(audit.length, 3);
     const fact = audit.find((a) => a.action === 'access.mfa_factor_binding.bootstrapped');
@@ -102,4 +106,35 @@ test('P7 schema preserves browser custody and refuses fabricated bootstrap enrol
     VALUES ($1,'bootstrap','ACTIVE','BOOTSTRAP',now(),$2)`, [SUBJECT, OTHER]),
     /mfa_factor_bindings_provenance_shape/);
   await assertEmpty(f);
+}));
+
+const mirrors = [
+  ['a tenant-bound users mirror', `WITH t AS (INSERT INTO public.tenants (name,type,slug,country_code)
+      VALUES ('Fixture school','school','fixture-school','KE') RETURNING id)
+    INSERT INTO public.users (id,email,first_name,last_name,status,tenant_id)
+    SELECT '${SUBJECT}','operator@fixture.example','','','active',t.id FROM t`],
+  ['a suspended users mirror', `INSERT INTO public.users (id,email,first_name,last_name,status)
+    VALUES ('${SUBJECT}','operator@fixture.example','','','suspended')`],
+  ['a deleted users mirror', `INSERT INTO public.users (id,email,first_name,last_name,status,deleted_at)
+    VALUES ('${SUBJECT}','operator@fixture.example','','','active',now())`],
+  ['the e-mail held by another identity', `INSERT INTO public.users (id,email,first_name,last_name,status)
+    VALUES ('${OTHER}','operator@fixture.example','','','active')`],
+];
+for (const [name, sql] of mirrors) {
+  test(`INV-AUTHZ-172 refusal: ${name} refuses and writes nothing else`, () => withFixture(async (f) => {
+    await f.db.query(sql);
+    assert.notEqual(await f.run(), 0);
+    assert.equal((await f.db.query('SELECT * FROM public.users')).rows.length, 1);
+    for (const table of ['profiles', 'access_grants', 'mfa_factor_bindings', 'control_plane_audit_facts']) {
+      assert.equal((await f.db.query(`SELECT * FROM public.${table}`)).rows.length, 0, table);
+    }
+  }));
+}
+
+test('INV-AUTHZ-172: an existing tenant-less live mirror is reused untouched', () => withFixture(async (f) => {
+  await f.db.query(`INSERT INTO public.users (id,email,first_name,last_name,status)
+    VALUES ('${SUBJECT}','kept@fixture.example','Kept','Name','active')`);
+  assert.equal(await f.run(), 0);
+  const users = (await f.db.query('SELECT id, email, first_name, last_name FROM public.users')).rows;
+  assert.deepEqual(users, [{ id: SUBJECT, email: 'kept@fixture.example', first_name: 'Kept', last_name: 'Name' }]);
 }));

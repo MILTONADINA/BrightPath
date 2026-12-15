@@ -24,6 +24,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { rolesForDomainPersistenceCapability as rolesFor } from '../common/capabilities/domain-persistence.capabilities';
@@ -42,6 +43,7 @@ import {
 } from './dto/domain-persistence-lifecycle.dto';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';
+import { TenantProvisioningOperatorGuard } from './tenant-provisioning-operator.guard';
 import {
   TenantProvisioningStepUpGuard,
   provisioningElevationUse,
@@ -79,7 +81,7 @@ export class TenantPlatformLifecycleController {
   @Post('provision')
   @UseGuards(TenantProvisioningStepUpGuard)
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesFor('tenant.provision'))
+  @SkipRoles()
   @Throttle(PROVISION_THROTTLE)
   @ApiOperation(docs.PROVISION_OP)
   @ApiCreatedResponse(docs.PROVISION_CREATED)
@@ -97,7 +99,8 @@ export class TenantPlatformLifecycleController {
   }
 
   @Get('provision/:intentId')
-  @Roles(...rolesFor('tenant.provision'))
+  @UseGuards(TenantProvisioningOperatorGuard)
+  @SkipRoles()
   @ApiOperation(docs.STATUS_OP)
   @ApiOkResponse(docs.STATUS_OK)
   @ApiNotFoundResponse(docs.STATUS_NOT_FOUND)

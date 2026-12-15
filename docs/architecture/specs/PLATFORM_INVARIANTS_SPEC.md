@@ -3639,7 +3639,7 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Why:** CTO ACADEMIC-YEAR-STANDALONE (2026-12-15), ADR-006 rule 4: the standalone root is itself the leaf; broader tenant authority remains unsupported.
 
-**Enforced by:** `backend/src/academic-versions/academic-year-create.spec.ts` (grant admission, root-school predicate, intent replay/conflicts and subsequent calendar draft) and `backend/src/release-authority/production-mode-admission-census.spec.ts` (signed-profile enablement and omission), discovered by backend Jest; `supabase/migrations/tests/academic_effect_intents.test.mjs` and the whole-chain G3.4 migration proofs retain deny-direct intent policies. Service persistence in the unit proof is a test double, not proof of live deployment.
+**Enforced by:** `backend/src/academic-versions/academic-year-create.spec.ts` (grant admission, root-school predicate, intent replay/conflicts and subsequent calendar draft) and `backend/src/release-authority/production-mode-admission-census.spec.ts` (signed-profile enablement and omission), discovered by backend Jest; gate [17] through `scripts/run-migration-regression-gate.sh` executes the academic_effect_intents migration suite, and the whole-chain G3.4 migration proofs retain deny-direct intent policies. Service persistence in the unit proof is a test double, not proof of live deployment.
 
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 

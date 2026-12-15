@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { validate } from 'class-validator';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -44,8 +45,10 @@ const view = {
   is_current: true,
 };
 function fixture() {
-  let receipt: { effect_digest: string; response: object } | null = null;
+  let receipt: { effect_digest: string; response: Prisma.JsonValue } | null =
+    null;
   const db = {
+    assessments: {},
     profiles: {
       findUnique: jest
         .fn()
@@ -67,7 +70,7 @@ function fixture() {
         async ({
           data,
         }: {
-          data: { effect_digest: string; response: object };
+          data: { effect_digest: string; response: Prisma.JsonValue };
         }) => {
           receipt = data;
         },
@@ -87,9 +90,11 @@ function fixture() {
   db.$transaction.mockImplementation((fn: (tx: typeof db) => unknown) =>
     fn(db),
   );
-  const service = new AcademicYearsService(db as never);
+  const prisma = Object.assign(new PrismaService(), db);
+  const service = new AcademicYearsService(prisma);
   return {
     db,
+    prisma,
     service,
     create: (body = dto) =>
       service.createWithIntent(ACTOR, TENANT, SCHOOL_SCOPE, body),
@@ -99,7 +104,10 @@ function fixture() {
 describe('INV-TENANCY-098 standalone academic year create', () => {
   it('admits the grant-only standalone administrator and refuses a principal without the grant', async () => {
     const db = grantStoreFake();
-    const guard = new SchoolCapabilityGuard(new Reflector(), db as never);
+    const guard = new SchoolCapabilityGuard(
+      new Reflector(),
+      Object.assign(new PrismaService(), db),
+    );
     const request: SchoolCapabilityRequest = {
       user: { sub: STAFF, tenant_id: TENANT_A },
     };
@@ -154,7 +162,7 @@ describe('INV-TENANCY-098 standalone academic year create', () => {
         intent_digest: academicIntentDigest(draft),
       });
     const result = await new AcademicCalendarVersionService(
-      f.db as never,
+      f.prisma,
     ).createDraft(ACTOR, TENANT, SCHOOL_SCOPE, draft);
     expect(result).toMatchObject({
       id: 'calendar-1',
@@ -293,10 +301,11 @@ describe('INV-TENANCY-098 standalone academic year create', () => {
     const f = fixture();
     await f.create();
     const stored = await f.db.academic_effect_intents.findUnique();
+    if (!stored) throw new Error('Expected the committed intent receipt');
     f.db.academic_effect_intents.findUnique.mockResolvedValue({
       ...stored,
       response,
-    } as never);
+    });
     await expect(f.create()).rejects.toThrow(
       'Invalid academic year intent response',
     );

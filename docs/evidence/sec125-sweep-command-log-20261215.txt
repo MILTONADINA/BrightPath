@@ -92,14 +92,14 @@ test at deploy/selfhost/tests/image-pins.test.mjs:47:1
 ✖ gate [71] registers the image pin suite with an executed non-empty floor (307.754292ms)
   AssertionError [ERR_ASSERTION]: [71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086).
   FAIL: self-host portal production build (exit 1)
-  
+
   > @brightpath/portal@1.0.0 build /Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal
   > node ../../scripts/portal-production-build.mjs
-  
+
   node:internal/modules/cjs/loader:1607
     throw err;
     ^
-  
+
   Error: Cannot find module '/Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal/node_modules/vite/bin/vite.js'
       at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)
       at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)
@@ -112,7 +112,7 @@ test at deploy/selfhost/tests/image-pins.test.mjs:47:1
     code: 'MODULE_NOT_FOUND',
     requireStack: []
   }
-  
+
   Node.js v26.14.0
   /Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal:
    ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @brightpath/portal@1.0.0 build: `node ../../scripts/portal-production-build.mjs`
@@ -122,10 +122,10 @@ test at deploy/selfhost/tests/image-pins.test.mjs:47:1
        literal path, and a file in the directory that no line below names FAILS, so a
        new test cannot sit unrun. A missing or emptied tree FAILS: a find over a missing
        directory returns nothing, which must not read as nothing wrong (gate [35]).
-  
-  
+
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/deploy/selfhost/tests/image-pins.test.mjs:63:10)
       at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
       at Test.run (node:internal/test_runner/test:1447:25)

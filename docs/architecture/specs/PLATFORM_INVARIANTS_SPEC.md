@@ -11947,7 +11947,9 @@ against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`
 
 ### INV-SEC-264 — Every shipped Node runtime image MUST carry no package-manager toolchain
 
-**NEW-CLAUSE (SEC-125, 2026-12-15). Applies to:** every shipped Node runtime image:
+NEW-CLAUSE (SEC-125, 2026-12-15).
+
+**Applies to:** every shipped Node runtime image:
 `backend/Dockerfile`, `backend/Dockerfile.selfhost`,
 `deploy/selfhost/provider-edge/Dockerfile` and root `Dockerfile`.
 
@@ -11974,13 +11976,21 @@ final-stage removal; removal only in a builder stage; a subsequent install,
 copy, trigger or environment change; a runtime image with a discoverable npm,
 npx, corepack or yarn executable or remaining bundled toolchain directory.
 
+**Why:** The node base image ships its own npm, npx, corepack and yarn, with
+their own bundled dependencies. An unfiltered image scan for SEC-125 found
+HIGH advisories in those bundled toolchains and in the base OS packages of
+images the application never needs at runtime, so every shipped image carried
+vulnerable code that no lockfile or dependency floor can patch. Removing the
+toolchain from the final stage and pinning a fixed base removes that code
+instead of muting it. The built-image verification and the unmuted
+HIGH/CRITICAL scan results are recorded in
+`docs/evidence/sec125-runtime-npm-20261215.md`; the static gate below is not
+an image vulnerability scan or a production-release receipt.
+
 **Enforced by:** gate `[71]`, the nineteen-test `node_test_floor` on
 `scripts/runtime-toolchain.test.mjs` and its production parser
 `scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
 forge cleanup with comments/echo, restore files after cleanup and mutate bases.
-Built-image verification and unmuted HIGH/CRITICAL Trivy results are recorded
-in `docs/evidence/sec125-runtime-npm-20261215.md`; the static gate is not an
-image vulnerability scan or a production-release receipt.
 
 ### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
 

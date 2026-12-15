@@ -1,7 +1,8 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { assertRoleTargetInTenant } from './role-mutation-policy';
+import { profileOrganizationAuthorityWhere } from '../users/users-profile-organization-scope.helper';
 import {
   resolveActorCapabilityOrganizationScope,
   resolveActorRoleRows,
@@ -98,8 +99,19 @@ export async function createRoleContextInActorScope(
       'No role row authorizes this organization-scoped operation',
     );
   }
+  const actorScope = scopeFromRoleRows(actorRows);
+  // SEC-118: the target profile, not only the new grant, must be in scope.
+  const target = await prisma.profiles.findFirst({
+    where: {
+      id: data.user_id,
+      tenant_id: tenantId,
+      ...profileOrganizationAuthorityWhere(actorScope),
+    },
+    select: { id: true },
+  });
+  if (!target) throw new NotFoundException('User not found in tenant');
   const organizationId = resolveGrantOrganizationId(
-    scopeFromRoleRows(actorRows),
+    actorScope,
     data.organization_id,
   );
   const role = assertActorCanMutateRoleInOrganization(

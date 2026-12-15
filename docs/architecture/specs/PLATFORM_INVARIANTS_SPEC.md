@@ -2447,6 +2447,20 @@ organization it applies to MUST come from the **same role row**. A role row for
 school A MUST NOT authorize an action on school B, and a role row with
 `organization_id IS NULL` is the only tenant-wide grant.
 
+SEC-117/SEC-118: tenant-wide authority MUST NOT bypass tenant ownership
+resolution for a named organization. Every named organization MUST resolve
+under the server-derived tenant before any role scope can authorize it.
+Role-context creation MUST also predicate the target profile by the schools
+of the route-authorizing role rows, using the same profile boundary as
+single-role assignment and role-set replacement. A missing, foreign,
+unplaced or sibling-school target outside that boundary MUST receive the
+same not-found refusal without a role write; a tenant-wide authorizing row
+retains tenant-wide profile scope. Non-authorizing rows MUST NOT donate scope.
+The HTTP attack proof is
+`backend/src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts`,
+registered in the named-school authorization battery of
+`scripts/ci-local-gates.sh`.
+
 **Falsified by:** a
 role query selecting `role` without `organization_id`, followed by a check that
 only compares `tenant_id`.

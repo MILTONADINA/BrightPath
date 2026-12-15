@@ -170,6 +170,7 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
   });
 
   it('admits a school-scoped caller naming their OWN school', async () => {
+    prisma.organizations.findMany.mockResolvedValue([{ id: SCHOOL_A }]);
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'principal', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
     ]);
@@ -177,11 +178,16 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
     const { ctx } = contextFor({ body: { schoolId: SCHOOL_A } });
 
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
-    // No organization lookup is needed when the named school is already held.
-    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    // SEC-117: a held school still requires independent tenant ownership.
+    expect(prisma.organizations.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [SCHOOL_A] }, tenant_id: 'tenant-1' },
+      }),
+    );
   });
 
   it('leaves a tenant-wide caller (organization_id NULL) untouched', async () => {
+    prisma.organizations.findMany.mockResolvedValue([{ id: SCHOOL_B }]);
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'principal', tenant_id: 'tenant-1', organization_id: null },
     ]);
@@ -193,7 +199,11 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
       tenantWide: true,
       organizationIds: [],
     });
-    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
+      }),
+    );
   });
 
   it('refuses an unresolved schoolId with the same opaque not-found', async () => {
@@ -267,6 +277,7 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
   });
 
   it('scopes a TEACHER route to the teacher row, not an ADMIN row in another school', async () => {
+    prisma.organizations.findMany.mockResolvedValue([{ id: SCHOOL_B }]);
     requireRoles(APP_ROLES.TEACHER);
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
@@ -295,12 +306,13 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
     ]);
 
     for (const organizationId of [SCHOOL_A, SCHOOL_B]) {
+      prisma.organizations.findMany.mockResolvedValue([{ id: organizationId }]);
       const { ctx } = contextFor({
         query: { organization_id: organizationId },
       });
       await expect(guard.canActivate(ctx)).resolves.toBe(true);
     }
-    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).toHaveBeenCalledTimes(2);
   });
 
   it('does not let an unrelated tenant-wide ADMIN row widen a TEACHER route', async () => {
@@ -344,6 +356,7 @@ describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
   });
 
   it('keeps an implied TEACHER capability paired with its CLASS_TEACHER school', async () => {
+    prisma.organizations.findMany.mockResolvedValue([{ id: SCHOOL_B }]);
     requireRoles(APP_ROLES.TEACHER);
     prisma.user_roles.findMany.mockResolvedValue([
       {

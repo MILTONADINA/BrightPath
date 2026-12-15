@@ -12,6 +12,10 @@ import {
 } from './release-owner-grant.helper';
 import { NOW, OPERATOR, STAFF, TENANT_A } from './role-grants.spec-helper';
 
+// A fresh release-owner intent. Reusing STAFF would collide with the seeded
+// operator grant's intent_id, and the replay check would refuse before the lock.
+const RELEASE_OWNER_INTENT = '12400000-0000-4000-8000-000000000124';
+
 // Same runner-owned database as the adjacent release-authority PostgreSQL proof,
 // but a separate, sequential invocation: this fixture owns its schema reset.
 const ENV = 'BP_RELEASE_OWNER_POSTGRES_URL';
@@ -140,7 +144,7 @@ describePg('SEC-124 real PostgreSQL profile binding interleavings', () => {
             issuerId: OPERATOR,
             principalId: STAFF,
             reason: 'recovery',
-            intentId: STAFF,
+            intentId: RELEASE_OWNER_INTENT,
             now: NOW,
           },
           () => Promise.resolve(true),
@@ -200,8 +204,18 @@ describePg('SEC-124 real PostgreSQL profile binding interleavings', () => {
         });
       expect(inserted).toBe(true);
       expect(eligibilityReads).toBe(0);
+      // The schema is the reduced release-control fixture, not the migrated
+      // database, so read only the columns that fixture creates.
       expect(
-        await prisma.profiles.findFirst({ where: { id: STAFF } }),
+        await prisma.profiles.findFirst({
+          where: { id: STAFF },
+          select: {
+            id: true,
+            tenant_id: true,
+            status: true,
+            archived_at: true,
+          },
+        }),
       ).toMatchObject({
         id: STAFF,
         tenant_id: null,

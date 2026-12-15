@@ -30,7 +30,7 @@ readonly RELEASE_OWNER_POSTGRES_DATABASE="brightpath_release_owner_proof"
 readonly RELEASE_OWNER_JEST_TEST_FILE="src/release-authority/release-owner-revocation.postgres.integration.spec.ts"
 readonly RELEASE_OWNER_JEST_TEST_FLOOR=3
 readonly PLATFORM_GRANT_RACE_JEST_TEST_FILE="src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts"
-readonly PLATFORM_GRANT_RACE_JEST_TEST_FLOOR=6
+readonly PLATFORM_GRANT_RACE_JEST_TEST_FLOOR=9
 # INV-CONC-039: one behavioural case registers only against the owned database.
 readonly INVITATION_REISSUE_POSTGRES_DATABASE="brightpath_invitation_reissue_proof"
 readonly INVITATION_REISSUE_JEST_TEST_FILE="src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts"
@@ -1048,6 +1048,7 @@ echo "PASS: actual passkey PostgreSQL snapshot and authority proof ($PASSKEY_JES
 echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS tests, floor $JEST_TEST_FLOOR)"
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
 echo "PASS: release-owner revocation and bound step-up PostgreSQL proof ($RELEASE_OWNER_JEST_PASSES/$RELEASE_OWNER_JEST_TESTS tests, floor $RELEASE_OWNER_JEST_TEST_FLOOR)"
+echo "PASS: platform grant profile-binding race PostgreSQL proof ($PLATFORM_GRANT_RACE_JEST_PASSES/$PLATFORM_GRANT_RACE_JEST_TESTS tests, floor $PLATFORM_GRANT_RACE_JEST_TEST_FLOOR)"
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
 echo "PASS: ledger headroom PostgreSQL proof ($LEDGER_HEADROOM_JEST_PASSES/$LEDGER_HEADROOM_JEST_TESTS tests, floor $LEDGER_HEADROOM_JEST_TEST_FLOOR)"

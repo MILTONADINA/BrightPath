@@ -32,7 +32,10 @@ export type PlatformMirrorTx = Pick<
 >;
 
 export type PlatformMirrorRefusal =
-  'MIRROR_INACTIVE' | 'MIRROR_EMAIL_MISSING' | 'MIRROR_IDENTITY_HELD';
+  | 'MIRROR_PROFILE_MISSING'
+  | 'MIRROR_INACTIVE'
+  | 'MIRROR_EMAIL_MISSING'
+  | 'MIRROR_IDENTITY_HELD';
 
 export async function ensurePlatformPrincipalMirror(
   tx: PlatformMirrorTx,
@@ -42,7 +45,7 @@ export async function ensurePlatformPrincipalMirror(
     where: { id: principalId, tenant_id: null },
     select: { email: true },
   });
-  if (!profile) return null;
+  if (!profile) return 'MIRROR_PROFILE_MISSING';
   const existing = await tx.public_users.findUnique({
     where: { id: principalId, tenant_id: null },
     select: { status: true, deleted_at: true },

@@ -2447,6 +2447,20 @@ organization it applies to MUST come from the **same role row**. A role row for
 school A MUST NOT authorize an action on school B, and a role row with
 `organization_id IS NULL` is the only tenant-wide grant.
 
+SEC-117/SEC-118: tenant-wide authority MUST NOT bypass tenant ownership
+resolution for a named organization. Every named organization MUST resolve
+under the server-derived tenant before any role scope can authorize it.
+Role-context creation MUST also predicate the target profile by the schools
+of the route-authorizing role rows, using the same profile boundary as
+single-role assignment and role-set replacement. A missing, foreign,
+unplaced or sibling-school target outside that boundary MUST receive the
+same not-found refusal without a role write; a tenant-wide authorizing row
+retains tenant-wide profile scope. Non-authorizing rows MUST NOT donate scope.
+The HTTP attack proof is
+`backend/src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts`,
+registered in the named-school authorization battery of
+`scripts/ci-local-gates.sh`.
+
 **Falsified by:** a
 role query selecting `role` without `organization_id`, followed by a check that
 only compares `tenant_id`.
@@ -2525,6 +2539,14 @@ from the same role row". A `user_roles` read filtered or projected by
 grant read, is not reported. The eight occurrences that predate the check are
 exact identities in `scripts/tenancy-invariants-baseline.json`, which may only
 shrink: a new one fails.
+
+Tenant-wide feature-flag override creation, update and deletion MUST require
+tenant-wide authority from a route-authorizing role row. School-scoped admin
+authority MUST NOT mutate a tenant-wide override, including through an alias
+route; an unrelated tenant-wide role MUST NOT donate scope. Missing scope
+MUST refuse before an effect. The HTTP attack and preservation tests in
+`backend/src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts` enforce
+this at gate `[91]`, including the organization feature-flag sibling routes.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
 
@@ -3243,6 +3265,16 @@ another module is not covered until its spec is added to this list. The caller-k
 (`POST /auth/roles/permissions/check`) is outside the swept set;
 `backend/src/auth/roles-permissions-tenant-grant.spec.ts` proves it discloses no
 other user's global grant.
+
+Profile school-id reads in finance MUST predicate the target profile's tenant
+and the route-authorizing school scope in the database query. During the
+profile column transition, both a returned legacy `school_id` and any non-null
+canonical `organization_id` MUST be within that scope. Missing scope MUST
+match no profile; hidden, foreign and absent profiles MUST share the existing
+null organization response. Explicit tenant-wide authority retains same-tenant
+reads. Gate `[91]` runs
+`backend/src/finance/finance-user-organization.SEC-115.http.spec.ts` through the
+real controller, role guard and service with predicate-evaluating persistence.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 
@@ -9957,6 +9989,40 @@ with `lib/tenancy/dbFactory.ts`.
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
 
+### INV-SEC-265 — Installed profile contracts MUST be selected by exact canonical scope
+
+**Applies to:** installed release-authority profile contracts, manifest admission,
+transition re-verification and production boot.
+
+**Normative:** The installed profile admission input MAY be one legacy contract
+object (unchanged semantics), or a closed
+`brightpath.profile-admission-contract-set.v1` object with only `schema` and a
+nonempty `contracts` array. Each entry MUST pass the existing complete contract
+validator. Exactly one complete contract is installed per exact canonical scope;
+manifest admission and transition re-verification MUST select by exact canonical
+scope. No merge, borrowing, fallback or trial of other contracts is permitted.
+No matching contract yields `TAGGED_SCOPE_MISMATCH`. Duplicate canonical scopes
+or any malformed set MUST refuse boot. The external digest pin covers the exact
+file bytes and is checked before parsing. Bootstrap baseline-contract inputs and
+the exact three-operation bootstrap baseline remain unchanged.
+
+**Falsified by:** accepting an empty set, wrong schema, extension field or two
+scopes differing only in JSON key order; selecting the first contract regardless
+of scope; admitting a SCHOOL cohort using evidence or bindings available only in
+the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
+both the five-operation non-boot PUBLICATION baseline and its containing SCHOOL
+cohort with their respective complete contracts.
+
+**Why:** A publication contract must not donate reviewed evidence or authority to
+a different school scope; canonical selection also prevents key-order ambiguity.
+
+**Enforced by:**
+`backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,
+containment, no borrowing, boot refusals and pin-before-parse),
+`backend/src/release-authority/boot-runtime-bootstrap.spec.ts` (unchanged
+bootstrap behavior), and
+`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier).
+
 ### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
 
 **Applies to:** every non-test source file under `apps/portal/src`.
@@ -11802,18 +11868,24 @@ treated as proof of extraction containment: direct unzipper module access
 (including extraction subpaths) in application source MUST remain forbidden.
 Spreadsheet consumers use the in-memory ExcelJS Workbook API. Any future
 extract-to-disk boundary requires a separate containment review and tests.
+A HIGH or CRITICAL advisory that the production audit does not report (raised
+by another scanner) MUST be held by a committed lockfile version floor that
+fails on any resolved release below the fixed version, in packages and
+snapshots alike; an absent package passes.
 
 **Falsified by:** an exception whose `expires_at` has passed while the gate
 passes; a GHSA in `pnpm.auditConfig.ignoreGhsas` with no register entry while
 the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
-the threshold because its case was not normalised.
+the threshold because its case was not normalised; a lockfile that
+resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
+the gate passes.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 
@@ -11938,6 +12010,53 @@ vocabulary together; a pin change requires a recorded no-weakening comparison
 against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`.
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
+
+### INV-SEC-264 — Every shipped Node runtime image MUST carry no package-manager toolchain
+
+NEW-CLAUSE (SEC-125, 2026-12-15).
+
+**Applies to:** every shipped Node runtime image:
+`backend/Dockerfile`, `backend/Dockerfile.selfhost`,
+`deploy/selfhost/provider-edge/Dockerfile` and root `Dockerfile`.
+
+**Normative:** Every tracked path matching `(^|/)Dockerfile[^/]*$`, excluding
+`*.dockerignore`, MUST have exactly one closed classification in
+`scripts/check-runtime-toolchain.mjs`: CHECKED for shipped Node runtime images,
+or EXEMPT with a one-line reason for non-Node or non-shipped images. The closed
+EXEMPT list is `apps/portal/Dockerfile` (nginx final stage; build-only Node),
+`apps/portal/Dockerfile.e2e` (test-only) and `scripts/ops/runner/Dockerfile`
+(CI-only, never shipped). An unclassified path MUST fail with its path.
+For every CHECKED image, every external build stage MUST use the approved digest-pinned
+Node 24 Alpine base carrying the BusyBox and OpenSSL advisory fixes recorded
+in the SEC-125 image evidence. The final runtime stage MUST remove the bundled npm, npx,
+corepack and yarn toolchain, including their module directories, `/opt/yarn*`
+and bin links (including yarnpkg and corepack pnpm/pnpx shims), after the last
+package-manager use. No subsequent filesystem-changing or execution-environment
+instruction may restore or expose a package manager. Runtime server, scheduler,
+bootstrap and diagnostic invocations MUST use Node directly, not a package
+manager. Builder stages may retain their installation toolchain.
+
+**Falsified by:** An unclassified tracked Dockerfile; a CHECKED image on any
+unapproved external base (including an unpinned or Node 20 base); missing or incomplete
+final-stage removal; removal only in a builder stage; a subsequent install,
+copy, trigger or environment change; a runtime image with a discoverable npm,
+npx, corepack or yarn executable or remaining bundled toolchain directory.
+
+**Why:** The node base image ships its own npm, npx, corepack and yarn, with
+their own bundled dependencies. An unfiltered image scan for SEC-125 found
+HIGH advisories in those bundled toolchains and in the base OS packages of
+images the application never needs at runtime, so every shipped image carried
+vulnerable code that no lockfile or dependency floor can patch. Removing the
+toolchain from the final stage and pinning a fixed base removes that code
+instead of muting it. The built-image verification and the unmuted
+HIGH/CRITICAL scan results are recorded in
+`docs/evidence/sec125-runtime-npm-20261215.md`; the static gate below is not
+an image vulnerability scan or a production-release receipt.
+
+**Enforced by:** gate `[71]`, the nineteen-test `node_test_floor` on
+`scripts/runtime-toolchain.test.mjs` and its production parser
+`scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
+forge cleanup with comments/echo, restore files after cleanup and mutate bases.
 
 ### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
 
@@ -18850,6 +18969,17 @@ that counts a principal's PLATFORM grant as privilege (the recovery-assist
 ceiling, the last-operator rule) MUST keep seeing such a grant, so a grant that
 predates this rule never makes its holder less protected.
 
+SEC-124 concurrency refinement: every PLATFORM authority issuer, including
+operator issuance, first-operator bootstrap and release-owner issuance, MUST
+hold a `SELECT ... FOR UPDATE` lock on the target profile through its transaction
+client before checking tenant eligibility, and retain it through grant, mirror
+and audit commit. The platform-grant advisory lock alone is insufficient because
+first tenant binding does not take it. If binding wins first, the issuer MUST
+observe the committed binding and refuse without a grant, mirror or audit write.
+`ensurePlatformPrincipalMirror` MUST return `MIRROR_PROFILE_MISSING`, never
+success, when its tenant-less profile read finds no row. Bootstrap's release-owner
+write inherits the same profile lock from its caller.
+
 **Falsified by:** `issuePlatformGrant` or `bootstrapFirstPlatformOperator`
 writing a PLATFORM grant, a users mirror or an audit fact for a profile whose
 `tenant_id` is not null; or a live grant read that drops a tenant-bound holder's
@@ -18873,3 +19003,11 @@ account") and `backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-
 ("INV-AUTHZ-174: a tenant-bound grantee is refused before any row"), collected
 by the backend jest suite; each was mutation-proven by removing the issuance or
 bootstrap check it covers.
+
+SEC-124 refinement is enforced by
+`backend/src/auth/role-grants/platform-grant-race.SEC-124.spec.ts` and the sibling
+attack in `backend/src/auth/role-grants/release-owner-grant.helper.spec.ts`,
+explicitly registered in `scripts/ci-local-gates.sh`, plus both lock orderings for
+all three issuers in
+`backend/src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts`,
+registered in gate [17] by `scripts/run-r124-finance-postgres-regression.sh`.

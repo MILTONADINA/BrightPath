@@ -2453,6 +2453,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
+    deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
     deploy/selfhost/tests/provider-edge-budget.test.mjs) ;; # INV-SEC-123 SEC-122, floor below
@@ -2480,6 +2481,10 @@ node_test_floor 'release-authority read-only preflight refuses without boot mate
 node_test_floor 'optional edge runtime profile: off by default, internal network only, pinned, read-only' deploy/selfhost/tests/edge-functions-profile.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1
 node_test_floor 'private bucket bootstrap and portable data preflight (INV-STORAGE-030, INV-STORAGE-050)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 25
 [ $? -ne 0 ] && fail=1
@@ -2802,11 +2807,20 @@ TS_NODE_PROJECT=backend/tsconfig.json TS_NODE_COMPILER_OPTIONS='{"module":"commo
   src/students/child-consent-policy.controller.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# SEC-124 / INV-AUTHZ-174: PLATFORM eligibility is checked under a profile row
+# lock; missing tenant-less mirror profiles refuse. Real PostgreSQL interleavings
+# are registered in gate [17]'s run-r124-finance-postgres-regression.sh.
+(cd backend && npx jest --runTestsByPath \
+  src/auth/role-grants/platform-grant-race.SEC-124.spec.ts \
+  src/auth/role-grants/release-owner-grant.helper.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-TENANCY-081: school existence opacity, including no-effect previews.
 (cd backend && npx jest --runTestsByPath \
   src/auth/authorization-snapshot.helper.spec.ts \
   src/auth/school-object-opacity.http.spec.ts \
   src/auth/named-school-opacity.SEC-069.http.spec.ts \
+  src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts \
   src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts \
   src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
@@ -2912,6 +2926,9 @@ node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
   scripts/unzipper-reachability.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
+  scripts/dependency-advisory-floors.test.mjs 3
 [ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
@@ -3141,6 +3158,12 @@ echo "     test that keeps the tenant response uniform, and an entry that no lon
 echo "     occurs or a catalogue edit without a re-pin fails."
 node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
+[ $? -ne 0 ] && fail=1
+
+# SEC-115/116: school-scoped profile disclosure and tenant-root override effects.
+(cd backend && npx jest --runTestsByPath \
+  src/finance/finance-user-organization.SEC-115.http.spec.ts \
+  src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[92] Skipped tests may not rise and every skip carries a ledger identifier (INV-VERIFY-075, row A13)."

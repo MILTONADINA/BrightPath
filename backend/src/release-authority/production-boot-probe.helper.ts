@@ -55,6 +55,7 @@ export const TCB_MODULES: Readonly<
     '../common/release-pre-principal-ids',
     'pre-principal-response-evidence.helper',
     'profile-evidence-admission.helper',
+    'profile-contract-set.helper',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
     'boot-runtime-inputs.helper',

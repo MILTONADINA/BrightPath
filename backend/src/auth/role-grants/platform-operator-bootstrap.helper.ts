@@ -13,6 +13,7 @@ import {
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
 import { writeBootstrapReleaseOwner } from './release-owner-grant.helper';
 import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+import { lockPlatformProfile } from './platform-profile-lock.helper';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -62,7 +63,7 @@ export async function bootstrapFirstPlatformOperator(
   }
   const intentId = input.intentId ?? randomUUID();
   return prisma.$transaction(async (raw) => {
-    const tx = raw as unknown as BootstrapTx;
+    const tx: BootstrapTx = raw;
     await lockPlatformGrants(tx);
     // The clock is read only once the lock is held: a writer that waited on the
     // lock judges liveness at the moment it may act, not when it was called.
@@ -95,6 +96,8 @@ export async function bootstrapFirstPlatformOperator(
     if (priorGrant || priorBootstrap) {
       return { ok: false, reason: 'BOOTSTRAP_ALREADY_USED' } as const;
     }
+    if (!(await lockPlatformProfile(raw, input.principalId)))
+      return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },
       select: { id: true, status: true, archived_at: true, tenant_id: true },

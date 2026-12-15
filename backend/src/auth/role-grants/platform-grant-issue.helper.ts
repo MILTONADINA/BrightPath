@@ -23,6 +23,7 @@ import {
   toRoleGrantView,
 } from './role-grant-rules.helper';
 import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+import { lockPlatformProfile } from './platform-profile-lock.helper';
 import type {
   PlatformGrantIssueDto,
   RoleGrantViewDto,
@@ -118,7 +119,7 @@ export async function issuePlatformGrant(
     granted_by: actor.principalId,
   });
   return prisma.$transaction(async (raw) => {
-    const tx = raw as unknown as PlatformGrantTx;
+    const tx: PlatformGrantTx = raw;
     await lockPlatformGrants(tx);
     const now = clock ?? new Date();
     const own = await livePlatformRoleGrants(tx, {
@@ -133,6 +134,8 @@ export async function issuePlatformGrant(
     }
     const prior = await replay(tx, dto.intent_id, digest);
     if (prior) return prior;
+    if (!(await lockPlatformProfile(raw, dto.principal_id)))
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     const target = await tx.profiles.findUnique({
       where: { id: dto.principal_id },
       select: { id: true, status: true, archived_at: true, tenant_id: true },

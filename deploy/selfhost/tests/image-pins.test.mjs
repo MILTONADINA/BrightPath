@@ -180,7 +180,7 @@ test('all three backend base stages share the scanned Node 24 digest', () => {
     assertPin(m[1]);
     assert.equal(
       m[1],
-      'node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53'
+      'node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4'
     );
   }
 });

@@ -41,6 +41,7 @@ export interface TransitionRequest {
 }
 
 export type TransitionRefusal =
+  | 'TAGGED_SCOPE_MISMATCH'
   | 'FORBIDDEN_EDGE'
   | 'TERMINAL_STATE'
   | 'COHORT_CANNOT_BE_BASELINE'

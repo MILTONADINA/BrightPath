@@ -90,6 +90,11 @@ export function prepare(root, request) {
     ).measureRuntimeBuild(join(backend, 'dist'), provenanceDigest).members;
     const runtime = request.runtime_inputs;
     const baseline = runtime?.baseline_profile_body;
+    const contracts = load('profile-contract-set.helper');
+    const installed = runtime?.profile_contract;
+    if (!contracts.isInstalledProfileContract(installed) ||
+        !contracts.isProfileContract(runtime?.baseline_contract))
+      throw new Error('HOSTED_RUNTIME_INPUTS_INVALID');
     if (
       !baseline ||
       !load('manifest-admission.helper-shape').isProfileManifestBody(
@@ -99,8 +104,10 @@ export function prepare(root, request) {
         manifest.manifestDigest(artifactBody) ||
       runtime.baseline_contract?.artifact_manifest_digest !==
         baseline.artifact_manifest_digest ||
-      runtime.profile_contract?.artifact_manifest_digest !==
-        baseline.artifact_manifest_digest
+      (contracts.isContractSet(installed) ? installed.contracts : [installed]).some(
+        entry => entry.artifact_manifest_digest !== baseline.artifact_manifest_digest ||
+          entry.catalogue_digest !== catalogue.catalogue.digest
+      )
     )
       throw new Error('HOSTED_RUNTIME_INPUTS_INVALID');
     runtimeFiles['profile-contract.json'] = runtime.profile_contract;

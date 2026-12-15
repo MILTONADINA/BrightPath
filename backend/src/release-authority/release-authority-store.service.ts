@@ -1,3 +1,4 @@
+import type { InstalledProfileContract } from './profile-contract-set.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -5,7 +6,6 @@ import { isReleaseActivationState } from '../release-activation/release-activati
 import type { CohortAssignment } from './profile-selector.helper';
 import type {
   BootPolicy,
-  ProfileAdmissionContract,
   ReleaseAuthoritySnapshot,
   SelectableManifest,
 } from './release-authority.types';
@@ -148,7 +148,7 @@ export class ReleaseAuthorityStore {
   transition(
     req: TransitionRequest,
     policy: BootPolicy | null,
-    contract?: ProfileAdmissionContract,
+    contract?: InstalledProfileContract,
     consume?: (tx: Prisma.TransactionClient) => Promise<boolean>,
   ): Promise<TransitionOutcome> {
     return runTransition(this.prisma, req, policy, contract, consume);

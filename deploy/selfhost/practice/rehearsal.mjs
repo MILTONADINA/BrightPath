@@ -37,6 +37,17 @@ export function practiceHeaders(origin, cookie, extra = {}) {
     ...(cookie ? { Cookie: cookie } : {}), ...extra };
 }
 
+/** Credentials stay in memory and are supplied only on the smoke CLI's stdin. */
+export function runFirstSchoolSmoke({ origin, schemaVariantId, provisioned, session, env, spawn = spawnSync }) {
+  if (!origin || !schemaVariantId || provisioned?.organization_ids?.length !== 1 ||
+      !session?.email || !session?.password) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
+  const smokePath = new URL('./first-school-smoke.mjs', import.meta.url);
+  const result = spawn(process.execPath, [smokePath.pathname, origin, provisioned.organization_ids[0], schemaVariantId], {
+    input: JSON.stringify({ email: session.email, password: session.password }), env, encoding: 'utf8', timeout: 120000,
+  });
+  if (result.status !== 0) throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
+}
+
 export async function main(run, action, env = process.env) {
   if (resolve(run) !== allowedRun || process.cwd() !== join(allowedRun, 'repo')) throw new Error('PRACTICE_DRIVER_SCOPE_REFUSED');
   if (!['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'].includes(action)) throw new Error('PRACTICE_DRIVER_ACTION_REFUSED');
@@ -138,17 +149,19 @@ process.stdout.write(JSON.stringify(out));});`;
       cohort: provisioned => driver.cohort(provisioned),
       onboarding: async provisioned => {
         const anonymous = client();
+        const email = `administrator-${randomUUID()}@${project}.example`;
+        const password = randomBytes(32).toString('base64url');
         const result = await driver.onboarding({ request: anonymous.request, signIn: (email, password) => login(client(), email, password),
           portalOrigin: origin.origin, tenantId: provisioned.tenant_id, schoolId: provisioned.organization_ids[0],
-          email: `administrator-${randomUUID()}@${project}.example`, password: randomBytes(32).toString('base64url'), issueIntentId: randomUUID(), setupIntentId: randomUUID(), sameOrigin: {},
+          email, password, issueIntentId: randomUUID(), setupIntentId: randomUUID(), sameOrigin: {},
         });
         console.log('PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified');
-        return result;
+        return { ...result, email, password };
       },
-      smoke: existsSync(smokePath) ? async () => {
-        const result = spawnSync(process.execPath, [smokePath.pathname, run], { env, encoding: 'utf8', timeout: 120000 });
-        if (result.status !== 0) throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
-      } : undefined,
+      smoke: existsSync(smokePath) ? async ({ provisioned, session }) => runFirstSchoolSmoke({
+        origin: origin.origin, schemaVariantId: env.BP_PRACTICE_SCHEMA_VARIANT_ID,
+        provisioned, session, env,
+      }) : undefined,
     });
   }
 }

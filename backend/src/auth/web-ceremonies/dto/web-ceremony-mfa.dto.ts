@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CONTROL_PLANE_PREREQUISITE_BINDINGS } from '../../../release-authority/boot-policy-v2.helper';
+import { CONTROL_PLANE_V3_PREREQUISITE_BINDINGS } from '../../../release-authority/boot-policy-v3.helper';
+import { CONTROL_PLANE_V4_PREREQUISITE_BINDINGS } from '../../../release-authority/boot-policy-v4.helper';
 import {
   IsIn,
   IsString,
@@ -96,21 +98,26 @@ export class WebCeremonyMfaVerifyResultDto {
   csrfToken?: string;
 }
 
+/** Validation admits known names; installed-policy admission decides authority. */
+export const ELEVATION_BOUND_OPERATIONS = [
+  ...new Set([
+    ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+    ...Object.keys(CONTROL_PLANE_V4_PREREQUISITE_BINDINGS).filter(
+      (operation) =>
+        !Object.hasOwn(CONTROL_PLANE_V3_PREREQUISITE_BINDINGS, operation),
+    ),
+  ]),
+];
+
 export class WebCeremonyElevateDto {
   @ApiProperty({
     required: false,
-    enum: [
-      ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
-      'control-plane:release-authority.change-cohort',
-    ],
+    enum: ELEVATION_BOUND_OPERATIONS,
     description:
       'Exact operation approved by this pre-profile elevation request.',
   })
   @ValidateIf((o: WebCeremonyElevateDto) => o.bound_operation !== undefined)
-  @IsIn([
-    ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
-    'control-plane:release-authority.change-cohort',
-  ])
+  @IsIn(ELEVATION_BOUND_OPERATIONS)
   bound_operation?: string;
 
   @ApiProperty({ enum: ELEVATION_PURPOSES })

@@ -1299,6 +1299,8 @@ import 'package:brightpath_api/src/model/contact_paused_error_meta_dto.dart';
 import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart';
 import 'package:brightpath_api/src/model/control_admission_dto.dart';
 import 'package:brightpath_api/src/model/control_admission_response_dto.dart';
+import 'package:brightpath_api/src/model/control_cohort_change_dto.dart';
+import 'package:brightpath_api/src/model/control_cohort_change_response_dto.dart';
 import 'package:brightpath_api/src/model/control_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/control_transition_dto.dart';
 import 'package:brightpath_api/src/model/control_transition_response_dto.dart';
@@ -3602,6 +3604,7 @@ import 'package:brightpath_api/src/model/registration_transition_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/release_activation_controller_get_profile200_response.dart';
 import 'package:brightpath_api/src/model/release_activation_controller_transition200_response.dart';
+import 'package:brightpath_api/src/model/release_authority_cohort_controller_change_cohort201_response.dart';
 import 'package:brightpath_api/src/model/release_authority_control_controller_admit_artifact201_response.dart';
 import 'package:brightpath_api/src/model/release_authority_control_controller_lookup200_response.dart';
 import 'package:brightpath_api/src/model/release_authority_control_controller_transition200_response.dart';
@@ -6510,6 +6513,8 @@ part 'serializers.g.dart';
   ContactPausedErrorResponseDto,
   ControlAdmissionDto,
   ControlAdmissionResponseDto,
+  ControlCohortChangeDto,
+  ControlCohortChangeResponseDto,
   ControlIntentResponseDto,
   ControlTransitionDto,
   ControlTransitionResponseDto,
@@ -8813,6 +8818,7 @@ part 'serializers.g.dart';
   RejectPaymentReversalDto,
   ReleaseActivationControllerGetProfile200Response,
   ReleaseActivationControllerTransition200Response,
+  ReleaseAuthorityCohortControllerChangeCohort201Response,
   ReleaseAuthorityControlControllerAdmitArtifact201Response,
   ReleaseAuthorityControlControllerLookup200Response,
   ReleaseAuthorityControlControllerTransition200Response,

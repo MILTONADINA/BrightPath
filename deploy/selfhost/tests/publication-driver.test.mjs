@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { practiceFromZero } from '../practice/from-zero.mjs';
 import { publicationDriver } from '../practice/publication-driver.mjs';
 import { operatorInputs, practiceHeaders, totp } from '../practice/rehearsal.mjs';
+import * as rehearsal from '../practice/rehearsal.mjs';
 
 // Readable intent ids: the lookup step-up binds the intent id itself as its key.
 const id = (n) => `sha256:${String(n).padStart(64, '0')}`;
@@ -11,7 +12,7 @@ const READABLE = /^sha256:[0-9a-f]{64}$/;
 const provisioned = { tenant_id: 'tenant-1', organization_ids: ['school-1'] };
 const membership = JSON.stringify([{ school_id: 'school-1', tenant_id: 'tenant-1' }]);
 
-function fixture(refuse = '', receipts = {}, defaults = false) {
+function fixture(refuse = '', receipts = {}, defaults = false, cohortStatus = 201) {
   const events = [], states = new Map();
   let pending = null, next = 0;
   const documents = {
@@ -33,9 +34,21 @@ function fixture(refuse = '', receipts = {}, defaults = false) {
     pending = null;
     if (body?.to === refuse) return { status: 403, json: { code: 'TEST_REFUSED' } };
     if (method === 'GET') return { status: refuse === 'READBACK' ? 503 : 200, json: { outcome: 'REPLAYED', state: states.get(path.split('/').pop()) } };
+    if (path.endsWith('/cohorts/changes')) {
+      // canonicalJson sorts object keys; exact backend replay-key formula.
+      const change = JSON.parse(body.document).body;
+      const expected = `sha256:${createHash('sha256').update(JSON.stringify({
+        catalogue_operation_id: 'control-plane:release-authority.change-cohort',
+        cohortId: change.cohort_id,
+        documentDigest: `sha256:${createHash('sha256').update(body.document).digest('hex')}`,
+        revision: change.new_revision,
+        targetKey: change.target_key,
+      })).digest('hex')}`;
+      assert.equal(body.intent_id, expected);
+    }
     // As the backend audits it: a profile admission is DISABLED, only an artifact admission is ADMITTED.
     states.set(body.intent_id, body.to ?? (path.endsWith('/manifests/admit-artifact') ? 'ADMITTED' : 'DISABLED'));
-    return { status: body.to || path.endsWith('/cohorts/changes') ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
+    return { status: path.endsWith('/cohorts/changes') ? cohortStatus : body.to ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
   } };
   const driver = publicationDriver({ operator, actor: 'actor-1', document: name => typeof documents[name] === 'string' ? documents[name] : JSON.stringify(documents[name]),
     ...(defaults ? {} : { intent: () => id(++next) }),
@@ -208,4 +221,32 @@ test('INV-SEC-265 from-zero order signs after provision and invites after cohort
   await practiceFromZero(stages);
   assert.deepEqual(events, ['preflight', 'publication', 'provision', 'school', 'cohort', 'onboarding', 'smoke']);
   await assert.rejects(practiceFromZero({ ...stages, smoke: undefined }), /^Error: FIRST_SCHOOL_SMOKE_MISSING$/);
+});
+
+test('cohort accepts only documented 201 success and preserves deterministic intent across replays', async () => {
+  const first = fixture(), replay = fixture();
+  await first.driver.cohort(provisioned);
+  await replay.driver.cohort(provisioned);
+  assert.equal(first.events[3][1], replay.events[3][1]);
+  for (const status of [200, 202, 204, 400, 403, 409, 503]) {
+    const f = fixture('', {}, false, status);
+    await assert.rejects(f.driver.cohort(provisioned), new RegExp(`PRACTICE_SERVED_REFUSAL status=${status}`));
+    assert.equal(f.events.at(-1)[1], '/api/v1/release-authority/cohorts/changes');
+  }
+});
+
+test('rehearsal smoke hands origin and public ids in argv, credentials only as in-memory JSON stdin', () => {
+  const calls = [];
+  const session = { email: 'admin@school.example', password: 'test-password-1' };
+  const options = { origin: 'https://bp-job.localhost:8443', schemaVariantId: 'variant-1', provisioned, session,
+    env: {}, spawn: (...args) => { calls.push(args); return { status: 0 }; } };
+  rehearsal.runFirstSchoolSmoke(options);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], process.execPath);
+  assert.ok(calls[0][1][0].endsWith('/first-school-smoke.mjs'));
+  assert.deepEqual(calls[0][1].slice(1), [options.origin, 'school-1', 'variant-1']);
+  assert.deepEqual(JSON.parse(calls[0][2].input), session);
+  assert.ok(!calls[0][1].includes(session.password));
+  assert.throws(() => rehearsal.runFirstSchoolSmoke({ ...options, spawn: () => ({ status: 2 }) }), /FIRST_SCHOOL_SMOKE_REFUSED/);
+  assert.throws(() => rehearsal.runFirstSchoolSmoke({ ...options, schemaVariantId: undefined }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
 });

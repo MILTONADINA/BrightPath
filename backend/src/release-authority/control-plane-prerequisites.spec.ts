@@ -1,5 +1,16 @@
 /** INV-AUTHZ-131: unit decisions supplement, never replace, the SQL/HTTP proof. */
-import { ForbiddenException, HttpException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  HttpCode,
+  HttpException,
+  Post,
+} from '@nestjs/common';
+import request from 'supertest';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import * as mfaDto from '../auth/web-ceremonies/dto/web-ceremony-mfa.dto';
+import { CONTROL_PLANE_V4_PREREQUISITE_BINDINGS } from './boot-policy-v4.helper';
 import {
   BOOT_POLICY_V3_SCHEMA,
   CONTROL_PLANE_V3_OPERATIONS,
@@ -86,6 +97,17 @@ const pendingRow = () => ({
   factor_ref: FACTOR,
 });
 
+@Controller('auth/web-session')
+class ValidatedAdmissionController {
+  static admit: (body: mfaDto.WebCeremonyElevateDto) => Promise<boolean>;
+
+  @Post('elevate')
+  @HttpCode(200)
+  async elevate(@Body() body: mfaDto.WebCeremonyElevateDto) {
+    return { admitted: await ValidatedAdmissionController.admit(body) };
+  }
+}
+
 async function fixture() {
   const authority = controlPlaneHttpAuthority();
   const policy = {
@@ -140,6 +162,7 @@ async function fixture() {
     $executeRaw: execute,
   });
   const module = await Test.createTestingModule({
+    controllers: [ValidatedAdmissionController],
     providers: [
       ControlPlanePrerequisiteAdmission,
       { provide: PrismaService, useValue: db },
@@ -372,6 +395,72 @@ describe('authenticated prerequisite decisions', () => {
     process.env = { ...env };
     jest.restoreAllMocks();
   });
+
+  it('DTO validation and OpenAPI use the exact union of installed-policy binding names', () => {
+    const expected = [
+      ...new Set([
+        ...Object.keys(CONTROL_PLANE_PREREQUISITE_BINDINGS),
+        ...Object.entries(CONTROL_PLANE_V4_PREREQUISITE_BINDINGS)
+          .filter(([, binding]) => binding[0] !== null)
+          .map(([operation]) => operation),
+      ]),
+    ].sort();
+    expect(mfaDto.ELEVATION_BOUND_OPERATIONS.slice().sort()).toEqual(expected);
+    const properties = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      mfaDto.WebCeremonyElevateDto.prototype,
+      'bound_operation',
+    );
+    expect(properties.enum).toEqual(mfaDto.ELEVATION_BOUND_OPERATIONS);
+  });
+
+  it.each([2, 3, 4] as const)(
+    'HTTP v%s validates invitation and cohort before policy admission; unknown names remain 400',
+    async (version) => {
+      const f = await fixture();
+      installPolicy(f, version);
+      const admit = jest.fn(async (body: mfaDto.WebCeremonyElevateDto) =>
+        f.admission.admitRestricted(f.requestContext(body), ELEVATE),
+      );
+      ValidatedAdmissionController.admit = admit;
+      const app = f.module.createNestApplication({ logger: false });
+      app.useGlobalPipes(new BrightPathValidationPipe());
+      await app.init();
+      try {
+        const body = {
+          ...input(
+            'identity.platform_administrator.invitation_issue',
+            'PLATFORM_ROLE_GRANT',
+          ),
+          password: 'test-password-1',
+          code: '000000',
+        };
+        const response = await request(app.getHttpServer())
+          .post('/auth/web-session/elevate')
+          .send(body);
+        expect(response.status).toBe(version === 4 ? 200 : 503);
+        expect(admit).toHaveBeenCalledWith(
+          expect.objectContaining({ bound_operation: body.bound_operation }),
+        );
+        if (version === 4) expect(response.body).toEqual({ admitted: true });
+        admit.mockClear();
+        const cohort = await request(app.getHttpServer())
+          .post('/auth/web-session/elevate')
+          .send({ ...body, ...input(COHORT_CHANGE_OPERATION) });
+        expect(cohort.status).toBe(version === 4 ? 200 : 503);
+        expect(admit).toHaveBeenCalledTimes(1);
+        if (version === 4) expect(cohort.body).toEqual({ admitted: true });
+        admit.mockClear();
+        await request(app.getHttpServer())
+          .post('/auth/web-session/elevate')
+          .send({ ...body, bound_operation: 'unknown.operation' })
+          .expect(400);
+        expect(admit).not.toHaveBeenCalled();
+      } finally {
+        await app.close();
+      }
+    },
+  );
 
   it('v4 admits the invitation-bound operator step-up after provision without a release-owner grant', async () => {
     const f = await fixture();

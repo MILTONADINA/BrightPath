@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
-import { bootRuntimePins } from './boot-policy-v2.helper';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
 import {
   readProtectedFile,
   type BuildIdentity,

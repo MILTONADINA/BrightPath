@@ -1,5 +1,16 @@
 /** INV-AUTHZ-131: unit decisions supplement, never replace, the SQL/HTTP proof. */
 import { ForbiddenException, HttpException } from '@nestjs/common';
+import {
+  BOOT_POLICY_V3_SCHEMA,
+  CONTROL_PLANE_V3_OPERATIONS,
+} from './boot-policy-v3.helper';
+import {
+  BOOT_POLICY_V4_SCHEMA,
+  CONTROL_PLANE_V4_OPERATIONS,
+  COHORT_CHANGE_OPERATION,
+  COHORT_CHANGE_ROUTE_ID,
+} from './boot-policy-v4.helper';
+import { SCHEDULED_CONTROL_PLANE_JOBS } from './scheduled-control-plane.catalogue';
 import { ModuleRef } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
@@ -608,4 +619,57 @@ describe('authenticated prerequisite decisions', () => {
     ).toBe(false);
     await f.module.close();
   });
+});
+describe('Amendment 7 installed-policy elevation admission', () => {
+  it.each([3, 4])(
+    'v%s admits change-cohort elevation iff listed in installed policy',
+    async (version) => {
+      const f = await fixture();
+      const prior = JSON.parse(f.authority.boot.policy_bytes!);
+      const policy = {
+        ...prior,
+        schema: version === 4 ? BOOT_POLICY_V4_SCHEMA : BOOT_POLICY_V3_SCHEMA,
+        control_plane_operations:
+          version === 4
+            ? CONTROL_PLANE_V4_OPERATIONS
+            : CONTROL_PLANE_V3_OPERATIONS,
+      };
+      const ids = new Set([
+        ...f.authority.boot.observation!.catalogue_ids,
+        ...SCHEDULED_CONTROL_PLANE_JOBS.map((job) => `backend:GET ${job.path}`),
+        COHORT_CHANGE_ROUTE_ID,
+      ]);
+      f.authority.boot.policy_bytes = JSON.stringify(policy);
+      f.authority.boot.anchor_digest = sha256Digest(
+        f.authority.boot.policy_bytes,
+      );
+      f.authority.boot.observation = {
+        ...f.authority.boot.observation!,
+        catalogue_ids: ids,
+      };
+      f.authority.boot.catalogue = { ...f.authority.boot.catalogue!, ids };
+      expect(
+        verifyInstalledBootPolicy(
+          f.authority.boot.policy_bytes,
+          f.authority.boot.anchor_digest,
+          f.authority.boot.observation,
+        ).ok,
+      ).toBe(true);
+      expect(
+        await f.admission.admit(
+          f.requestContext(input(COHORT_CHANGE_OPERATION)),
+          ELEVATE,
+        ),
+      ).toBe(version === 4);
+      expect(f.execute.mock.calls).toHaveLength(version === 4 ? 1 : 0);
+      if (version === 3)
+        await expect(
+          f.admission.admitRestricted(
+            f.requestContext(input(COHORT_CHANGE_OPERATION)),
+            ELEVATE,
+          ),
+        ).rejects.toThrow();
+      await f.module.close();
+    },
+  );
 });

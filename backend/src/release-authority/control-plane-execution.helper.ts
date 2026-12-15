@@ -4,9 +4,14 @@ import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { bffSessionIdOf } from '../auth/bff-session-authenticator';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
 import { CONTROL_PLANE_V2_ROUTES } from './boot-policy-v2.helper';
+import {
+  COHORT_CHANGE_ROUTE_ID,
+  COHORT_CHANGE_OPERATION,
+} from './boot-policy-v4.helper';
 import type { ExecutionBoundaryDefinition } from './release-authority-execution-boundary.helper';
 
 export function controlPlaneOperation(operationId: string): string | null {
+  if (operationId === COHORT_CHANGE_ROUTE_ID) return COHORT_CHANGE_OPERATION;
   const route = CONTROL_PLANE_V2_ROUTES.find(
     ([method, path]) => operationId === `backend:${method} ${path}`,
   );

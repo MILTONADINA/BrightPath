@@ -22,7 +22,7 @@ import {
   PROFILE_MANIFEST_SCHEMA_DIGEST,
 } from './manifest-admission.helper';
 import type { ProductionBuildIdentityProbe } from './production-boot-policy.loader';
-import { bootRuntimePins } from './boot-policy-v2.helper';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
 import { measureRuntimeBuild } from './runtime-build-measurement.helper';
 import {
   canonicalJson,
@@ -43,6 +43,8 @@ export const TCB_MODULES: Readonly<
     'installed-boot-policy.helper',
     'boot-policy-v2.helper',
     'boot-policy-v3.helper',
+    'boot-policy-v4.helper',
+    'installed-boot-runtime-pins.helper',
     'scheduled-control-plane.catalogue',
     'boot-policy-verifier.helper',
     'manifest-admission.helper',

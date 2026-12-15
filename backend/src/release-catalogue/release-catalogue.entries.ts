@@ -1409,6 +1409,54 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     },
     semantic_digest: 'sem.v1:release.authority.recover',
   },
+  // ADR-007 Amendment 7 (draft), D-CP-8 and INV-SEC-267: v4 only.
+  {
+    catalogue_operation_id: 'release.authority.change_cohort',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/cohorts/changes',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v4-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose:
+      'apply a signed cohort revision with server-classified D-CP-8 authority',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.change_cohort',
+  },
   {
     catalogue_operation_id: 'release.authority.lookup',
     operation_class: 'RELEASE_CONTROL',
@@ -1568,6 +1616,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
         },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
       ],
     },
     semantic_digest: 'sem.v1:auth.bff.web_session_elevate',
@@ -1639,6 +1692,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
         },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
       ],
     },
     semantic_digest: 'sem.v1:auth.bff.web_session_mfa_challenge',
@@ -1709,6 +1767,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           operation: 'control-plane:platform.tenant.provision',
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
         },
       ],
     },

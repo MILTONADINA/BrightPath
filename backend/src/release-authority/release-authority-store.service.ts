@@ -42,6 +42,23 @@ export class ReleaseAuthorityStore {
       const row = await this.prisma.release_authority_audit.findUnique({
         where: { intent_id: intentId },
       });
+      if (!row) {
+        const cohort =
+          await this.prisma.release_authority_cohort_revisions.findFirst({
+            where: {
+              target_key: targetKey,
+              idempotency_key: intentId,
+              actor_ref: principal,
+            },
+          });
+        if (cohort)
+          return {
+            outcome: 'REPLAYED' as const,
+            effect_id: cohort.effect_id,
+            generation: cohort.generation,
+            state: 'COHORT_CHANGED',
+          };
+      }
       if (!row || row.target_key !== targetKey || row.actor_ref !== principal)
         return { outcome: 'REFUSED' as const, code: 'INTENT_NOT_ACCESSIBLE' };
       return {

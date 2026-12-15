@@ -128,7 +128,7 @@ export class ControlIntentResponseDto {
   generation!: number;
 
   @ApiProperty({
-    enum: [...RELEASE_ACTIVATION_STATES, 'ADMITTED'],
+    enum: [...RELEASE_ACTIVATION_STATES, 'ADMITTED', 'COHORT_CHANGED'],
     description:
       'Audit to_state of the intent: an activation state, or ADMITTED for an admission intent.',
   })

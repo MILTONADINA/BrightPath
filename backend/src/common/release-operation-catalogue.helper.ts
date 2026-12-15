@@ -16,16 +16,19 @@ import {
   authenticationClassEntryFindings,
   type AuthenticationClass,
 } from './release-operation-authentication-class.helper';
-import type { CONTROL_PLANE_PREREQUISITE_BINDINGS } from '../release-authority/boot-policy-v2.helper';
+import type { CONTROL_PLANE_V4_PREREQUISITE_BINDINGS } from '../release-authority/boot-policy-v4.helper';
 
-type PrerequisiteBindings = typeof CONTROL_PLANE_PREREQUISITE_BINDINGS;
-export type ControlPlaneBinding = {
-  [Operation in keyof PrerequisiteBindings]: {
-    operation: Operation;
-    purpose: PrerequisiteBindings[Operation][0];
-    extra_authority: PrerequisiteBindings[Operation][1];
-  };
-}[keyof PrerequisiteBindings];
+type PrerequisiteBindings = typeof CONTROL_PLANE_V4_PREREQUISITE_BINDINGS;
+export type ControlPlaneBinding = Extract<
+  {
+    [Operation in keyof PrerequisiteBindings]: {
+      operation: Operation;
+      purpose: PrerequisiteBindings[Operation][0];
+      extra_authority: PrerequisiteBindings[Operation][1];
+    };
+  }[keyof PrerequisiteBindings],
+  { purpose: string }
+>;
 
 // --------------------------------------------------------------- vocabulary
 

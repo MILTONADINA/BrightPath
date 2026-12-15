@@ -11945,6 +11945,33 @@ against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
 
+### INV-SEC-264 — The backend runtime image MUST carry no package-manager toolchain
+
+**NEW-CLAUSE (SEC-125, 2026-12-15). Applies to:** `backend/Dockerfile` and
+`backend/Dockerfile.selfhost`.
+
+**Normative:** Every external build stage MUST use the approved digest-pinned
+Node 24 Alpine base. The final runtime stage MUST remove the bundled npm, npx,
+corepack and yarn toolchain, including their module directories, `/opt/yarn*`
+and bin links (including yarnpkg and corepack pnpm/pnpx shims), after the last
+package-manager use. No subsequent filesystem-changing or execution-environment
+instruction may restore or expose a package manager. Runtime server, scheduler,
+bootstrap and diagnostic invocations MUST use Node directly, not a package
+manager. Builder stages may retain their installation toolchain.
+
+**Falsified by:** An unpinned or Node 20 external base; missing or incomplete
+final-stage removal; removal only in a builder stage; a subsequent install,
+copy, trigger or environment change; a runtime image with a discoverable npm,
+npx, corepack or yarn executable or remaining bundled toolchain directory.
+
+**Enforced by:** gate `[71]`, the ten-test `node_test_floor` on
+`scripts/runtime-toolchain.test.mjs` and its production parser
+`scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
+forge cleanup with comments/echo, restore files after cleanup and mutate bases.
+Built-image verification and unmuted HIGH/CRITICAL Trivy results are recorded
+in `docs/evidence/sec125-runtime-npm-20261215.md`; the static gate is not an
+image vulnerability scan or a production-release receipt.
+
 ### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
 
 **Applies to:** every git-tracked Dockerfile/Containerfile and every tracked

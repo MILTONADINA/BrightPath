@@ -57,6 +57,11 @@ COPY --from=build /app/release-control-acceptance ./release-control-acceptance
 # (src/common/logger/winston.config.ts). Pre-create it so the unprivileged user can.
 RUN mkdir -p /app/logs && chown node:node /app/logs
 
+# SEC-125: last filesystem-changing instruction; no later install or copy.
+RUN rm -r /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    && for path in /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /usr/local/lib/node_modules/pnpm /opt/yarn*; do if [ -e "$path" ]; then rm -r "$path"; fi; done
+
 # Run as the image's unprivileged `node` user (uid 1000), never root.
 USER node
 EXPOSE 3000

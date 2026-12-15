@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS builder
 
 WORKDIR /app
 
@@ -6,6 +6,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 
 # Install ALL dependencies (including dev — needed for build)
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 RUN npm ci
 
 # Copy source
@@ -18,7 +20,7 @@ RUN npx prisma generate
 RUN npm run build
 
 # --- Production stage ---
-FROM node:20-alpine
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS runtime
 
 WORKDIR /app
 
@@ -26,6 +28,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 
 # Install production dependencies only
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 RUN npm ci --omit=dev
 
 # Copy Prisma schema (needed for runtime) and generated client
@@ -41,6 +45,11 @@ COPY --from=builder /app/dist ./dist
 # src/common/logger/winston.config.ts) and uploads/ (the report processor's local-storage
 # fallback, src/queues/processors/report.processor.ts). Only those are handed to `node`.
 RUN mkdir -p /app/logs /app/uploads && chown 1000:1000 /app/logs /app/uploads
+
+# SEC-125: last filesystem-changing instruction; no later install or copy.
+RUN rm -r /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    && for path in /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /usr/local/lib/node_modules/pnpm /opt/yarn*; do if [ -e "$path" ]; then rm -r "$path"; fi; done
 
 # INV-SEC-087: run as the image's unprivileged `node` user (uid/gid 1000), never root.
 USER 1000:1000

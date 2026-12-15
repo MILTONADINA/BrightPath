@@ -7,6 +7,10 @@
  * Signed TEST manifests only: keys are generated in memory per run.
  */
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import {
@@ -197,7 +201,12 @@ function fakeStore(
       findMany: async () => revoked.map((key_id) => ({ key_id })),
     },
     release_authority_cohort_revisions: {
-      findFirst: async () => ({ revision: cohortRevision }),
+      findFirst: async () => ({
+        revision: cohortRevision,
+        membership_digest: sha256Digest(
+          canonicalJson([{ tenant_id: 'tenant-1', school_id: null }]),
+        ),
+      }),
     },
     release_authority_cohort_assignments: {
       findMany: async () => [{ tenant_id: 'tenant-1', school_id: null }],

@@ -7,6 +7,10 @@
  * deployment-target kinds. Signed TEST receipts only (in-memory keys).
  */
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
 import { responseFixture } from './testing/response-evidence.fixtures';
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
@@ -134,6 +138,20 @@ function world(
               target_key: key,
               cohort_id: subjectBody.cohort.cohort_id,
               revision: subjectBody.cohort.revision,
+              membership_digest: sha256Digest(
+                canonicalJson([
+                  {
+                    tenant_id:
+                      subjectBody.scope.kind === 'PUBLICATION'
+                        ? null
+                        : subjectBody.scope.tenant_id,
+                    school_id:
+                      subjectBody.scope.kind === 'SCHOOL'
+                        ? subjectBody.scope.leaf_school_id
+                        : null,
+                  },
+                ]),
+              ),
             },
     },
     release_authority_cohort_assignments: {

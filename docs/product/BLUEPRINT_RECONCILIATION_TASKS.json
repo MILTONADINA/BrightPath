@@ -7,13 +7,13 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "6deec01456b67cbb3fef9ab1cdcf792e8c4353a92d260c08c078e7fb5c94f389",
+      "manifest_id": "7de610a0649c4e50eed3776496bcef373754cd6663d8a67335d1ab6282a8af30",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "1e24117fb6c356ee4e5fdd9af1b51298c4d92a4bb38d89c72724f8b98142c643"
+      "sha256": "85fab0a260b91a9fa97fcfa6d81e84bc987d9307f771cefb582a5ee876e7d8ad"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "007d4fe5a7cc028d1087eb78f9fab5722f90d53a29719fe57cefcb348bd1edef"
+      "sha256": "a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935"
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",

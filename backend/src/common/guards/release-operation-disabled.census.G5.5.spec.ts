@@ -62,7 +62,8 @@ const COMPILED_BINDINGS = 3237;
 // OWNER-INVITE-002 and A5 setup add two existing bindings, still unadmitted.
 // Combined SEC-090/092 landing adds security.lockouts.read: 141 -> 142,
 // measured against the full graph; typing never grants admission.
-const TYPED_CATALOGUE_BINDINGS = 142;
+// SEC-127 maps the existing factors, enroll and replace bindings; no new route.
+const TYPED_CATALOGUE_BINDINGS = 145;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

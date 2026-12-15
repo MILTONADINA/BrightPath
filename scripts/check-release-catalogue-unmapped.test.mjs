@@ -101,6 +101,68 @@ test('P2 two-way control binding check rejects missing, orphaned, duplicate and 
   }
 });
 
+test('SEC-127 dual-use prerequisites are exact, closed and remain boot prerequisites', () => {
+  const real = loadCatalogueEntries(resolve(ROOT, ENTRIES_RELATIVE_PATH), ROOT);
+  const mounted = loadInventoryBindings(resolve(ROOT, INVENTORY_RELATIVE_PATH));
+  const contract = loadControlPlaneContract(ROOT);
+  const dualBindings = [
+    'POST /api/v1/auth/web-session/elevate',
+    'POST /api/v1/auth/web-session/mfa/challenge',
+    'POST /api/v1/auth/web-session/mfa/verify',
+  ];
+  const dualFields = {
+    operation_class: 'AUTHENTICATION_BFF',
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    idempotency: 'INTENT_ID',
+    effect_class: 'ZERO_OR_ONE',
+    boot_rule: 'TCB_ONLY',
+  };
+  assert.deepEqual(checkControlPlaneBindings(real, mounted, contract), []);
+  for (const binding of dualBindings) {
+    for (const [field, value] of Object.entries(dualFields)) {
+      const target = real.find((e) => e.binding === binding);
+      assert.equal(target[field], value);
+      for (const wrong of ['RELEASE_CONTROL', 'READ', 'WRITE', 'CONTROL_PLANE', 'NONE', undefined]) {
+        if (wrong === value) continue;
+        const mutated = real.map((e) => e === target ? { ...e, [field]: wrong } : e);
+        assert.ok(checkControlPlaneBindings(mutated, mounted, contract).some(
+          (f) => f.defect === 'CONTROL_ENTRY_CONTRACT_MISMATCH' && f.subject === `${binding}:${field}`
+        ));
+      }
+    }
+    const removed = {
+      ...contract,
+      prerequisites: contract.prerequisites.filter(([method, path]) => `${method} ${path}` !== binding),
+    };
+    assert.ok(checkControlPlaneBindings(real, mounted, removed).some(
+      (f) => f.defect === 'DUAL_USE_PREREQUISITE_MISSING' && f.subject === binding
+    ));
+  }
+  for (const [method, path] of contract.routes) {
+    const binding = `${method} ${path}`;
+    for (const field of ['operation_class', 'scope_kind', 'authentication_class']) {
+      const mutated = real.map((e) => e.binding === binding ? { ...e, [field]: dualFields[field] } : e);
+      assert.ok(checkControlPlaneBindings(mutated, mounted, contract).some(
+        (f) => f.defect === 'CONTROL_ENTRY_CONTRACT_MISMATCH' && f.subject === `${binding}:${field}`
+      ));
+    }
+  }
+  const fourth = 'POST /api/v1/auth/web-session/mfa/fourth';
+  const extra = {
+    ...real.find((e) => e.binding === dualBindings[0]),
+    catalogue_operation_id: 'auth.bff.fourth',
+    binding: fourth,
+  };
+  assert.ok(checkControlPlaneBindings([...real, extra], new Set([...mounted, fourth]), contract).some(
+    (f) => f.defect === 'CONTROL_ENTRY_NOT_MOUNTED'
+  ));
+  const widened = { ...contract, prerequisites: [...contract.prerequisites, ['POST', fourth.slice(5)]] };
+  assert.ok(checkControlPlaneBindings([...real, extra], new Set([...mounted, fourth]), widened).some(
+    (f) => f.defect === 'DUAL_USE_PREREQUISITE_UNEXPECTED' && f.subject === fourth
+  ));
+});
+
 function entry(id, binding, extra = {}) {
   return {
     catalogue_operation_id: id,

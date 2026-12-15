@@ -10059,8 +10059,15 @@ the HTTP class MUST enable nothing: selected profile membership is required.
 Only an authenticated BFF_SESSION may resolve this class; the durable
 relationship snapshot, never headers, query, claims or body, selects scope.
 Other operations MUST stay denied by MFA policy until current-session factor
-proof. Platform control prerequisites and pre-principal admission remain exact
-and unchanged. Tenant-root principals without a school are outside launch
+proof. SEC127-DUAL-USE-PREREQ pins exactly POST web-session/elevate,
+web-session/mfa/challenge and web-session/mfa/verify under /api/v1/auth/ to
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / INTENT_ID / ZERO_OR_ONE / TCB_ONLY.
+All three MUST remain in the boot policy control-plane prerequisite route list;
+no fourth binding may claim this dual-use prerequisite contract. Every other
+control route retains RELEASE_CONTROL / CONTROL_PLANE / CONTROL_PLANE /
+INTENT_ID / ZERO_OR_ONE / TCB_ONLY. The tenant-less platform operator path,
+its exact purpose/extra-authority bindings and pre-principal admission remain
+unchanged. Tenant-root principals without a school are outside launch
 scope; this is not a tenant-wide fallback or PUBLICATION activation.
 
 **Falsified by:** admission without an enabled profile entry, bearer admission,
@@ -17929,8 +17936,11 @@ gate `[6]` in `scripts/ci-local-gates.sh` runs
 first-school provisioning and the three Amendment 4 prerequisite routes.
 
 **Normative:** Every mounted control route MUST have exactly one typed entry
-with Amendment 4's CONTROL_PLANE scope, INTENT_ID idempotency, ZERO_OR_ONE effect
-and TCB_ONLY boot rule, and the literal operation/purpose/extra-authority pair
+with INTENT_ID idempotency, ZERO_OR_ONE effect and TCB_ONLY boot rule. The
+three exact dual-use prerequisites retain AUTHENTICATION_BFF / TENANT_SCHOOL /
+USER under INV-SEC-267; all other control routes retain RELEASE_CONTROL /
+CONTROL_PLANE / CONTROL_PLANE. Each entry MUST retain the literal
+operation/purpose/extra-authority pair
 from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted
 route. The five retained release.control.* entries MUST remain deny-only and
 MUST NOT acquire Amendment 4 authority. Catalogue membership MUST NOT activate

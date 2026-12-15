@@ -1,9 +1,34 @@
 // INV-SEC-264 (SEC-125): intentionally closed Dockerfile grammar at the
 // removal boundary. A new filesystem instruction requires review, not guessing.
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const dockerfiles = ['backend/Dockerfile', 'backend/Dockerfile.selfhost'];
+export const dockerfiles = ['backend/Dockerfile', 'backend/Dockerfile.selfhost',
+  'deploy/selfhost/provider-edge/Dockerfile', 'Dockerfile'];
+export const exemptDockerfiles = {
+  'apps/portal/Dockerfile': 'Final stage is nginx; Node is used only in build stages.',
+  'apps/portal/Dockerfile.e2e': 'Test-only Playwright image, not a shipped product runtime.',
+  'scripts/ops/runner/Dockerfile': 'CI runner, never shipped as a product runtime.',
+};
+
+export function trackedDockerfiles() {
+  return execFileSync('git', ['ls-files', '-z'], {
+    cwd: new URL('../', import.meta.url), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+  })
+    .split('\0').filter(file => /(^|\/)Dockerfile[^/]*$/.test(file) && !file.endsWith('.dockerignore'));
+}
+
+export function assertDockerfileClassification(tracked) {
+  const classified = [...dockerfiles, ...Object.keys(exemptDockerfiles)];
+  for (const file of tracked) {
+    if (!classified.includes(file)) throw new Error(`Unclassified Dockerfile: ${file}`);
+  }
+  for (const file of classified) {
+    if (!tracked.includes(file)) throw new Error(`Classified Dockerfile is not tracked: ${file}`);
+  }
+  if (new Set(classified).size !== classified.length) throw new Error('Duplicate Dockerfile classification');
+}
 const base = 'node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4';
 const removal = 'rm -r /usr/local/lib/node_modules/npm '
   + '&& rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx '
@@ -53,6 +78,9 @@ export function assertRuntimeToolchain(text) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const tracked = trackedDockerfiles();
+  assertDockerfileClassification(tracked);
+  console.log(`PASS Dockerfile classification: ${tracked.length} tracked; ${dockerfiles.length} CHECKED; ${Object.keys(exemptDockerfiles).length} EXEMPT`);
   for (const file of dockerfiles) {
     assertRuntimeToolchain(readFileSync(file, 'utf8'));
     console.log(`PASS ${file}: pinned Node 24 stages; terminal runtime toolchain removal`);

@@ -1,16 +1,49 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { assertRuntimeToolchain, dockerfiles, instructions } from './check-runtime-toolchain.mjs';
+import { assertDockerfileClassification, assertRuntimeToolchain, dockerfiles, exemptDockerfiles,
+  instructions, trackedDockerfiles } from './check-runtime-toolchain.mjs';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const source = read('backend/Dockerfile.selfhost');
 const cleanup = instructions(source).find(i => i.op === 'RUN' && i.value.startsWith('rm -r /usr/local/lib/node_modules/npm')).value;
 const normalized = instructions(source).map(i => `${i.op} ${i.value}`).join('\n');
 
+test('closed classification covers the current git ls-files Dockerfile set exactly', () => {
+  const tracked = execFileSync('git', ['ls-files', '-z'], {
+    encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+  }).split('\0')
+    .filter(file => /(^|\/)Dockerfile[^/]*$/.test(file) && !file.endsWith('.dockerignore'));
+  assert.deepEqual(trackedDockerfiles().sort(), tracked.sort());
+  assert.deepEqual([...dockerfiles, ...Object.keys(exemptDockerfiles)].sort(), tracked.sort());
+  assertDockerfileClassification(tracked);
+  for (const reason of Object.values(exemptDockerfiles)) assert.ok(reason.length > 0);
+});
+
+test('an unclassified new Dockerfile path fails closed with its path', () => {
+  assert.throws(() => assertDockerfileClassification([...trackedDockerfiles(), 'new/Dockerfile.runtime']),
+    /Unclassified Dockerfile: new\/Dockerfile\.runtime/);
+});
+
 for (const file of dockerfiles) {
   test(`${file} ships pinned Node 24 without a package-manager toolchain`, () => {
     assertRuntimeToolchain(read(file));
+  });
+}
+
+for (const [file, oldBase] of [
+  ['deploy/selfhost/provider-edge/Dockerfile', 'node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53'],
+  ['Dockerfile', 'node:20-alpine'],
+]) {
+  test(`${file} refuses deleted runtime removal`, () => {
+    const mutant = instructions(read(file)).filter(i => !(i.op === 'RUN' && i.value === cleanup))
+      .map(i => `${i.op} ${i.value}`).join('\n');
+    assert.throws(() => assertRuntimeToolchain(mutant), /removal missing/);
+  });
+  test(`${file} refuses its previous vulnerable base`, () => {
+    const currentBase = instructions(read(file)).find(i => i.op === 'FROM').value.split(' ')[0];
+    assert.throws(() => assertRuntimeToolchain(read(file).replaceAll(currentBase, oldBase)), /Unapproved or unpinned base/);
   });
 }
 
@@ -70,7 +103,7 @@ test('logical instructions handle continuations and reject unparsed FROM syntax'
   assert.throws(() => assertRuntimeToolchain(`${normalized}\nFROM --platform=linux/arm64 node:latest`), /Unparsed FROM/);
 });
 
-test('gate 71 retains the eleven-test floor and the specification clause', () => {
-  assert.match(read('scripts/ci-local-gates.sh'), /node_test_floor 'runtime package-manager exclusion \(INV-SEC-264\)' scripts\/runtime-toolchain\.test\.mjs 11\n\[ \$\? -ne 0 \] && fail=1/);
-  assert.match(read('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), /### INV-SEC-264 — The backend runtime image MUST carry no package-manager toolchain/);
+test('gate 71 retains the nineteen-test floor and the specification clause', () => {
+  assert.match(read('scripts/ci-local-gates.sh'), /node_test_floor 'runtime package-manager exclusion \(INV-SEC-264\)' scripts\/runtime-toolchain\.test\.mjs 19\n\[ \$\? -ne 0 \] && fail=1/);
+  assert.match(read('docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), /### INV-SEC-264 — Every shipped Node runtime image MUST carry no package-manager toolchain/);
 });

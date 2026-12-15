@@ -349,3 +349,187 @@ A chained Python subprocess check attempted `docker image inspect` on each exact
 tag and required both to be absent. Exit 0:
 
     CLEANUP SEC-125 candidate tags remaining=0
+
+## Sweep 2026-12-15
+
+Exact executed commands, exit statuses and decisive output (including the
+JSON validation and cleanup subprocess commands) are retained in
+`sec125-sweep-command-log-20261215.txt`. Oversized initial ENOBUFS diagnostics
+retain the error lines rather than the dumped tracked-path buffer.
+
+Bounded SEC-125 / INV-SEC-264 sweep on
+`feature/b80-dependency-floors-20261215`. This section supersedes the historical
+root-Dockerfile scope limitation above. Local image/static evidence only; no
+release or live-environment approval. The two backend Dockerfiles are unchanged.
+The root runtime and provider-edge now use the approved Node 24.24.0 Alpine
+digest and terminal manager removal. Root Prisma schema/config are copied before
+each npm ci because package postinstall generates Prisma, matching the backend.
+The root port, wget healthcheck, direct Node command and provider-edge health/CMD
+remain unchanged. Compose files were not edited.
+
+### Corpus, regression and mutation
+
+`git status --short; git branch --show-current; git ls-files '*Dockerfile*' '*AGENTS.md'`
+(exit 0): initial status was empty and branch output was
+`feature/b80-dependency-floors-20261215`. The exact requested basename grammar
+admits seven Dockerfiles (not the suffix-named ge-images build tooling).
+Read-before-classification exemptions: portal final stage is nginx, portal e2e
+is test-only, and ops runner is CI-only, not a shipped product image.
+
+`node scripts/check-runtime-toolchain.mjs` (restored source, exit 0):
+
+    PASS Dockerfile classification: 7 tracked; 4 CHECKED; 3 EXEMPT
+    PASS backend/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+    PASS backend/Dockerfile.selfhost: pinned Node 24 stages; terminal runtime toolchain removal
+    PASS deploy/selfhost/provider-edge/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+    PASS Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+
+The initial checker/test runs failed with `Error: spawnSync git ENOBUFS`:
+the default child-process output limit was too small for this repository's
+tracked paths. Both enumerations now explicitly allow 256 MiB, as the existing
+container-IaC enumerator does. No population filtering was weakened.
+
+`node --test scripts/runtime-toolchain.test.mjs` (exit 0 before mutation):
+
+    ℹ tests 19
+    ℹ pass 19
+    ℹ fail 0
+
+Mutation: temporarily deleted only the unclassified-path refusal loop from the
+production classifier, leaving every assertion intact. Same command, EXPECTED
+exit 1:
+
+    ✖ an unclassified new Dockerfile path fails closed with its path (14.235792ms)
+    AssertionError [ERR_ASSERTION]: Missing expected exception.
+    ℹ pass 18
+    ℹ fail 1
+
+Restored the production refusal. Same command, exit 0:
+
+    ℹ tests 19
+    ℹ pass 19
+    ℹ fail 0
+    ℹ skipped 0
+
+Gate [71] and its registration assertion now retain a nineteen-test floor.
+Tests include exact classification coverage, a new unclassified path, both
+additional real Dockerfiles, and each additional image's removed-cleanup and
+previous-base mutations.
+
+### Builds and runtime probes
+
+Before each build:
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py"`
+(both exits 0), decisive lines respectively:
+
+    OK level=1 swap_rate=0p/s available=69.3GB swap_used=3.8GB
+    OK level=1 swap_rate=14p/s available=69.5GB swap_used=3.8GB
+
+Before each build, process inspection command (both exits 0):
+
+    ps -axo pid,comm,args | python3 -c 'import sys; rows=[s.rstrip() for s in sys.stdin if "docker build" in s and "python3 -c" not in s]; print("\n".join(rows) if rows else "No other docker build process found")'
+
+Both returned `No other docker build process found`. Builds ran sequentially.
+
+`docker build --progress=plain -t bp-job-sec125s-provider-edge:candidate deploy/selfhost/provider-edge`
+(exit 0):
+
+    #10 naming to docker.io/library/bp-job-sec125s-provider-edge:candidate done
+
+`docker build --progress=plain -t bp-job-sec125s-root:candidate .`
+(background PID 39248; process wait confirmed exit 0):
+
+    #24 naming to docker.io/library/bp-job-sec125s-root:candidate done
+    #24 DONE 17.9s
+
+Each exact image was probed using this command (substitute `provider-edge` or
+`root` for NAME; both exits 0, no manager paths printed):
+
+    docker run --rm --network none --entrypoint sh bp-job-sec125s-NAME:candidate -c 'found=$(command -v npm npx corepack yarn pnpm); printf "%s" "$found"; test -z "$found" && printf "PASS NAME: command -v npm npx corepack yarn pnpm produced no paths\n"'
+
+    PASS provider-edge: command -v npm npx corepack yarn pnpm produced no paths
+    PASS root: command -v npm npx corepack yarn pnpm produced no paths
+
+`docker image inspect bp-job-sec125s-provider-edge:candidate bp-job-sec125s-root:candidate --format '{{json .RepoTags}} user={{.Config.User}} ports={{json .Config.ExposedPorts}} health={{json .Config.Healthcheck.Test}} cmd={{json .Config.Cmd}}'`
+(exit 0) confirmed:
+
+    ["bp-job-sec125s-provider-edge:candidate"] user=node ports={"8081/tcp":{}} health=["CMD-SHELL","node -e \"fetch('http://127.0.0.1:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""] cmd=["node","/guard/server.mjs"]
+    ["bp-job-sec125s-root:candidate"] user=appuser ports={"3000/tcp":{}} health=["CMD-SHELL","wget -qO- http://localhost:3000/api/v1/health || exit 1"] cmd=["node","dist/main.js"]
+
+### Unfiltered vulnerability scans
+
+`trivy --version` (exit 0): `Version: 0.77.0`.
+Commands (both exits 0, no package-type filter, ignore or added exception):
+
+    trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-provider-edge-trivy-20261215.json bp-job-sec125s-provider-edge:candidate
+    trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-root-trivy-20261215.json bp-job-sec125s-root:candidate
+
+Both detected Alpine 3.25.0. Retained scanner warning, not suppressed:
+
+    WARN This OS version is not on the EOL list family="alpine" version="3.25"
+
+Provider-edge reported `Number of language-specific files num=0`; root reported
+`Number of language-specific files num=1` and `[node-pkg] Detecting vulnerabilities...`.
+Python JSON checks loaded each report, flattened every Results[].Vulnerabilities,
+counted HIGH and CRITICAL severities and asserted an empty vulnerability list
+(both exits 0). Decisive lines:
+
+    PASS provider-edge Trivy: HIGH=0 CRITICAL=0 classes=os-pkgs
+    root Trivy: HIGH=0 CRITICAL=0 classes=os-pkgs,lang-pkgs
+
+### Adjacent gates and explicit environment limit
+
+`node --test scripts/sec-ops-hardening.test.mjs` (exit 0):
+
+    ℹ tests 9
+    ℹ pass 9
+    ℹ fail 0
+
+`node scripts/check-container-iac-scan.mjs` without scanner inputs (exit 1),
+correctly refused incomplete evidence:
+
+    container-iac-scan: FAIL SCANNER_ERROR trivy exit status was not captured
+
+Ran the real pinned config scanner with fresh gate-owned cache and captured its
+status, then passed that report/status to the checker (combined exit 0):
+
+    scan_dir=$(mktemp -d scripts/sec125-sweep-iac.XXXXXX); trivy --cache-dir "$scan_dir/cache" config --skip-check-update --quiet --format json --output docs/evidence/sec125-sweep-iac-trivy-20261215.json --skip-dirs '**/node_modules' .; scan_status=$?; printf 'Trivy config exit=%s\n' "$scan_status"; node scripts/check-container-iac-scan.mjs --trivy-report docs/evidence/sec125-sweep-iac-trivy-20261215.json --trivy-status "$scan_status" --threshold HIGH
+
+    Trivy config exit=0
+    container-iac-scan: PASS population=45 scanned=45 findings_below_threshold_or_excepted=7 excepted=1
+
+The checker explicitly reported the already-existing CI runner DS-0002 exception;
+this sweep did not add or modify any exception. That IaC exception is unrelated
+to the image vulnerability scans, which contain zero HIGH/CRITICAL findings.
+
+`node --test deploy/selfhost/tests/image-pins.test.mjs` (exit 1):
+
+    ℹ tests 10
+    ℹ pass 9
+    ℹ fail 1
+    ℹ skipped 0
+    FAIL: self-host portal production build (exit 1)
+    Error: Cannot find module '/Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal/node_modules/vite/bin/vite.js'
+
+Only the gate-[71] registration test failed on that missing portal dependency;
+the other nine tests passed. No dependency install or out-of-lane edit was made.
+Whole gate [71] is NOT claimed passing.
+
+### Cleanup
+
+`docker image rm bp-job-sec125s-provider-edge:candidate bp-job-sec125s-root:candidate`
+(exit 0):
+
+    Untagged: bp-job-sec125s-provider-edge:candidate
+    Untagged: bp-job-sec125s-root:candidate
+
+Python subprocess readback invoked `docker image inspect` on both exact tags,
+required nonzero exits containing `No such image`, and exited 0:
+
+    Error response from daemon: No such image: bp-job-sec125s-provider-edge:candidate
+    Error response from daemon: No such image: bp-job-sec125s-root:candidate
+    PASS candidate cleanup: both bp-job-sec125s candidate images are absent
+
+`git diff --check; git diff --stat; git status --short` exited 0. No running
+container or compose project was changed; only disposable network-disabled
+probe containers were run.

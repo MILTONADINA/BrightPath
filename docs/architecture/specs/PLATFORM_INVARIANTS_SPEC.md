@@ -11945,12 +11945,20 @@ against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
 
-### INV-SEC-264 — The backend runtime image MUST carry no package-manager toolchain
+### INV-SEC-264 — Every shipped Node runtime image MUST carry no package-manager toolchain
 
-**NEW-CLAUSE (SEC-125, 2026-12-15). Applies to:** `backend/Dockerfile` and
-`backend/Dockerfile.selfhost`.
+**NEW-CLAUSE (SEC-125, 2026-12-15). Applies to:** every shipped Node runtime image:
+`backend/Dockerfile`, `backend/Dockerfile.selfhost`,
+`deploy/selfhost/provider-edge/Dockerfile` and root `Dockerfile`.
 
-**Normative:** Every external build stage MUST use the approved digest-pinned
+**Normative:** Every tracked path matching `(^|/)Dockerfile[^/]*$`, excluding
+`*.dockerignore`, MUST have exactly one closed classification in
+`scripts/check-runtime-toolchain.mjs`: CHECKED for shipped Node runtime images,
+or EXEMPT with a one-line reason for non-Node or non-shipped images. The closed
+EXEMPT list is `apps/portal/Dockerfile` (nginx final stage; build-only Node),
+`apps/portal/Dockerfile.e2e` (test-only) and `scripts/ops/runner/Dockerfile`
+(CI-only, never shipped). An unclassified path MUST fail with its path.
+For every CHECKED image, every external build stage MUST use the approved digest-pinned
 Node 24 Alpine base carrying the BusyBox and OpenSSL advisory fixes recorded
 in the SEC-125 image evidence. The final runtime stage MUST remove the bundled npm, npx,
 corepack and yarn toolchain, including their module directories, `/opt/yarn*`
@@ -11960,12 +11968,13 @@ instruction may restore or expose a package manager. Runtime server, scheduler,
 bootstrap and diagnostic invocations MUST use Node directly, not a package
 manager. Builder stages may retain their installation toolchain.
 
-**Falsified by:** An unpinned or Node 20 external base; missing or incomplete
+**Falsified by:** An unclassified tracked Dockerfile; a CHECKED image on any
+unapproved external base (including an unpinned or Node 20 base); missing or incomplete
 final-stage removal; removal only in a builder stage; a subsequent install,
 copy, trigger or environment change; a runtime image with a discoverable npm,
 npx, corepack or yarn executable or remaining bundled toolchain directory.
 
-**Enforced by:** gate `[71]`, the eleven-test `node_test_floor` on
+**Enforced by:** gate `[71]`, the nineteen-test `node_test_floor` on
 `scripts/runtime-toolchain.test.mjs` and its production parser
 `scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
 forge cleanup with comments/echo, restore files after cleanup and mutate bases.

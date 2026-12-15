@@ -11977,6 +11977,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/release/profiles/{profileId}/transitions',
     tags: ['Platform Release Activation'],
   },
+  ReleaseAuthorityCohortController_changeCohort: {
+    method: 'POST',
+    path: '/api/v1/release-authority/cohorts/changes',
+    tags: ['Release Authority'],
+  },
   ReleaseAuthorityControlController_admitArtifact: {
     method: 'POST',
     path: '/api/v1/release-authority/manifests/admit-artifact',

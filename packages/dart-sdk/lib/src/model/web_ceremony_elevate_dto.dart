@@ -25,7 +25,7 @@ abstract class WebCeremonyElevateDto
   /// Exact operation approved by this pre-profile elevation request.
   @BuiltValueField(wireName: r'bound_operation')
   WebCeremonyElevateDtoBoundOperationEnum? get boundOperation;
-  // enum boundOperationEnum {  control-plane:release-authority.admit-artifact,  control-plane:release-authority.admit-profile,  control-plane:release-authority.transition,  control-plane:release-authority.recover,  control-plane:release-authority.lookup,  control-plane:platform.tenant.provision,  };
+  // enum boundOperationEnum {  control-plane:release-authority.admit-artifact,  control-plane:release-authority.admit-profile,  control-plane:release-authority.transition,  control-plane:release-authority.recover,  control-plane:release-authority.lookup,  control-plane:platform.tenant.provision,  control-plane:release-authority.change-cohort,  };
 
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevateDtoPurposeEnum get purpose;
@@ -261,6 +261,13 @@ class WebCeremonyElevateDtoBoundOperationEnum extends EnumClass {
   static const WebCeremonyElevateDtoBoundOperationEnum
       controlPlaneColonPlatformPeriodTenantPeriodProvision =
       _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonPlatformPeriodTenantPeriodProvision;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(
+      wireName: r'control-plane:release-authority.change-cohort')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodChangeCohort =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodChangeCohort;
 
   static Serializer<WebCeremonyElevateDtoBoundOperationEnum> get serializer =>
       _$webCeremonyElevateDtoBoundOperationEnumSerializer;

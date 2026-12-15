@@ -12,6 +12,12 @@ export interface ActivatedSubscriptionView {
 
 const VIEW_SELECT = { id: true, status: true, current_period_end: true };
 
+interface ActivatedSubscription {
+  view: ActivatedSubscriptionView;
+  fromStatus: string | null;
+  tenantFromStatus: string | null;
+}
+
 /**
  * OWNER_DECISIONS_2026-10-07.md:2541 (J-G1): activation creates the
  * tenant_subscription row "with the end date". No owner decision or feature
@@ -60,7 +66,11 @@ export async function setTenantSubscriptionFromTerms(
   tenantId: string,
   endsAt: Date,
   now: Date,
-): Promise<{ view: ActivatedSubscriptionView; fromStatus: string | null }> {
+): Promise<ActivatedSubscription> {
+  const tenant = await tx.tenants.findUniqueOrThrow({
+    where: { id: tenantId },
+    select: { subscription_status: true },
+  });
   const prior = await tx.tenant_subscription.findUnique({
     where: { tenant_id: tenantId },
     select: { status: true },
@@ -87,7 +97,15 @@ export async function setTenantSubscriptionFromTerms(
         data: { tenant_id: tenantId, ...period },
         select: VIEW_SELECT,
       });
-  return { view, fromStatus: prior?.status ?? null };
+  await tx.tenants.update({
+    where: { id: tenantId },
+    data: { subscription_status: 'active' },
+  });
+  return {
+    view,
+    fromStatus: prior?.status ?? null,
+    tenantFromStatus: tenant.subscription_status,
+  };
 }
 
 /**
@@ -115,7 +133,7 @@ export async function activatePendingSubscription(
   tenantId: string,
   terms: { offer_id: string },
   now: Date,
-): Promise<{ view: ActivatedSubscriptionView; fromStatus: string | null }> {
+): Promise<ActivatedSubscription> {
   const offer = await tx.commercial_offers.findUnique({
     where: { id: terms.offer_id, eligible_tenant_id: tenantId },
   });
@@ -132,7 +150,7 @@ export async function activatePendingSubscription(
 
 /** Audit payload: identifiers and dates only, never a client input. */
 export function subscriptionFact(
-  sub: { view: ActivatedSubscriptionView; fromStatus: string | null } | null,
+  sub: ActivatedSubscription | null,
 ): Prisma.InputJsonValue | null {
   if (!sub) return null;
   return {
@@ -140,5 +158,9 @@ export function subscriptionFact(
     from_status: sub.fromStatus,
     to_status: sub.view.status,
     current_period_end: sub.view.current_period_end?.toISOString() ?? null,
+    tenant_subscription_status: {
+      from_status: sub.tenantFromStatus,
+      to_status: 'active',
+    },
   };
 }

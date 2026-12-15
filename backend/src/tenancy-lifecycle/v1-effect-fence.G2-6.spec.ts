@@ -104,6 +104,10 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals'],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals/:id/decision'],
+  [
+    'BP-SAAS-ACTIVATE-001',
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  ],
   // OWNER-INVITE-002: the platform operator's tenant-administrator invitation.
   [
     'BP-INVITATION-ISSUE-001',
@@ -113,6 +117,10 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ['BP-INVITATION-REVOKE-001', 'POST /api/v1/identity/invitations/:id/revoke'],
   ['BP-GRANT-ISSUE-001', 'POST /api/v1/access/role-grants'],
   ['BP-GRANT-REVOKE-001', 'POST /api/v1/access/role-grants/:id/revocations'],
+  [
+    'BP-LEARNER-ONBOARD-001',
+    'POST /api/v1/schools/:organizationId/learner-onboarding',
+  ],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars/:id/publish'],
   ['BP-ACADEMIC-LEVEL-001', 'POST /api/v1/academic/level-structures'],
@@ -223,7 +231,6 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'POST /api/v1/finance/payment-reversals/:id/reject',
   'POST /api/v1/finance/payments/:id/reversals',
   'POST /api/v1/imports/staff/assign-class-teacher',
-  'POST /api/v1/schools/:organizationId/learner-onboarding',
   'POST /api/v1/security/sessions/:userId/revoke-all',
   'POST /api/v1/timetables/assign-teacher',
   'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
@@ -264,6 +271,11 @@ const CURRENT_GRANT_GUARDS: readonly unknown[] = [
  *    the platform grant cannot complete the invitation).
  */
 const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
+  // The handler calls TenancyLifecycleAuthority.assert('saas.activate') before
+  // SubscriptionActivationService; tenancy-lifecycle-controllers.cov.spec.ts
+  // asserts the authority call and subscription-activation-entitlement.FR-006
+  // proves missing-grant refusal before any offer read or activation write.
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
 ];
 

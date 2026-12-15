@@ -16,6 +16,10 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.tenant.subscription_activate':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.tenant.activation_offers_read':
+    'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
   'scheduler.jobs.drain': 'GET /api/v1/internal/jobs/drain',
   'scheduler.payments.cleanup': 'GET /api/v1/internal/cron/payment-cleanup',

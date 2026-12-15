@@ -337,6 +337,7 @@ export async function domainProof(t, domain) {
     // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup; no proof floor is reduced.
     // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables.
     // Amendment 7 cohort change: 149 -> 150 operations; no new tables or weaker proof floor.
+    // 150 = 149 + standalone academic.year.create; no new tables or policy changes.
     assert.equal(census.operations.length, 150);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).

@@ -136,7 +136,22 @@ describe('useAcademicData Extended', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPost).toHaveBeenCalledWith('/academic/years', expect.objectContaining({ name: '2026' }));
+      expect(mockPost).toHaveBeenCalledWith('/academic/calendar-years', expect.objectContaining({ name: '2026', intent_id: expect.any(String) }));
+    });
+
+    it('reuses the submission intent when React Query retries', async () => {
+      queryClient.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+      mockPost.mockRejectedValueOnce(new Error('Network interrupted'))
+        .mockResolvedValueOnce({ data: { id: 'ay1', name: '2026' } });
+      const { result } = renderHook(() => useCreateAcademicYear(), { wrapper });
+
+      await act(async () => {
+        await result.current.mutateAsync({ name: '2026', start_date: '2026-01-01', end_date: '2026-12-31', is_current: false });
+      });
+
+      expect(mockPost).toHaveBeenCalledTimes(2);
+      expect(mockPost.mock.calls[0]).toEqual(mockPost.mock.calls[1]);
+      expect(mockPost.mock.calls[1]).toEqual(['/academic/calendar-years', expect.objectContaining({ intent_id: expect.any(String) })]);
     });
 
     it('should handle post error gracefully', async () => {

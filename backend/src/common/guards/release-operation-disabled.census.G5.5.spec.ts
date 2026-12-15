@@ -53,6 +53,7 @@ import {
 // GET /api/v1/assets/stores/alerts (asset.alert.list, catalogued but unadmitted).
 // SEC-090/092 landing adds GET /api/v1/security/lockouts: 3236 + 1 compiled binding.
 // Amendment 7 cohort change adds one compiled binding: 3237 -> 3238.
+// Standalone academic.year.create adds POST /api/v1/academic/calendar-years.
 const COMPILED_BINDINGS = 3238;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -64,6 +65,7 @@ const COMPILED_BINDINGS = 3238;
 // Combined SEC-090/092 landing adds security.lockouts.read: 141 -> 142,
 // measured against the full graph; typing never grants admission.
 // Amendment 7 binds that cohort route: 142 -> 143; v2/v3 still refuse it.
+// Standalone academic.year.create adds one typed binding: 142 -> 143.
 const TYPED_CATALOGUE_BINDINGS = 143;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [

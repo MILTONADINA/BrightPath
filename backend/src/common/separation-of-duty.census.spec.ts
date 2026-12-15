@@ -217,6 +217,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'identity.recovery_link.issue',
   'access.role_grant.revoke',
   'academic.calendar.draft',
+  'academic.year.create',
   'academic.calendar.publish',
   'academic.level_structure.create',
   'academic.level_structure.supersede',

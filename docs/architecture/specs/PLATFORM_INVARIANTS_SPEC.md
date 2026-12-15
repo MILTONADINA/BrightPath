@@ -3629,6 +3629,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts` (real commit helpers with predicate-evaluating in-memory student reads; both modes, sibling/foreign exclusion, absent/sibling missing-identity parity and same-school behavior; school-predicate-removal mutation proof). The normal backend Jest discovery includes this spec. Student creation is a test double, not proof of database uniqueness behavior or live deployment.
 
+### INV-TENANCY-098 — Academic year creation MUST require the granted school to be the standalone tenant root
+
+**Applies to:** `academic.year.create` (`POST /api/v1/academic/calendar-years`, BP-ACADEMIC-CALENDAR-001).
+
+**Normative:** The operation MUST use the calendar capability/grant model, not role labels or a new tenant grant. The server MUST resolve the granted leaf in the session tenant and predicate its root-school check by both tenant and organization. A group-tenant leaf MUST receive `ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED` before any year effect. The tenant year, optional current-year switch and durable `ACADEMIC_YEAR_CREATE` receipt MUST commit together. The same tenant/leaf/operation/intent and body MUST replay the original projection; changed content MUST conflict; duplicate names MUST produce a typed conflict. Denial logs MUST contain no principal, tenant or school identifiers. Catalogue typing MUST NOT enable execution without the profile contract.
+
+**Falsified by:** a group leaf creating a tenant-wide year, an ungranted caller succeeding, a retry creating a second year, a reused intent changing content, or a receipt committing without its year.
+
+**Why:** CTO ACADEMIC-YEAR-STANDALONE (2026-12-15), ADR-006 rule 4: the standalone root is itself the leaf; broader tenant authority remains unsupported.
+
+**Enforced by:** `backend/src/academic-versions/academic-year-create.spec.ts` (grant admission, root-school predicate, intent replay/conflicts and subsequent calendar draft) and `backend/src/release-authority/production-mode-admission-census.spec.ts` (signed-profile enablement and omission), discovered by backend Jest; gate [17] through `scripts/run-migration-regression-gate.sh` executes the academic_effect_intents migration suite, and the whole-chain G3.4 migration proofs retain deny-direct intent policies. Service persistence in the unit proof is a test double, not proof of live deployment.
+
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 
 **Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.

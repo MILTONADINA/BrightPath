@@ -56843,6 +56843,77 @@
         ]
       }
     },
+    "/api/v1/academic/calendar-years": {
+      "post": {
+        "operationId": "AcademicYearCreateController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademicYearCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicYearCreateViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "409": {
+            "description": "ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED, ACADEMIC_YEAR_NAME_CONFLICT or ACADEMIC_VERSION_INTENT_REUSED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a standalone tenant academic year (idempotent by intent_id)",
+        "tags": [
+          "Academic versions"
+        ]
+      }
+    },
     "/api/v1/academic/calendars": {
       "post": {
         "operationId": "AcademicCalendarVersionController_createDraft",
@@ -247214,6 +247285,69 @@
         "required": [
           "admitted",
           "creates_presence"
+        ]
+      },
+      "AcademicYearCreateDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-12-31"
+          },
+          "is_current": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "intent_id",
+          "name",
+          "start_date",
+          "end_date"
+        ]
+      },
+      "AcademicYearCreateViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "is_current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "start_date",
+          "end_date",
+          "is_current"
         ]
       },
       "RecordBoundaryCalendarTermDto": {

@@ -120,4 +120,3 @@ driver line -> "driver evidence forwards only"; "once": unchecked rewrite ->
     node scripts/check-spec-traceability.mjs
 
 Exit 0; PASS (520 clauses, 518 justified).
-

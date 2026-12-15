@@ -96,7 +96,8 @@ export async function bootstrapFirstPlatformOperator(
     if (priorGrant || priorBootstrap) {
       return { ok: false, reason: 'BOOTSTRAP_ALREADY_USED' } as const;
     }
-    await lockPlatformProfile(raw, input.principalId);
+    if (!(await lockPlatformProfile(raw, input.principalId)))
+      return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },
       select: { id: true, status: true, archived_at: true, tenant_id: true },

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
 import { issuePlatformGrant } from './platform-grant-issue.helper';
 import { bootstrapFirstPlatformOperator } from './platform-operator-bootstrap.helper';
@@ -11,7 +12,7 @@ import {
   TENANT_A,
 } from './role-grants.spec-helper';
 
-class RawResult extends Promise<number> {
+class RawResult extends Promise<{ id: string }[]> {
   get [Symbol.toStringTag](): 'PrismaPromise' {
     return 'PrismaPromise';
   }
@@ -87,16 +88,18 @@ describe('SEC-124 platform grant issuance race', () => {
     async (issuance) => {
       const { db, target, prisma, run } = fixture(issuance);
       let locked = false;
-      jest.spyOn(prisma, '$executeRaw').mockImplementation((query) => {
-        if ('sql' in query && query.sql.includes('FOR UPDATE')) {
-          expect(query.sql).toContain('public.profiles');
-          expect(query.values).toEqual([STAFF]);
-          locked = true;
-          // The competing binder committed before our row lock was obtained.
-          target.tenant_id = TENANT_A;
-        }
-        return new RawResult((resolve) => resolve(1));
-      });
+      jest.spyOn(prisma, '$queryRaw').mockImplementation(
+        jest.fn().mockImplementation((query: Prisma.Sql) => {
+          if ('sql' in query && query.sql.includes('FOR UPDATE')) {
+            expect(query.sql).toContain('public.profiles');
+            expect(query.values).toEqual([STAFF]);
+            locked = true;
+            // The competing binder committed before our row lock was obtained.
+            target.tenant_id = TENANT_A;
+          }
+          return new RawResult((resolve) => resolve([{ id: STAFF }]));
+        }),
+      );
       const original = db.profiles.findUnique.getMockImplementation();
       if (!original) throw new Error('profile reader missing');
       db.profiles.findUnique.mockImplementation((args) => {

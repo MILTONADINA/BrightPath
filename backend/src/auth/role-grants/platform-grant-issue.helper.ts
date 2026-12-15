@@ -134,7 +134,8 @@ export async function issuePlatformGrant(
     }
     const prior = await replay(tx, dto.intent_id, digest);
     if (prior) return prior;
-    await lockPlatformProfile(raw, dto.principal_id);
+    if (!(await lockPlatformProfile(raw, dto.principal_id)))
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     const target = await tx.profiles.findUnique({
       where: { id: dto.principal_id },
       select: { id: true, status: true, archived_at: true, tenant_id: true },

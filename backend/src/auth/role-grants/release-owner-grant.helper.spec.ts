@@ -7,6 +7,7 @@
  * never release-owner authority.
  */
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import {
   RELEASE_OWNER_ROLE,
   issueReleaseOwnerGrant,
@@ -30,7 +31,7 @@ import {
 } from './role-grants.spec-helper';
 
 const SECOND = '3a000000-0000-4000-8000-00000000003a';
-class RawResult extends Promise<number> {
+class RawResult extends Promise<{ id: string }[]> {
   get [Symbol.toStringTag](): 'PrismaPromise' {
     return 'PrismaPromise';
   }
@@ -84,14 +85,16 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
     if (!target) throw new Error('target missing');
     const prisma = root(db);
     let locked = false;
-    jest.spyOn(prisma, '$executeRaw').mockImplementation((query) => {
-      if ('sql' in query && query.sql.includes('FOR UPDATE')) {
-        expect(query.values).toEqual([SECOND]);
-        locked = true;
-        target.tenant_id = TENANT_A;
-      }
-      return new RawResult((resolve) => resolve(1));
-    });
+    jest.spyOn(prisma, '$queryRaw').mockImplementation(
+      jest.fn().mockImplementation((query: Prisma.Sql) => {
+        if ('sql' in query && query.sql.includes('FOR UPDATE')) {
+          expect(query.values).toEqual([SECOND]);
+          locked = true;
+          target.tenant_id = TENANT_A;
+        }
+        return new RawResult((resolve) => resolve([{ id: SECOND }]));
+      }),
+    );
     const before = db.access_grants.rows.length;
     await expect(
       issueReleaseOwnerGrant(

@@ -188,6 +188,12 @@ export function grantStoreFake() {
     // INV-AUTHZ-172: the users mirror a tenant-less platform grantee receives.
     public_users: table([], [['id'], ['email']]),
     $executeRaw: jest.fn(async () => 1),
+    $queryRaw: jest.fn(
+      async (query: { sql?: string; values?: unknown[] }): Promise<unknown[]> =>
+        db.profiles.rows
+          .filter((row) => row.id === query.values?.[0])
+          .map((row) => ({ id: row.id })),
+    ),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),
     ),
@@ -228,6 +234,9 @@ export function grantPrisma(db: GrantStoreFake): PrismaService {
   jest
     .spyOn(prisma, '$executeRaw')
     .mockImplementation(jest.fn().mockImplementation(db.$executeRaw));
+  jest
+    .spyOn(prisma, '$queryRaw')
+    .mockImplementation(jest.fn().mockImplementation(db.$queryRaw));
   jest.spyOn(prisma, '$transaction').mockImplementation(
     jest
       .fn()

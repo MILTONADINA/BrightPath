@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { bootstrapFirstPlatformOperator } from './platform-operator-bootstrap.helper';
 import { issuePlatformGrant } from './platform-grant-issue.helper';
+import type { PlatformGrantRoot } from './platform-grant-revoke.helper';
 import {
   issueReleaseOwnerGrant,
   releaseOwnerGrantData,
@@ -125,7 +126,7 @@ describePg('SEC-124 real PostgreSQL profile binding interleavings', () => {
   }
 
   for (const mode of ['issuance', 'bootstrap', 'release-owner']) {
-    function run(client: PrismaClient) {
+    function run(client: PlatformGrantRoot) {
       if (mode === 'bootstrap')
         return bootstrapFirstPlatformOperator(client, {
           principalId: STAFF,
@@ -151,6 +152,67 @@ describePg('SEC-124 real PostgreSQL profile binding interleavings', () => {
         NOW,
       );
     }
+    it(`${mode}: empty lock refuses even when a concurrent insert becomes visible`, async () => {
+      await seed(mode);
+      await pool.query('DELETE FROM public.profiles WHERE id=$1', [STAFF]);
+      const before = await prisma.access_grants.count();
+      let inserted = false;
+      let eligibilityReads = 0;
+      // Schedule a real second-connection commit after the empty SELECT,
+      // before production receives its result. No row/result is fabricated.
+      const client = prisma.$extends({
+        query: {
+          async $queryRaw({ args, query }) {
+            const rows: unknown = await query(args);
+            if (
+              'sql' in args &&
+              args.sql.includes('public.profiles') &&
+              args.sql.includes('FOR UPDATE')
+            ) {
+              expect(rows).toEqual([]);
+              await pool.query(
+                `INSERT INTO public.profiles (id, status, email) VALUES ($1, 'active', 'target@example.test')`,
+                [STAFF],
+              );
+              inserted = true;
+            }
+            return rows;
+          },
+          profiles: {
+            findUnique({ args, query }) {
+              eligibilityReads += 1;
+              return query(args);
+            },
+          },
+        },
+      });
+      if (mode === 'issuance')
+        await expect(run(client)).rejects.toMatchObject({
+          code: 'ACCESS.GRANT.NOT_FOUND',
+        });
+      else
+        await expect(run(client)).resolves.toEqual({
+          ok: false,
+          reason:
+            mode === 'bootstrap'
+              ? 'PRINCIPAL_NOT_FOUND'
+              : 'PRINCIPAL_NOT_OPERATOR',
+        });
+      expect(inserted).toBe(true);
+      expect(eligibilityReads).toBe(0);
+      expect(
+        await prisma.profiles.findFirst({ where: { id: STAFF } }),
+      ).toMatchObject({
+        id: STAFF,
+        tenant_id: null,
+        status: 'active',
+        archived_at: null,
+      });
+      expect(await prisma.access_grants.count()).toBe(before);
+      expect(await prisma.public_users.count()).toBe(0);
+      expect(await prisma.control_plane_audit_facts.count()).toBe(0);
+    }, 15000);
+
     it(`${mode}: first binding wins, grant waits then refuses with zero writes`, async () => {
       await seed(mode);
       const before = await prisma.access_grants.count();

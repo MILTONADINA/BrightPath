@@ -251,7 +251,8 @@ export async function issueReleaseOwnerGrant(
       return { ok: false, reason: 'GRANT_READ_INCOMPLETE' } as const;
     if (issuerOwner.rows.length === 0 || issuerOperator.rows.length === 0)
       return { ok: false, reason: 'ISSUER_NOT_RELEASE_OWNER' } as const;
-    await lockPlatformProfile(raw, input.principalId);
+    if (!(await lockPlatformProfile(raw, input.principalId)))
+      return { ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' } as const;
     const target = await tx.profiles.findUnique({
       where: { id: input.principalId, tenant_id: null },
       select: { id: true },

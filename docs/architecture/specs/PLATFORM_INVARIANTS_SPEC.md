@@ -10023,6 +10023,45 @@ containment, no borrowing, boot refusals and pin-before-parse),
 bootstrap behavior), and
 `backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier).
 
+### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
+
+NEW-CLAUSE (gate-stackp-custodian, 2026-12-15).
+
+**Applies to:** the from-zero practice-stack first-operator custodian runner,
+its stack helper and its rehearsal child processes.
+
+**Normative:** A custodian runner MUST move operator inputs and stack secrets
+only through process memory, private pipes and the intended child's environment;
+never through OS argv, files, logs or the transcript. It MUST create a fresh
+provider account, enrol and verify exactly one provider TOTP factor, obtain the
+canonical hosted grant, and read back the bound web-session factor reference
+before spawning rehearsal. The run directory, cwd and compose project MUST be
+derived from the frozen rehearsal's scope constants. Any missing, refused or
+uncertain step MUST stop with a fixed refusal code, without retrying under a
+new identity or intent. Exception text and child stderr MUST NOT be forwarded;
+child stdout is forwarded only as the frozen driver's three fixed evidence
+shapes (served request method, query-free path, status and a code in
+error-code shape, any other code value replaced by `withheld`; preflight;
+onboarding), and a line that still contains any operator input is dropped.
+A frozen source the runner rewrites MUST contain each rewrite target exactly once.
+
+**Falsified by:** a generated input or stack secret in spawn argv, a filesystem
+write or captured stdout/stderr; spawning rehearsal after a missing/refused step;
+using a foreign project/run/cwd; granting before factor verification; or passing
+anything other than the five named operator inputs to the rehearsal environment;
+forwarding a child line outside the three evidence shapes, a path with a query
+string, a code value outside the error-code shape, or a line carrying an operator
+input; or rewriting a frozen source whose
+target is absent or repeated.
+
+**Why:** `docs/evidence/practice-publication-driver-20261215.md` records
+PRACTICE_OPERATOR_INPUTS_MISSING and prohibits reading the old private capture.
+A fresh identity on a disposable stack removes that dependency without turning
+the worker transcript, host filesystem or process listing into credential custody.
+
+**Enforced by:** `deploy/selfhost/tests/custodian-run.test.mjs`, executed with a
+nonempty test floor by gate `[71]` in `scripts/ci-local-gates.sh`.
+
 ### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
 
 **Applies to:** every non-test source file under `apps/portal/src`.

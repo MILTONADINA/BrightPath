@@ -85,6 +85,72 @@ See the [post-merge rehearsal findings](RELEASE_RESTRICTED_REHEARSAL.md) and
    sessions file, the seed-phase staging signing key and the seed credentials.
    The generator never wrote a practice private key.
 
+## Custodian run
+
+Offline implementation only; the following commands belong to the later live
+job, after the frozen commit's full run ends. That job must first recreate P
+from zero (fresh volumes, same project/path), install the frozen image and
+reviewed public practice root, and make this runner available in its repo.
+Do not run seed.sh: it spends first-operator bootstrap on a different identity.
+Never open an old private capture, print an environment, or redirect the runner's
+private pipe. Do not use shell tracing. A refusal is terminal: reconcile it;
+do not rerun against the same partially initialized stack with a new identity.
+
+The helper uses node:crypto for email/password and the temporary practice-only
+bootstrap confirmation. GoTrue generates the authoritative TOTP secret during
+enrolment; the runner retains that enrolment reply only in memory, verifies it,
+then invokes the canonical hosted CLI entry function inside the backend process.
+It does not substitute a locally generated TOTP seed or write provider SQL.
+The current CLI also requires --provider-factor-id; invoking its exported entry
+function keeps both provider identifiers out of OS argv. The grant's binding
+reference must match the web-session factors endpoint's sole factor_ref.
+
+Use two terminals. Commands are in order, with no credential values:
+
+1. Terminal A, development seeding phase (production may refuse initial login):
+
+       cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
+       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json --file deploy/selfhost/practice/custodian-seed.compose.yml up -d --no-build --no-deps --force-recreate backend
+       node deploy/selfhost/practice/custodian-run.mjs preflight admit-artifact publication cohort provision-onboard
+
+   Compose must exit 0 with backend started. The runner must print
+   PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed
+   then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
+   Leave it waiting; no inputs are persisted for a second invocation.
+
+2. Terminal B, production-mode boot from the original compose file (no seeding
+   overlay). The later job must already have installed its approved public boot
+   materials in compose.json:
+
+       cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
+       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
+       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
+
+   Compose must exit 0 with backend started; after boot is healthy the second
+   command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or
+   health refusal must not be overridden by continuing Terminal A.
+
+3. Terminal A: type the literal line `continue` and press Enter. Each child must
+   exit 0 and produce the runner's fixed status line, in order:
+
+       PRACTICE_CUSTODIAN_DRIVER action=preflight status=complete
+       PRACTICE_CUSTODIAN_DRIVER action=admit-artifact status=complete
+       PRACTICE_CUSTODIAN_DRIVER action=publication status=complete
+       PRACTICE_CUSTODIAN_DRIVER action=cohort status=complete
+       PRACTICE_CUSTODIAN_DRIVER action=provision-onboard status=complete
+
+   The runner exits 0 only after all requested actions finish. On any failure it
+   prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stderr is
+   never forwarded. Of the driver's stdout only its three fixed evidence shapes
+   pass through, before the status check, so a refused step still shows the
+   served request that failed: `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
+   (query-free path), `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
+   a matching line that contains any operator input is dropped. The canonical
+   hosted success messages are checked inside the stack, not printed with their
+   IDs. The forwarded PRACTICE_HTTP lines are the served-request ledger for the
+   later job's acceptance evidence; they do not replace public SCHOOL scope
+   matching or the remaining section-14 smoke.
+
 The recorded run: `docs/evidence/p2-production-mode-practice-run-20261127.md`.
 
 That historical served run is not repeatable under the amended rule. This target

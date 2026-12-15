@@ -9991,7 +9991,10 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 ### INV-SEC-265 — Installed profile contracts MUST be selected by exact canonical scope
 
-**Statement:** The installed profile admission input MAY be one legacy contract
+**Applies to:** installed release-authority profile contracts, manifest admission,
+transition re-verification and production boot.
+
+**Normative:** The installed profile admission input MAY be one legacy contract
 object (unchanged semantics), or a closed
 `brightpath.profile-admission-contract-set.v1` object with only `schema` and a
 nonempty `contracts` array. Each entry MUST pass the existing complete contract
@@ -10009,6 +10012,9 @@ of scope; admitting a SCHOOL cohort using evidence or bindings available only in
 the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
 both the five-operation non-boot PUBLICATION baseline and its containing SCHOOL
 cohort with their respective complete contracts.
+
+**Why:** A publication contract must not donate reviewed evidence or authority to
+a different school scope; canonical selection also prevents key-order ambiguity.
 
 **Enforced by:**
 `backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,

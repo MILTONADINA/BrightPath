@@ -1,4 +1,73 @@
-# Practice publication driver — blocked at Step 1
+# Practice publication driver — current investigation
+
+## Current result: BLOCKED-PRODUCT at the admission-contract boundary
+
+The CTO's PRACTICE-PUBLICATION-SCOPE decision (2026-12-14 23:57 CST)
+supersedes the historical scope blocker below: admit exactly the exact-three
+baseline plus invitation issue and setup-complete. Recovery start/complete and
+identity.principal.bind remain unlisted and refused. The separate accept route
+is not used. No catalogue entries, adapters or backend implementation changes
+are authorized. Real-target owner signing instructions remain unchanged.
+
+A new boundary prevents the required PUBLICATION and SCHOOL profiles from
+both being admitted under one installed boot:
+
+- boot-runtime-inputs.helper.ts:100-103 reads the single normal
+  profile-contract.json against its signed pin. The separate bootstrap
+  contract (:109-112) is used only for bootstrap admission (:123-139).
+- release-authority-control-context.helper.ts:47-59 passes
+  boot.profile_contract unchanged into the served admission context.
+- profile-evidence-admission.helper.ts:185-186 compares candidate scope to
+  contract scope exactly, returning TAGGED_SCOPE_MISMATCH otherwise.
+- deploy/selfhost/practice/practice-root-core.cjs:313 and :374-378 use SCHOOL
+  scope in the existing normal contract; :404 writes it and :413 pins it.
+
+All backend filenames above are under backend/src/release-authority/.
+Keeping the SCHOOL contract rejects PUBLICATION admission. Replacing its
+scope with PUBLICATION rejects the required SCHOOL admission. Mutating the
+contract after boot does not select a different contract; it invalidates the
+signed pin. Adding a generated file does not create a runtime selector.
+
+The new practice-publication-contract-boundary.spec.ts calls the existing
+profile evidence verifier with explicit PUBLICATION and SCHOOL scopes and
+asserts TAGGED_SCOPE_MISMATCH in both cross-scope directions. It preserves
+the guard. This is helper-level evidence, not a served HTTP refusal or full
+signed-manifest integration proof.
+
+A backend contract-selection change appears necessary to support both
+profiles under the same boot. Per the task's explicit backend-change stop
+condition, implementation stopped. No backend implementation was changed.
+Product decision needed: how should the signed installed contract authorize
+both scopes without relaxing exact scope matching? This report does not
+invent or authorize a new contract format.
+
+### Commands executed in this session (repository root)
+
+`pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath src/release-authority/practice-publication-contract-boundary.spec.ts src/release-authority/adr007-evidence-compatibility-scope.spec.ts src/release-authority/boot-runtime-bootstrap.spec.ts`
+
+Exit 0; decisive output:
+
+    Test Suites: 3 passed, 3 total
+    Tests:       63 passed, 63 total
+
+`pnpm --filter backend exec jest --maxWorkers=3 --verbose --runTestsByPath src/release-authority/practice-publication-contract-boundary.spec.ts`
+
+Exit 0; decisive output:
+
+    Test Suites: 1 passed, 1 total
+    Tests:       1 passed, 1 total
+
+These are diagnostic tests, not canonical backend verification or live-stack
+proof. No served route was attempted, so live route/status/code observations
+are unavailable. No root was regenerated, no backend was recreated, no P
+volume or service was changed, and P was not stopped. No invitation 201,
+setup completion, administrator sign-in, acceptance smoke or e2e-principals
+success is claimed. Steps 2 and 3 remain unimplemented. The remaining Step 1
+analysis, including the owner-document receipt audit, was not completed after
+this boundary was identified; no BLOCKED-OWNER finding is made and no receipt
+was created or imitated.
+
+## Historical report (superseded scope blocker; prior-session evidence)
 
 Status: BLOCKED-PRODUCT. The requested operation set includes the other A5
 pre-principal ids, not only invitation issue and setup-complete. Implementing

@@ -922,6 +922,22 @@ subscription tier is granted by this runbook.
 
 ## 13. First-school administrator invitation, setup-complete acceptance and sign-in
 
+Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST):
+the non-boot PUBLICATION profile is limited to the exact-three baseline plus
+`identity.platform_administrator.invitation_issue` and setup-complete. Recovery
+start, recovery complete and `identity.principal.bind` remain unlisted and
+refused; section 13 does not call the separate accept route. This decision
+adds no catalogue entries, adapters or backend authority. Real-target owner
+steps in OWNER-SIGNING-SHEET-20261213.md are unchanged.
+
+Practice driver implementation is blocked at the installed admission-contract
+boundary: the runtime pins one non-bootstrap
+`profile-contract.json` and supplies it unchanged to served admission. Its exact
+scope cannot simultaneously be PUBLICATION and SCHOOL. See
+[the bounded investigation](../evidence/practice-publication-driver-20261215.md)
+for file/line causes and the executed scope-refusal regression. Do not weaken
+the scope check, widen the boot baseline, or replace activation with SQL.
+
 Use the invitation mechanism, not a second seed/operator SQL grant. Email is
 off at launch (owner ruling O10). The provisioning call's response carries no
 link, so with the in-app port the pending owner invitation it created is

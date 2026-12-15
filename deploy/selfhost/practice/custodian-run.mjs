@@ -16,6 +16,7 @@ const once = (source, before, after) => (source.split(before).length === 2 ? sou
 const served = /^PRACTICE_HTTP method=(GET|POST|PUT|PATCH|DELETE) path=(\/api\/v1\/[A-Za-z0-9/_-]+) status=(\d{3}) code=(\S*)$/;
 const errorCode = /^(?:none|[A-Z][A-Z0-9_]*(?:\.[A-Z][A-Z0-9_]*)*)$/;
 const fixedLines = new Set([
+  'FIRST_SCHOOL_SMOKE_MISSING',
   'PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none',
   'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
 ]);

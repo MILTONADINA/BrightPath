@@ -115,7 +115,7 @@ Use two terminals. Commands are in order, with no credential values:
    mode):
 
        cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
-       node deploy/selfhost/practice/custodian-run.mjs preflight publication cohort provision-onboard
+       node deploy/selfhost/practice/custodian-run.mjs preflight sections-12-14
 
    No `admit-artifact` here: a fresh production boot already admits the boot
    artifact, so a second admission is refused
@@ -146,9 +146,7 @@ Use two terminals. Commands are in order, with no credential values:
    exit 0 and produce the runner's fixed status line, in order:
 
        PRACTICE_CUSTODIAN_DRIVER action=preflight status=complete
-       PRACTICE_CUSTODIAN_DRIVER action=publication status=complete
-       PRACTICE_CUSTODIAN_DRIVER action=cohort status=complete
-       PRACTICE_CUSTODIAN_DRIVER action=provision-onboard status=complete
+       PRACTICE_CUSTODIAN_DRIVER action=sections-12-14 status=complete
 
    The runner exits 0 only after all requested actions finish. On any failure it
    prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stderr is
@@ -164,7 +162,48 @@ Use two terminals. Commands are in order, with no credential values:
 
 The recorded run: `docs/evidence/p2-production-mode-practice-run-20261127.md`.
 
-That historical served run is not repeatable under the amended rule. This target
+### From-zero SCHOOL ordering (CONTRACT-SCHOOL-BY-KIND)
+
+The legacy boot/refusal sequence above is not the from-zero product sequence.
+The from-zero root uses `--boot-policy v4 --profile-contract-set
+publication-school --serve true`, without placeholder tenant/school arguments.
+Keep its named, network-disabled `${project}-practice-signer` process alive;
+the original practice keys remain only in its memory. Wait for
+`PRACTICE_ROOT_SIGNER_READY private_material=memory_only` before install-root.
+The private root directory is mode 0700 and the local signer socket mode 0600.
+No private key file is written or read, including on the school subcommand.
+
+Order: preflight -> publication -> provision -> root school signing ->
+admit-profile -> change-cohort -> SCHOOL DISABLED -> STAGED -> invitation,
+setup and fresh administrator sign-in -> first-school smoke. The generated
+PUBLICATION stays at six operations. The installed contract pins PUBLICATION
+to its exact publication id and SCHOOL by kind, at most one entry per kind.
+The from-zero root emits neither a placeholder SCHOOL profile nor stand-in SQL.
+
+After provisioning, the driver executes inside the original signer container:
+
+    node /gen/gen-practice-release-root.mjs school --out /out/root --tenant <returned-tenant> --school <returned-leaf>
+
+Expected: `PRACTICE_SCHOOL_SIGNED scope=provisioned private_file_reads=none boot_policy=unchanged`.
+Public files are created under `root/schools/<returned-leaf>/`, including the
+signed SCHOOL profile, readable-intent WIDEN receipt, signed cohort-change
+document and exact canonical membership. The control driver refuses a different
+school before any school-control request. Every control act has a fresh readable
+intent and an independently elevated HTTP 200 read-back before the next act.
+New schools never reinstall boot policy: its bytes, digest and live baseline
+trust stay unchanged. A signer process lost before school signing cannot be
+replaced with new keys under the existing root; stop, do not read private files.
+
+After onboarding the driver invokes `first-school-smoke.mjs` if present.
+Otherwise it stops with the explicit `FIRST_SCHOOL_SMOKE_MISSING` line; this is
+not a completed acceptance run. The custodian forwards this fixed line without
+forwarding arbitrary child error text. Stop only the named signer container
+owned by the authorized later job when its signing work finishes. No command
+in this document authorizes touching an existing shared stack.
+
+The following historical limitation predates the installed operator-session
+source and the memory-only root signer above; it is not the current from-zero
+procedure. That historical served run is not repeatable under the amended rule. This target
 can still demonstrate boot installation/refusals, tenant-data-free liveness, and
 registered service refusals. It cannot prove served list-A reads or J01-J13, and
 it serves sign-in/refresh/logout only after an owner-receipted `ENABLED` baseline

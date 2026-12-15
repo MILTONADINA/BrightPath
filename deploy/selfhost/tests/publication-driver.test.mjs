@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { practiceFromZero } from '../practice/from-zero.mjs';
 import { publicationDriver } from '../practice/publication-driver.mjs';
 import { operatorInputs, practiceHeaders, totp } from '../practice/rehearsal.mjs';
 
 // Readable intent ids: the lookup step-up binds the intent id itself as its key.
 const id = (n) => `sha256:${String(n).padStart(64, '0')}`;
 const READABLE = /^sha256:[0-9a-f]{64}$/;
+const provisioned = { tenant_id: 'tenant-1', organization_ids: ['school-1'] };
+const membership = JSON.stringify([{ school_id: 'school-1', tenant_id: 'tenant-1' }]);
 
 function fixture(refuse = '', receipts = {}, defaults = false) {
   const events = [], states = new Map();
@@ -14,7 +18,10 @@ function fixture(refuse = '', receipts = {}, defaults = false) {
     'artifact-manifest.json': { body: {} },
     'baseline-profile.json': { body: { cohort: null } },
     'publication-profile.signed.json': { body: { cohort: null } },
-    'school-profile.signed.json': { body: { cohort: { cohort_id: 'school-1' } } },
+    'school-profile.signed.json': { body: { scope: { kind: 'SCHOOL', tenant_id: 'tenant-1', leaf_school_id: 'school-1' }, cohort: { cohort_id: 'school-1', revision: 1 } } },
+    'school-cohort-change.signed.json': { body: { target_key: 'target-1', cohort_id: 'school-1', expected_revision: 0, new_revision: 1,
+      membership_digest: `sha256:${createHash('sha256').update(membership).digest('hex')}` } },
+    'school-membership.json': membership,
     'publication-widen-stage.signed.json': { body: { intent_id: id('a1') } },
     'publication-widen-enable.signed.json': { body: { intent_id: id('a2') } },
     'school-widen.signed.json': { body: { intent_id: id('a3') } },
@@ -25,12 +32,12 @@ function fixture(refuse = '', receipts = {}, defaults = false) {
     events.push([method, path, body?.from, body?.to]);
     pending = null;
     if (body?.to === refuse) return { status: 403, json: { code: 'TEST_REFUSED' } };
-    if (method === 'GET') return { status: 200, json: { outcome: 'REPLAYED', state: states.get(path.split('/').pop()) } };
+    if (method === 'GET') return { status: refuse === 'READBACK' ? 503 : 200, json: { outcome: 'REPLAYED', state: states.get(path.split('/').pop()) } };
     // As the backend audits it: a profile admission is DISABLED, only an artifact admission is ADMITTED.
     states.set(body.intent_id, body.to ?? (path.endsWith('/manifests/admit-artifact') ? 'ADMITTED' : 'DISABLED'));
-    return { status: body.to ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
+    return { status: body.to || path.endsWith('/cohorts/changes') ? 200 : 201, json: { outcome: body.to ? 'COMMITTED' : 'ADMITTED', state: body.to } };
   } };
-  const driver = publicationDriver({ operator, actor: 'actor-1', document: name => JSON.stringify(documents[name]),
+  const driver = publicationDriver({ operator, actor: 'actor-1', document: name => typeof documents[name] === 'string' ? documents[name] : JSON.stringify(documents[name]),
     ...(defaults ? {} : { intent: () => id(++next) }),
     bind: async (kind, body) => kind === 'manifest-identity' ? { target_key: 'target-1', manifest_digest: 'digest-1' } : { idempotency_key: body.intent_id, evidence_digest: 'evidence-1' },
     elevate: async (purpose, operation, binding) => {
@@ -46,12 +53,12 @@ function fixture(refuse = '', receipts = {}, defaults = false) {
 test('INV-SEC-265 driver promotes PUBLICATION, terminalizes old baseline and leaves SCHOOL STAGED with fresh proofs and served readbacks', async () => {
   const f = fixture();
   await f.driver.publication();
-  await f.driver.cohort();
+  await f.driver.cohort(provisioned);
   assert.deepEqual(f.events.filter(e => e[0] === 'POST').map(e => e.slice(2)), [
     [undefined, undefined], ['DISABLED', 'STAGED'], ['ENABLED', 'REVOKED'], ['STAGED', 'ENABLED'],
-    [undefined, undefined], ['DISABLED', 'STAGED'],
+    [undefined, undefined], [undefined, undefined], ['DISABLED', 'STAGED'],
   ]);
-  assert.equal(f.events.filter(e => e[0] === 'GET').length, 6);
+  assert.equal(f.events.filter(e => e[0] === 'GET').length, 7);
   assert.ok(f.events.every(e => e[1].startsWith('/api/v1/release-authority/')));
 });
 
@@ -85,9 +92,9 @@ test('INV-SEC-265 recovery uses the distinct served route and a separately eleva
 test('INV-SEC-265 every intent the driver mints or reads from a receipt is readable: a lookup step-up binds it as its sha256 key', async () => {
   const f = fixture('', {}, true);
   await f.driver.publication();
-  await f.driver.cohort();
+  await f.driver.cohort(provisioned);
   const reads = f.events.filter(e => e[0] === 'GET').map(e => e[1].split('/').pop());
-  assert.equal(reads.length, 6);
+  assert.equal(reads.length, 7);
   assert.ok(reads.every(r => READABLE.test(r)), reads.join(','));
 });
 
@@ -133,4 +140,39 @@ test('INV-SEC-265 driver requires injected operator inputs rather than reading p
   assert.equal(operatorInputs(env).PASSWORD, 'test-1');
   assert.throws(() => totp('test-key-1', 0), /PRACTICE_TOTP_ENCODING_INVALID/);
   assert.match(totp('AAAA', 0), /^\d{6}$/);
+});
+
+test('INV-SEC-265 scope mismatch is refused before any request', async () => {
+  const f = fixture();
+  await assert.rejects(f.driver.cohort({ ...provisioned, organization_ids: ['school-2'] }), /PRACTICE_PROVISION_SCOPE_MISMATCH/);
+  assert.equal(f.events.length, 0);
+});
+
+test('INV-SEC-265 different school cohort membership is refused before any request', async () => {
+  const f = fixture('', { 'school-membership.json': JSON.stringify([{ tenant_id: 'tenant-1', school_id: 'school-2' }]) });
+  await assert.rejects(f.driver.cohort(provisioned), /PRACTICE_COHORT_SCOPE_MISMATCH/);
+  assert.equal(f.events.length, 0);
+});
+
+test('INV-SEC-265 readback failure stops before the next act', async () => {
+  const f = fixture('READBACK');
+  await assert.rejects(f.driver.cohort(provisioned), /PRACTICE_SERVED_REFUSAL status=503/);
+  assert.deepEqual(f.events.map(e => e[0]), ['POST', 'GET']);
+});
+
+test('INV-SEC-265 receipt intent reuse stops before the repeated transition', async () => {
+  const f = fixture('', { 'school-widen.signed.json': { body: { intent_id: id('a1') } } });
+  await f.driver.publication();
+  await assert.rejects(f.driver.cohort(provisioned), /PRACTICE_INTENT_REUSED/);
+  assert.equal(f.events.at(-1)[0], 'GET');
+  assert.equal(f.events.filter(e => e[3] === 'STAGED').length, 1);
+});
+
+test('INV-SEC-265 from-zero order signs after provision and invites after cohort staging', async () => {
+  const events = [];
+  const stages = Object.fromEntries(['preflight', 'publication', 'provision', 'school', 'cohort', 'onboarding', 'smoke'].map(name =>
+    [name, async value => { events.push(name); if (['school', 'cohort', 'onboarding'].includes(name)) assert.equal(value, provisioned); return provisioned; }]));
+  await practiceFromZero(stages);
+  assert.deepEqual(events, ['preflight', 'publication', 'provision', 'school', 'cohort', 'onboarding', 'smoke']);
+  await assert.rejects(practiceFromZero({ ...stages, smoke: undefined }), /^Error: FIRST_SCHOOL_SMOKE_MISSING$/);
 });

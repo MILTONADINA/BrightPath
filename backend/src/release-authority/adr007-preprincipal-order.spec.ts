@@ -98,6 +98,7 @@ function baseline(
 function fakeStore(
   baselines: { row: Row; stored: Stored }[],
   revoked: string[] = [],
+  cohortRevision = 1,
 ) {
   const cohort: Row = {
     manifest_digest: COHORT,
@@ -195,6 +196,12 @@ function fakeStore(
     release_authority_key_revocations: {
       findMany: async () => revoked.map((key_id) => ({ key_id })),
     },
+    release_authority_cohort_revisions: {
+      findFirst: async () => ({ revision: cohortRevision }),
+    },
+    release_authority_cohort_assignments: {
+      findMany: async () => [{ tenant_id: 'tenant-1', school_id: null }],
+    },
     release_authority_audit: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
         const row = { ...data, id: `a${db.audit.length + 1}` };
@@ -232,6 +239,15 @@ const stage = (extra: Partial<TransitionRequest> = {}): TransitionRequest => ({
     intent_id: 'intent-stage-pilot',
   }),
   ...extra,
+});
+
+it('INV-SEC-265 stale signed cohort revision cannot stage', async () => {
+  const { store, db } = fakeStore([baseline('ENABLED')], [], 2);
+  expect(await store.transition(stage(), POLICY)).toEqual({
+    outcome: 'REFUSED',
+    code: 'TAGGED_SCOPE_MISMATCH',
+  });
+  expect(db.audit).toHaveLength(0);
 });
 
 describe('T3 (iii) a cohort goes DISABLED -> STAGED only while its target baseline is ENABLED', () => {

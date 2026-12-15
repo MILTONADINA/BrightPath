@@ -2481,6 +2481,8 @@ node_test_floor 'optional edge runtime profile: off by default, internal network
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
 [ $? -ne 0 ] && fail=1
+node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
+[ $? -ne 0 ] && fail=1
 node_test_floor 'private bucket bootstrap and portable data preflight (INV-STORAGE-030, INV-STORAGE-050)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 25
 [ $? -ne 0 ] && fail=1
 node scripts/run-file-bucket-bootstrap-proof.mjs
@@ -2921,6 +2923,9 @@ node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
   scripts/unzipper-reachability.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
+  scripts/dependency-advisory-floors.test.mjs 3
 [ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then

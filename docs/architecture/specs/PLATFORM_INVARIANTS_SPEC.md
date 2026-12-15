@@ -11834,18 +11834,24 @@ treated as proof of extraction containment: direct unzipper module access
 (including extraction subpaths) in application source MUST remain forbidden.
 Spreadsheet consumers use the in-memory ExcelJS Workbook API. Any future
 extract-to-disk boundary requires a separate containment review and tests.
+A HIGH or CRITICAL advisory that the production audit does not report (raised
+by another scanner) MUST be held by a committed lockfile version floor that
+fails on any resolved release below the fixed version, in packages and
+snapshots alike; an absent package passes.
 
 **Falsified by:** an exception whose `expires_at` has passed while the gate
 passes; a GHSA in `pnpm.auditConfig.ignoreGhsas` with no register entry while
 the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
-the threshold because its case was not normalised.
+the threshold because its case was not normalised; a lockfile that
+resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
+the gate passes.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 
@@ -11970,6 +11976,53 @@ vocabulary together; a pin change requires a recorded no-weakening comparison
 against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`.
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
+
+### INV-SEC-264 — Every shipped Node runtime image MUST carry no package-manager toolchain
+
+NEW-CLAUSE (SEC-125, 2026-12-15).
+
+**Applies to:** every shipped Node runtime image:
+`backend/Dockerfile`, `backend/Dockerfile.selfhost`,
+`deploy/selfhost/provider-edge/Dockerfile` and root `Dockerfile`.
+
+**Normative:** Every tracked path matching `(^|/)Dockerfile[^/]*$`, excluding
+`*.dockerignore`, MUST have exactly one closed classification in
+`scripts/check-runtime-toolchain.mjs`: CHECKED for shipped Node runtime images,
+or EXEMPT with a one-line reason for non-Node or non-shipped images. The closed
+EXEMPT list is `apps/portal/Dockerfile` (nginx final stage; build-only Node),
+`apps/portal/Dockerfile.e2e` (test-only) and `scripts/ops/runner/Dockerfile`
+(CI-only, never shipped). An unclassified path MUST fail with its path.
+For every CHECKED image, every external build stage MUST use the approved digest-pinned
+Node 24 Alpine base carrying the BusyBox and OpenSSL advisory fixes recorded
+in the SEC-125 image evidence. The final runtime stage MUST remove the bundled npm, npx,
+corepack and yarn toolchain, including their module directories, `/opt/yarn*`
+and bin links (including yarnpkg and corepack pnpm/pnpx shims), after the last
+package-manager use. No subsequent filesystem-changing or execution-environment
+instruction may restore or expose a package manager. Runtime server, scheduler,
+bootstrap and diagnostic invocations MUST use Node directly, not a package
+manager. Builder stages may retain their installation toolchain.
+
+**Falsified by:** An unclassified tracked Dockerfile; a CHECKED image on any
+unapproved external base (including an unpinned or Node 20 base); missing or incomplete
+final-stage removal; removal only in a builder stage; a subsequent install,
+copy, trigger or environment change; a runtime image with a discoverable npm,
+npx, corepack or yarn executable or remaining bundled toolchain directory.
+
+**Why:** The node base image ships its own npm, npx, corepack and yarn, with
+their own bundled dependencies. An unfiltered image scan for SEC-125 found
+HIGH advisories in those bundled toolchains and in the base OS packages of
+images the application never needs at runtime, so every shipped image carried
+vulnerable code that no lockfile or dependency floor can patch. Removing the
+toolchain from the final stage and pinning a fixed base removes that code
+instead of muting it. The built-image verification and the unmuted
+HIGH/CRITICAL scan results are recorded in
+`docs/evidence/sec125-runtime-npm-20261215.md`; the static gate below is not
+an image vulnerability scan or a production-release receipt.
+
+**Enforced by:** gate `[71]`, the nineteen-test `node_test_floor` on
+`scripts/runtime-toolchain.test.mjs` and its production parser
+`scripts/check-runtime-toolchain.mjs`. Hostile fixtures remove each path,
+forge cleanup with comments/echo, restore files after cleanup and mutate bases.
 
 ### INV-SEC-087 — A container MUST run unprivileged and publish only on loopback unless a recorded exception says why
 

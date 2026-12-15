@@ -1,5 +1,6 @@
 // Offline, in-memory source mutations: no production/test file is rewritten.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const testFile = 'deploy/selfhost/tests/custodian-run.test.mjs';
 const mutations = [
@@ -18,6 +19,10 @@ const mutations = [
     'cwd: pinned.cwd, env: { ...env, ...childEnv }', 'account factor verification grant readback'],
   ['action', 'custodian-run.mjs', '    if (!requested.length || requested.some(a => !actions.includes(a))) refused();',
     '', 'invalid action and unavailable'],
+  ['evidence', 'custodian-run.mjs', "      for (const line of evidenceLines(driver.stdout, names.map(n => account[n]))) t.out(line);",
+    "      for (const line of String(driver.stdout).split('\\n')) t.out(line);", 'driver evidence forwards only'],
+  ['once', 'custodian-run.mjs', "const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());",
+    "const once = (source, before, after) => source.replace(before, after);", 'rewrite refuses when a target'],
 ];
 let failed = false;
 for (const [id, file, before, after, title] of mutations) {
@@ -40,5 +45,7 @@ const restored = spawnSync(process.execPath, ['--test', '--test-concurrency=1', 
 const passing = /(?:ℹ |# )pass (\d+)/.exec(restored.stdout)?.[1];
 const failing = /(?:ℹ |# )fail (\d+)/.exec(restored.stdout)?.[1];
 console.log(`RESTORED custodian-run exit=${restored.status} pass=${passing ?? 'unknown'} fail=${failing ?? 'unknown'}`);
-if (restored.status !== 0 || passing !== '7' || failing !== '0') failed = true;
+// Every declared test must pass; gate [71]'s floor separately stops the declared set from shrinking.
+const declared = String((readFileSync(testFile, 'utf8').match(/^test\(/gm) ?? []).length);
+if (restored.status !== 0 || passing !== declared || failing !== '0') failed = true;
 process.exitCode = failed ? 1 : 0;

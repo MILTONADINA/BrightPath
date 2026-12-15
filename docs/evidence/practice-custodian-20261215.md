@@ -88,3 +88,36 @@ Final proof output:
     RESTORED custodian-run exit=0 pass=7 fail=0
 
 No acceptance floor, baseline, ratchet or existing assertion was reduced.
+
+## CTO review (02:35 CST, 2026-12-15)
+
+The dispatcher's REJECT came from its mutation re-check reading the harness's
+exit 0 as "no failure"; rerun by the CTO, every mutant failed its targeted test
+(exit 1, fail 1) and the restored suite passed. Two changes were made in review:
+
+- Served-request evidence: the runner discarded all driver stdout, which would
+  leave the live rehearsal without its served-request ledger. It now forwards
+  only the frozen driver's three fixed evidence shapes (every driver path is a
+  route plus record ids; tokens and passwords travel in bodies), drops any
+  matching line that contains an operator input, and still never forwards
+  stderr or exception text. INV-SEC-266 now states exactly this.
+- Frozen source rewrite: the two `.replace` calls on the hosted grant CLI now
+  refuse unless each target occurs exactly once, instead of silently doing nothing.
+
+Two tests and two mutants were added; the gate [71] floor rose from 7 to 9 and
+the harness compares against the declared test count.
+
+    node --test --test-concurrency=2 deploy/selfhost/tests/custodian-run.test.mjs deploy/selfhost/tests/publication-driver.test.mjs deploy/selfhost/tests/image-pins.test.mjs
+
+Exit 0; tests 24, pass 24, fail 0.
+
+    node deploy/selfhost/practice/custodian-mutation-proof.mjs
+
+Exit 0; 10 of 10 mutants EXPECTED_FAILURE (adds "evidence": forward every
+driver line -> "driver evidence forwards only"; "once": unchecked rewrite ->
+"rewrite refuses when a target"); RESTORED custodian-run exit=0 pass=9 fail=0.
+
+    node scripts/check-spec-traceability.mjs
+
+Exit 0; PASS (520 clauses, 518 justified).
+

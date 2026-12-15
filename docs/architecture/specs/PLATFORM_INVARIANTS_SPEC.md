@@ -10038,12 +10038,19 @@ canonical hosted grant, and read back the bound web-session factor reference
 before spawning rehearsal. The run directory, cwd and compose project MUST be
 derived from the frozen rehearsal's scope constants. Any missing, refused or
 uncertain step MUST stop with a fixed refusal code, without retrying under a
-new identity or intent. Child output and exception text MUST NOT be forwarded.
+new identity or intent. Exception text and child stderr MUST NOT be forwarded;
+child stdout is forwarded only as the frozen driver's three fixed evidence
+shapes (served request method, query-free path, status and code; preflight;
+onboarding), and a matching line that contains any operator input is dropped.
+A frozen source the runner rewrites MUST contain each rewrite target exactly once.
 
 **Falsified by:** a generated input or stack secret in spawn argv, a filesystem
 write or captured stdout/stderr; spawning rehearsal after a missing/refused step;
 using a foreign project/run/cwd; granting before factor verification; or passing
-anything other than the five named operator inputs to the rehearsal environment.
+anything other than the five named operator inputs to the rehearsal environment;
+forwarding a child line outside the three evidence shapes, a path with a query
+string, or a line carrying an operator input; or rewriting a frozen source whose
+target is absent or repeated.
 
 **Why:** `docs/evidence/practice-publication-driver-20261215.md` records
 PRACTICE_OPERATOR_INPUTS_MISSING and prohibits reading the old private capture.

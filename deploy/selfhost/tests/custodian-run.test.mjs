@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
-import { custodianRun, scope } from '../practice/custodian-run.mjs';
+import { custodianRun, scope, evidenceLines } from '../practice/custodian-run.mjs';
 import { createOperator } from '../practice/custodian-stack.mjs';
 
 function fixture({ refused = '', missing = '' } = {}) {
@@ -179,4 +179,43 @@ test('INV-SEC-266 invalid action and unavailable stack settings fail closed with
   assert.equal(await custodianRun(['not-an-action'], f.transport), 1);
   assert.equal(f.spawns.length, 0);
   await assert.rejects(createOperator({ http: () => assert.fail('no http allowed') }, {}, () => assert.fail('no grant allowed')), /PRACTICE_CUSTODIAN_REFUSED/);
+});
+
+test('INV-SEC-266 driver evidence forwards only the fixed served-request shapes without inputs', async () => {
+  const f = fixture();
+  const inner = f.transport.spawn;
+  f.transport.spawn = async (cmd, argv, options) => {
+    const r = await inner(cmd, argv, options);
+    if (cmd === 'docker') return r;
+    const password = options.env.BP_PRACTICE_OPERATOR_PASSWORD, subject = options.env.BP_PRACTICE_OPERATOR_SUBJECT;
+    return { ...r, stdout: [
+      'PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none',
+      'PRACTICE_HTTP method=GET path=/api/v1/auth/web-session/status?token=test-token-9 status=200 code=none',
+      `PRACTICE_HTTP method=GET path=/api/v1/platform/grants/${subject} status=200 code=none`,
+      `PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/login status=401 code=${password}`,
+      'Error: test-key-1',
+      'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
+    ].join('\n') };
+  };
+  assert.equal(await run(f), 0);
+  const forwarded = f.outputs.filter(line => line.startsWith('PRACTICE_HTTP') || line.startsWith('PRACTICE_ONBOARDING'));
+  assert.deepEqual(forwarded, [
+    'PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none',
+    'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
+  ]);
+  assert.ok(f.outputs.every(line => safe(line, f) && !line.includes('test-token-9')));
+  assert.deepEqual(evidenceLines('PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none\nx', []),
+    ['PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none']);
+});
+
+test('INV-SEC-266 frozen grant source rewrite refuses when a target is not exactly once', async () => {
+  const f = fixture();
+  const read = f.transport.read;
+  f.transport.read = path => {
+    const text = read(path);
+    return String(path).endsWith('bootstrap-hosted-operator.mjs') ? text.split('createRequire(import.meta.url)').join('createRequire(other)') : text;
+  };
+  assert.equal(await run(f), 1);
+  assert.equal(f.spawns.length, 0);
+  assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
 });

@@ -7,6 +7,19 @@ import { createInterface } from 'node:readline/promises';
 export const names = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'];
 const actions = ['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'];
 const refused = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
+// Rewrite a frozen source only when the exact target occurs once; otherwise refuse.
+const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());
+// The frozen driver's three evidence shapes. Paths carry route segments and record ids only (no query string);
+// a line that matches a shape but contains any operator input is still dropped.
+const evidence = [
+  /^PRACTICE_HTTP method=(?:GET|POST|PUT|PATCH|DELETE) path=\/api\/v1\/[A-Za-z0-9/_-]+ status=\d{3} code=[A-Za-z0-9_.-]+$/,
+  /^PRACTICE_DRIVER_PREFLIGHT inputs=present private_file_reads=none$/,
+  /^PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified$/,
+];
+export function evidenceLines(stdout, values) {
+  return String(stdout ?? '').split('\n')
+    .filter(line => evidence.some(shape => shape.test(line)) && !values.some(value => value && line.includes(value)));
+}
 export function scope(source) {
   const project = /^const project = '([^']+)';$/m.exec(source)?.[1];
   const run = /^const allowedRun = '([^']+)';$/m.exec(source)?.[1];
@@ -37,9 +50,9 @@ export async function custodianRun(requested, t = nativeTransport(), env = proce
     // Static source only, never private captures or env files. The runtime image
     // has dist + pg but no scripts; send the frozen CLI modules through stdin.
     const factorSource = t.read(new URL('../../../backend/scripts/bootstrap-hosted-factor.mjs', import.meta.url));
-    const grantSource = t.read(new URL('../../../backend/scripts/bootstrap-hosted-operator.mjs', import.meta.url))
-      .replace("createRequire(import.meta.url)", "createRequire('/app/package.json')")
-      .replace("'./bootstrap-hosted-factor.mjs'", JSON.stringify(moduleUrl(factorSource)));
+    const grantSource = once(once(t.read(new URL('../../../backend/scripts/bootstrap-hosted-operator.mjs', import.meta.url)),
+      "createRequire(import.meta.url)", "createRequire('/app/package.json')"),
+      "'./bootstrap-hosted-factor.mjs'", JSON.stringify(moduleUrl(factorSource)));
     const helper = t.read(new URL('./custodian-stack.mjs', import.meta.url));
     const program = `let raw='';for await(const b of process.stdin)raw+=b;
 try {
@@ -70,7 +83,9 @@ try {
     for (const action of requested) {
       const driver = await t.spawn('node', ['deploy/selfhost/practice/rehearsal.mjs', pinned.run, action], {
         cwd: pinned.cwd, env: childEnv });
-      // Child output is untrusted. Never forward it, including failures.
+      // Child output is untrusted: only the fixed evidence shapes pass, before the status check so a
+      // refused step still shows which served request failed. stderr is never forwarded.
+      for (const line of evidenceLines(driver.stdout, names.map(n => account[n]))) t.out(line);
       if (driver.status !== 0) refused();
       t.out(`PRACTICE_CUSTODIAN_DRIVER action=${action} status=complete`);
     }

@@ -140,11 +140,16 @@ Use two terminals. Commands are in order, with no credential values:
        PRACTICE_CUSTODIAN_DRIVER action=provision-onboard status=complete
 
    The runner exits 0 only after all requested actions finish. On any failure it
-   prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stdout and
-   stderr are captured, never forwarded; the canonical hosted success messages
-   are checked inside the stack, not printed with their IDs. These fixed status
-   lines are not a substitute for the later job's served-request acceptance
-   evidence, public SCHOOL scope matching, or the remaining section-14 smoke.
+   prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stderr is
+   never forwarded. Of the driver's stdout only its three fixed evidence shapes
+   pass through, before the status check, so a refused step still shows the
+   served request that failed: `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
+   (query-free path), `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
+   a matching line that contains any operator input is dropped. The canonical
+   hosted success messages are checked inside the stack, not printed with their
+   IDs. The forwarded PRACTICE_HTTP lines are the served-request ledger for the
+   later job's acceptance evidence; they do not replace public SCHOOL scope
+   matching or the remaining section-14 smoke.
 
 The recorded run: `docs/evidence/p2-production-mode-practice-run-20261127.md`.
 

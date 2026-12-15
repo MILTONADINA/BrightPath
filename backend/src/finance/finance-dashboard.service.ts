@@ -158,11 +158,29 @@ export class FinanceDashboardService {
   }
 
   /** The organization (school_id) of a user within the caller's tenant. */
-  async getUserOrganization(callerId: string, targetUserId: string) {
+  async getUserOrganization(
+    callerId: string,
+    targetUserId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(callerId);
     if (!t) return { organizationId: null };
     const target = await this.prisma.profiles.findFirst({
-      where: { id: targetUserId, tenant_id: t },
+      where: {
+        id: targetUserId,
+        tenant_id: t,
+        // Both columns reference organizations.id during expand/contract.
+        // Do not disclose a stale legacy school outside the route's scope.
+        ...(actorScope?.tenantWide
+          ? {}
+          : {
+              school_id: { in: actorScope?.organizationIds ?? [] },
+              OR: [
+                { organization_id: null },
+                { organization_id: { in: actorScope?.organizationIds ?? [] } },
+              ],
+            }),
+      },
       select: { school_id: true },
     });
     return { organizationId: target?.school_id ?? null };

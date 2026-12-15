@@ -2540,6 +2540,14 @@ grant read, is not reported. The eight occurrences that predate the check are
 exact identities in `scripts/tenancy-invariants-baseline.json`, which may only
 shrink: a new one fails.
 
+Tenant-wide feature-flag override creation, update and deletion MUST require
+tenant-wide authority from a route-authorizing role row. School-scoped admin
+authority MUST NOT mutate a tenant-wide override, including through an alias
+route; an unrelated tenant-wide role MUST NOT donate scope. Missing scope
+MUST refuse before an effect. The HTTP attack and preservation tests in
+`backend/src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts` enforce
+this at gate `[91]`, including the organization feature-flag sibling routes.
+
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
 
 **Applies to:** backend, portal, flutter
@@ -3257,6 +3265,16 @@ another module is not covered until its spec is added to this list. The caller-k
 (`POST /auth/roles/permissions/check`) is outside the swept set;
 `backend/src/auth/roles-permissions-tenant-grant.spec.ts` proves it discloses no
 other user's global grant.
+
+Profile school-id reads in finance MUST predicate the target profile's tenant
+and the route-authorizing school scope in the database query. During the
+profile column transition, both a returned legacy `school_id` and any non-null
+canonical `organization_id` MUST be within that scope. Missing scope MUST
+match no profile; hidden, foreign and absent profiles MUST share the existing
+null organization response. Explicit tenant-wide authority retains same-tenant
+reads. Gate `[91]` runs
+`backend/src/finance/finance-user-organization.SEC-115.http.spec.ts` through the
+real controller, role guard and service with predicate-evaluating persistence.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures
 

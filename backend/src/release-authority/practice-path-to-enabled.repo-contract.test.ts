@@ -38,7 +38,11 @@ import {
   canonicalJson,
   sha256Digest,
 } from './release-authority-canonical.helper';
-import { ownerReceipt } from './testing/release-authority.fixtures';
+import {
+  ownerReceipt,
+  signEnvelope,
+} from './testing/release-authority.fixtures';
+import { COHORT_CHANGE_SCHEMA } from './release-authority-control-document.helper';
 import {
   generatePractice,
   type GeneratedPractice,
@@ -57,6 +61,7 @@ describe('practice target: DISABLED -> ENABLED baseline, then a cohort DISABLED 
   let p: GeneratedPractice;
   let control: ReleaseAuthorityControlService;
   let contract: ProfileAdmissionContract;
+  let cohortContract: ProfileAdmissionContract;
   let current: TransitionRequest | null = null;
   let baselineDigest = '';
   let cohortDigest = '';
@@ -85,7 +90,8 @@ describe('practice target: DISABLED -> ENABLED baseline, then a cohort DISABLED 
       target: p.policy.deployment_targets[0],
       catalogue_digest: p.catalogue_digest,
       catalogue_ids: new Set<string>(),
-      profile_contract: contract,
+      profile_contract:
+        current?.manifest_digest === cohortDigest ? cohortContract : contract,
       now: new Date(),
     }),
   };
@@ -184,7 +190,7 @@ describe('practice target: DISABLED -> ENABLED baseline, then a cohort DISABLED 
       cohort: { cohort_id: 'practice-cohort', revision: 1 },
       scope: { kind: 'SCHOOL', tenant_id: TENANT, leaf_school_id: SCHOOL },
     };
-    const cohortContract: ProfileAdmissionContract = {
+    cohortContract = {
       ...p.baseline_contract,
       scope: cohort.scope,
     };
@@ -287,6 +293,40 @@ describe('practice target: DISABLED -> ENABLED baseline, then a cohort DISABLED 
   });
 
   it('stages the cohort now that the baseline is ENABLED', async () => {
+    await db.prisma
+      .$executeRaw`INSERT INTO public.tenants (id) VALUES (${TENANT}::uuid)`;
+    await db.prisma
+      .$executeRaw`INSERT INTO public.organizations (id) VALUES (${SCHOOL}::uuid)`;
+    const membership = canonicalJson([
+      { tenant_id: TENANT, school_id: SCHOOL },
+    ]);
+    const change = signEnvelope(
+      {
+        schema: COHORT_CHANGE_SCHEMA,
+        target_key: p.target_key,
+        cohort_id: 'practice-cohort',
+        expected_revision: 0,
+        new_revision: 1,
+        membership_digest: sha256Digest(membership),
+      },
+      [p.root],
+    );
+    expect(
+      await new ReleaseAuthorityControlStore(db.prisma).changeCohort(
+        change,
+        membership,
+        {
+          policy: p.policy,
+          policy_digest: p.policy_digest,
+          target: p.policy.deployment_targets[0],
+          catalogue_digest: p.catalogue_digest,
+          catalogue_ids: new Set(Object.keys(contract.operation_dependencies)),
+          profile_contract: cohortContract,
+          now: new Date(),
+        },
+        ACTOR,
+      ),
+    ).toMatchObject({ outcome: 'COMMITTED', revision: 1 });
     expect(await move(cohortDigest, 'DISABLED', 'STAGED', 1, {})).toMatchObject(
       committed('STAGED'),
     );

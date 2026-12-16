@@ -600,6 +600,8 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
         'release.authority.admit_profile',
         'release.authority.transition',
         'release.authority.recover',
+        // Amendment 7: mapping the v4 cohort control does not admit it here.
+        'release.authority.change_cohort',
         'release.authority.lookup',
       ]);
       const res = await request(app.getHttpServer())

@@ -348,7 +348,12 @@ describe('INV-AUTHZ-160 production-mode closed control-plane admission (P10)', (
       RELEASE_CATALOGUE_ENTRIES.filter(isControlPlaneExecution).map(
         (entry) => `backend:${entry.binding}`,
       ),
-    ).toEqual(operations);
+    ).toEqual([
+      ...operations.slice(0, 4),
+      // Amendment 7: mapped v4-only cohort control, not admitted by v2.
+      'backend:POST /api/v1/release-authority/cohorts/changes',
+      ...operations.slice(4),
+    ]);
     const changes: Partial<CatalogueEntry>[] = [
       { operation_class: 'PROVIDER_CALLBACK' },
       { operation_class: 'FILE_BYTE_CONTROL' },

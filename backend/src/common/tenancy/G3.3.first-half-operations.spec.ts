@@ -682,9 +682,10 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // OWNER-INVITE-002 + A5 setup make N=148: one more existing guard-decided
     // binding enters the first half; neither new publication binding is exempted.
     // Combined SEC-090/092 landing makes N=149; floor(N/2) stays 74.
-    // SEC-127 adds three proven session bindings: N=152, 61 decided ids;
+    // Merged cohort, learner, year and SEC-127 bindings: measured N=155,
+    // 77 first-half ids = 62 guard-decided + the unchanged 15 NOT_PROVEN;
     // declaration-order boundary is finance.credit.request, no exception added.
-    expect(GUARD_IDS.length).toBe(61);
+    expect(GUARD_IDS.length).toBe(62);
     expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(

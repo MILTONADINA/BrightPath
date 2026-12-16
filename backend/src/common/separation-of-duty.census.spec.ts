@@ -230,6 +230,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.supersede',
   'academic.subject.archive',
   'academic.subject.in_force',
+  // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
+  'learner.onboard.create',
   'academic.cohort.publish',
   'academic.cohort.supersede',
   'academic.assignment.assign',

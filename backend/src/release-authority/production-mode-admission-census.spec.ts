@@ -492,6 +492,20 @@ function classify(
       citation: CONTROL_PLANE_CLAUSE,
       refusal_site: CONTROL_PLANE_SITE,
     };
+  // Amendment 7 §Closed policy version: only verified v4 names this bound
+  // control. This fixture's v1 policy cannot admit it through a user profile.
+  if (
+    reason === 'NOT_ENABLED' &&
+    entry.catalogue_operation_id === 'release.authority.change_cohort' &&
+    entry.binding === 'POST /api/v1/release-authority/cohorts/changes'
+  )
+    return {
+      classification: 'DESIGNED' as const,
+      citation:
+        'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:13-20 (Closed policy version); :24-30 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)',
+      refusal_site:
+        'backend/src/release-authority/release-authority-decision.helper.ts:84-92',
+    };
   if (channel === 'BEARER')
     return {
       classification: 'DESIGNED' as const,

@@ -230,7 +230,6 @@ describe('G3.6 release catalogue route census', () => {
       'BP-AUDIT-WRITE-001',
       'BP-AUDIT-SEARCH-001',
       'BP-OPS-SIGNAL-001',
-      'BP-LEARNER-ONBOARD-001',
       'BP-LEARNER-ONBOARD-BATCH-001',
 
       'BP-SESSION-ELEVATE-001',

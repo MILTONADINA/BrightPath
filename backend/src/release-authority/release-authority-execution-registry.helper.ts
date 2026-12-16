@@ -8,6 +8,7 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { nativeExecutionPermitted } from './native-execution-policy.helper';
+import { resolveBffSessionExecution } from './release-authority-bff-session-execution.helper';
 import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
@@ -39,14 +40,15 @@ import {
 } from './release-authority.types';
 
 /**
- * Business HTTP, the original three pre-principal ids, dormant A5 setup and
- * the exact OWNER-INVITE-002 publication operation plus the six exact v2
+ * Business HTTP, cookie-only authentication BFF, the original three
+ * pre-principal ids, dormant A5 setup and the exact OWNER-INVITE-002
+ * publication operation plus the six exact v2
  * control-plane bindings are modelled here. None is enabled by a definition.
  * Every other public, pre-principal, callback, byte,
  * job and control-plane operation still needs its own installed adapter.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
-  new Set(['BUSINESS_HTTP']);
+  new Set(['BUSINESS_HTTP', 'AUTHENTICATION_BFF']);
 
 /** Catalogue scope kinds this boundary can represent without widening. */
 function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
@@ -360,16 +362,21 @@ export function buildExecutionRegistry(
         scope_kind: scopeKind,
         authentication: 'USER',
         dependencies,
-        resolve: (input: object) =>
-          Promise.resolve(
+        resolve: (input: object) => {
+          const resolveAttested = () =>
             resolveAttestedHttpIdentity(
               scopeKind,
               input,
               executionOperationId(entry.binding),
               controller.metatype,
               handler,
-            ),
-          ),
+            );
+          return Promise.resolve(
+            entry.operation_class === 'AUTHENTICATION_BFF'
+              ? resolveBffSessionExecution(input, resolveAttested)
+              : resolveAttested(),
+          );
+        },
       });
     }
   }

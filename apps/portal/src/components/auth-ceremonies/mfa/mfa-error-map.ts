@@ -8,7 +8,7 @@
  */
 import { MFA_MESSAGES, type MfaErrorKind } from './mfa-messages';
 
-export type MfaAction = 'enroll' | 'challenge' | 'replace' | 'remove';
+export type MfaAction = 'enroll' | 'verify' | 'challenge' | 'replace' | 'remove';
 
 export interface MfaCeremonyError {
   kind: MfaErrorKind;
@@ -57,7 +57,7 @@ function kindFor(action: MfaAction, code: string | null): MfaErrorKind {
   // The BFF answers a wrong or replayed code with AUTH.MFA.VERIFICATION_FAILED
   // (bff-ceremonies-client maps the same code to code_invalid).
   if (code === 'AUTH.CEREMONY.REFUSED' || code === 'AUTH.MFA.VERIFICATION_FAILED')
-    return action === 'challenge' ? 'code-rejected' : 'generic';
+    return action === 'challenge' || action === 'verify' ? 'code-rejected' : 'generic';
   return BY_CODE[code] ?? 'generic';
 }
 

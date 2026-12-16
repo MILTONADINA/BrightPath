@@ -170,6 +170,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_elevate',
   'auth.bff.web_session_mfa_challenge',
   'auth.bff.web_session_mfa_verify',
+  // SEC-127: self-service factor custody; no distinct second principal.
+  'auth.bff.web_session_mfa_factors',
+  'auth.bff.web_session_mfa_enroll',
+  'auth.bff.web_session_mfa_replace',
   'platform.tenant.provision',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',

@@ -278,13 +278,13 @@ describe('IdentityStep', () => {
     await verifyAuthenticator('Work phone');
     expect(onNext).not.toHaveBeenCalled();
     await verifyAuthenticator('Backup phone');
-    expect(bffMfaTransport.challenge).toHaveBeenNthCalledWith(1, 'factor-1', '123456', expect.any(String));
-    expect(bffMfaTransport.challenge).toHaveBeenNthCalledWith(2, 'factor-2', '123456', expect.any(String));
+    expect(bffMfaTransport.verify).toHaveBeenNthCalledWith(1, 'factor-1', '123456', expect.any(String));
+    expect(bffMfaTransport.verify).toHaveBeenNthCalledWith(2, 'factor-2', '123456', expect.any(String));
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
   });
 
   it('does not advance when the provider rejects authenticator verification', async () => {
-    vi.mocked(bffMfaTransport.challenge).mockRejectedValueOnce(new Error('rejected'));
+    vi.mocked(bffMfaTransport.verify).mockRejectedValueOnce(new Error('rejected'));
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
@@ -293,7 +293,7 @@ describe('IdentityStep', () => {
     const input = await startAuthenticator();
     fireEvent.change(input, { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
-    await waitFor(() => expect(bffMfaTransport.challenge).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(bffMfaTransport.verify).toHaveBeenCalledTimes(1));
     expect(screen.getByText('0 of 2 authenticators set up')).toBeInTheDocument();
     expect(onNext).not.toHaveBeenCalled();
   });

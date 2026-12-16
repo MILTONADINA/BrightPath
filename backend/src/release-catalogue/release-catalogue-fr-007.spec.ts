@@ -53,6 +53,11 @@ const PINNED: Record<string, string> = {
   'identity.platform_administrator.invitation_issue':
     'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
   'auth.bff.web_session_status': 'GET /api/v1/auth/web-session/status',
+  'auth.bff.web_session_mfa_factors':
+    'GET /api/v1/auth/web-session/mfa/factors',
+  'auth.bff.web_session_mfa_enroll': 'POST /api/v1/auth/web-session/mfa/enroll',
+  'auth.bff.web_session_mfa_replace':
+    'POST /api/v1/auth/web-session/mfa/replace',
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',

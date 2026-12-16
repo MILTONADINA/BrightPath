@@ -364,7 +364,6 @@ GET /api/v1/auth/roles/identity/:userId
 GET /api/v1/auth/roles/identity/by-username
 GET /api/v1/auth/signup-intents/:token
 GET /api/v1/auth/username/exists
-GET /api/v1/auth/web-session/mfa/factors
 GET /api/v1/auth/web-session/sessions
 GET /api/v1/backup/status
 GET /api/v1/billing/plans/:planId/tier
@@ -1912,8 +1911,6 @@ POST /api/v1/auth/username/validate
 POST /api/v1/auth/verification/generate
 POST /api/v1/auth/verification/resend
 POST /api/v1/auth/verification/verify
-POST /api/v1/auth/web-session/mfa/enroll
-POST /api/v1/auth/web-session/mfa/replace
 POST /api/v1/auth/web-session/provider/callback
 POST /api/v1/auth/web-session/provider/start
 POST /api/v1/auth/web-session/recovery/complete

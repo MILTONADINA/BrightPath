@@ -219,10 +219,25 @@ export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   return { routes, prerequisites, bindings };
 }
 
+/** SEC127-DUAL-USE-PREREQ: exact dual-use routes, never a prefix exemption. */
+const DUAL_USE_PREREQUISITES = [
+  'POST /api/v1/auth/web-session/elevate',
+  'POST /api/v1/auth/web-session/mfa/challenge',
+  'POST /api/v1/auth/web-session/mfa/verify',
+];
+
 /** Two-way equality against source-enumerated registered routes, not a baseline. */
 export function checkControlPlaneBindings(entries, mounted, contract) {
   const failures = [];
   const fail = (defect, subject) => failures.push({ defect, subject });
+  const prerequisites = contract.prerequisites.map(([method, path]) => `${method} ${path}`);
+  for (const binding of DUAL_USE_PREREQUISITES) {
+    if (!prerequisites.includes(binding)) fail('DUAL_USE_PREREQUISITE_MISSING', binding);
+  }
+  for (const binding of prerequisites) {
+    if (!DUAL_USE_PREREQUISITES.includes(binding))
+      fail('DUAL_USE_PREREQUISITE_UNEXPECTED', binding);
+  }
   const pair = (operation) => {
     const [purpose, extra_authority] = contract.bindings[operation] ?? [];
     return { operation, purpose, extra_authority };
@@ -254,10 +269,11 @@ export function checkControlPlaneBindings(entries, mounted, contract) {
     const e = matches[0];
     if (JSON.stringify(e.control_plane) !== JSON.stringify(metadata))
       fail('CONTROL_AUTHORITY_BINDING_MISMATCH', binding);
+    const dualUse = DUAL_USE_PREREQUISITES.includes(binding);
     for (const [key, value] of Object.entries({
-      operation_class: 'RELEASE_CONTROL',
-      scope_kind: 'CONTROL_PLANE',
-      authentication_class: 'CONTROL_PLANE',
+      operation_class: dualUse ? 'AUTHENTICATION_BFF' : 'RELEASE_CONTROL',
+      scope_kind: dualUse ? 'TENANT_SCHOOL' : 'CONTROL_PLANE',
+      authentication_class: dualUse ? 'USER' : 'CONTROL_PLANE',
       idempotency: 'INTENT_ID',
       effect_class: 'ZERO_OR_ONE',
       boot_rule: 'TCB_ONLY',

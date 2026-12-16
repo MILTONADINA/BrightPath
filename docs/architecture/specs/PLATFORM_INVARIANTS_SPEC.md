@@ -10086,6 +10086,53 @@ proves exact single-member staging and refusal of other-school-only,
 extra-school and extra-tenant committed membership; removing the digest
 comparison MUST make the extra-member cases fail.
 
+### INV-SEC-267 — MFA-required principals MUST have a profile-admitted factor ceremony
+
+NEW-CLAUSE (SEC-127, 2026-12-15).
+
+**Applies to:** release-restricted portal sessions, MFA policy populations and
+the installed authentication BFF execution boundary.
+
+**Normative:** Every principal class that MFA policy can require to prove a
+factor MUST have release-catalogued ways to list, enrol and prove a factor in
+every profile admitting that class. The launch SCHOOL profile MUST explicitly
+enable status, factors, enroll, replace, challenge, verify and elevate as
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / CREDENTIAL operations. Installing
+the HTTP class MUST enable nothing: selected profile membership is required.
+Only an authenticated BFF_SESSION may resolve this class; the durable
+relationship snapshot, never headers, query, claims or body, selects scope.
+Other operations MUST stay denied by MFA policy until current-session factor
+proof. Enrolment creates a PENDING binding: portal enrolment transports and
+panels MUST activate it through POST web-session/mfa/verify, never the ACTIVE
+factor sign-in challenge. After activation rotates the handle, the session
+client MUST adopt the authoritative status and CSRF proof before continuation;
+verification MUST NOT be replayed. SEC127-DUAL-USE-PREREQ pins exactly POST web-session/elevate,
+web-session/mfa/challenge and web-session/mfa/verify under /api/v1/auth/ to
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / INTENT_ID / ZERO_OR_ONE / TCB_ONLY.
+All three MUST remain in the boot policy control-plane prerequisite route list;
+no fourth binding may claim this dual-use prerequisite contract. Every other
+control route retains RELEASE_CONTROL / CONTROL_PLANE / CONTROL_PLANE /
+INTENT_ID / ZERO_OR_ONE / TCB_ONLY. The tenant-less platform operator path,
+its exact purpose/extra-authority bindings and pre-principal admission remain
+unchanged. Tenant-root principals without a school are outside launch
+scope; this is not a tenant-wide fallback or PUBLICATION activation.
+
+**Falsified by:** admission without an enabled profile entry, bearer admission,
+request-selected scope, failure to list/enrol/prove a factor for an admitted
+school principal, or a weakened platform prerequisite or MFA policy.
+
+**Why:** SEC-127 is Medium availability: absent BFF execution modelling blocks
+every portal session in a release build, including status; uncatalogued MFA
+ceremonies additionally strand school administrators before factor proof.
+
+**Enforced by:** `backend/src/release-authority/sec127-school-mfa-admission.spec.ts`,
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`,
+`backend/src/auth/owner-identity-001-snapshot-grant-mfa.spec.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/fr-004-provider-mfa.test.tsx` and
+`apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`, with
+pending activation and session continuity proved by
+`apps/portal/src/components/auth-ceremonies/mfa/sec127-pending-activation.test.tsx`.
+
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 
 NEW-CLAUSE (gate-stackp-custodian, 2026-12-15).
@@ -17976,8 +18023,11 @@ gate `[6]` in `scripts/ci-local-gates.sh` runs
 first-school provisioning and the three Amendment 4 prerequisite routes.
 
 **Normative:** Every mounted control route MUST have exactly one typed entry
-with Amendment 4's CONTROL_PLANE scope, INTENT_ID idempotency, ZERO_OR_ONE effect
-and TCB_ONLY boot rule, and the literal operation/purpose/extra-authority pair
+with INTENT_ID idempotency, ZERO_OR_ONE effect and TCB_ONLY boot rule. The
+three exact dual-use prerequisites retain AUTHENTICATION_BFF / TENANT_SCHOOL /
+USER under INV-SEC-267; all other control routes retain RELEASE_CONTROL /
+CONTROL_PLANE / CONTROL_PLANE. Each entry MUST retain the literal
+operation/purpose/extra-authority pair
 from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted
 route. The five retained release.control.* entries MUST remain deny-only and
 MUST NOT acquire Amendment 4 authority. Catalogue membership MUST NOT activate

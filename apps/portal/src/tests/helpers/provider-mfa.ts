@@ -14,7 +14,10 @@ export function mockProviderMfa() {
   const remove = vi.spyOn(bffMfaTransport, 'remove').mockResolvedValue({
     status: 'removed', reauthentication_required: false,
   });
-  return { enroll, challenge, remove };
+  const verify = vi.spyOn(bffMfaTransport, 'verify').mockResolvedValue({
+    status: 'ACTIVATED', reauthentication_required: false,
+  });
+  return { enroll, verify, challenge, remove };
 }
 
 export async function startAuthenticator(name = 'Work phone') {

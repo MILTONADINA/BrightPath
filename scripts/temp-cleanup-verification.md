@@ -1,7 +1,7 @@
 Temp-root cleanup verification report
 
-OUT-OF-LANE: deploy/selfhost/practice/practice-root-core.cjs must fix responseProof's pre-write serialization error cleanup before its backend/test/fixtures/canonical-mount mirror is regenerated.
-Status: partial. Docker-backed verification is unavailable; this report does not assert canonical backend closure or code convergence.
+Round 2 supersedes the round-1 out-of-lane responseProof finding and unavailable finance PostgreSQL proof below. Historical round-1 receipts and limitations are retained unchanged for provenance.
+Status: round-3 bounded follow-up complete. Both required Python module runs now pass; round-3 receipts supersede the interrupted round-2 state below. No canonical backend closure or code convergence is asserted.
 
 Allocation and ownership-transfer site report
 
@@ -1216,3 +1216,232 @@ Command: compare-coverage.py followed by the owned coverage scratch-parent clean
 Evidence: FINAL_COVERAGE_FR002_ROOTS=0
 Evidence: OWN_COVERAGE_TEMP_PARENTS_REMOVED=2; diagnostic logs and coverage counters retained
 Only the two explicitly owned coverage scratch parents were removed. The report, logs and coverage counters are deliberately retained as verification artifacts.
+
+Round 2 — responseProof exceptional cleanup and remaining receipts
+
+Scope: only the canonical practice responseProof cleanup, its generated backend
+mount input, the existing response-proof regression suite and this report changed.
+INV-VERIFY-173 already requires partial-setup cleanup and original-error chaining;
+its existing response-proof test enforcement now covers this missing path too.
+The round-1 source diagnostic above is resolved, not an outstanding lane request.
+
+Changed allocation site:
+  deploy/selfhost/practice/practice-root-core.cjs: responseProof owns the private
+  bp-practice-proof-* root. Finally removes the whole root, including when
+  serialization or writing fails before artifact-body.json exists. A removal
+  failure identifies cleanup and chains the original error when one exists.
+  backend/test/fixtures/canonical-mount/deploy/selfhost/practice/practice-root-core.cjs
+  is regenerated verbatim, never hand-edited.
+  scripts/pre-principal-response-proof.test.mjs: the new regression records its
+  own allocated roots and removes them in finally even during expected failures.
+  Outcomes: success, serialization, write, subprocess refusal, malformed proof,
+  cleanup failure and serialization plus cleanup failure.
+
+Prerequisite command: pnpm install --frozen-lockfile --prefer-offline
+Evidence: Lockfile is up to date, resolution step is skipped
+Evidence: Already up to date
+
+Failing-first command (before the source fix):
+  nice -n 10 node --test --test-concurrency=1 --test-name-pattern='practice response proof' scripts/pre-principal-response-proof.test.mjs
+Exit: 1 (expected regression failure).
+Evidence: ℹ fail 1
+Evidence:   - [Error: injected serialization]
+The actual error was ENOENT unlinking the never-written artifact-body.json,
+masking the serialization error. The test's finally removed its own leaked root.
+
+Generator command: node scripts/vendor-backend-jest-inputs.mjs --write
+Evidence: PASS: 19 backend Jest inputs vendored verbatim
+Comparison command: node scripts/vendor-backend-jest-inputs.mjs --check
+Evidence: PASS: 19 backend Jest inputs match their canonical sources
+Generator regression command: node --test --test-concurrency=1 scripts/vendor-backend-jest-inputs.test.mjs
+Evidence: ℹ pass 2
+Evidence: ℹ fail 0
+
+Restored regression command, run twice after the final source edit:
+  nice -n 10 node --test --test-concurrency=1 scripts/pre-principal-response-proof.test.mjs
+Round 1 evidence: ℹ tests 15
+Round 1 evidence: ℹ pass 15
+Round 1 evidence: ℹ fail 0
+Round 2 evidence: ℹ tests 15
+Round 2 evidence: ℹ pass 15
+Round 2 evidence: ℹ fail 0
+
+Lint command:
+  pnpm exec eslint --config deploy/selfhost/eslint.config.mjs scripts/pre-principal-response-proof.test.mjs deploy/selfhost/practice/practice-root-core.cjs backend/test/fixtures/canonical-mount/deploy/selfhost/practice/practice-root-core.cjs --max-warnings=0 && printf 'ROUND2_ESLINT_PASS\n'
+Evidence: ROUND2_ESLINT_PASS
+The first lint run rejected a direct throw in finally. Cleanup is now a named
+helper invoked by finally; no rule or assertion was suppressed.
+
+Command: node scripts/check-backend-jest-mount-scope.mjs
+Evidence: PASS: 6981 backend jest specs read only inside backend/ (INV-VERIFY-097)
+Command: node --test --test-concurrency=1 scripts/script-tests-registered.test.mjs
+Evidence: ℹ pass 10
+Evidence: ℹ fail 0
+Command: node scripts/check-spec-traceability.mjs (twice)
+Evidence, round 1: spec traceability: 520 clauses, 108 gates, 505 mechanical, 13 PROCESS, 0 UNENFORCED, 518 falsifiable / 0 not, 518 justified
+Evidence, round 1: PASS
+Evidence, round 2: spec traceability: 520 clauses, 108 gates, 505 mechanical, 13 PROCESS, 0 UNENFORCED, 518 falsifiable / 0 not, 518 justified
+Evidence, round 2: PASS
+
+Finance PostgreSQL proof (Docker answered; no shared Supabase stack was used)
+
+Command: python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 bash scripts/run-r124-finance-postgres-regression.sh
+Exit: 0. TMPDIR was explicitly set to $HOME/.hermes/cache/scratch.
+Evidence: OK level=1 swap_rate=0p/s available=93.8GB swap_used=0.8GB
+Evidence: PASS: real PostgreSQL 17 aid obligation headroom proof (32/32 tests, floor 32)
+Evidence: PASS: durable BFF session PostgreSQL proof (40/40 tests, floor 32)
+Evidence: PASS: real PostgreSQL 17 finance-writer lock proof (1/1 tests, floor 1)
+Evidence: PASS: real PostgreSQL 17 school-authorization-scope proof (9/9 tests, floor 9)
+Evidence: PASS: real PostgreSQL 17 durable bulk-import proof (8/8 tests, floor 8)
+Evidence: PASS: real PostgreSQL 17 transport custody proof (17/17 tests, floor 17)
+Evidence: PASS: real PostgreSQL 17 payment reversal money-binding race proof (3/3 tests, floor 3)
+Evidence: PASS: actual production import coordinator/store PostgreSQL proof (26/26 tests, floor 26)
+Evidence: PASS: actual passkey PostgreSQL snapshot and authority proof (2/2 tests, floor 2)
+Evidence: PASS: actual production-helper PostgreSQL proof (11/11 tests, floor 11)
+Evidence: PASS: natural-key advisory lock PostgreSQL proof (5/5 tests, floor 5)
+Evidence: PASS: release-owner revocation and bound step-up PostgreSQL proof (3/3 tests, floor 3)
+Evidence: PASS: platform grant profile-binding race PostgreSQL proof (9/9 tests, floor 9)
+Evidence: PASS: invitation re-issue PostgreSQL proof (1/1 tests, floor 1)
+Evidence: PASS: production finance-writer call-graph PostgreSQL proof (21/21 tests, floor 21)
+Evidence: PASS: ledger headroom PostgreSQL proof (11/11 tests, floor 8)
+Evidence: PASS: guarded-history PostgreSQL proof (241/241 tests, floor 241)
+Evidence: PG_FENCES_RESULT exit=0 passed=14 failed=0 total=14 skipped=0 todo=0
+Evidence: PG_FENCES_CLEANUP name=bp-job-pg-fences-9e196963e1f448d0a3e7fb5c49175b2c removed=true exit=0
+Warning retained, not concealed:
+Evidence: A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+The command still returned zero and all mandatory proof floors passed; this is
+not a claim that the effect-fence worker teardown is warning-free.
+
+Inherited runner-image assertion (record only; no source or assertion changed)
+
+Current command: nice -n 10 node --test --test-concurrency=1 --test-name-pattern='image ships a digest-pinned system Node 22' scripts/local-actions-runner.test.mjs
+Exit: 1.
+Evidence: ℹ fail 1
+Evidence:   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m. Input:
+Base probe: git show f2df2f0d68:scripts/local-actions-runner.test.mjs and
+git show f2df2f0d68:scripts/ops/runner/Dockerfile populated an owned scratch
+directory, then the identical selected node --test command ran in that directory.
+Evidence: BASE_RUNNER_EXIT=1
+Evidence:   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m. Input:
+Evidence: BASE_RUNNER_OWNED_SCRATCH_REMOVED=True
+Command: git diff --exit-code f2df2f0d68 -- scripts/ops/runner/Dockerfile
+Exit: 0 (empty diff); wrapper output:
+Evidence: RUNNER_DOCKERFILE_UNCHANGED_FROM_BASE
+This inherited mismatch is excluded from this round's pass criteria.
+
+Python module runs — interrupted, not passed
+
+Command (two sequential runs requested):
+  export TMPDIR="$HOME/.hermes/cache/scratch"; nice -n 10 python3 -m unittest scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract scripts.masterpiece.test_blueprint_review scripts.masterpiece.test_anchor_invalidation && nice -n 10 python3 -m unittest scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract scripts.masterpiece.test_blueprint_review scripts.masterpiece.test_anchor_invalidation
+The gateway stopped the first run; no complete unittest summary was returned.
+On resume, process_manage(action=poll, session_id=proc_ad34896a261c) returned:
+Evidence: "exit_code": -15
+Evidence: "completion_reason": "killed"
+Evidence: "termination_source": "gateway_shutdown"
+Neither required Python run is claimed passing. This round remains partial and
+uncommitted pending those two complete runs. The response-proof regressions,
+mirror comparison and finance proof above are completed receipts, not substitutes
+for the interrupted Python checks.
+
+Round 3 — resumed verification after restart
+
+The four inherited uncommitted paths were reviewed. The responseProof change
+keeps allocation outside the try, covers every subsequent outcome with finally,
+removes the private root recursively, and chains the original error if removal
+also fails. The canonical mirror was regenerated again, not hand-edited.
+No additional production behaviour, invariant, baseline or assertion changed.
+
+Prerequisite: pnpm install --frozen-lockfile --prefer-offline (exit 0).
+Evidence: Lockfile is up to date, resolution step is skipped
+Evidence: Already up to date
+
+Mutation command: nice -n 10 node --test --test-concurrency=1 --test-name-pattern='practice response proof' scripts/pre-principal-response-proof.test.mjs
+The original unlink/rmdir cleanup was temporarily restored with a targeted patch.
+Exit 1 was expected; the test's own finally removed its allocated roots.
+Evidence: ℹ pass 0
+Evidence: ℹ fail 1
+Evidence:   - [Error: injected serialization]
+ENOENT from unlink masked the original serialization failure. The working fix
+was restored immediately, before regeneration and all passing checks below.
+
+Command: node scripts/vendor-backend-jest-inputs.mjs --write
+Evidence: PASS: 19 backend Jest inputs vendored verbatim
+Command: node scripts/vendor-backend-jest-inputs.mjs --check
+Evidence: PASS: 19 backend Jest inputs match their canonical sources
+Command: nice -n 10 node --test --test-concurrency=1 scripts/pre-principal-response-proof.test.mjs (twice; both exit 0)
+First run: ℹ tests 15
+First run: ℹ pass 15
+First run: ℹ fail 0
+Second run: ℹ tests 15
+Second run: ℹ pass 15
+Second run: ℹ fail 0
+Command: node --test --test-concurrency=1 scripts/vendor-backend-jest-inputs.test.mjs
+Evidence: ℹ pass 2
+Evidence: ℹ fail 0
+
+Command: pnpm exec eslint --config deploy/selfhost/eslint.config.mjs scripts/pre-principal-response-proof.test.mjs deploy/selfhost/practice/practice-root-core.cjs backend/test/fixtures/canonical-mount/deploy/selfhost/practice/practice-root-core.cjs --max-warnings=0 && printf 'ROUND3_ESLINT_PASS\n'
+Evidence: ROUND3_ESLINT_PASS
+Command: node scripts/check-spec-traceability.mjs (twice; both exit 0)
+Both runs: spec traceability: 520 clauses, 108 gates, 505 mechanical, 13 PROCESS, 0 UNENFORCED, 518 falsifiable / 0 not, 518 justified
+Both runs: PASS
+Command: node scripts/check-backend-jest-mount-scope.mjs
+Evidence: PASS: 6981 backend jest specs read only inside backend/ (INV-VERIFY-097)
+Command: node --test --test-concurrency=1 scripts/script-tests-registered.test.mjs
+Evidence: ℹ pass 10
+Evidence: ℹ fail 0
+
+Finance command: export TMPDIR="$HOME/.hermes/cache/scratch"; python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 bash scripts/run-r124-finance-postgres-regression.sh
+Exit: 0 (process proc_f17afdafcfe6). Docker answered before the proof started.
+Evidence: OK level=1 swap_rate=0p/s available=101.0GB swap_used=0.0GB
+Evidence: PASS: real PostgreSQL 17 aid obligation headroom proof (32/32 tests, floor 32)
+Evidence: PASS: durable BFF session PostgreSQL proof (40/40 tests, floor 32)
+Evidence: PASS: real PostgreSQL 17 finance-writer lock proof (1/1 tests, floor 1)
+Evidence: PASS: real PostgreSQL 17 school-authorization-scope proof (9/9 tests, floor 9)
+Evidence: PASS: real PostgreSQL 17 durable bulk-import proof (8/8 tests, floor 8)
+Evidence: PASS: real PostgreSQL 17 transport custody proof (17/17 tests, floor 17)
+Evidence: PASS: real PostgreSQL 17 payment reversal money-binding race proof (3/3 tests, floor 3)
+Evidence: PASS: actual production import coordinator/store PostgreSQL proof (26/26 tests, floor 26)
+Evidence: PASS: actual passkey PostgreSQL snapshot and authority proof (2/2 tests, floor 2)
+Evidence: PASS: actual production-helper PostgreSQL proof (11/11 tests, floor 11)
+Evidence: PASS: natural-key advisory lock PostgreSQL proof (5/5 tests, floor 5)
+Evidence: PASS: release-owner revocation and bound step-up PostgreSQL proof (3/3 tests, floor 3)
+Evidence: PASS: platform grant profile-binding race PostgreSQL proof (9/9 tests, floor 9)
+Evidence: PASS: invitation re-issue PostgreSQL proof (1/1 tests, floor 1)
+Evidence: PASS: production finance-writer call-graph PostgreSQL proof (21/21 tests, floor 21)
+Evidence: PASS: ledger headroom PostgreSQL proof (11/11 tests, floor 8)
+Evidence: PASS: guarded-history PostgreSQL proof (241/241 tests, floor 241)
+Evidence: PG_FENCES_RESULT exit=0 passed=14 failed=0 total=14 skipped=0 todo=0
+Evidence: PG_FENCES_CLEANUP name=bp-job-pg-fences-b597c9d5b0d74f76aae425355c90bd70 removed=true exit=0
+The runner verifies removal of its own finance container and scratch identity
+before exiting. No shared Supabase stack was started or reset.
+Warning retained: A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+This is a passing database proof, not warning-free worker-teardown evidence.
+
+Inherited runner mismatch was reproduced on current and f2df2f0d68 source using
+the identical selector; base files were populated with git show in owned scratch.
+Command: export TMPDIR="$HOME/.hermes/cache/scratch"; nice -n 10 node --test --test-concurrency=1 --test-name-pattern='image ships a digest-pinned system Node 22' scripts/local-actions-runner.test.mjs
+Current wrapper evidence: CURRENT_RUNNER_EXIT=1
+Base wrapper evidence: BASE_RUNNER_EXIT=1
+Both:   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m. Input:
+Command: git diff --exit-code f2df2f0d68 -- scripts/ops/runner/Dockerfile && printf "RUNNER_DOCKERFILE_UNCHANGED_FROM_BASE\n"
+Evidence: RUNNER_DOCKERFILE_UNCHANGED_FROM_BASE
+Base-probe finally evidence: BASE_RUNNER_OWNED_SCRATCH_REMOVED=True
+No runner-image source or assertion was changed; inherited red is excluded.
+
+Complete Python module runs (resumed-session command, two sequential rounds):
+  export TMPDIR="$HOME/.hermes/cache/scratch"; export PYTHONDONTWRITEBYTECODE=1; nice -n 10 python3 -m unittest scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract scripts.masterpiece.test_blueprint_review scripts.masterpiece.test_anchor_invalidation && printf 'PYTHON_MODULE_ROUND_1_PASS\n' && python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 python3 -m unittest scripts.masterpiece.test_control_plane scripts.masterpiece.test_detector_contract scripts.masterpiece.test_blueprint_review scripts.masterpiece.test_anchor_invalidation && printf 'PYTHON_MODULE_ROUND_2_PASS\n'
+Exit: 0 (process proc_b9c5c29927b1). Both complete runs include the two modules
+changed by 060bdb368b, the complete control-plane module, and anchor invalidation.
+Initial memory check: OK level=1 swap_rate=0p/s available=103.5GB swap_used=0.0GB
+First run: Ran 279 tests in 3133.529s
+First run: OK
+First run: PYTHON_MODULE_ROUND_1_PASS
+Between runs: OK level=1 swap_rate=0p/s available=104.2GB swap_used=0.0GB
+Second run: Ran 279 tests in 2326.688s
+Second run: OK
+Second run: PYTHON_MODULE_ROUND_2_PASS
+
+These receipts close the explicitly requested round-2 follow-up. Historical
+round-1 Docker/canonical-receipt limitations are not recast as passing gates;
+only the named finance proof was rerun here. The inherited runner-image red
+and PostgreSQL worker-exit warning remain disclosed above.

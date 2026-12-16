@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import * as fs from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -20,6 +23,63 @@ function fixtureArtifact(options) {
   after(fixture.cleanup);
   return fixture;
 }
+
+test('practice response proof removes its root on every outcome and chains cleanup failures', () => {
+  const source = readFileSync(new URL('../deploy/selfhost/practice/practice-root-core.cjs', import.meta.url), 'utf8');
+  const require = createRequire(import.meta.url);
+  for (const outcome of ['success', 'serialization', 'write', 'process', 'parse', 'cleanup', 'serialization-cleanup']) {
+    const roots = [];
+    const original = new Error(`injected ${outcome}`);
+    const cleanup = new Error('injected cleanup failure');
+    const filesystem = {
+      ...fs,
+      mkdtempSync(prefix) {
+        const root = fs.mkdtempSync(prefix);
+        roots.push(root);
+        return root;
+      },
+      writeFileSync(...args) {
+        if (outcome === 'write') throw original;
+        return fs.writeFileSync(...args);
+      },
+      rmSync(...args) {
+        if (outcome.includes('cleanup')) throw cleanup;
+        return fs.rmSync(...args);
+      },
+    };
+    const context = {
+      module: { exports: {} },
+      process,
+      require(name) {
+        if (name === 'node:fs') return filesystem;
+        if (name === 'node:child_process') return {
+          spawnSync: () => ({ status: outcome === 'process' ? 1 : 0, stderr: 'injected process failure', stdout: outcome === 'parse' ? 'invalid' : '{}' }),
+        };
+        return require(name);
+      },
+    };
+    const responseProof = runInNewContext(`${source}\nresponseProof;`, context);
+    const body = { toJSON() {
+      if (outcome.startsWith('serialization')) throw original;
+      return {};
+    } };
+    try {
+      if (outcome === 'success') assert.equal(JSON.stringify(responseProof('proof.mjs', '.', body)), '{}');
+      else assert.throws(() => responseProof('proof.mjs', '.', body), (error) => {
+        if (outcome.includes('cleanup')) {
+          assert.match(error.message, /cleanup/i);
+          assert.equal(error.cause, outcome.startsWith('serialization') ? original : cleanup);
+        } else if (['serialization', 'write'].includes(outcome)) assert.equal(error, original);
+        else assert.match(error.message, outcome === 'process' ? /injected process failure/ : /JSON|Unexpected token/);
+        return true;
+      });
+      assert.equal(roots.length, 1);
+      assert.equal(existsSync(roots[0]), outcome.includes('cleanup'), outcome);
+    } finally {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
 
 test('suite-owned temp roots are removed after normal and failing test bodies', () => {
   const outer = mkdtempSync(join(tmpdir(), 'bp-temp-cleanup-proof-'));

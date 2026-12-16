@@ -151,11 +151,15 @@ async function main() {
   // 136 = 133 + item 20's two identity bindings + item 39's asset.alert.list.
   // 146 = 136 + the ten scheduler.* SCHEDULED_JOB entries (INV-AUTHZ-156).
   // 148 = 146 + OWNER-INVITE-002 platform invitation and A5 setup.
-  // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables.
-  assert.equal(census.operations.length, 149);
+  // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables. First-school integration
+  // (measured 155): + release.authority.change_cohort, academic.year.create, learner.onboard.create and SEC-127's
+  // auth.bff.web_session_mfa_{factors,enroll,replace}.
+  assert.equal(census.operations.length, 155);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
-  // 302 = 238 + the tables reached by the scheduler.* entries' import closure.
-  assert.equal(census.tables.length, 302);
+  // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
+  // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
+  // reached only by learner.onboard.create (backend/src/learner-onboard/learner-onboard.helper.ts).
+  assert.equal(census.tables.length, 304);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

@@ -2,7 +2,8 @@
  * delegates. The response proof is a UNIT FIXTURE, not an artifact HTTP receipt.
  * No external repository files, database, provider or owner keys are used.
  */
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../../test/temp-root';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Prisma } from '@prisma/client';

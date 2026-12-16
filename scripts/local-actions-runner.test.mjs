@@ -1,7 +1,8 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -259,7 +260,9 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   ]);
   try {
     process.kill(Number(readFileSync(pidf, 'utf8')), 'SIGKILL');
-  } catch {}
+  } catch {
+    // The recorded fixture child may already have exited.
+  }
   if (!exited) child.kill('SIGKILL');
   assert.equal(exited, true, 'supervisor hung in wait after TERM');
 });
@@ -307,7 +310,7 @@ function vmSandbox(shares, start = 'exit 0', sshExit = 0) {
     .join('\n');
   writeFileSync(
     f,
-    `#!/bin/bash\necho \"$@\" >>\"$DOCKER_LOG.colima\"\ncase \"$1\" in ssh) [ ${sshExit} = 0 ] || exit ${sshExit}; printf '%s\\n' '${table}';; start) ${start};; esac\nexit 0\n`,
+    `#!/bin/bash\necho "$@" >>"$DOCKER_LOG.colima"\ncase "$1" in ssh) [ ${sshExit} = 0 ] || exit ${sshExit}; printf '%s\\n' '${table}';; start) ${start};; esac\nexit 0\n`,
   );
   chmodSync(f, 0o755);
   return sb;

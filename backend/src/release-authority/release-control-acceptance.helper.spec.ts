@@ -15,8 +15,9 @@
  * release-control-acceptance.helper.repo-contract.test.ts with the same
  * describe title and assertions.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {

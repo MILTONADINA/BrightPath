@@ -1,7 +1,8 @@
 // INV-SEC-185: execute the census with missing, stale, repeated and misclassified fixtures.
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, rmdirSync } from 'node:fs';
+import { mkdirSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {

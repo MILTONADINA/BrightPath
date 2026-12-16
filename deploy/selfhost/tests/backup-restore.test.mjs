@@ -19,10 +19,11 @@
 //
 // Run: node --test deploy/selfhost/tests/backup-restore.test.mjs
 
+import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

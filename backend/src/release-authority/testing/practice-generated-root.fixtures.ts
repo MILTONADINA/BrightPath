@@ -6,9 +6,10 @@
  * 0444, into a fresh directory outside any git tree. Excluded from the
  * production build.
  */
+import { mkdtempSync, ownResponseArtifact } from '../../../test/temp-root';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
@@ -133,6 +134,7 @@ console.log(fixtureArtifact({}).root);`,
     { encoding: 'utf8' },
   );
   if (fixture.status !== 0) throw new Error(fixture.stderr);
+  ownResponseArtifact(fixture.stdout.trim());
   const dir = join(mkdtempSync(join(tmpdir(), 'bp-practice-gen-')), 'root');
   const built = loadCore().buildPracticeRoot(
     {

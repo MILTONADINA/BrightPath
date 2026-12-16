@@ -1,7 +1,8 @@
 // INV-SEC-146 / SEC-058..065. Real Caddy HTTP boundary plus parsed compose/Envoy contracts.
+import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';

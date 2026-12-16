@@ -1,5 +1,6 @@
 // Feature 80 NODE-CASE tests for the supply-chain scripts (FR-007, FR-010,
 // FR-011, FR-012, FR-013, FR-021, FR-022). Run: node --test scripts/feature-80-supply-chain.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
 
@@ -13,7 +14,7 @@ test('G6.2 audit disk fixture rejects uncovered HIGH findings and restores', (t)
       return result.pass ? [] : [result.rule];
     });
 });
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

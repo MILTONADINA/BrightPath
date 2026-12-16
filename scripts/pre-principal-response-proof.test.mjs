@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixtureArtifact } from '../backend/scripts/pre-principal-response-fixture.mjs';
+import { tmpdir } from 'node:os';
+import { mkdtempSync } from './test-temp-root.mjs';
+import { fixtureArtifact as createArtifact } from '../backend/scripts/pre-principal-response-fixture.mjs';
 import {
   REGISTERED_503_BODY,
   artifactTree,
@@ -12,6 +14,56 @@ import {
   digest,
   produceProof,
 } from '../backend/scripts/pre-principal-response-proof.mjs';
+
+function fixtureArtifact(options) {
+  const fixture = createArtifact(options);
+  after(fixture.cleanup);
+  return fixture;
+}
+
+test('suite-owned temp roots are removed after normal and failing test bodies', () => {
+  const outer = mkdtempSync(join(tmpdir(), 'bp-temp-cleanup-proof-'));
+  for (const failure of [false, true]) {
+    const file = join(outer, `cleanup-${failure}.test.mjs`);
+    writeFileSync(file, `import test from 'node:test';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { mkdtempSync, mkdtemp } from ${JSON.stringify(new URL('./test-temp-root.mjs', import.meta.url).href)};
+test('owned fixture', async () => {
+  for (const create of [mkdtempSync, mkdtemp]) {
+    const root = await create(${JSON.stringify(join(outer, 'child-'))});
+    writeFileSync(join(root, 'auth.json'), '{"fixture_auth":"nonproduction"}');
+    console.log('OWNED_ROOT=' + root);
+  }
+  ${failure ? "throw new Error('injected body failure');" : ''}
+});`);
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { encoding: 'utf8', env });
+    assert.equal(run.status, failure ? 1 : 0, run.stdout + run.stderr);
+    if (failure) assert.match(run.stdout, /injected body failure/);
+    const roots = [...run.stdout.matchAll(/OWNED_ROOT=(.+)/g)].map((match) => match[1].trim());
+    assert.equal(roots.length, 2, run.stdout);
+    for (const root of roots) {
+      assert.equal(existsSync(join(root, 'auth.json')), false);
+      assert.equal(existsSync(root), false);
+    }
+  }
+});
+
+test('response fixture removes its root and adjacent manifest', () => {
+  const fixture = fixtureArtifact();
+  try {
+    assert.equal(existsSync(fixture.root), true);
+    assert.equal(existsSync(fixture.path), true);
+    fixture.cleanup();
+    assert.equal(existsSync(fixture.root), false);
+    assert.equal(existsSync(fixture.path), false);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+    rmSync(fixture.path, { force: true });
+  }
+});
 
 test('conforming emitted controller produces deterministic exact-artifact evidence', async () => {
   const { root, artifact } = fixtureArtifact();

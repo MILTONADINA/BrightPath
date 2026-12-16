@@ -4,11 +4,12 @@
 // precedes key inspection (missing --allowed-signers, wrong amendment digest,
 // dirty tree, existing receipt, unrelated branch, no TTY). Only isolated
 // signing fixtures receive a terminal or inspect a throwaway key.
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

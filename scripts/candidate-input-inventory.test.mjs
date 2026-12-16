@@ -5,10 +5,11 @@
  * Real git repositories are built in a fresh mkdtemp directory; nothing here
  * mocks the module under test.
  */
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';

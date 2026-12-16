@@ -3,19 +3,10 @@
 // container. They prove the passwords reach psql on stdin only, never on argv or in the output, and that a
 // failed run writes no credentials file.
 //   node --test deploy/selfhost/tests/synthetic-seed.test.mjs
+import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';

@@ -1,6 +1,7 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -681,7 +682,7 @@ test('NK INV-SEC-070 the real Semgrep rule rejects every native key in portal st
 test('P35 sink ownership rejects key-independent browser-store probes with the real engine', async (t) => {
   const rule = 'p35-browser-storage-sink-measurement';
   const fixtures = Object.fromEntries(
-    BROWSER_STORE_PROBES.map(([name, statement], index) => [
+    BROWSER_STORE_PROBES.map(([, statement], index) => [
       `apps/portal/src/probe-${index}.ts`,
       `${statement}\n`,
     ])

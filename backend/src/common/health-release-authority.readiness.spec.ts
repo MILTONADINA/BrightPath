@@ -7,11 +7,11 @@
  * otherwise. Every key is a disposable in-memory Ed25519 key and every input
  * is a throwaway temp file; nothing here installs, admits or widens anything.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import {
   chmodSync,
   copyFileSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   unlinkSync,
   writeFileSync,

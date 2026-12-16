@@ -4,6 +4,7 @@
 // or missing report, a scanner error and an uncovered HIGH finding each FAIL
 // the real CLI instead of printing a concealed success.
 // Run: node --test scripts/feature-80-fr-012-container-iac-scan.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
 import { blockingFindings } from './check-container-iac-scan.mjs';
@@ -14,7 +15,7 @@ test('G6.2 IaC disk fixture rejects uncovered HIGH findings and restores', (t) =
     (findings) => blockingFindings(findings, [], 'HIGH', new Date('2026-11-10T12:00:00Z')));
 });
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

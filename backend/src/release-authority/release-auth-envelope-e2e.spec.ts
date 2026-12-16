@@ -22,7 +22,8 @@
  * ReleaseAuthorityFenceInterceptor, execution registry and catalogue are the
  * real objects.
  */
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {

@@ -37,7 +37,8 @@
  * registry, both catalogues, the staging admission-set resolution and the
  * finance admission guard.
  */
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {

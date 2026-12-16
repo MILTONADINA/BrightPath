@@ -10,9 +10,9 @@
  * Mutation: PRODUCTION_CENSUS_MUTATE=1 runs the SAME comparison after changing
  * one first-release entry's class in memory; no catalogue source is edited.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import {
   chmodSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   rmdirSync,

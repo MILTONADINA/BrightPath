@@ -3,10 +3,11 @@
 //   node --test scripts/sec-ops-hardening.test.mjs
 // Test data only: deploy.sh runs in a temporary directory with stub docker/docker-compose/curl, and the
 // workflow's encrypt step runs with a stub `age`. Nothing reaches a network or a real database.
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync, statSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, chmodSync, statSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

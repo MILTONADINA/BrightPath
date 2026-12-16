@@ -8,8 +8,9 @@
  * generator process; no file it writes holds private material. Evidence that
  * never satisfies RELEASE-AUTH-AC-012 (ADR-007 BR-16, TRUST-R2 item 4).
  */
+import { mkdtempSync, ownResponseArtifact } from '../../test/temp-root';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
@@ -333,7 +334,7 @@ console.log(fixtureArtifact({}).root);`;
         { encoding: 'utf8' },
       );
       expect(run.status).toBe(0);
-      return run.stdout.trim();
+      return ownResponseArtifact(run.stdout.trim());
     };
     const baselineRead = (name: string) =>
       readFileSync(join(baselineOut, name), 'utf8');

@@ -16,6 +16,7 @@ const selfhost = join(root, 'deploy/selfhost');
 const image = process.env.BP_P5_IMAGE;
 if (!image?.startsWith('bp-job-p5-')) throw new Error('P5_OWN_IMAGE_REQUIRED');
 const directory = mkdtempSync(join(tmpdir(), 'bp-job-p5-'));
+try {
 const project = `bp-job-p5-${randomBytes(5).toString('hex')}`;
 const clean = Object.fromEntries(
   ['PATH', 'HOME', 'TMPDIR', 'DOCKER_HOST', 'DOCKER_CONTEXT']
@@ -353,4 +354,7 @@ if (failure) {
     failure.message.startsWith('P5_') ? failure.message : 'P5_PROOF_FAILED:assertion-or-transport'
   );
   process.exitCode = 1;
+}
+} finally {
+  rmSync(directory, { recursive: true, force: true });
 }

@@ -1,7 +1,8 @@
 // Hostile-fixture proofs for the skip ratchet (INV-VERIFY-075, row A13).
 // Passes on good input; fails on each defect class; fails on empty input.
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';

@@ -87,7 +87,11 @@ try {
     if (prepared.status !== 0) refused();
     const account = JSON.parse(prepared.stdout);
     if (names.some(n => typeof account[n] !== 'string' || !account[n]) || Object.keys(account).length !== names.length) refused();
-    const childEnv = { ...baseEnv, ...Object.fromEntries(names.map(n => [`BP_PRACTICE_OPERATOR_${n}`, account[n]])) };
+    // Explicit public input: independently observed by the custodian, never
+    // inferred from generated credentials or a private capture.
+    const publicInputs = env.BP_PRACTICE_SCHEMA_VARIANT_ID
+      ? { BP_PRACTICE_SCHEMA_VARIANT_ID: env.BP_PRACTICE_SCHEMA_VARIANT_ID } : {};
+    const childEnv = { ...baseEnv, ...publicInputs, ...Object.fromEntries(names.map(n => [`BP_PRACTICE_OPERATOR_${n}`, account[n]])) };
     t.out('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed');
     await t.ready();
     for (const action of requested) {

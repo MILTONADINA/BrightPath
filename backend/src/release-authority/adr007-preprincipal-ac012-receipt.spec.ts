@@ -50,7 +50,11 @@ function world(
   target: DeploymentTarget,
   subject: { cohort_id: string | null; state: ReleaseActivationState },
   response = responseFixture(target),
-  cohortStore: 'present' | 'missing-revision' | 'missing-members' = 'present',
+  cohortStore:
+    | 'present'
+    | 'missing-revision'
+    | 'missing-members'
+    | 'mismatched-cohort' = 'present',
 ) {
   const key = deploymentTargetKey(target);
   const baselineBody = testBaselineBody(ART, { target });
@@ -60,7 +64,13 @@ function world(
         sequence: 2,
         profile_manifest_id: 'subject',
         cohort: subject.cohort_id
-          ? { cohort_id: subject.cohort_id, revision: 1 }
+          ? {
+              cohort_id:
+                cohortStore === 'mismatched-cohort'
+                  ? 'other-cohort'
+                  : subject.cohort_id,
+              revision: 1,
+            }
           : null,
       })
     : { ...response.body, sequence: 2, profile_manifest_id: 'subject' };
@@ -379,6 +389,22 @@ describe.each(TARGETS.map((t) => [deploymentTargetKey(t), t] as const))(
         expect(w.db).toEqual({ generation: 0n, audit: 0 });
       },
     );
+
+    it('a signed cohort different from the activation refuses before audit or fence effects', async () => {
+      const w = world(
+        target,
+        { cohort_id: 'pilot', state: 'DISABLED' },
+        responseFixture(target),
+        'mismatched-cohort',
+      );
+      expect(
+        await w.store.transition(
+          request(w, 'DISABLED', 'STAGED', receiptFor(w, 'DISABLED', 'STAGED')),
+          POLICY,
+        ),
+      ).toEqual({ outcome: 'REFUSED', code: 'TAGGED_SCOPE_MISMATCH' });
+      expect(w.db).toEqual({ generation: 0n, audit: 0 });
+    });
 
     it('a publication contract cannot authorize cohort staging', async () => {
       const w = world(target, { cohort_id: 'pilot', state: 'DISABLED' });

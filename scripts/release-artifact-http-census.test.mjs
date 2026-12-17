@@ -96,9 +96,17 @@ assert.ok(
 // transfers one existing compiled binding to typed; security.lockouts.read adds one
 // new compiled typed binding. BFF setup is absent from this BFF-disabled artifact.
 // Non-catalogued 2772 -> 2771; typed 132 -> 134; probes and generic sync unchanged.
-const NON_CATALOGUED_BINDINGS = 2771;
+// Batch 79 (first-school activation), measured on fresh builds of origin/dev f2df2f0d68 and the batch head,
+// binding by binding: three existing compiled bindings transfer from non-catalogued to typed
+// (GET /api/v1/platform/tenants/:tenantId/activation-offers platform.tenant.activation_offers_read,
+// POST /api/v1/platform/tenants/:tenantId/subscriptions platform.tenant.subscription_activate,
+// POST /api/v1/schools/:organizationId/learner-onboarding learner.onboard.create) and two new compiled
+// typed bindings are added (POST /api/v1/academic/calendar-years academic.year.create,
+// POST /api/v1/release-authority/cohorts/changes release.authority.change_cohort). Nothing else moved:
+// non-catalogued 2771 -> 2768; typed 134 -> 139; probes and generic sync unchanged.
+const NON_CATALOGUED_BINDINGS = 2768;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 134;
+const TYPED_CATALOGUE_BINDINGS = 139;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

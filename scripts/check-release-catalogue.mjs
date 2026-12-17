@@ -209,12 +209,16 @@ export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   if (!table || !ts.isAsExpression(table) || !ts.isObjectLiteralExpression(table.expression))
     throw new Error('missing literal v4 prerequisite bindings');
   const added = table.expression.properties.filter(ts.isPropertyAssignment);
-  if (added.length !== 1 || !ts.isComputedPropertyName(added[0].name) ||
+  if (added.length !== 2 || !ts.isComputedPropertyName(added[0].name) ||
       added[0].name.expression.getText(v4) !== 'COHORT_CHANGE_OPERATION' ||
+      literal(added[1].name) !== 'identity.platform_administrator.invitation_issue' ||
+      JSON.stringify(literal(added[0].initializer)) !== JSON.stringify(['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER']) ||
+      JSON.stringify(literal(added[1].initializer)) !== JSON.stringify(['PLATFORM_ROLE_GRANT', 'FIRST_SCHOOL_AND_PROVISION_GRANT']) ||
       operation !== 'control-plane:release-authority.change-cohort' ||
       routeId !== 'backend:POST /api/v1/release-authority/cohorts/changes')
     throw new Error('control-plane v4 contract is not the closed amendment-7 extension');
   bindings[operation] = literal(added[0].initializer);
+  bindings['identity.platform_administrator.invitation_issue'] = literal(added[1].initializer);
   routes.push(['POST', routeId.slice('backend:POST '.length), operation.slice('control-plane:'.length)]);
   return { routes, prerequisites, bindings };
 }

@@ -19,6 +19,25 @@ bytes are checked before projecting the shared contract onto unchanged v3;
 v2 and v3 gain no operation, route authority or prerequisite admission.
 V4 retains all v3 scheduler and v2 runtime-pin requirements.
 
+OPERATOR-STEPUP-BOUND additionally binds
+`identity.platform_administrator.invitation_issue` to exactly
+`PLATFORM_ROLE_GRANT` and `FIRST_SCHOOL_AND_PROVISION_GRANT`, the actor class
+used by provision. This adds a prerequisite binding only, not a control-plane
+operation or a boot bypass for invitation issuance. Admission selects the
+installed policy's closed binding table; v2/v3 refuse this bound elevation.
+The operator needs the live provision grant and active factor, not a
+release-owner grant or an empty tenant database: invitation follows provision.
+Unbound role-grant elevation remains profile-required. The invitation itself
+still requires its enabled PUBLICATION profile and independent handler checks.
+The practice PUBLICATION operation list excludes web-session elevation;
+school-user elevation continues through TENANT_SCHOOL.
+
+Storage prerequisite (not installed by this draft): the pending-elevation
+operation/purpose CHECK and session-elevation binding CHECK must admit this
+exact invitation/PLATFORM_ROLE_GRANT pair and its two digest fields. The
+current narrower CHECKs refuse the write. An additive migration and its SQL
+proof remain required before this path is executable against PostgreSQL.
+
 ## Transport and reconciliation
 
 The validated body contains actor_ref, document, membership and intent_id only.

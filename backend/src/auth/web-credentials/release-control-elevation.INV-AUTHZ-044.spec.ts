@@ -243,10 +243,10 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
     },
   );
 
-  it('ruling R1: no other purpose may carry a binding', async () => {
+  it('ruling R1: tenant purposes may not carry a platform binding', async () => {
     const w = build({ operator: true, owner: true });
     await expect(
-      w.ceremony.elevate(w.ctx, 'PLATFORM_ROLE_GRANT', proof, BIND),
+      w.ceremony.elevate(w.ctx, 'ROLE_GRANT', proof, BIND),
     ).rejects.toThrow();
     expect(w.prisma.data).toHaveLength(0);
     await w.ceremony.elevate(w.ctx, 'PLATFORM_ROLE_GRANT', proof);
@@ -254,6 +254,21 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
       bound_idempotency_key: null,
       bound_evidence_digest: null,
     });
+  });
+
+  it('v4 invitation step-up stores role-grant digests without a release owner or first-school lifecycle', async () => {
+    const w = build({ operator: true, owner: false, firstSchool: false });
+    await w.ceremony.elevate(w.ctx, 'PLATFORM_ROLE_GRANT', proof, BIND);
+    expect(w.firstSchoolProvisioning).not.toHaveBeenCalled();
+    expect(w.prisma.data[0]).toMatchObject({
+      purpose: 'PLATFORM_ROLE_GRANT',
+      tenant_id: null,
+      bound_idempotency_key: BIND.idempotencyKey,
+      bound_evidence_digest: BIND.evidenceDigest,
+    });
+    expect(await w.verifier.isElevated(w.ctx, 'PLATFORM_ROLE_GRANT')).toBe(
+      true,
+    );
   });
 
   it('ruling R1: the store refuses a release-control grant without a binding', async () => {

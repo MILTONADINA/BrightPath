@@ -54,7 +54,8 @@ const BOUND_DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 /**
  * Release control requires a binding. Point 7 additionally permits one for
- * first-school lifecycle only; its caller must check first-school authority.
+ * first-school lifecycle and v4 invitation role-grant step-up; their callers
+ * check the exact operation and its installed-policy authority.
  */
 export function releaseControlBindingRefusal(
   purpose: ElevationPurpose,
@@ -63,9 +64,11 @@ export function releaseControlBindingRefusal(
   if (purpose === 'PLATFORM_TENANT_LIFECYCLE' && binding == null) return null;
   if (
     purpose !== RELEASE_CONTROL_ELEVATION_PURPOSE &&
-    purpose !== 'PLATFORM_TENANT_LIFECYCLE'
+    purpose !== 'PLATFORM_TENANT_LIFECYCLE' &&
+    purpose !== 'PLATFORM_ROLE_GRANT'
   )
     return binding == null ? null : 'BINDING_FORBIDDEN';
+  if (purpose === 'PLATFORM_ROLE_GRANT' && binding == null) return null;
   return binding != null &&
     BOUND_DIGEST.test(binding.idempotencyKey) &&
     BOUND_DIGEST.test(binding.evidenceDigest)

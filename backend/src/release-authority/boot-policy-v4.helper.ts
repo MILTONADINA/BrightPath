@@ -1,4 +1,4 @@
-/** ADR-007 Amendment 7 draft: v3 plus exactly one cohort operation. */
+/** ADR-007 Amendment 7 draft: cohort route and bound operator invitation step-up. */
 import {
   BOOT_POLICY_V3_SCHEMA,
   CONTROL_PLANE_V3_OPERATIONS,
@@ -26,6 +26,10 @@ export const CONTROL_PLANE_V4_OPERATIONS = [
 export const CONTROL_PLANE_V4_PREREQUISITE_BINDINGS = {
   ...CONTROL_PLANE_V3_PREREQUISITE_BINDINGS,
   [COHORT_CHANGE_OPERATION]: ['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER'],
+  'identity.platform_administrator.invitation_issue': [
+    'PLATFORM_ROLE_GRANT',
+    'FIRST_SCHOOL_AND_PROVISION_GRANT',
+  ],
 } as const;
 
 export function verifyBootPolicyV4(

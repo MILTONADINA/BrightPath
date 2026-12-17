@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { custodianRun, scope, evidenceLines } from '../practice/custodian-run.mjs';
 import { createOperator } from '../practice/custodian-stack.mjs';
+import { runFirstSchoolSmoke } from '../practice/rehearsal.mjs';
 
 function fixture({ refused = '', missing = '' } = {}) {
   const events = [], spawns = [], outputs = [], sensitive = [];
@@ -68,6 +69,35 @@ function fixture({ refused = '', missing = '' } = {}) {
 }
 const safe = (text, f) => !f.sensitive.some(value => value && text.includes(value));
 const run = f => custodianRun(['preflight'], f.transport, { PATH: '/usr/bin', BP_PRACTICE_OPERATOR_EXTRA: 'test-token-1', CLOUD_SECRET: 'test-key-1' });
+
+test('public observed schema variant survives custodian rehearsal smoke handoff without credential inheritance', async () => {
+  const f = fixture();
+  const inner = f.transport.spawn;
+  const smokeCalls = [];
+  f.transport.spawn = async (cmd, argv, options) => {
+    if (cmd === 'docker') return inner(cmd, argv, options);
+    assert.equal(options.env.BP_PRACTICE_SCHEMA_VARIANT_ID, 'variant-1');
+    assert.equal(options.env.CLOUD_SECRET, undefined);
+    assert.equal(options.env.BP_PRACTICE_OPERATOR_EXTRA, undefined);
+    runFirstSchoolSmoke({ origin: 'https://practice.example',
+      schemaVariantId: options.env.BP_PRACTICE_SCHEMA_VARIANT_ID,
+      provisioned: { organization_ids: ['school-1'] },
+      session: { email: 'administrator@example.test', password: 'test-password-1' }, env: options.env,
+      spawn: (...args) => { smokeCalls.push(args); return { status: 0 }; },
+    });
+    return { status: 0 };
+  };
+  assert.equal(await custodianRun(['provision-onboard'], f.transport, {
+    PATH: '/usr/bin', BP_PRACTICE_SCHEMA_VARIANT_ID: 'variant-1',
+    CLOUD_SECRET: 'test-key-1', BP_PRACTICE_OPERATOR_EXTRA: 'test-token-1',
+  }), 0);
+  assert.equal(smokeCalls.length, 1);
+  assert.deepEqual(smokeCalls[0][1].slice(1), ['https://practice.example', 'school-1', 'variant-1']);
+  assert.deepEqual(JSON.parse(smokeCalls[0][2].input), {
+    email: 'administrator@example.test', password: 'test-password-1',
+  });
+  assert.ok(!JSON.stringify(smokeCalls[0][1]).includes('test-password-1'));
+});
 
 test('INV-SEC-266 argv excludes generated inputs and stack secrets at every spawn', async () => {
   const f = fixture();

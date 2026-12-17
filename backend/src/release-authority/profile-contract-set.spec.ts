@@ -239,6 +239,16 @@ it('INV-SEC-265 rejects malformed contracts and sets without changing legacy obj
     expect(isInstalledProfileContract(value)).toBe(false);
 });
 
+it('INV-SEC-265 refuses an unknown kind-only contract instead of treating it as TENANT', () => {
+  const f = fixture();
+  expect(
+    isInstalledProfileContract({
+      ...f.installed,
+      contracts: [{ ...f.cohort, scope: { kind: 'UNKNOWN' } }],
+    }),
+  ).toBe(false);
+});
+
 it('INV-SEC-265 rejects malformed evidence and dependencies before selecting a contract', () => {
   const f = fixture();
   for (const [changes, finding] of [

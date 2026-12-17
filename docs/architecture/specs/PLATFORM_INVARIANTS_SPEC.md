@@ -10024,9 +10024,17 @@ the exact three-operation bootstrap baseline remain unchanged.
 The practice non-boot PUBLICATION profile MUST enable every operation the
 runbook section 13 first-school path calls that no other rule admits: the
 exact-three baseline, `identity.platform_administrator.invitation_issue`,
-setup-complete and the operator's unbound PLATFORM_ROLE_GRANT web-session
-step-up (outside the control-plane prerequisite bindings; a platform principal
-has no tenant, so only PUBLICATION applies to it). The invitee's session status
+setup-complete. Under v4 only, the operator's web-session step-up MUST bind
+`identity.platform_administrator.invitation_issue` to exactly
+`PLATFORM_ROLE_GRANT` and `FIRST_SCHOOL_AND_PROVISION_GRANT` (the provision
+actor class), with valid idempotency and evidence digests. This binding adds
+no control-plane operation: invitation issuance MUST still require its enabled
+PUBLICATION profile. V2/v3, another operation/purpose and an unbound platform
+role-grant step-up MUST NOT gain prerequisite admission. The live provision
+grant and factor MUST be rechecked; invitation follows provision, so its
+step-up MUST NOT require an empty tenant database. PUBLICATION MUST NOT list
+web-session elevation; school-user elevation retains TENANT_SCHOOL resolution.
+The invitee's session status
 is admitted by the SCHOOL cohort its school is assigned to, never by widening
 PUBLICATION. Every intent id the
 practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be

@@ -226912,7 +226912,8 @@
               "control-plane:release-authority.recover",
               "control-plane:release-authority.lookup",
               "control-plane:platform.tenant.provision",
-              "control-plane:release-authority.change-cohort"
+              "control-plane:release-authority.change-cohort",
+              "identity.platform_administrator.invitation_issue"
             ],
             "description": "Exact operation approved by this pre-profile elevation request."
           },

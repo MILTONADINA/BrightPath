@@ -103,9 +103,18 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
           change.membership_digest !== `sha256:${createHash('sha256').update(membership).digest('hex')}`)
         throw new Error('PRACTICE_COHORT_SCOPE_MISMATCH');
       await admit('school-profile.signed.json');
-      const body = { actor_ref: actor, document: changeDocument, membership, intent_id: freshIntent(intent()) };
+      // Same canonicalJson formula as cohortChangeIdempotencyKey in the backend
+      // control-document helper: sorted keys, exact signed document digest.
+      const cohortIntent = `sha256:${createHash('sha256').update(JSON.stringify({
+        catalogue_operation_id: 'control-plane:release-authority.change-cohort',
+        cohortId: change.cohort_id,
+        documentDigest: `sha256:${createHash('sha256').update(changeDocument).digest('hex')}`,
+        revision: change.new_revision,
+        targetKey: change.target_key,
+      })).digest('hex')}`;
+      const body = { actor_ref: actor, document: changeDocument, membership, intent_id: freshIntent(cohortIntent) };
       await fresh('change-cohort', body);
-      requireResult(await write('POST', `${control}/cohorts/changes`, body), 200);
+      requireResult(await write('POST', `${control}/cohorts/changes`, body), 201);
       await readback(body.intent_id);
       await transition('school-profile.signed.json', 'DISABLED', 'STAGED', 1, 'school-widen.signed.json');
     },
@@ -120,7 +129,15 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
       return result;
     },
     async onboarding(options) {
-      await elevate('PLATFORM_ROLE_GRANT');
+      const operation = 'identity.platform_administrator.invitation_issue';
+      const input = {
+        operation, tenant_id: options.tenantId, intent_id: options.issueIntentId,
+        leaf_school_id: options.schoolId, contact_email: options.email,
+      };
+      await elevate('PLATFORM_ROLE_GRANT', operation, {
+        idempotency_key: `sha256:${createHash('sha256').update(JSON.stringify([operation, input.intent_id])).digest('hex')}`,
+        evidence_digest: `sha256:${createHash('sha256').update(JSON.stringify(input)).digest('hex')}`,
+      });
       return firstSchoolOnboarding({ ...options, operator });
     },
   };

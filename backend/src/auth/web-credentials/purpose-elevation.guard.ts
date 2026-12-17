@@ -8,6 +8,8 @@ import {
 import type { Request } from 'express';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { TenantProvisioningStepUpGuard } from '../../domain-persistence/tenant-provisioning-step-up.guard';
+import { RecentReauthGuard } from '../recent-reauth.guard';
+import { invitationElevationRoute } from './invitation-elevation.helper';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.runtime';
 import { deriveCredentialChannel } from './credential-channel';
 import {
@@ -66,6 +68,17 @@ export class PurposeElevationGuard implements CanActivate {
       context.getHandler()?.name,
     );
     if (purpose === null) return true;
+    // The named route guard atomically spends the exact request binding before
+    // the service path. No delegation if that guard is absent.
+    if (
+      invitationElevationRoute(
+        context.getClass()?.name,
+        context.getHandler()?.name,
+      ) &&
+      Array.isArray(routeGuards) &&
+      routeGuards.includes(RecentReauthGuard)
+    )
+      return true;
     const request = context.switchToHttp().getRequest<Request>();
     if (deriveCredentialChannel(request) !== 'BFF_SESSION') return true;
     await requirePurposeElevation(this.runtime ?? null, request, purpose);

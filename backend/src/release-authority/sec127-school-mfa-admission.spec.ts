@@ -1,5 +1,16 @@
 /** SEC-127: exercise the real gate and installed registry, not a scope double. */
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Test } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
+import request from 'supertest';
+import type { Request, Response, NextFunction } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { ElevationProofCeremony } from '../auth/web-ceremonies/elevation-proof.helper';
+import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.token';
+import { provisioningElevationFixture } from '../domain-persistence/tenant-provisioning-elevation.spec-helper';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BffWebSessionController } from '../auth/bff-web-session.controller';
 import {
   buildRequestAuthorizationSnapshot,
@@ -215,6 +226,143 @@ function context(
 }
 
 describe('SEC-127 SCHOOL profile admission', () => {
+  it('INV-SEC-268 production HTTP admits SCHOOL ceremonies, refuses platform purposes and profile omission', async () => {
+    const persistence = provisioningElevationFixture(administrator.subjectId);
+    const prisma = asPrisma({
+      ...persistence,
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn(persistence),
+    });
+    const elevations = new SessionElevationStore(prisma);
+    const runtime = {
+      context: {
+        policy: { sessionHandle: () => 'handle-1' },
+        store: {
+          load: async () => ({
+            binding: {
+              userId: administrator.subjectId,
+              tenantId: TENANT,
+              sessionId: 'session-1',
+              generation: 1,
+            },
+          }),
+        },
+        crypto: { digestHandle: () => 'digest-1' },
+      },
+      elevation: new ElevationProofCeremony({
+        bindings: {
+          active: async () => [
+            {
+              id: '00000000-0000-4000-8000-000000000006',
+              providerFactorId: 'factor',
+              factorVersion: 1,
+            },
+          ],
+          recordStep: async () => true,
+        } as never,
+        budget: {
+          reserve: async () => 'reservation-1',
+          release: async () => undefined,
+          fail: async () => undefined,
+        } as never,
+        provider: {
+          verifyPassword: async () => true,
+          verifyTotp: async () => true,
+        } as never,
+        signals: { emit: () => undefined },
+        elevations,
+        platformOperator: async () => false,
+      }),
+    };
+    const module = await Test.createTestingModule({
+      controllers: [ElevationCeremonyController],
+      providers: [{ provide: WEB_CEREMONIES_RUNTIME, useValue: runtime }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const app = module.createNestApplication({ logger: false });
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    let admission = gate(RELEASE_CATALOGUE_ENTRIES);
+    let snapshot = administrator;
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      Object.assign(req, {
+        user: {
+          sub: administrator.subjectId,
+          userId: administrator.subjectId,
+          tenant_id: snapshot.tenantId,
+          role: 'authenticated',
+        },
+      });
+      attachSnapshot(req, snapshot);
+      mockValidatedBff.add(req);
+      next();
+    });
+    app.useGlobalGuards({
+      canActivate: async (ctx) => {
+        const ingress = new ReleaseAdmissionGuard(
+          new Reflector(),
+          undefined,
+          undefined,
+          admission,
+        );
+        await ingress.canActivate(ctx);
+        await admission.completeAdmission(ctx);
+        return true;
+      },
+    });
+    await app.init();
+    const body = {
+      password: 'test-password-1',
+      factor_ref: '00000000-0000-4000-8000-000000000006',
+      code: '000000',
+    };
+    try {
+      for (const purpose of [
+        'FACTOR_CHANGE',
+        'ROLE_GRANT',
+        'TENANT_LIFECYCLE',
+      ]) {
+        const response = await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/elevate')
+          .send({ ...body, purpose })
+          .expect(200);
+        expect(response.body.purpose).toBe(purpose);
+      }
+      for (const purpose of [
+        'PLATFORM_ROLE_GRANT',
+        'PLATFORM_TENANT_LIFECYCLE',
+        'PLATFORM_RELEASE_CONTROL',
+      ]) {
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/elevate')
+          .send({
+            ...body,
+            purpose,
+            idempotency_key: sha256Digest('idem-0001'),
+            evidence_digest: sha256Digest('evidence-1'),
+          })
+          .expect(403);
+      }
+      expect(persistence.session_elevations.rows).toHaveLength(3);
+      admission = gate(RELEASE_CATALOGUE_ENTRIES, `backend:${routes[0][3]}`);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/web-session/elevate')
+        .send({ ...body, purpose: 'FACTOR_CHANGE' })
+        .expect(503);
+      admission = gate(RELEASE_CATALOGUE_ENTRIES);
+      snapshot = { ...administrator, tenantId: null, leafSchoolId: null };
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/web-session/elevate')
+        .send({ ...body, purpose: 'FACTOR_CHANGE' })
+        .expect(503);
+      expect(persistence.session_elevations.rows).toHaveLength(3);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('live SCHOOL administrator grant requires proof, not a legacy role label', () => {
     expect(administrator.leafSchoolId).toBe(SCHOOL);
     expect(administrator.roleRows).toEqual([]);

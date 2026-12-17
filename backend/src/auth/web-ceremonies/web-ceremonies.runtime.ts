@@ -226,6 +226,8 @@ export function createWebCeremoniesRuntime(
     purposeElevation: new PurposeElevationVerifier({
       bindings,
       elevations,
+      consumeInvitation: (request, binding, nowMs) =>
+        elevations.consumeInvitation(request, binding, nowMs),
       platformOperator,
       releaseOwner,
     }),

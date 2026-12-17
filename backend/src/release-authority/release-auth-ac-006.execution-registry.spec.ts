@@ -330,7 +330,10 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
     const entry = RELEASE_CATALOGUE_ENTRIES.find(
       (row) => row.catalogue_operation_id === 'auth.bff.web_session_elevate',
     );
-    expect(entry?.scope_kind).toBe('CONTROL_PLANE');
+    // INV-SEC-265 / Amendment 7, Closed policy version: SCHOOL profile,
+    // never PUBLICATION; operator prerequisites use the closed policy table.
+    expect(entry?.scope_kind).toBe('TENANT_SCHOOL');
+    expect(entry?.operation_class).toBe('AUTHENTICATION_BFF');
     const definition = registry.definitions.get(
       ElevationCeremonyController.prototype.elevate,
     );

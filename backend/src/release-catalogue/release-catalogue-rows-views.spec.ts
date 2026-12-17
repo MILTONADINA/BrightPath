@@ -263,12 +263,12 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         requirement === 'BP-LEARNER-ONBOARD-001'
           ? ['learner.onboard.create']
           : requirement === 'BP-IDENTITY-MFA-001'
-          ? [
-              'auth.bff.web_session_mfa_factors',
-              'auth.bff.web_session_mfa_enroll',
-              'auth.bff.web_session_mfa_replace',
-            ]
-          : [],
+            ? [
+                'auth.bff.web_session_mfa_factors',
+                'auth.bff.web_session_mfa_enroll',
+                'auth.bff.web_session_mfa_replace',
+              ]
+            : [],
       );
     },
   );

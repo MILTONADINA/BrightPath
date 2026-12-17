@@ -199,6 +199,9 @@ describe('session-bound re-auth proof survives the unapplied migration [PENDING 
   it('RecentReauthGuard admits a fresh proof and refuses the rest with the typed 403 step-up, never 500', async () => {
     const guard = new RecentReauthGuard(prisma);
     const context = {
+      // Nest always names the controller and handler; the guard routes on both.
+      getClass: () => ({ name: 'ReauthProbeController' }),
+      getHandler: () => ({ name: 'probe' }),
       switchToHttp: () => ({
         getRequest: () => ({
           user: { sub: USER, tenant_id: TENANT, sessionId: SESSION },

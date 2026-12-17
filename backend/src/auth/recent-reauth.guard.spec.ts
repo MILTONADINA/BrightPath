@@ -22,6 +22,9 @@ describe('RecentReauthGuard', () => {
     sessionId?: string | null;
   }) =>
     ({
+      // Nest always names the controller and handler; the guard routes on both.
+      getClass: () => ({ name: 'ReauthProbeController' }),
+      getHandler: () => ({ name: 'probe' }),
       switchToHttp: () => ({ getRequest: () => ({ user }) }),
     }) as unknown as ExecutionContext;
 

@@ -185,6 +185,9 @@ describe('feature 82 user-story row proofs', () => {
     } as unknown as PrismaService);
     const ctx = (sessionId: string) =>
       ({
+        // Nest always names the controller and handler; the guard routes on both.
+        getClass: () => ({ name: 'ReauthProbeController' }),
+        getHandler: () => ({ name: 'probe' }),
         switchToHttp: () => ({
           getRequest: () => ({
             headers: { 'x-local-biometric': 'success' },

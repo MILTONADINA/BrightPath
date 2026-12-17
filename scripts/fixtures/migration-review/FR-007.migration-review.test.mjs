@@ -1,9 +1,10 @@
 // FR-007 / BP-BLUEPRINT-0037-AC-001: a table lacking RLS, WITH CHECK, a
 // required index or a restore path fails migration review with a named reason.
 // Run: node --test scripts/fixtures/migration-review/FR-007.migration-review.test.mjs
+import { mkdtempSync } from '../../test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

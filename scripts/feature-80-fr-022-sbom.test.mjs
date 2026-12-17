@@ -5,8 +5,9 @@
 // surface cannot reach fails, and the SBOM digest must be part of the
 // provenance record (INV-SEC-069).
 // Run: node --test scripts/feature-80-fr-022-sbom.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

@@ -10,7 +10,7 @@
 // Plain CommonJS so jest (CommonJS) and the ESM CLI both load it; the backend modules are passed in (`b`).
 const { createHash, generateKeyPairSync, randomBytes, sign } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } = require('node:fs');
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -77,9 +77,21 @@ console.log(artifactTree(process.argv[1]));`;
   return run.stdout.trim();
 }
 
+function cleanupResponseProof(dir, originalError) {
+  try {
+    // This private mkdtemp root is owned only by this response proof.
+    rmSync(dir, { recursive: true, force: true });
+  } catch (error) {
+    throw new Error(`Response proof cleanup failed: ${error.message}`, {
+      cause: originalError ?? error,
+    });
+  }
+}
+
 function responseProof(script, root, artifactBody) {
   const dir = mkdtempSync(join(tmpdir(), 'bp-practice-proof-'));
   const file = join(dir, 'artifact-body.json');
+  let originalError;
   try {
     writeFileSync(file, JSON.stringify(artifactBody), { mode: 0o600 });
     const run = spawnSync(process.execPath, [script, resolve(root), file], {
@@ -89,9 +101,11 @@ function responseProof(script, root, artifactBody) {
     if (run.status !== 0)
       refuse(`Refusing: no response proof for this artifact: ${run.stderr.trim()}`);
     return JSON.parse(run.stdout);
+  } catch (error) {
+    originalError = error;
+    throw error;
   } finally {
-    unlinkSync(file);
-    rmdirSync(dir);
+    cleanupResponseProof(dir, originalError);
   }
 }
 

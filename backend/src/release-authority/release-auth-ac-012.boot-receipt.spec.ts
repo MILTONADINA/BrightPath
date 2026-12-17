@@ -4,8 +4,9 @@
  * positive installation. Every key here is a disposable in-memory Ed25519 key
  * generated at test time; no real receipt or real key exists in this repo.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Prisma } from '@prisma/client';

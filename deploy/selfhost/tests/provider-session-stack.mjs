@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -17,6 +17,8 @@ const clean = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'DOCKER_HOST', 'DOCK
 export function createProviderStack() {
   const project = `bp-job-fb-psess-${process.pid}`;
   const directory = mkdtempSync(join(tmpdir(), `${project}-`));
+  // The returned cleanup owns this root, including partial setup failures.
+  try {
   const model = yaml.load(readFileSync(join(root, 'docker-compose.yml'), 'utf8'));
   const password = 'test-password-1';
   const secret = 'test-secret-1'.repeat(4);
@@ -119,14 +121,20 @@ export function createProviderStack() {
       return { status: response.status, data: text ? JSON.parse(text) : null };
     },
     async cleanup() {
+      try {
       await pool?.end();
       docker('down', 'down', '--volumes', '--remove-orphans');
       assert.equal(docker('remaining', 'ps', '-aq'), '');
       assert.equal(docker('volumes', 'volume', 'ls', '--filter',
         `label=com.docker.compose.project=${project}`, '--format', '{{.Name}}'), '');
-      unlinkSync(file);
-      rmdirSync(directory);
       console.log('PROVIDER_CLEANUP own_containers=0 own_volumes_removed=true');
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
     },
   };
+  } catch (error) {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
+  }
 }

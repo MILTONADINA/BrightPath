@@ -3,8 +3,9 @@
  * policy or manifest. Each defect below is applied to a control configuration
  * that verifies, and each answers the one closed configuration error.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {

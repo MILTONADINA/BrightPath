@@ -1,7 +1,8 @@
 // Spec clause: INV-SEC-111 (no export cell can start a spreadsheet formula).
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 

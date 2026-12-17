@@ -3,7 +3,7 @@
 // the actual CLI transaction is exercised against a full migration-chain DB.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +12,7 @@ const cli = readFileSync(new URL('./bootstrap-hosted-operator.mjs', import.meta.
 const helper = readFileSync(new URL('./bootstrap-hosted-factor.mjs', import.meta.url), 'utf8');
 const fixture = new URL('../../scripts/lib/hosted-operator-fixture.mjs', import.meta.url).href;
 const dir = mkdtempSync(join(tmpdir(), 'bp-job-p7-mutants-'));
+try {
 const subject = '11111111-1111-4111-8111-111111111111';
 const cases = [
   ['same-user', "WHERE user_id = $1::uuid AND factor_type", "WHERE $1::uuid IS NOT NULL AND factor_type",
@@ -66,3 +67,6 @@ test(${JSON.stringify(title)}, async () => {
   console.log(`EXPECTED FAIL mutation=${name}: not ok 1 - ${title}`);
 }
 console.log(`P7 mutation battery: ${cases.length}/${cases.length} admission-condition mutants killed; production sources untouched`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

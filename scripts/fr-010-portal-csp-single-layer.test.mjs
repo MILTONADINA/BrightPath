@@ -3,9 +3,10 @@
 // target policy is profile-driven (FIRST_SCHOOL_PORTAL_V1: no provider origin)
 // and Stripe is no longer mandatory. Each rule below is also mutation-proven:
 // the conforming fixture passes, and one targeted mutation makes it fail.
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

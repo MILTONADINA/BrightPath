@@ -27,10 +27,12 @@ export function responseFixture(
   const scripts = resolve(__dirname, '../../..', 'scripts');
   const code = `import {fixtureArtifact} from ${JSON.stringify(`${scripts}/pre-principal-response-fixture.mjs`)};
 import {produceProof} from ${JSON.stringify(`${scripts}/pre-principal-response-proof.mjs`)};
-const {root,artifact}=fixtureArtifact({leak:${JSON.stringify(leak)}});
+const {root,artifact,cleanup}=fixtureArtifact({leak:${JSON.stringify(leak)}});
+try {
 artifact.target=${JSON.stringify(target)};
 let proof=null,error=null;try {proof=await produceProof(root,artifact);}catch(e){error=e.message;}
-console.log(JSON.stringify({artifact,proof,error}));`;
+console.log(JSON.stringify({artifact,proof,error}));
+} finally { cleanup(); }`;
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
     encoding: 'utf8',
   });

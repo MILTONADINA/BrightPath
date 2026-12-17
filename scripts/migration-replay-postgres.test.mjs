@@ -1,7 +1,10 @@
 // INV-DATA-001/012, INV-VERIFY-001/002: isolated replay admission and result guards.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { mkdtempSync } from './test-temp-root.mjs';
 import test from 'node:test';
 import {
   assertEmpty,
@@ -52,6 +55,32 @@ test('structural comparison refuses missing tables, stale exceptions and new rev
     structuralResult(schema, schema, {}, new Set(), new Set(['extra_table public.old'])),
   ])
     assert.throws(() => requireStructural(result), /structural Prisma drift/);
+});
+
+test('structural comparison removes scratch on success and an introspection failure', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bp-structural-cleanup-'));
+  const temp = join(root, 'temp');
+  mkdirSync(temp);
+  mkdirSync(join(root, 'backend/node_modules/.bin'), { recursive: true });
+  mkdirSync(join(root, 'backend/prisma'), { recursive: true });
+  mkdirSync(join(root, 'scripts'));
+  writeFileSync(join(root, 'backend/prisma/schema.prisma'), '');
+  for (const name of ['migration-replay-known-divergence.txt', 'migration-replay-known-reverse-tables.txt'])
+    writeFileSync(join(root, 'scripts', name), '');
+  // Only the introspector and database are stand-ins; cleanup executes the real tool.
+  const introspector = join(root, 'backend/node_modules/.bin/prisma');
+  for (const status of [0, 1]) {
+    writeFileSync(introspector, `#!/bin/sh\nexit ${status}\n`);
+    chmodSync(introspector, 0o700);
+    const code = `import { structuralComparison } from ${JSON.stringify(new URL('./lib/postgres-migration-structure.mjs', import.meta.url).href)};
+await structuralComparison({query: async () => ({rows: []})}, 'postgresql://fixture@localhost/unused', ${JSON.stringify(root)});`;
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+      encoding: 'utf8', env: { ...process.env, TMPDIR: temp },
+    });
+    assert.equal(run.status, status, run.stdout + run.stderr);
+    if (status) assert.match(run.stderr, /isolated Prisma db pull/);
+    assert.deepEqual(readdirSync(temp), [], 'structural comparison leaked its scratch root');
+  }
 });
 
 test('migration replay refuses a nonempty database before bootstrap', () => {

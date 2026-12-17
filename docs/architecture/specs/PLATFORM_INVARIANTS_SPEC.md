@@ -18905,6 +18905,33 @@ reuse and four refusals with nothing written) and
 migration-chain PGlite: the success row, four refusals and reuse), run by the
 hosted-operator floor in `scripts/ci-local-gates.sh`.
 
+### INV-VERIFY-173 — Tests and tools MUST remove their temporary roots and credential copies
+
+**Applies to:** repository tests, test helpers and tools, including sealed detector processes.
+
+**Normative:** A creator MUST register teardown before fallible fixture setup, use
+try/finally, or explicitly transfer cleanup ownership to a caller. Normal exits,
+body exceptions and partial setup failures MUST remove every owned temporary
+directory and credential copy. A deliberately retained evidence or receipt
+artifact MUST document retention at its creation site. Sealed detector cleanup
+MUST restore owner directory write/execute permissions bottom-up using no-follow,
+descriptor-relative traversal before removal; it MUST NOT follow symlinks or
+silently ignore removal failures. A cleanup failure MUST identify the failure
+and chain any original body exception rather than lose it.
+
+**Falsified by:** a surviving sealed auth.json copy or fixture root after teardown;
+a setup exception leaking an owned root; cleanup changing a symlink target; or
+a failed removal being reported as success.
+
+**Why:** read-only sealed homes prevented recursive deletion while ignored errors
+hid credential copies; several fixture factories had no complete cleanup owner.
+
+**Enforced by:** `scripts/masterpiece/test_detector_contract.py`
+(`DetectorSealedProcessCleanupTests`), `scripts/portal-typecheck-baseline.test.mjs`,
+`scripts/masterpiece/run-round.test.mjs` and
+`scripts/pre-principal-response-proof.test.mjs` (normal and exceptional cleanup,
+post-teardown absence assertions, and explicit fixture cleanup ownership).
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting

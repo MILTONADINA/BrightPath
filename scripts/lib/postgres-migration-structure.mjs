@@ -2,7 +2,7 @@
 // and unchanged shrink-only allowlists; provider-owned auth is not bootstrapped here.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,6 +39,7 @@ export function requireStructural(result) {
 
 export async function structuralComparison(db, url, root) {
   const work = mkdtempSync(join(tmpdir(), 'pg-migration-prisma-'));
+  try {
   const schema = join(work, 'schema.prisma');
   writeFileSync(
     schema,
@@ -117,4 +118,7 @@ export async function structuralComparison(db, url, root) {
   console.log(
     `PASS: real PG public Prisma structural comparison (${constraints.rows.length} catalog FK actions; canonical shrink-only allowlists)`
   );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }

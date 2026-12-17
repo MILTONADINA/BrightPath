@@ -33,10 +33,11 @@
  *  - every typed catalogue binding is mounted and is NOT that refusal (today:
  *    the ADR-007 containment 503, no boot policy installed).
  */
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

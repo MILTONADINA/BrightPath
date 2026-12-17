@@ -7,9 +7,10 @@
 // Every sample is assembled at runtime from fragments (the scheme is split), so
 // this file never contains a URI the rule could match and needs no path
 // allowlist. All values are fake: the password is literally "not-a-real-password".
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';

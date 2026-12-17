@@ -72,6 +72,7 @@ function main() {
   if (exec('docker', ['image', 'inspect', image]).status !== 0) checked('docker', ['pull', image]);
   const token = randomBytes(12).toString('hex');
   const name = `bp-job-pg-auth-${token}`;
+  // Deliberately retained run evidence and receipts, not disposable scratch.
   const runDir = mkdtempSync(join(root, 'docs/evidence/bp-job-pg-auth-'));
   const output = join(runDir, 'jest.json');
   let id;

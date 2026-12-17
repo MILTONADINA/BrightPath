@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHmac, generateKeyPairSync, randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
@@ -34,6 +34,8 @@ export function command(label, bin, args, options = {}) {
 
 export async function createStack() {
   const directory = mkdtempSync(join(tmpdir(), 'bp-job-p5b-'));
+  // The returned cleanup owns this root, including partial setup failures.
+  try {
   const project = `bp-job-p5b-${randomBytes(6).toString('hex')}`;
   const image = `${project}:candidate`;
   const put = (name, data) => writeFileSync(join(directory, name), data, { mode: 0o600 });
@@ -271,6 +273,7 @@ export async function createStack() {
       throw new Error('P5B_PUBLIC_PROXY_UNAVAILABLE');
     },
     cleanup() {
+      try {
       dc('down', 'down', '--volumes', '--remove-orphans');
       for (const [kind, args] of [
         ['containers', ['ps', '-aq']],
@@ -285,6 +288,13 @@ export async function createStack() {
         assert.equal(remaining, '', `own ${kind} remain`);
         console.log(`P5B_CLEANUP ${kind}=0`);
       }
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
     },
   };
+  } catch (error) {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
+  }
 }

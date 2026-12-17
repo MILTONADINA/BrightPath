@@ -266,8 +266,9 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
       bound_idempotency_key: BIND.idempotencyKey,
       bound_evidence_digest: BIND.evidenceDigest,
     });
+    // INV-SEC-268: stored invitation authority is not a general role grant.
     expect(await w.verifier.isElevated(w.ctx, 'PLATFORM_ROLE_GRANT')).toBe(
-      true,
+      false,
     );
   });
 

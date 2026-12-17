@@ -22,7 +22,13 @@ import {
   COHORT_CHANGE_ROUTE_ID,
 } from './boot-policy-v4.helper';
 import { SCHEDULED_CONTROL_PLANE_JOBS } from './scheduled-control-plane.catalogue';
-import { ModuleRef } from '@nestjs/core';
+import { ModuleRef, Reflector } from '@nestjs/core';
+import { ReleaseAuthorityGate } from './release-authority-gate.service';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { buildExecutionRegistry } from './release-authority-execution-registry.helper';
+import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { deploymentTargetKey } from './release-authority.types';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { BFF_WEB_SESSION_RUNTIME } from '../auth/bff-web-session.token';
@@ -456,6 +462,91 @@ describe('authenticated prerequisite decisions', () => {
           .send({ ...body, bound_operation: 'unknown.operation' })
           .expect(400);
         expect(admit).not.toHaveBeenCalled();
+      } finally {
+        await app.close();
+      }
+    },
+  );
+
+  it.each([2, 3, 4] as const)(
+    'INV-SEC-268 production HTTP v%s uses the real admission gate and closed prerequisite table',
+    async (version) => {
+      process.env.NODE_ENV = 'production';
+      const f = await fixture();
+      installPolicy(f, version);
+      f.authority.boot.execution = buildExecutionRegistry(
+        RELEASE_CATALOGUE_ENTRIES,
+        discoverReleaseControllers([ElevationCeremonyController]),
+        deploymentTargetKey(f.authority.boot.target!),
+      );
+      const gate = new ReleaseAuthorityGate(
+        f.authority.store as ReleaseAuthorityStore,
+        f.authority.boot,
+        f.admission,
+      );
+      const ingress = new ReleaseAdmissionGuard(
+        new Reflector(),
+        undefined,
+        undefined,
+        gate,
+      );
+      ValidatedAdmissionController.admit = async (body) => {
+        const ctx = f.requestContext(body);
+        const admitted = await ingress.canActivate(ctx);
+        await gate.completeAdmission(ctx);
+        return admitted;
+      };
+      const app = f.module.createNestApplication({ logger: false });
+      app.useGlobalPipes(new BrightPathValidationPipe());
+      await app.init();
+      try {
+        for (const [operation, purpose, allowed] of [
+          [
+            'identity.platform_administrator.invitation_issue',
+            'PLATFORM_ROLE_GRANT',
+            version === 4,
+          ],
+          [COHORT_CHANGE_OPERATION, 'PLATFORM_RELEASE_CONTROL', version === 4],
+          [
+            'control-plane:platform.tenant.provision',
+            'PLATFORM_TENANT_LIFECYCLE',
+            true,
+          ],
+        ] as const) {
+          await request(app.getHttpServer())
+            .post('/auth/web-session/elevate')
+            .send({
+              ...input(operation, purpose),
+              password: 'test-password-1',
+              code: '000000',
+            })
+            .expect(allowed ? 200 : 503);
+        }
+        Object.assign(f.session.snapshot, {
+          tenantId: 'school-tenant',
+          leafSchoolId: 'school-1',
+        });
+        await request(app.getHttpServer())
+          .post('/auth/web-session/elevate')
+          .send({
+            ...input(COHORT_CHANGE_OPERATION),
+            password: 'test-password-1',
+            code: '000000',
+          })
+          .expect(503);
+        Object.assign(f.session.snapshot, {
+          tenantId: null,
+          leafSchoolId: null,
+        });
+        f.session.access_grants.rows.splice(0);
+        await request(app.getHttpServer())
+          .post('/auth/web-session/elevate')
+          .send({
+            ...input(COHORT_CHANGE_OPERATION),
+            password: 'test-password-1',
+            code: '000000',
+          })
+          .expect(503);
       } finally {
         await app.close();
       }

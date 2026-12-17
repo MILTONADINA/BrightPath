@@ -10141,6 +10141,44 @@ ceremonies additionally strand school administrators before factor proof.
 pending activation and session continuity proved by
 `apps/portal/src/components/auth-ceremonies/mfa/sec127-pending-activation.test.tsx`.
 
+### INV-SEC-268 — Invitation-bound step-up MUST NOT authorize unrelated role grants
+
+**Applies to:** BFF platform administrator invitation issuance and purpose-only
+platform role-grant verification (SEC-128).
+
+**Normative:** A PLATFORM_ROLE_GRANT elevation carrying an operation binding
+MUST NOT satisfy a purpose-only verifier. Invitation issuance MUST verify the
+exact operation, intent, tenant, leaf school and invitee request binding on the
+current authenticated session and generation, with a live platform operator
+and current active factor. Before its issuing service can execute, it MUST
+atomically consume and revoke that proof; substitution, concurrent reuse and
+replay MUST refuse. A later handler refusal does not restore the proof.
+The digest encoding MUST match the practice driver's operation/intent array
+and ordered invitation input; clients cannot choose the invited role.
+
+The elevate route remains AUTHENTICATION_BFF / TENANT_SCHOOL / USER under
+INV-SEC-265 and INV-SEC-267. SCHOOL ceremonies require their enabled SCHOOL
+profile, never PUBLICATION. Platform prerequisites use only the installed
+policy's closed operation/purpose/extra-authority table, not this SCHOOL
+resolver. ADR-007 Amendment 7, Closed policy version (paragraphs 1–3), permits
+cohort-change and invitation bindings only in v4; existing lifecycle bindings
+retain their own first-school/provision-grant checks. No school session may
+obtain a platform purpose, nor may a tenant-less operator resolve as SCHOOL.
+
+**Falsified by:** an invitation-bound proof satisfying an unrelated role grant;
+a substituted request or replay reaching the issuing service; loss of SCHOOL
+profile gating; or v2/v3 admitting a v4-only bound prerequisite.
+
+**Why:** SEC-128 found that accepting bound role-grant proofs in the general
+purpose verifier turned one approved invitation into unrelated platform grant
+authority. Exact single-use consumption prevents both authority substitution
+and replay without promoting SCHOOL authentication to a control-plane bypass.
+
+**Enforced by:** `backend/src/identity/platform-invitation-elevation.sec128.spec.ts`,
+`backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
+`backend/src/release-authority/sec127-school-mfa-admission.spec.ts` and
+`backend/src/release-authority/control-plane-prerequisites.spec.ts`.
+
 ### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
 
 NEW-CLAUSE (gate-stackp-custodian, 2026-12-15).

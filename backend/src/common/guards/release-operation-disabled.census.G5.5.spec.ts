@@ -67,7 +67,9 @@ const COMPILED_BINDINGS = 3239;
 // Amendment 7 cohort route (+1), standalone academic.year.create (+1) and SEC-127's factors, enroll and
 // replace bindings (+3): 143 -> 148 (measured; the academic-year merge left this pin one low); v2/v3 still
 // refuse the cohort route.
-const TYPED_CATALOGUE_BINDINGS = 148;
+// First-school activation types two existing compiled bindings (platform.tenant.activation_offers_read,
+// platform.tenant.subscription_activate): 148 -> 150, compiled total unchanged (measured 2026-12-17).
+const TYPED_CATALOGUE_BINDINGS = 150;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

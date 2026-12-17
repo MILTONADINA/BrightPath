@@ -685,9 +685,13 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Merged cohort, learner, year and SEC-127 bindings: measured N=155,
     // 77 first-half ids = 62 guard-decided + the unchanged 15 NOT_PROVEN;
     // declaration-order boundary is finance.credit.request, no exception added.
-    expect(GUARD_IDS.length).toBe(62);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.request');
+    // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
+    // existing guard-decided id, finance.credit.decide, enters the first half; measured
+    // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
+    expect(GUARD_IDS.length).toBe(63);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
     expect(GUARD_IDS).toContain('finance.credit.request');
+    expect(GUARD_IDS).toContain('finance.credit.decide');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

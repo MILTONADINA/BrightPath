@@ -502,7 +502,7 @@ function classify(
     return {
       classification: 'DESIGNED' as const,
       citation:
-        'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:13-20 (Closed policy version); :24-30 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)',
+        'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:21-28 (Closed policy version); :23-25 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)',
       refusal_site:
         'backend/src/release-authority/release-authority-decision.helper.ts:84-92',
     };

@@ -154,12 +154,12 @@ async function main() {
   // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables. First-school integration
   // (measured 155): + release.authority.change_cohort, academic.year.create, learner.onboard.create and SEC-127's
   // auth.bff.web_session_mfa_{factors,enroll,replace}.
-  assert.equal(census.operations.length, 155);
+  assert.equal(census.operations.length, 157);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
   // reached only by learner.onboard.create (backend/src/learner-onboard/learner-onboard.helper.ts).
-  assert.equal(census.tables.length, 304);
+  assert.equal(census.tables.length, 307);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

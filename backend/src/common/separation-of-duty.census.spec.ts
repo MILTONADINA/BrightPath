@@ -175,6 +175,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_mfa_enroll',
   'auth.bff.web_session_mfa_replace',
   'platform.tenant.provision',
+  // First-school activation: one saas.activate platform operator with AAL2 step-up;
+  // offer authoring/approval are separate operations, no second principal here.
+  'platform.tenant.activation_offers_read',
+  'platform.tenant.subscription_activate',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',

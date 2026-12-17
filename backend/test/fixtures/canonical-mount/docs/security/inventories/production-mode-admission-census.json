@@ -1,11 +1,11 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 155,
-  "request_count": 300,
+  "catalogue_entries": 157,
+  "request_count": 304,
   "summary": {
-    "ADMITTED/OK": 123,
-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 123,
+    "ADMITTED/OK": 125,
+    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 125,
     "REFUSED/RELEASE.OPERATION.DISABLED": 40,
     "REFUSED/NOT_ENABLED": 14
   },
@@ -3809,6 +3809,42 @@
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
     },
     {
+      "operation": "platform.tenant.activation_offers_read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/activation-offers",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "first_release": true,
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "observed": "ADMITTED",
+      "status": 200,
+      "response_code": null,
+      "reason": null,
+      "expected": "ADMITTED",
+      "classification": "CONFORMANT",
+      "citation": null,
+      "refusal_site": null
+    },
+    {
+      "operation": "platform.tenant.activation_offers_read",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/activation-offers",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "first_release": true,
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 503,
+      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
+      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+    },
+    {
       "operation": "platform.tenant.provision",
       "operation_class": "RELEASE_CONTROL",
       "scope": "CONTROL_PLANE",
@@ -3843,6 +3879,42 @@
       "classification": "DESIGNED",
       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations",
       "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:81-87"
+    },
+    {
+      "operation": "platform.tenant.subscription_activate",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "POST /api/v1/platform/tenants/:tenantId/subscriptions",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "first_release": true,
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "observed": "ADMITTED",
+      "status": 201,
+      "response_code": null,
+      "reason": null,
+      "expected": "ADMITTED",
+      "classification": "CONFORMANT",
+      "citation": null,
+      "refusal_site": null
+    },
+    {
+      "operation": "platform.tenant.subscription_activate",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "POST /api/v1/platform/tenants/:tenantId/subscriptions",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "first_release": true,
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 503,
+      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
+      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
     },
     {
       "operation": "progression.enrolment.withdraw",
@@ -4201,7 +4273,7 @@
       "reason": "NOT_ENABLED",
       "expected": "ADMITTED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:13-20 (Closed policy version); :24-30 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)",
+      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:21-28 (Closed policy version); :23-25 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)",
       "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:84-92"
     },
     {
@@ -4219,7 +4291,7 @@
       "reason": "NOT_ENABLED",
       "expected": "REFUSED",
       "classification": "DESIGNED",
-      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:13-20 (Closed policy version); :24-30 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)",
+      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:21-28 (Closed policy version); :23-25 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)",
       "refusal_site": "backend/src/release-authority/release-authority-decision.helper.ts:84-92"
     },
     {

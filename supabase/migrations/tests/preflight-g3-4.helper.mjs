@@ -338,7 +338,7 @@ export async function domainProof(t, domain) {
     // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables.
     // 155 (measured) = 150 + Amendment 7 cohort change + standalone academic.year.create + SEC-127 factors, enroll
     // and replace; the newly mapped learner operation reaches its existing replay table below.
-    assert.equal(census.operations.length, 155);
+    assert.equal(census.operations.length, 157);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
@@ -347,7 +347,7 @@ export async function domainProof(t, domain) {
     // 304 = 303 + existing learner_onboard_intents, newly reached by learner.onboard.create:
     // learner-onboard.controller -> learner-onboard.service -> learner-onboard.helper (replay)
     // and learner-onboard-write.helper (commit); no new schema or weaker proof floor.
-    assert.equal(census.tables.length, 304);
+    assert.equal(census.tables.length, 307);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

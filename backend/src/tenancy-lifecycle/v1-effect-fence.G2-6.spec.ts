@@ -121,6 +121,7 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-LEARNER-ONBOARD-001',
     'POST /api/v1/schools/:organizationId/learner-onboarding',
   ],
+  ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendar-years'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars/:id/publish'],
   ['BP-ACADEMIC-LEVEL-001', 'POST /api/v1/academic/level-structures'],

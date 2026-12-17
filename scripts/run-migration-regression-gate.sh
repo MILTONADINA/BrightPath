@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=198
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1197
+readonly MINIMUM_MIGRATION_FILES=199
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1304
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=1248
+readonly MINIMUM_MIGRATION_TESTS=1355
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -59,6 +59,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/release_authority_control_plane.test.mjs
   supabase/migrations/tests/adr007_amendment4_release_control_storage.test.mjs
   supabase/migrations/tests/control_plane_pending_elevations_amendment7.test.mjs
+  supabase/migrations/tests/operator_stepup_v4.test.mjs
   supabase/migrations/tests/r124_announcement_org_scope.test.mjs
   supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs
   supabase/migrations/tests/r124_currency_canonicalization.test.mjs

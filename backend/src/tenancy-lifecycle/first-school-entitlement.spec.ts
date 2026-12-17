@@ -35,7 +35,7 @@ describe('FIRST-SCHOOL-ENTITLEMENT G3 tenant admission state', () => {
     const offer = offerRow();
     const db = makeOfferDb([offer]);
     const service = new SubscriptionActivationService(
-      db.prisma as never,
+      db.prisma,
       new UnconfiguredCollectionEvidence(),
     );
     const results = await Promise.all([
@@ -56,7 +56,7 @@ describe('FIRST-SCHOOL-ENTITLEMENT G3 tenant admission state', () => {
         price_amount: new Prisma.Decimal(path === 'activate' ? '0' : '10'),
       });
       const db = makeOfferDb([offer]);
-      const service = new SubscriptionActivationService(db.prisma as never, {
+      const service = new SubscriptionActivationService(db.prisma, {
         verify: async () => 'indeterminate',
         expectedMerchantRef: () => 'merchant-1',
       });
@@ -97,7 +97,7 @@ describe('FIRST-SCHOOL-ENTITLEMENT G3 tenant admission state', () => {
     const offer = offerRow();
     const db = makeOfferDb([offer]);
     const service = new SubscriptionActivationService(
-      db.prisma as never,
+      db.prisma,
       new UnconfiguredCollectionEvidence(),
     );
     await service.activate(TENANT_A, AUTHOR, presented(offer), NOW);
@@ -136,7 +136,7 @@ describe('FIRST-SCHOOL-ENTITLEMENT G3 tenant admission state', () => {
     async (outcome) => {
       const offer = offerRow({ price_amount: new Prisma.Decimal('10') });
       const db = makeOfferDb([offer]);
-      const service = new SubscriptionActivationService(db.prisma as never, {
+      const service = new SubscriptionActivationService(db.prisma, {
         verify: async () => 'indeterminate',
         expectedMerchantRef: () => 'merchant-1',
       });
@@ -192,7 +192,7 @@ describe('FIRST-SCHOOL-ENTITLEMENT G3 tenant admission state', () => {
       throw new Error('injected failure after tenant status write');
     });
     const service = new SubscriptionActivationService(
-      db.prisma as never,
+      db.prisma,
       new UnconfiguredCollectionEvidence(),
     );
     await expect(

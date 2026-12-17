@@ -1093,7 +1093,6 @@ GET /api/v1/platform/tenants
 GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
-GET /api/v1/platform/tenants/:tenantId/activation-offers
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
 GET /api/v1/platform/tenants/:tenantId/lifecycle
 GET /api/v1/platform/tenants/:tenantId/subscription
@@ -2593,7 +2592,6 @@ POST /api/v1/platform/tenants/:tenantId/slug-claims
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
-POST /api/v1/platform/tenants/:tenantId/subscriptions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
 POST /api/v1/platform/tenants/:tenantId/trials

@@ -19243,3 +19243,30 @@ explicitly registered in `scripts/ci-local-gates.sh`, plus both lock orderings f
 all three issuers in
 `backend/src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts`,
 registered in gate [17] by `scripts/run-r124-finance-postgres-regression.sh`.
+
+### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
+
+**Applies to:** the installed execution registry for BP-SAAS-ACTIVATE-001.
+
+**Normative:** An operator activation adapter MUST match the catalogue operation
+id, HTTP method and binding, operation class, scope kind and authentication
+class exactly. Only `platform.tenant.subscription_activate` at
+`POST /api/v1/platform/tenants/:tenantId/subscriptions` and
+`platform.tenant.activation_offers_read` at
+`GET /api/v1/platform/tenants/:tenantId/activation-offers` may use this adapter,
+both as BUSINESS_HTTP / PUBLICATION / CONTROL_PLANE entries. It MUST resolve
+only a live authenticated BFF principal against the installed deployment-target
+publication. Installing the adapter MUST NOT enable either operation: the
+verified signed manifest must publish it. No boot bypass, prefix, role label or
+scope/class wildcard may grant admission. Live platform authority, current-session
+elevation and tenant-specific offer validation remain independent checks; school
+authority cannot replace platform authority. An older published profile which
+omits these operations MUST continue to refuse them. Trials and prototype
+subscription creation remain outside this adapter.
+
+**Falsified by:** tuple drift still installing a definition; an unpublished
+operation reaching its handler; school-only authority activating terms; or an
+offer for another tenant causing a subscription or tenant-status write.
+
+**Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
+and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.

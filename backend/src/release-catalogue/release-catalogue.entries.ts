@@ -3014,6 +3014,85 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:enrolment.batch.options.read',
   },
 
+  // BP-SAAS-ACTIVATE-001: operator activation from approved written terms.
+  // Publication admission never substitutes for the live platform grant,
+  // current-session step-up, AAL2 or validation of the addressed tenant.
+  {
+    catalogue_operation_id: 'platform.tenant.subscription_activate',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-ACTIVATE-001',
+    acceptance_ids: ['BP-SAAS-ACTIVATE-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'recent-reauth',
+      'aal2',
+      'validated-tenant-leaf',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-terms-subscription-tenant-status-and-lifecycle-fact',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'same intent replays the recorded terms; pending collection evidence reconciles only the matching tenant and effect',
+    purpose:
+      'a live platform operator activates the one subscription from approved written terms under OWNER-COMMERCIAL-001',
+    resource_scope:
+      'deployment-target publication admission; the handler validates the addressed tenant and its tenant-specific approved offer before any effect',
+    duty_separation:
+      'live saas.activate platform grant and current-session AAL2 step-up; no client-selected price, entitlement end or unapproved offer',
+    projection:
+      'recorded subscription terms and the activated subscription view, or pending_evidence with no subscription',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.subscription_activate',
+  },
+  {
+    catalogue_operation_id: 'platform.tenant.activation_offers_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/tenants/:tenantId/activation-offers',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-ACTIVATE-001',
+    acceptance_ids: ['BP-SAAS-ACTIVATE-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'recent-reauth',
+      'aal2',
+      'validated-tenant-leaf',
+      'manifest-admission',
+    ],
+    audit_policy:
+      'redacted-authorization-denial-no-offer-or-tenant-identifiers',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat the bounded read after connectivity or authorization recovery',
+    purpose:
+      'provide only the approved terms the addressed tenant may activate',
+    resource_scope:
+      'deployment-target publication admission; exact server-validated tenant and eligible_tenant_id predicate, at most 100 choices',
+    duty_separation:
+      'read-only live saas.activate platform grant and current-session AAL2 step-up; offer authoring and approval are separate operations',
+    projection:
+      'approved activation offer choices and terms digests, excluding intent and request digests, plus truncation',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
+  },
+
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
   //
   // The tenant/school rows retain their exact P2 bindings. OWNER-INVITE-002

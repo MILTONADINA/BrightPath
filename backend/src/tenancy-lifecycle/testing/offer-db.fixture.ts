@@ -71,6 +71,13 @@ export function makeOfferDb(
   const terms: Row[] = [];
   const trials: Row[] = [];
   const audits: Row[] = [];
+  const tenants: Row[] = [TENANT_A, TENANT_B].map((id) => ({
+    id,
+    country_code: 'KE',
+    currency: 'KES',
+    status: 'active',
+    subscription_status: 'pending',
+  }));
   /** tenant_subscription rows, one per tenant_id (the table's unique key). */
   const subscriptions: Row[] = priorSubscriptions.map((r) => ({ ...r }));
   const subscriptionWrites = jest.fn();
@@ -82,14 +89,21 @@ export function makeOfferDb(
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT_A }]),
     tenants: {
+      findUniqueOrThrow: jest.fn(({ where }: ByWhere) => {
+        const row = tenants.find((tenant) => tenant.id === where.id);
+        return row
+          ? Promise.resolve({ ...row })
+          : Promise.reject(new Error('tenant not found'));
+      }),
       findUnique: jest.fn(({ where }: ByWhere) =>
-        Promise.resolve(
-          typeof where.id === 'string' &&
-            [TENANT_A, TENANT_B].includes(where.id)
-            ? { country_code: 'KE', currency: 'KES' }
-            : null,
-        ),
+        Promise.resolve(tenants.find((row) => row.id === where.id) ?? null),
       ),
+      update: jest.fn(({ where, data }: ByWhere & WithData) => {
+        const row = tenants.find((tenant) => tenant.id === where.id);
+        if (!row) return Promise.reject(new Error('tenant not found'));
+        Object.assign(row, data);
+        return Promise.resolve(row);
+      }),
     },
     commercial_offers: {
       findUnique: jest.fn(({ where }: ByWhere) =>
@@ -257,16 +271,26 @@ export function makeOfferDb(
    * Interactive-transaction double with rollback: if the callback rejects,
    * every row written inside it is discarded, as PostgreSQL would.
    */
-  const tables = [terms, trials, audits, subscriptions];
+  const tables = [terms, trials, audits, subscriptions, tenants];
+  // Model the tenant row lock: a concurrent intent sees the committed replay.
+  let transactionTail = Promise.resolve();
   const prisma = {
     ...tx,
     $transaction: async <T>(fn: (t: typeof tx) => Promise<T>): Promise<T> => {
+      const previous = transactionTail;
+      let release: (() => void) | undefined;
+      transactionTail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
       const before = tables.map((t) => t.map((r) => ({ ...r })));
       try {
         return await fn(tx);
       } catch (error) {
         tables.forEach((t, i) => t.splice(0, t.length, ...before[i]));
         throw error;
+      } finally {
+        release?.();
       }
     },
   };
@@ -278,6 +302,7 @@ export function makeOfferDb(
     trials,
     audits,
     subscriptions,
+    tenants,
     subscriptionWrites,
   };
 }

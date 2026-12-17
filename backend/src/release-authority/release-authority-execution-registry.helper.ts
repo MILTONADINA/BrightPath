@@ -152,6 +152,23 @@ function platformInvitationEntry(entry: CatalogueEntry): boolean {
   );
 }
 
+/** INV-AUTHZ-175: exact operator activation bindings, not a scope/class wildcard. */
+function platformActivationEntry(entry: CatalogueEntry): boolean {
+  return (
+    ((entry.catalogue_operation_id ===
+      'platform.tenant.subscription_activate' &&
+      entry.binding ===
+        'POST /api/v1/platform/tenants/:tenantId/subscriptions') ||
+      (entry.catalogue_operation_id ===
+        'platform.tenant.activation_offers_read' &&
+        entry.binding ===
+          'GET /api/v1/platform/tenants/:tenantId/activation-offers')) &&
+    entry.operation_class === 'BUSINESS_HTTP' &&
+    entry.scope_kind === 'PUBLICATION' &&
+    entry.authentication_class === 'CONTROL_PLANE'
+  );
+}
+
 function platformInvitationDefinition(
   operationId: string,
   dependencies: readonly string[],
@@ -303,7 +320,8 @@ export function buildExecutionRegistry(
     const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
       entry.catalogue_operation_id,
     );
-    const platformInvitation = platformInvitationEntry(entry);
+    const platformInvitation =
+      platformInvitationEntry(entry) || platformActivationEntry(entry);
     const controlPlane = isControlPlaneExecution(entry);
     if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
       continue;
@@ -337,7 +355,7 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
-      if (platformInvitationEntry(entry)) {
+      if (platformInvitationEntry(entry) || platformActivationEntry(entry)) {
         if (publicationKey)
           definitions.set(
             handler as CompiledHandler,

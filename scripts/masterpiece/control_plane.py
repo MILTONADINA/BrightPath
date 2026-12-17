@@ -227,10 +227,10 @@ DETECTOR_ADMITTED_HELPER_MODELS = frozenset({"claude-haiku-4-5-20251001"})
 # will ever be provided (owner decision 2026-09-14).
 DETECTOR_KEYCHAIN_POLICY = {
     "service": "Claude Code-credentials",
-    "account": "milto",
+    "account": "milton",
     "item_class": "genp",
-    "keychain_path": "/Users/milto/Library/Keychains/login.keychain-db",
-    "created": "20260908232741Z",
+    "keychain_path": "/Users/milton/Library/Keychains/login.keychain-db",
+    "created": "20261216070526Z",
 }
 DETECTOR_SUBSCRIPTION_POLICY = {
     "subscriptionType": "max",
@@ -260,10 +260,10 @@ DETECTOR_KEYCHAIN_GATED_FIELDS = (
 # V5-01: the exact single-host identity this protocol is bound to, recorded as a
 # digest so the receipt states the binding without printing a home directory.
 DETECTOR_HOST_BINDING_VALUES = {
-    "home": "/Users/milto",
-    "user": "milto",
-    "keychain_account": "milto",
-    "keychain_path": "/Users/milto/Library/Keychains/login.keychain-db",
+    "home": "/Users/milton",
+    "user": "milton",
+    "keychain_account": "milton",
+    "keychain_path": "/Users/milton/Library/Keychains/login.keychain-db",
 }
 DETECTOR_OAUTH_TRUST_POLICY = "OAUTH_KEYCHAIN_REAL_HOME_V1"
 DETECTOR_OAUTH_TRUST_STATEMENT = (
@@ -2959,8 +2959,8 @@ def _detector_literal_environment_claude() -> dict[str, str]:
     environment.
     """
     environment = {
-        "HOME": "/Users/milto",
-        "USER": "milto",
+        "HOME": "/Users/milton",
+        "USER": "milton",
         "LANG": "C",
         "LC_ALL": "C",
         "NO_COLOR": "1",

@@ -12,7 +12,7 @@ EVERY TEST HERE IS HERMETIC AND NOTHING SKIPS:
   * a synthetic OAuth blob shaped like the measured one whose token fields are
     the literal REDACTED-NOT-A-TOKEN - no real credential byte is read, written
     or required;
-  * tempdir authentication homes, never /Users/milto;
+  * tempdir authentication homes, never /Users/milton;
   * Codex AND Claude contracts BUILT IN-TEST from fake CLIs, never read from
     a machine-local path.
 There is no skipUnless, no skipIf and no environment-gated test: a gate that
@@ -377,8 +377,8 @@ class DetectorClaudeCredentialTests(unittest.TestCase):
     def binding(self, **changes):
         value = {
             "mode": "CLAUDE_OAUTH_KEYCHAIN",
-            "source_home": "/Users/milto",
-            "source_codex_home": "/Users/milto",
+            "source_home": "/Users/milton",
+            "source_codex_home": "/Users/milton",
             "auth_json": None,
             "keychain": {
                 **control.DETECTOR_KEYCHAIN_POLICY,
@@ -453,8 +453,8 @@ class DetectorClaudeCredentialTests(unittest.TestCase):
 
     def test_detector_retained_codex_auth_binding_still_validates(self):
         retained = {
-            "mode": "OPENAI_API_KEY", "source_home": "/Users/milto",
-            "source_codex_home": "/Users/milto/.codex", "auth_json": None,
+            "mode": "OPENAI_API_KEY", "source_home": "/Users/milton",
+            "source_codex_home": "/Users/milton/.codex", "auth_json": None,
         }
         self.assertEqual(self.validate(retained)["mode"], "OPENAI_API_KEY")
 
@@ -1820,7 +1820,7 @@ class DetectorProviderProfileCandidateTests(unittest.TestCase):
         self.home = self.root / "home"
         self.home.mkdir()
         auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
-                "user": "milto", "config_dir": None}
+                "user": "milton", "config_dir": None}
         self.profile = {
             "schema_version": 3,
             "kind": profiles.PROFILE_KIND,
@@ -2012,7 +2012,7 @@ class DetectorDynamicExecutionContractTests(HermeticDetectorFixture):
         from scripts.masterpiece import detector_profiles as profiles
         self.profiles = profiles
         auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
-                "user": "milto", "config_dir": None}
+                "user": "milton", "config_dir": None}
         self.profile = {
             "schema_version": 3, "kind": profiles.PROFILE_KIND,
             "provider": "ANTHROPIC_CLAUDE_CODE",

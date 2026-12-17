@@ -6,7 +6,8 @@
  * The V1 effectful HTTP routes are derived, not hand-picked: every
  * RELEASE_CATALOGUE_ENTRIES binding whose requirement is a FIRST_SCHOOL list A
  * row and whose effect class is not NONE. The list is pinned below so a new or
- * removed effect fails this spec. For EACH route, the compiled handler is found
+ * removed effect fails this spec. Ceremony bindings are classified separately
+ * below. For EACH V1 principal-fenced route, the compiled handler is found
  * in the real AppModule graph and its own decorator metadata is read with the
  * real Nest Reflector:
  *
@@ -37,6 +38,7 @@ import { APP_GUARD, Reflector } from '@nestjs/core';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { BFF_ROUTE_MODE_KEY } from '../auth/bff-route-mode.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
@@ -59,6 +61,7 @@ import { LocalePolicyCapabilityGuard } from '../locale-policy/locale-policy-capa
 import { LocalePolicyCapabilityService } from '../locale-policy/locale-policy-capability.service';
 import { RoleGrantsController } from '../auth/role-grants/role-grants.controller';
 import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
+import { WebSessionMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import {
   LIFECYCLE_BOUNDARY_KEY,
@@ -204,6 +207,35 @@ const PRE_PRINCIPAL_EFFECTFUL_ROUTES: ReadonlyArray<
     'POST /api/v1/auth/web-session/setup/complete',
     RecoveryCeremonyController,
     'completeSetup',
+  ],
+];
+
+/**
+ * INV-SEC-269 / ADR-005: authenticated BFF factor ceremonies, registered only
+ * while the ceremony switches are on. Resolve their executable handlers
+ * explicitly rather than through the default AppModule walk. These routes
+ * deliberately skip idempotency: replay safety uses the enrolment intent and
+ * single-use binding CAS, not the V1 principal-fenced route contract.
+ */
+const AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES: ReadonlyArray<
+  readonly [
+    string,
+    string,
+    typeof WebSessionMfaCeremonyController,
+    'enroll' | 'replace',
+  ]
+> = [
+  [
+    'BP-IDENTITY-MFA-001',
+    'POST /api/v1/auth/web-session/mfa/enroll',
+    WebSessionMfaCeremonyController,
+    'enroll',
+  ],
+  [
+    'BP-IDENTITY-MFA-001',
+    'POST /api/v1/auth/web-session/mfa/replace',
+    WebSessionMfaCeremonyController,
+    'replace',
   ],
 ];
 
@@ -451,14 +483,32 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
     const prePrincipal = new Set(
       PRE_PRINCIPAL_EFFECTFUL_ROUTES.map((r) => r[1]),
     );
-    expect(derived.filter(([, b]) => !prePrincipal.has(b))).toEqual(
-      V1_EFFECTFUL_ROUTES,
+    const authenticatedCeremonies = new Set(
+      AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES.map((r) => r[1]),
     );
+    const allPins = [
+      ...V1_EFFECTFUL_ROUTES,
+      ...PRE_PRINCIPAL_EFFECTFUL_ROUTES,
+      ...AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES,
+    ];
+    for (const [, binding] of derived) {
+      expect(allPins.filter((r) => r[1] === binding)).toHaveLength(1);
+    }
+    expect(
+      derived.filter(
+        ([, b]) => !prePrincipal.has(b) && !authenticatedCeremonies.has(b),
+      ),
+    ).toEqual(V1_EFFECTFUL_ROUTES);
     expect(derived.filter(([, b]) => prePrincipal.has(b))).toEqual(
       PRE_PRINCIPAL_EFFECTFUL_ROUTES.map(([requirement, binding]) => [
         requirement,
         binding,
       ]),
+    );
+    expect(derived.filter(([, b]) => authenticatedCeremonies.has(b))).toEqual(
+      AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES.map(
+        ([requirement, binding]) => [requirement, binding],
+      ),
     );
   });
 
@@ -475,6 +525,37 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
         reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
       ).toBe(true);
       // Never also pinned as a principal-fenced route.
+      expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);
+    }
+  });
+
+  it('each authenticated BFF ceremony effect binding is one principal-only handler, separate from the other fence lists', () => {
+    for (const [
+      ,
+      binding,
+      controller,
+      method,
+    ] of AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES) {
+      const handler = controller.prototype[method];
+      const handlers = discoverReleaseControllers([controller]).flatMap((d) =>
+        d.handlers.filter((h) =>
+          handlerBindings(d.metatype, h).includes(binding),
+        ),
+      );
+      expect(handlers).toEqual([handler]);
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(
+        reflector.getAllAndOverride(BFF_ROUTE_MODE_KEY, [handler, controller]),
+      ).toBe('principal');
+      expect(
+        reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
+      ).not.toBe(true);
+      expect(
+        guardsOf({ requirement: '', binding, controller, handler }),
+      ).toContain(SupabaseGuard);
+      expect(PRE_PRINCIPAL_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(
+        binding,
+      );
       expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);
     }
   });

@@ -19,11 +19,11 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 680,
+    "files": 681,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 266,
+      "hash": 267,
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
@@ -1822,6 +1822,22 @@
           "count": 1,
           "lines": [
             22
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/auth/web-credentials/invitation-elevation.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            43
           ]
         }
       ],
@@ -6298,7 +6314,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            139
+            195
           ]
         }
       ],
@@ -9531,7 +9547,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            87
+            88
           ]
         },
         {
@@ -9540,7 +9556,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            85
+            86
           ]
         }
       ],

@@ -10094,7 +10094,7 @@ proves exact single-member staging and refusal of other-school-only,
 extra-school and extra-tenant committed membership; removing the digest
 comparison MUST make the extra-member cases fail.
 
-### INV-SEC-267 — MFA-required principals MUST have a profile-admitted factor ceremony
+### INV-SEC-269 — MFA-required principals MUST have a profile-admitted factor ceremony
 
 NEW-CLAUSE (SEC-127, 2026-12-15).
 
@@ -10157,7 +10157,7 @@ The digest encoding MUST match the practice driver's operation/intent array
 and ordered invitation input; clients cannot choose the invited role.
 
 The elevate route remains AUTHENTICATION_BFF / TENANT_SCHOOL / USER under
-INV-SEC-265 and INV-SEC-267. SCHOOL ceremonies require their enabled SCHOOL
+INV-SEC-265 and INV-SEC-269. SCHOOL ceremonies require their enabled SCHOOL
 profile, never PUBLICATION. Platform prerequisites use only the installed
 policy's closed operation/purpose/extra-authority table, not this SCHOOL
 resolver. ADR-007 Amendment 7, Closed policy version (paragraphs 1–3), permits
@@ -18071,7 +18071,7 @@ first-school provisioning and the three Amendment 4 prerequisite routes.
 **Normative:** Every mounted control route MUST have exactly one typed entry
 with INTENT_ID idempotency, ZERO_OR_ONE effect and TCB_ONLY boot rule. The
 three exact dual-use prerequisites retain AUTHENTICATION_BFF / TENANT_SCHOOL /
-USER under INV-SEC-267; all other control routes retain RELEASE_CONTROL /
+USER under INV-SEC-269; all other control routes retain RELEASE_CONTROL /
 CONTROL_PLANE / CONTROL_PLANE. Each entry MUST retain the literal
 operation/purpose/extra-authority pair
 from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted

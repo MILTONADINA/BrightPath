@@ -45,8 +45,9 @@ Two lanes:
 
 Application migration replay requires explicit authorization for the exact
 throwaway database. A practice rehearsal authorizes step 5 on its own pinned
-practice project `bp-job-p-92b7` only (the 2026-12-10 third rehearsal used the
-retired `bp-job-rehearsal3-` pattern; the earlier rehearsal had none). This never
+practice project `bp-job-p-c4f1` only (the 2026-12-15 rehearsal used
+`bp-job-p-92b7`, the 2026-12-10 third rehearsal the retired
+`bp-job-rehearsal3-` pattern, the earlier rehearsal none). This never
 authorizes a shared-stack reset or a live migration. In-process repository tests
 are diagnostic fixtures, never completion of step 5.
 
@@ -96,13 +97,13 @@ write.
 
 ```sh
 set +x
-export RUN=/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora
+export RUN=/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217
 mkdir -m 700 "$RUN"
 ```
 
 The folder and Compose project are pinned: Appendix A, the practice driver
 (`deploy/selfhost/practice/rehearsal.mjs`) and the custodian accept only this
-folder and `bp-job-p-92b7`. `mkdir` refuses an existing folder: a rehearsal from
+folder and `bp-job-p-c4f1`. `mkdir` refuses an existing folder: a rehearsal from
 zero first tears down the previous run (step 16) and moves its folder to the
 Trash. Put the source clone at `$RUN/repo`. On Docker Desktop for macOS, a file
 bind of a freshly created folder can fail with `stat ...: operation not
@@ -118,7 +119,7 @@ node "$RUN/rehearsal.mjs" "$RUN" init
 ```
 
 Expected line:
-`REHEARSAL_INITIALIZED project=bp-job-p-92b7 proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
+`REHEARSAL_INITIALIZED project=bp-job-p-c4f1 proxy=127.0.0.1:<port> storage=127.0.0.1:<port> secrets=not-printed`.
 Each port is free when selected and above 20000; neither 19443 nor staging A
 ports can be selected. A later bind collision is a failure: tear down this
 project and start again from zero, never stop another service. Named volumes
@@ -1298,11 +1299,11 @@ const repo = process.cwd(),
   action = process.argv[3];
 // One pinned practice stack: the same folder and Compose project as
 // deploy/selfhost/practice/rehearsal.mjs and custodian-run.mjs.
-const project = 'bp-job-p-92b7';
+const project = 'bp-job-p-c4f1';
 if (
-  basename(run) !== 'bp-job-p-92b7e80ed9-IHIora' ||
+  basename(run) !== 'bp-job-p-c4f1-20261217' ||
   run !==
-    '/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora' ||
+    '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217' ||
   run.startsWith(repo + '/')
 )
   throw new Error('REHEARSAL_SCOPE_REFUSED');

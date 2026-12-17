@@ -259,3 +259,28 @@ test('INV-SEC-266 frozen grant source rewrite refuses when a target is not exact
   assert.equal(f.spawns.length, 0);
   assert.deepEqual(f.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
 });
+
+test('INV-SEC-266 the runbook, the practice driver and its README pin one folder and one Compose project', () => {
+  const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+  const pinned = scope(read('../practice/rehearsal.mjs'));
+  assert.match(pinned.run, /^\/Users\/[^/]+\/Projects\/BrightPath-runtime\/work\/bp-job-p-[a-z0-9-]+$/);
+  assert.match(pinned.project, /^bp-job-p-[a-z0-9]+$/);
+  const runbook = read('../../../docs/deployment/HOSTED_RUNBOOK.md');
+  const appendix = runbook.slice(runbook.indexOf('## Appendix A.'));
+  assert.ok(appendix.length > 1000, 'Appendix A is present');
+  assert.deepEqual(
+    [...appendix.matchAll(/^const project = '([^']+)';$/gm)].map((m) => m[1]),
+    [pinned.project],
+  );
+  assert.ok(appendix.includes(`basename(run) !== '${pinned.run.split('/').pop()}'`), 'Appendix A basename pin');
+  assert.ok(appendix.includes(`'${pinned.run}'`), 'Appendix A folder pin');
+  assert.ok(runbook.includes(`export RUN=${pinned.run}\n`), 'step 2 allocates the pinned folder');
+  assert.ok(runbook.includes(`REHEARSAL_INITIALIZED project=${pinned.project} `), 'step 2 expected line');
+  const readme = read('../practice/README.md');
+  const folders = [...readme.matchAll(/^\s+cd (\S+)\/repo$/gm)].map((m) => m[1]);
+  const projects = [...readme.matchAll(/--project-name (\S+)/g)].map((m) => m[1]);
+  assert.ok(folders.length > 0 && projects.length > 0, 'README names the pinned stack');
+  assert.deepEqual([...new Set(folders)], [pinned.run]);
+  assert.deepEqual([...new Set(projects)], [pinned.project]);
+  for (const text of [runbook, readme]) assert.doesNotMatch(text, /\/Users\/milto\//, 'no pre-rename home path');
+});

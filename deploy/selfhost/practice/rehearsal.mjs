@@ -6,8 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
 import { practiceFromZero } from './from-zero.mjs';
 
-const project = 'bp-job-p-92b7';
-const allowedRun = '/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora';
+const project = 'bp-job-p-c4f1';
+const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';
 const required = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'];
 export function operatorInputs(env) {
   const missing = required.filter(name => !env[`BP_PRACTICE_OPERATOR_${name}`]);

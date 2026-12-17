@@ -103,10 +103,10 @@ then invokes the canonical hosted CLI entry function inside the backend process.
 It does not substitute a locally generated TOTP seed or write provider SQL.
 The current CLI also requires --provider-factor-id; invoking its exported entry
 function keeps both provider identifiers out of OS argv. The web-session factor
-reference is the grant's bound binding id: no release image serves
-`GET /auth/web-session/mfa/factors` (no release-catalogue entry, so the build
-removes the route), and the driver's first step-up checks the reference against
-the account's active bindings.
+reference is the grant's bound binding id: the driver never reads
+`GET /auth/web-session/mfa/factors` (catalogued since batch 79 as
+`auth.bff.web_session_mfa_factors`), and its first step-up checks the reference
+against the account's active bindings.
 
 Use two terminals. Commands are in order, with no credential values:
 
@@ -114,7 +114,7 @@ Use two terminals. Commands are in order, with no credential values:
    started (no development phase: preparation and sign-in work in production
    mode):
 
-       cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
+       cd /Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217/repo
        node deploy/selfhost/practice/custodian-run.mjs preflight sections-12-14
 
    No `admit-artifact` here: a fresh production boot already admits the boot
@@ -134,9 +134,9 @@ Use two terminals. Commands are in order, with no credential values:
    must already have installed its approved public boot materials in
    compose.json:
 
-       cd /Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora/repo
-       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
-       docker compose --env-file /dev/null --project-name bp-job-p-92b7 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
+       cd /Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217/repo
+       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
+       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
 
    Compose must exit 0 with backend started; after boot is healthy the second
    command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or

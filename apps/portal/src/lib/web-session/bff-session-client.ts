@@ -33,6 +33,7 @@ export class BffSessionClient {
   #ending: Promise<BffRevocationOutcome> | null = null;
   /** Bumped by local session ends and rotations; stale completions are discarded. */
   #epoch = 0;
+  #ceremony = 0; // MFA rotations permanently invalidate earlier refresh completions.
   /** Bumped only by a fence or a sign-out: unlike #epoch, a sign-in that starts does not move it. */
   #ends = 0;
   #holder: { id: string | null; subject: string } | null = null; // account id + ADR-007 §7 subject reference
@@ -97,14 +98,14 @@ export class BffSessionClient {
   async reconcileMfaVerification(revoked: boolean, csrfToken?: string): Promise<void> {
     if (revoked) return this.#fence("reauth");
     const epoch = ++this.#epoch;
-    this.#checking = null;
+    this.#ceremony += 1;
+    this.#checking = null; this.#refreshing = null;
     await reconcileCeremonyRotation(csrfToken, () => this.status(), () => epoch === this.#epoch && !this.#ending);
   }
   async bootstrap(): Promise<BffSessionState> {
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return this.#state;
     return this.status();
   }
-
   status(): Promise<BffSessionState> {
     if (this.#state.kind === "reauth_required") return Promise.resolve(this.#state);
     if (this.#ending) return this.#ending.then(() => this.#state);
@@ -115,7 +116,6 @@ export class BffSessionClient {
     this.#checking = run;
     return run;
   }
-
   async #statusOnce(): Promise<BffSessionState> {
     const epoch = this.#epoch;
     const result = await this.#core("status");
@@ -188,15 +188,15 @@ export class BffSessionClient {
     this.#refreshing = run;
     return run;
   }
-
   async #refreshOnce(): Promise<BffRefreshOutcome> {
-    const epoch = ++this.#epoch;
+    const epoch = ++this.#epoch, ceremony = this.#ceremony;
     const ends = this.#ends;
     const generation = this.signIns.generation();
     const result = await this.#core("refresh");
+    if (ceremony !== this.#ceremony) return "reauth_required";
     const parsed = result.status === 200 ? parseSignedIn(result.body) : null;
     // A stale answer: a 200 has already rotated the cookie, so it is weighed, never read as a revocation.
-    if (epoch !== this.#epoch) return parsed ? this.#rotatedUnderSignIn(parsed, ends, generation) : "reauth_required";
+    if (epoch !== this.#epoch) return parsed ? this.#rotatedUnderSignIn(parsed, ends, generation, ceremony) : "reauth_required";
     if (result.status === 200) {
       if (parsed) return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
     } else if (result.status === 429) {
@@ -210,11 +210,11 @@ export class BffSessionClient {
     await this.#fence("reauth");
     return "reauth_required";
   }
-
   /** A rotation answered after a sign-in started is no revocation: it stands once no sign-in is in flight, unless a sign-in, fence or sign-out ended it. */
-  async #rotatedUnderSignIn(parsed: ParsedSignedIn, ends: number, generation: number): Promise<BffRefreshOutcome> {
+  async #rotatedUnderSignIn(parsed: ParsedSignedIn, ends: number, generation: number, ceremony: number): Promise<BffRefreshOutcome> {
     const ended = (): boolean => this.#ending !== null || ends !== this.#ends;
     await this.signIns.settledUnless(ended);
+    if (ceremony !== this.#ceremony) return "reauth_required";
     const replaced = generation !== this.signIns.generation();
     // A sign-out revokes the cookie this rotation set: it needs the rotation's proof, as #authenticated gives it.
     if (ended() && this.#ending && !replaced) setCsrfProof(parsed.csrfToken);

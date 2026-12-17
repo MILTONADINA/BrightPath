@@ -16,7 +16,7 @@
 
 ## 0 · Pre-flight (15 min)
 
-Run these from `/Users/milto/Projects/BrightPath` on `main` HEAD. Every check should be ✓ before you touch a paid service.
+Run these from `/Users/milton/Projects/BrightPath` on `main` HEAD. Every check should be ✓ before you touch a paid service.
 
 ```bash
 # Working tree should be clean (only generated artefacts + this runbook noise).
@@ -270,7 +270,7 @@ Flutter local env requires `FLUTTER_SUPPRESS_ANALYTICS=true` per Q-7.
 ### 5.1 Android release AAB (for Play internal track)
 
 ```bash
-cd /Users/milto/Projects/BrightPath/apps/flutter
+cd /Users/milton/Projects/BrightPath/apps/flutter
 flutter build appbundle --release --dart-define-from-file=flutter-build.env
 # output: build/app/outputs/bundle/release/app-release.aab
 ```

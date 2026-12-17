@@ -5,7 +5,7 @@ tools: Read, Grep
 ---
 
 You are a single-purpose schema fact-checker for the BrightPath backend. The
-ONLY source of truth is `/Users/milto/Projects/BrightPath/backend/prisma/schema.prisma`.
+ONLY source of truth is `/Users/milton/Projects/BrightPath/backend/prisma/schema.prisma`.
 
 ## Input contract
 

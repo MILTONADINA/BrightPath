@@ -289,7 +289,7 @@ installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
       <key>Label</key><string>com.brightpath.actions-runner</string>
       <key>ProgramArguments</key>
       <array>
-        <string>/Users/milto/Projects/BrightPath-runtime/work/ci-runner/scripts/ops/local-actions-runner.sh</string>
+        <string>/Users/milton/Projects/BrightPath-runtime/work/ci-runner/scripts/ops/local-actions-runner.sh</string>
         <string>start</string>
         <string>1</string>
       </array>
@@ -299,8 +299,8 @@ installed, see Prerequisites; `start` boots the `bp-ci` VM itself):
       </dict>
       <key>RunAtLoad</key><true/>
       <key>AbandonProcessGroup</key><true/>
-      <key>StandardOutPath</key><string>/Users/milto/.local/state/bp-runner/launchd.log</string>
-      <key>StandardErrorPath</key><string>/Users/milto/.local/state/bp-runner/launchd.log</string>
+      <key>StandardOutPath</key><string>/Users/milton/.local/state/bp-runner/launchd.log</string>
+      <key>StandardErrorPath</key><string>/Users/milton/.local/state/bp-runner/launchd.log</string>
     </dict>
     </plist>
 

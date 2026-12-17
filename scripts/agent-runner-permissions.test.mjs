@@ -179,7 +179,7 @@ for (const replacement of ['absolute path', 'different script']) {
           original.replace(
             hook.command,
             replacement === 'absolute path'
-              ? hook.command.replace('./.codex/', '/Users/milto/Projects/BrightPath/.codex/')
+              ? hook.command.replace('./.codex/', '/Users/milton/Projects/BrightPath/.codex/')
               : 'node ./.codex/hooks/unreviewed.mjs'
           ),
         'hooks'

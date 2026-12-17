@@ -19268,5 +19268,11 @@ subscription creation remain outside this adapter.
 operation reaching its handler; school-only authority activating terms; or an
 offer for another tenant causing a subscription or tenant-status write.
 
+**Why:** The first-school activation routes had no execution adapter, so a correctly signed manifest could not
+activate a school's subscription and the tenant stayed pending (verified 2026-12-15). The fix adds platform
+write paths that change a tenant's commercial state; an adapter that matched loosely (prefix, wildcard, role
+label or a boot bypass) would let an unpublished or school-held authority activate terms or read another
+tenant's offers.
+
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.

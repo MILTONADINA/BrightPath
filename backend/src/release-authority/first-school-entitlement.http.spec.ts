@@ -7,7 +7,7 @@ import {
 import {
   firstSchoolEntitlementHttpFixture,
   ACTIVATION_OPERATIONS,
-} from './testing/first-school-entitlement-http.fixtures';
+} from './testing/first-school-entitlement-http.spec-helper';
 
 const path = `/api/v1/platform/tenants/${TENANT_A}`;
 describe('INV-AUTHZ-175 manifest-gated first-school operator activation', () => {

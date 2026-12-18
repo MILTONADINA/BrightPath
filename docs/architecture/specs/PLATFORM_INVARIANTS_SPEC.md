@@ -19477,14 +19477,22 @@ set's contents) and their requirement rows in `STATIC_SET_DEBT_COVERAGE`, and
 none of those operations or rows is in FIRST_SCHOOL_PORTAL_V1 list A or is a
 catalogue operation serving a list A row. A closed vocabulary MUST equal the
 runtime constant it names, and a decorator vocabulary the ids the sources
-declare, so the coverage cannot go stale silently. An entry that would cover
-a list A operation MUST be converted to the single admission term instead of
-being listed.
+declare, so the coverage cannot go stale silently. The routes each entry
+guards MUST be derived from the sources, not only declared: the set, the DI
+token a module provides from it, and every guard, decorator, helper or
+constant that references them, found in any controller class or handler
+decorator, map to the compiled binding of that route; the declared catalogue
+operations MUST equal the derived ones. An entry that would cover a list A
+operation MUST be converted to the single admission term instead of being
+listed.
 
 **Falsified by:** a debt entry without coverage, or coverage without a debt
 entry; a named vocabulary differing from its runtime constant or decorator
-ids; a covered row or operation in list A; or a covered catalogue operation
-undeclared or serving a list A row.
+ids; a covered row or operation in list A; a covered catalogue operation
+undeclared or serving a list A row; a debt guard placed on a route whose
+catalogue operation serves a list A row; a route gate deriving no route or a
+route with a non-literal path; or the legacy progression route table naming a
+list A catalogue operation.
 
 **Why:** CTO ruling Q2 (2026-12-18) accepted the 18-entry debt list for one
 batch under exactly this test.

@@ -68,4 +68,18 @@ describe('FloatingMenu', () => {
     await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Something went wrong. Please try again.'));
     expect(h.navigate).not.toHaveBeenCalled();
   });
+
+  it('lists both Materials entries without a duplicate React key when teacher and student routes are allowed', () => {
+    h.allowed = new Set(['/teacher/materials', '/student/materials']);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      open();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Materials' })[1]);
+      expect(h.navigate).toHaveBeenCalledWith('/student/materials');
+      const keyWarnings = consoleError.mock.calls.filter((args) => String(args[0]).includes('same key'));
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });

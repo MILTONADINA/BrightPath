@@ -47,4 +47,21 @@ describe('AppSidebar', () => {
     fireEvent.click(screen.getByText('Logout'));
     expect(sb.signOut).toHaveBeenCalledTimes(1);
   });
+
+  it('renders same-titled items (two Assessments) without a duplicate React key', () => {
+    sb.allowed = new Set(['/exam/assessments-manager', '/teacher/assessments', '/finance/invoices']);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderAt('/dashboard');
+      const nav = screen.getByLabelText('Main navigation sidebar');
+      expect(within(nav).getAllByRole('link', { name: 'Assessments' }).map((a) => a.getAttribute('href'))).toEqual(['/exam/assessments-manager', '/teacher/assessments']);
+      expect(within(nav).getByRole('link', { name: 'Invoices' })).toHaveAttribute('href', '/finance/invoices');
+      expect(within(nav).getByRole('link', { name: 'Bulk Invoices' })).toHaveAttribute('href', '/finance/invoices');
+      const keyWarnings = consoleError.mock.calls.filter((args) => String(args[0]).includes('same key'));
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });
+

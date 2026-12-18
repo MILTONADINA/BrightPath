@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations_generated/l10n/app_localizations.dart';
-import '../auth/auth_service.dart' show AuthState, AuthStatus, authProvider;
 import 'connectivity_monitor.dart' show isOnlineProvider;
+import 'sync_principal.dart';
 import 'sync_state.dart';
 
 /// User-facing sync status derived from authoritative reachability and queue
@@ -57,21 +57,13 @@ final syncDisplayStatusProvider = Provider<SyncDisplayStatus>((ref) {
   );
 });
 
-/// True when a signed-in principal (user and tenant) exists, i.e. when the
-/// authenticated reachability probe is actually sent
-/// (`authenticated_reachability.dart` skips it without one).
-bool hasSyncPrincipal(AuthState auth) =>
-    auth.status != AuthStatus.unauthenticated &&
-    auth.user != null &&
-    auth.tenantId != null;
-
 /// Status for the visible sync strip, or null when there is no signed-in
 /// principal. Signed out, no probe runs and there is no queue, so a false
 /// `isOnlineProvider` means "unknown: nobody is signed in", never "the probe
 /// failed"; showing "unreachable" there would report a false outage. Queueing
 /// decisions keep using [syncDisplayStatusProvider] / `isOnlineProvider`.
 final syncStripStatusProvider = Provider<SyncDisplayStatus?>((ref) {
-  final signedIn = ref.watch(authProvider.select(hasSyncPrincipal));
+  final signedIn = ref.watch(syncPrincipalPresentProvider);
   if (!signedIn) return null;
   return ref.watch(syncDisplayStatusProvider);
 });

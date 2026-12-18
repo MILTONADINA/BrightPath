@@ -454,6 +454,13 @@ describe('publishAlumniEventVersion', () => {
     );
     const digest =
       tx.alumni_event_versions.update.mock.calls[0][0].data.publish_digest;
+    // The publishing write is itself tenant- and school-scoped, not keyed by
+    // the version id alone.
+    expect(tx.alumni_event_versions.update.mock.calls[0][0].where).toEqual({
+      id: 'ver-1',
+      tenant_id: 'tenant-test-1',
+      organization_id: 'org-test-1',
+    });
     tx.alumni_event_versions.findFirst.mockResolvedValue({
       ...ver,
       publish_intent_id: 'idem-test-3',

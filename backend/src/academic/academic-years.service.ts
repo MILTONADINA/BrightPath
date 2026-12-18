@@ -6,8 +6,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
-  academicCalendarDay,
-  optionalAcademicCalendarDay,
+  academicCalendarDate,
+  optionalAcademicCalendarDate,
 } from './academic-calendar-day.helper';
 import {
   assertYearDatesValid,
@@ -47,8 +47,8 @@ export class AcademicYearsService {
     // INV-TIME-008: store the calendar day written, never a UTC-shifted one.
     const row = {
       ...data,
-      start_date: optionalAcademicCalendarDay(data.start_date, 'start_date'),
-      end_date: optionalAcademicCalendarDay(data.end_date, 'end_date'),
+      start_date: optionalAcademicCalendarDate(data.start_date, 'start_date'),
+      end_date: optionalAcademicCalendarDate(data.end_date, 'end_date'),
     };
     assertYearDatesValid(row.start_date, row.end_date);
     if (row.is_current !== true) {
@@ -110,13 +110,13 @@ export class AcademicYearsService {
     const data: Prisma.academic_yearsUpdateInput = {
       ...input,
       ...(input.start_date !== undefined && {
-        start_date: academicCalendarDay(
+        start_date: academicCalendarDate(
           input.start_date as Date | string,
           'start_date',
         ),
       }),
       ...(input.end_date !== undefined && {
-        end_date: academicCalendarDay(
+        end_date: academicCalendarDate(
           input.end_date as Date | string,
           'end_date',
         ),

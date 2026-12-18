@@ -6,8 +6,8 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  academicCalendarDay,
-  optionalAcademicCalendarDay,
+  academicCalendarDate,
+  optionalAcademicCalendarDate,
 } from './academic-calendar-day.helper';
 import {
   AcademicTransaction,
@@ -62,8 +62,8 @@ export function createTermSafely(
   // INV-TIME-008: validate and store the calendar day written, not a shifted one.
   const data = {
     ...input,
-    start_date: optionalAcademicCalendarDay(input.start_date, 'start_date'),
-    end_date: optionalAcademicCalendarDay(input.end_date, 'end_date'),
+    start_date: optionalAcademicCalendarDate(input.start_date, 'start_date'),
+    end_date: optionalAcademicCalendarDate(input.end_date, 'end_date'),
   };
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(
@@ -100,10 +100,13 @@ export async function updateTermSafely(
   const data: Prisma.termsUpdateInput = {
     ...input,
     ...(input.start_date && {
-      start_date: academicCalendarDay(input.start_date as string, 'start_date'),
+      start_date: academicCalendarDate(
+        input.start_date as string,
+        'start_date',
+      ),
     }),
     ...(input.end_date && {
-      end_date: academicCalendarDay(input.end_date as string, 'end_date'),
+      end_date: academicCalendarDate(input.end_date as string, 'end_date'),
     }),
   };
   const snapshot = await prisma.terms.findFirst({

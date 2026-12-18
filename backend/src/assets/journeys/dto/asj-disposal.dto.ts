@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsDefined,
   IsIn,
   IsInt,
   IsISO4217CurrencyCode,
@@ -41,6 +42,7 @@ export class AssetJourneyDisposalRequestDto extends AssetJourneyIntentDto {
   reason!: string;
 
   @ApiProperty({ type: AssetJourneyDisposalReviewDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => AssetJourneyDisposalReviewDto)
   review!: AssetJourneyDisposalReviewDto;

@@ -143,7 +143,11 @@ function exportService(prisma: ReturnType<typeof exportPrisma>) {
   );
 }
 
-describe('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 NOT_PROVEN (the accessible irreversible-disclosure warning in the portal export wizard has no test, and AuditEvidenceDownloadWarning is rendered by no page) export lifecycle: confirmation, expiry, revalidation, receipt before bytes', () => {
+// The portal half of FR-005 (the accessible irreversible-disclosure warning
+// before export creation and before download) is proven by
+// apps/portal/src/pages/security/audit-evidence/AuditExportWizard.test.tsx and
+// AuditExportResult.test.tsx; this block proves the backend half.
+describe('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 export lifecycle: confirmation, expiry, revalidation, receipt before bytes', () => {
   const dto = {
     intent_id: '33333333-3333-4333-8333-333333333333',
     purpose: 'LEGAL_HOLD',
@@ -155,7 +159,7 @@ describe('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 NOT_PROVEN (the accessible ir
     irreversible_disclosure_acknowledged: true,
   } as unknown as SecurityAuditCreateExportDto;
 
-  it('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 NOT_PROVEN (backend half only; the accessible irreversible-disclosure warning in the portal export wizard has no test): requires the irreversible acknowledgement, persists recipient, destination and expiry with the receipt, and gates download on current requester, scope, expiry and artifact identity', async () => {
+  it('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005: requires the irreversible acknowledgement, persists recipient, destination and expiry with the receipt, and gates download on current requester, scope, expiry and artifact identity', async () => {
     // 1. creation: no acknowledgement -> nothing is written at all.
     const writes = {
       audit_export_snapshots: {

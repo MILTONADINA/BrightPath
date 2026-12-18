@@ -103,8 +103,11 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
       end_date: '2026-12-01',
     } as never);
     const data = (prisma.academic_years as { create: jest.Mock }).create.mock
-      .calls[0][0].data as { start_date: unknown };
-    expect(String(data.start_date)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      .calls[0][0].data as { start_date: unknown; end_date: unknown };
+    // Prisma rejects a date-only string for DateTime ("Expected ISO-8601
+    // DateTime"): the write value is the written day at UTC midnight.
+    expect(data.start_date).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+    expect(data.end_date).toEqual(new Date('2026-12-01T00:00:00.000Z'));
   });
 
   it('term start_date written to @db.Date is a calendar date', async () => {
@@ -138,8 +141,36 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
       } as never,
     );
     const data = (tx.terms as { create: jest.Mock }).create.mock.calls[0][0]
-      .data as { start_date: unknown };
-    expect(String(data.start_date)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      .data as { start_date: unknown; end_date: unknown };
+    expect(data.start_date).toEqual(new Date('2026-10-01T00:00:00.000Z'));
+    expect(data.end_date).toEqual(new Date('2026-12-01T00:00:00.000Z'));
+  });
+
+  it('academic year update writes each bound as a UTC-midnight Date', async () => {
+    const prisma: Record<string, unknown> = {
+      academic_years: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+      },
+    };
+    const service = new AcademicYearsService(prisma as never);
+    const update = jest
+      .spyOn(
+        jest.requireActual('./academic-year-write.helper'),
+        'updateAcademicYearSafely',
+      )
+      .mockResolvedValue({ id: 'ay-1' } as never);
+    await service.update('ay-1', TENANT, {
+      start_date: '2026-09-01T00:30:00+02:00',
+      end_date: '2026-12-01',
+    } as never);
+    const data = update.mock.calls[0][3] as {
+      start_date: unknown;
+      end_date: unknown;
+    };
+    expect(data.start_date).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+    expect(data.end_date).toEqual(new Date('2026-12-01T00:00:00.000Z'));
+    update.mockRestore();
   });
 });
 

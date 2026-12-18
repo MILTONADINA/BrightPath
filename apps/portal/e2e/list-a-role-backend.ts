@@ -70,15 +70,17 @@ async function recipientCapabilities(recipient: Page): Promise<unknown> {
 
 /** A tenant school administrator can never satisfy the platform purpose:
  * PurposeElevationVerifier re-reads live operator authority and scope at USE.
- * Read the recipient's complete live projection before and after the attempt;
- * the staging adapter includes platformOperatorOperations even in tenant scope.
+ * The target is the dedicated tenant-less platform grantee, not a school
+ * account: otherwise INV-AUTHZ-174 could mask the caller boundary. The teacher
+ * remains the independent tenant-capability observer before and after; the
+ * exact AUTH.ELEVATION.REQUIRED refusal proves the caller fails before issuance.
  */
-export async function expectPlatformGrantBackendDenied(page: Page, recipient: Page, recipientId: string): Promise<void> {
+export async function expectPlatformGrantBackendDenied(page: Page, observer: Page, granteeId: string): Promise<void> {
   await requireBackendRefusalWithoutChange(
-    () => recipientCapabilities(recipient),
+    () => recipientCapabilities(observer),
     () => portalBff(page, {
       method: 'POST', path: '/access/role-grants/platform',
-      body: { intent_id: randomUUID(), principal_id: recipientId, reason: 'E2E role boundary refusal' },
+      body: { intent_id: randomUUID(), principal_id: granteeId, reason: 'E2E role boundary refusal' },
     }),
     'AUTH.ELEVATION.REQUIRED',
   );

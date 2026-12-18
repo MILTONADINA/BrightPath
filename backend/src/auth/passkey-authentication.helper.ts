@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateAuthenticationOptions } from '@simplewebauthn/server';
 import type { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import type { RateLimitService } from '../cache/rate-limit.service';
 import type { EncryptionService } from '../common/encryption.service';
 import {
@@ -35,7 +36,7 @@ import { normalizeBudgetIdentifier } from '../common/session-custody/budget-iden
 const CEREMONY_TTL_MS = 5 * 60_000;
 const EXCHANGE_RECEIPT_TTL_MS = 10 * 60_000;
 const EXCHANGE_LEASE_MS = 30_000;
-const DISABLED = new Set(['locked', 'suspended', 'archived', 'disabled']);
+const DISABLED = new Set(['locked', ...DISABLED_PROFILE_STATUSES]);
 const PASSKEY_SCHEMA_MIGRATION = PENDING_MIGRATION.CANONICAL_PASSKEY_CEREMONIES;
 const PASSKEY_SCHEMA_FEATURE = 'Canonical passkey ceremonies';
 

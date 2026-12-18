@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import { principalHoldsMfaRequiredRole } from './role-grants/role-grant.resolver';
 import {
   type Assurance,
@@ -55,12 +56,7 @@ import { assertProductionProviderSessionLiveBeforeScope } from './web-credential
  * refused rather than rebuilt.
  */
 
-/** Profile statuses that end API access (R4-06, mirrored from the strategy). */
-export const DISABLED_PROFILE_STATUSES: readonly string[] = Object.freeze([
-  'suspended',
-  'archived',
-  'disabled',
-]);
+export { DISABLED_PROFILE_STATUSES };
 
 export interface SnapshotRoleRow {
   readonly role: string;

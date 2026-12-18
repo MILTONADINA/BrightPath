@@ -72,7 +72,9 @@ describe('BoardingStatsService', () => {
     expect(mockPrismaService.exeat_requests.count).toHaveBeenNthCalledWith(2, {
       where: {
         tenant_id: 'tenant-1',
-        status: 'approved',
+        // Only a departed leave with no sign-in is a learner away on exeat;
+        // an approved leave that has not departed is still in custody.
+        status: 'departed',
         sign_in_time: null,
         students: { tenant_id: 'tenant-1', deleted_at: null },
       },

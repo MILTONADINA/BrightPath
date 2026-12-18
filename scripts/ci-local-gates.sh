@@ -1897,6 +1897,9 @@ node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-po
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[40] The Flutter app analyzes clean and its whole suite passes."
+# INV-VERIFY-062: tool proofs run even when the Flutter SDK is unavailable.
+PYTHONPATH="$PWD/apps/flutter/tool" python_test_floor 'ADR-012 network driver and runner refusal proofs' 21 apps/flutter/tool/test_adr012_network_driver.py
+[ $? -ne 0 ] && fail=1
 echo "     This script calls itself a local mirror of the CI gates, but it"
 echo "     never ran flutter at all: gate [22] only checks the WORKFLOW's"
 echo "     trigger/failure wiring statically and gate [4] only counts lines."
@@ -1991,10 +1994,11 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   node scripts/check-masterpiece-lifecycle.mjs --selftest && node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
-  python_test_floor 'blueprint reconciliation mutation proofs' 23 \
+  python_test_floor 'blueprint reconciliation mutation proofs' 24 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
   python_test_floor 'detector execution contract proofs' 136 \
     scripts/masterpiece/test_detector_contract.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --selftest && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
@@ -2485,6 +2489,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
+    deploy/selfhost/tests/seed-platform-grantee.test.mjs) ;; # INV-AUTHZ-174 tenant-less platform fixture, floor below
     deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
     deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup neutral; accept checks the grant-holder outcome, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
@@ -2513,6 +2518,8 @@ node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' 
 node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'platform grantee is separate and tenant-less (INV-AUTHZ-174)' deploy/selfhost/tests/seed-platform-grantee.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
 [ $? -ne 0 ] && fail=1

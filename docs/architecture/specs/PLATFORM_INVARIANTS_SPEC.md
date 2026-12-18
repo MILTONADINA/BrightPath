@@ -16396,6 +16396,7 @@ unique labels accepted) and
 ### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
 
 **Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+test-shaped files under `apps/flutter/tool/` and `apps/flutter/scripts/`, and the
 gates that execute them
 
 **Normative:** A script test that no gate executes proves nothing and rots unseen.
@@ -16419,8 +16420,17 @@ registration or disappears MUST be removed from it. A file a `run_proof` line in
 MUST load in that job, which installs only backend dependencies: no static bare package
 import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 
+Flutter tool and script Python `test_*.py`/`*_test.py`, shell `*.test.sh` and
+Dart `*_test.dart`/`test_*.dart` files MUST be registered by literal path in
+`scripts/ci-local-gates.sh`, without an unregistered-debt exemption. The tool
+tree MUST be non-empty. Python proofs use `python_test_floor` with the current
+real test count and their required import directory; every floor call MUST be
+immediately followed by its own `[ $? -ne 0 ] && fail=1`. Gate [40] runs
+`apps/flutter/tool/test_adr012_network_driver.py` independently of SDK availability.
+
 **Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
-import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
+import reachable from a `workflow-guard-tests.yml` `run_proof` file; a script or Flutter
+tool test named by no executing gate; an empty Flutter tool test tree; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; two registered floors for one file that differ outside
 `FLOOR_MISMATCH_DEBT`, or a new entry in it; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
@@ -18993,6 +19003,61 @@ rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
 proof, restored at teardown. The signed profiles and authentication/store
 doubles are synthetic local test evidence, not activation authority.
 
+### INV-AUTHZ-341 — Every first-release business operation omitted from the signed profile MUST be refused before its handler
+
+**Applies to:** every release-catalogue entry with operation class
+BUSINESS_HTTP whose requirement is in the first-release profile's List A,
+including the five `enrolment.existing_batch.*` operations, in a
+release-restricted (production-mode) runtime.
+
+**Normative:** For each such operation, a signed profile set that omits that
+one operation (and, to stay a valid profile, the operations whose catalogue
+dependency closure reaches it) MUST answer 503
+`RELEASE_AUTHORITY_UNAVAILABLE` with gate reason `NOT_ENABLED` and MUST NOT
+reach the operation's handler; the same profile set with the operation included
+MUST reach that handler; and under the omission profile another first-release
+business operation MUST still reach its handler, so the refusal is the
+operation's own and not a wholesale profile rejection. A response status alone
+is not the proof: the handler-reached observation is.
+
+**Falsified by:** a production gate that admits an omitted operation (for
+example, the selected profile's enabled set, the execution boundary's enabled
+set and the ingress `opensIngress` check all bypassed) without the test failing
+and naming every leaking operation.
+
+**Why:** the census proved omission refusal for one operation
+(`academic.year.create`) and the ADR-007 gate spec for one synthetic route;
+the rest of the class was unproved.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(test "INV-AUTHZ-341/342 every first-release business operation omitted from
+the signed profile is refused before its handler"), discovered by backend Jest.
+The signed profiles and authentication/store doubles are synthetic local test
+evidence, not activation authority.
+
+### INV-AUTHZ-342 — The omission loop's population MUST be derived from the catalogue and proved complete
+
+**Applies to:** the INV-AUTHZ-341 omission loop.
+
+**Normative:** The population MUST be computed from the release catalogue and
+the first-release profile at test time, never a hand-written list, so a new
+catalogued first-release business operation is covered without editing the
+test. The test MUST assert that the population names the five
+`enrolment.existing_batch.*` operations, that it equals the committed
+production-mode census's first-release BUSINESS_HTTP BFF_SESSION rows, and that
+the operations the loop actually verified equal the population.
+
+**Falsified by:** a loop that skips one operation, or a derivation narrowed to
+drop operations, while the test still passes.
+
+**Why:** a class proof that silently covers fewer operations than the class
+reads as complete while proving less.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(the same INV-AUTHZ-341/342 test), discovered by backend Jest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5
@@ -19600,3 +19665,41 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-AUTHZ-195 — An account state the approved documents say ends access MUST end it at every authority guard, from one list
+
+**Applies to:** `backend/src/auth/account-access-status.ts` and every
+access-ending path under `backend/src/auth`, `backend/src/auth-ceremonies` and
+`backend/src/identity` (strategy, RolesGuard liveness, support elevation, MFA
+elevation, passkey sign-in and registration, impersonation target refusal, and
+the `public_users` snapshot revocation in
+`backend/src/auth-ceremonies/authorization-snapshot.service.ts`).
+
+**Normative:** Every feature-21 account state whose access effect the approved
+documents decide MUST be in `DISABLED_PROFILE_STATUSES`, and every path that
+ends access on a profile or `public_users` status MUST read that one list (it
+may add `locked`, whose lockout policy the strategy owns, and `revoked`, a
+`public_users` state). The list's members are exactly the decided states plus
+the legacy `archived` and `disabled`. Decided today: `suspended` and
+`compromised` deny new NestJS-authorized work at the next protected boundary
+(BLUEPRINT.md section 3.9 and "Refresh, logout, and bounded revocation
+propagation" item 2). The effects of `pending`, `restricted` and `closed` are
+OPEN under DECISION::BP-ACCOUNT-STATUS-001 and are not implied by this clause.
+
+**Falsified by:** a profile in a decided blocking state passing the strategy or
+RolesGuard or binding a passkey ceremony; an access-ending path keeping its own
+literal array or Set copy of the list, in any order or container.
+
+**Why:** The strategy's comment promised that a compromised account holding a
+still-valid Bearer token reaches no endpoint, but `compromised` was in none of
+the four separate status lists (snapshot, passkey sign-in, passkey
+registration, impersonation), so an account in the six-state vocabulary's
+compromised state kept full access (found 2026-12-18).
+
+**Enforced by:** `backend/src/auth/account-access-status.INV-AUTHZ-195.spec.ts`
+and `backend/src/auth/fr-014-snapshot-across-guards.spec.ts`
+("INV-AUTHZ-195: a compromised account (feature-21 state) is refused by the
+strategy and by RolesGuard exactly like a suspended one") and
+`backend/src/auth/passkey-authentication.helper.spec.ts` ("never binds a
+compromised account (INV-AUTHZ-195) to a ceremony, even with live
+credentials").

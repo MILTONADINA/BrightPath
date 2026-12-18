@@ -59,7 +59,9 @@ describe('FR-006 online-only feature', () => {
     }
   });
 
-  it('[BP-GLOBAL-AC-005 FR-006] the catalogue lookup admits no operation and resolves no offline operation id', () => {
+  it('[BP-GLOBAL-AC-005 FR-006] while the global-acceptance cells are PENDING the cell term admits no operation, and the lookup resolves no offline operation id', () => {
+    // operationAdmitted() is the cells-only term since the 2026-12-18 ruling;
+    // false here proves the PENDING cells, not a code lock.
     for (const op of LOCALE_POLICY_OPERATIONS) {
       expect({ id: op.id, admitted: operationAdmitted(op.id) }).toEqual({
         id: op.id,

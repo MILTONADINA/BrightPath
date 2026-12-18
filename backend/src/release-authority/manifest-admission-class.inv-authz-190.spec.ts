@@ -739,6 +739,36 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
         expect(reason.length).toBeGreaterThan(20);
     });
 
+    it('(d) ambiguous row: the three assessment-assignment reads stay out of the typed catalogue (UNMAPPED, refused) until the CTO settles row 19 vs row 29', () => {
+      // Ruling point 4: a row the profile does not settle is not list A. The
+      // code maps these reads to row 29 BP-ASSESSMENT-DEFINE-001, but the
+      // profile's row 19 BP-ACADEMIC-ASSIGNMENT-001 ("Staff assignment to
+      // subject/cohort/period") may own them. Until the CTO rules, no typed
+      // entry may exist, so ReleaseOperationGuard refuses each as UNMAPPED and
+      // no manifest can enable it through row 29's cells.
+      const ambiguous = {
+        'academic.assessment_assignment.list_mine':
+          'GET /api/v1/academic/assessment-assignments',
+        'academic.assessment_assignment.list_school':
+          'GET /api/v1/academic/assessment-assignments/school',
+        'academic.assessment_assignment.list_holders':
+          'GET /api/v1/academic/assessment-assignments/holders',
+      };
+      const typed = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) =>
+          Object.hasOwn(ambiguous, e.catalogue_operation_id) ||
+          Object.values(ambiguous).includes(e.binding),
+      ).filter((e) => e.deny_only !== true);
+      expect(typed.map((e) => e.catalogue_operation_id)).toEqual([]);
+      const unmapped = readFileSync(
+        join(__dirname, '..', '..', 'release-catalogue-unmapped.baseline'),
+        'utf8',
+      ).split('\n');
+      expect(
+        Object.values(ambiguous).filter((b) => !unmapped.includes(b)),
+      ).toEqual([]);
+    });
+
     it('(c2) census: no exception lies in the academic/locale scope of the ruling, and the outside-scope debt is pinned at 12 lists', () => {
       const inRulingScope = Object.keys(CENSUS_EXCEPTIONS).filter((file) =>
         /^(academic[^/]*|locale-policy|settings)\//.test(file),

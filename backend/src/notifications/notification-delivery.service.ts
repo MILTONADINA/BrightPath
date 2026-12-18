@@ -129,10 +129,11 @@ export class NotificationDeliveryService {
 
     const channels = notification.channels;
     const results = await Promise.allSettled(
-      channels.map((channel) => {
+      channels.map(async (channel) => {
         const q = queued.get(channel);
         if (q) return q.ok ? Promise.resolve() : Promise.reject(q.reason);
-        return this.pushService.sendPushNotification(saved);
+        const outcome = await this.pushService.sendPushNotification(saved);
+        if (outcome) throw new Error(outcome);
       }),
     );
     return this.reconcile(saved.id, channels, results);

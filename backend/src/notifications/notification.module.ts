@@ -20,6 +20,9 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 import { ConsentsModule } from '../consents/consents.module';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication/communication-provider-admission.service';
+import { NotificationPushAdmission } from './notification-push-admission.helper';
+import { ProviderDecisionsService } from '../integrations/provider-decisions.service';
 import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
@@ -33,6 +36,9 @@ import {
     DependentProcessingGate,
     NotificationService,
     NotificationPushService,
+    CommunicationProviderAdmissionService,
+    NotificationPushAdmission,
+    ProviderDecisionsService,
     NotificationDeliveryService,
     NotificationPreferencesService,
     NotificationRecordsService,

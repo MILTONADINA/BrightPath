@@ -89,7 +89,9 @@ function fakeStore() {
 
 function pushFor(store: ReturnType<typeof fakeStore>) {
   const tokens = new NotificationDeviceTokensService(store.prisma);
-  const push = new NotificationPushService(new ConfigService({}), tokens);
+  const push = new NotificationPushService(new ConfigService({}), tokens, {
+    admit: jest.fn().mockResolvedValue(true),
+  } as never);
   push.fcmEnabled = true;
   return { push, tokens };
 }

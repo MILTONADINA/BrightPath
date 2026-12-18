@@ -5,7 +5,6 @@
     "TENANCY-001|backend/src/academic-publication/grade-projection.helper.ts|grade_current_projections.upsert|where:grade_current_projection_key",
     "TENANCY-001|backend/src/academic/assessment-policy-supersede.helper.ts|assessment_policy_versions.update|where:id",
     "TENANCY-001|backend/src/academic/enrollment-delete-guard.ts|student_course_enrollments.delete|where:id",
-    "TENANCY-001|backend/src/academic/research-projects.service.ts|research_projects.update|where:id",
     "TENANCY-001|backend/src/academic/subjects-enrollments.service.ts|student_course_enrollments.update|where:id",
     "TENANCY-001|backend/src/academic/subjects-withdraw.controller.ts|student_course_enrollments.update|where:id",
     "TENANCY-001|backend/src/admissions/admissions-offer.service.ts|admission_offers.updateMany|where:id,offer_state",

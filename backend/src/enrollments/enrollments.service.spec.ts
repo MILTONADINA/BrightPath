@@ -177,10 +177,6 @@ describe('EnrollmentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should return enrollments for a tenant', async () => {
       const mockEnrollments = [

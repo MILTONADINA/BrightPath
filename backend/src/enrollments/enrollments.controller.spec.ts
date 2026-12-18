@@ -185,10 +185,6 @@ describe('EnrollmentsController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== Cross-family IDOR guard (R62: enrollments) ==========
   // GET student/:studentId and student/:studentId/detailed are role-gated to
   // PARENT/STUDENT and return enrollment history (and, on /detailed, the

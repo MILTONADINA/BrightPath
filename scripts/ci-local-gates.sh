@@ -2300,6 +2300,11 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
 node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
   scripts/ci/install-playwright-chromium.test.mjs 16
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: the runner image or the Local gates job provides every tool the"
+echo "     gate preflight demands (derived by running the preflight), at the pinned versions."
+node_test_floor 'runner image provides every preflight-demanded gate tool' \
+  scripts/ci/runner-image-gate-tools.test.mjs 6
+[ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 34
 [ $? -ne 0 ] && fail=1

@@ -1,4 +1,5 @@
-import { GenerateSeatingDto } from './dto/exams.dto';
+import { GenerateSeatingDto, CreateExamSessionDto } from './dto/exams.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requestFixture } from '../../test/request-fixture';
 import { ExamSessionsQueryDto } from './dto/exams.dto';
 import { UpdateExamSessionDto } from './dto/exams.dto';
@@ -93,10 +94,6 @@ describe('ExamsController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
 
@@ -1087,641 +1084,166 @@ describe('ExamsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== MISSING / FALSY / EMPTY IDENTITY ==========
+  // Every exams handler must refuse with 403 before any service call when the
+  // claim set is absent, falsy or empty. (Replaces 82 generated try/catch
+  // blocks that asserted nothing; their "null" and "user absent" variants were
+  // the same input, so each handler now runs once per distinct shape.)
+  describe('missing / falsy / empty identity is refused before any service call', () => {
+    const ID = '00000000-0000-0000-0000-000000000001';
+    const absent = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): RoleScopedRequest => ({
+      user: { sub: '', tenant_id: '' },
+    });
+    const empty = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req.user, 'sub');
+      return req;
+    };
+    const TENANT_CONTEXT = 'Tenant context required';
+    const handlers: Array<
+      [string, (req: RoleScopedRequest) => unknown, string]
+    > = [
+      [
+        'createSession',
+        (r) => sessionsController.createSession(new CreateExamSessionDto(), r),
+        'Tenant ID is required',
+      ],
+      [
+        'findAllSessions',
+        (r) =>
+          sessionsController.findAllSessions(r, new ExamSessionsQueryDto()),
+        TENANT_CONTEXT,
+      ],
+      [
+        'findOneSession',
+        (r) => sessionsController.findOneSession(ID, r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'updateSession',
+        (r) =>
+          sessionsController.updateSession(ID, new UpdateExamSessionDto(), r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getStatistics',
+        (r) => sessionsController.getStatistics(ID, r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'createTimetableEntry',
+        (r) =>
+          controller.createTimetableEntry(new CreateExamTimetableEntryDto(), r),
+        TENANT_CONTEXT,
+      ],
+      ['getTimetable', (r) => controller.getTimetable(ID, r), TENANT_CONTEXT],
+      [
+        'generateSeating',
+        (r) => controller.generateSeating(new GenerateSeatingDto(), r),
+        TENANT_CONTEXT,
+      ],
+      ['getSeating', (r) => controller.getSeating(ID, r), TENANT_CONTEXT],
+      [
+        'getStudentSeating',
+        (r) => controller.getStudentSeating(ID, undefined, r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'assignInvigilator',
+        (r) =>
+          operationsController.assignInvigilator(new AssignInvigilatorDto(), r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getInvigilatorAssignments',
+        (r) => operationsController.getInvigilatorAssignments(ID, r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getStaffSchedule',
+        (r) => operationsController.getStaffSchedule(ID, ID, r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getExamReportStats',
+        (r) =>
+          operationsController.getExamReportStats(
+            r,
+            new ExamReportStatsQueryDto(),
+          ),
+        TENANT_CONTEXT,
+      ],
+      [
+        'generatePdfReport',
+        (r) =>
+          operationsController.generatePdfReport(r, new GeneratePdfReportDto()),
+        TENANT_CONTEXT,
+      ],
+      ['getTerms', (r) => completenessController.getTerms(r), TENANT_CONTEXT],
+      [
+        'getClasses',
+        (r) => completenessController.getClasses(r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getSubjects',
+        (r) => completenessController.getSubjects(r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getClassSections',
+        (r) => completenessController.getClassSections(r),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getGradeCompleteness',
+        (r) =>
+          completenessController.getGradeCompleteness(
+            r,
+            new CompletenessQueryDto(),
+          ),
+        TENANT_CONTEXT,
+      ],
+      [
+        'getMissingGrades',
+        (r) =>
+          completenessController.getMissingGrades(
+            r,
+            new MissingGradesQueryDto(),
+          ),
+        TENANT_CONTEXT,
+      ],
+    ];
+    const shapes: Array<[string, () => RoleScopedRequest]> = [
+      ['user absent', absent],
+      ['falsy tenant/sub', falsy],
+      ['empty user object', empty],
+    ];
 
-  it('createSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.createSession({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.createSession(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllSessions — user absent', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.findAllSessions({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllSessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.findAllSessions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOneSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.findOneSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOneSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.findOneSession(
-          '00000000-0000-0000-0000-000000000001',
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.updateSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.updateSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStatistics — user absent', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.getStatistics(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStatistics — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        sessionsController.getStatistics(
-          '00000000-0000-0000-0000-000000000001',
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('createTimetableEntry — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.createTimetableEntry({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createTimetableEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createTimetableEntry(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getTimetable — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTimetable(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getTimetable — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTimetable('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getSeating — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSeating(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getSeating — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSeating('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getStudentSeating — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentSeating(
-          '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStudentSeating — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentSeating(
-          '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('assignInvigilator — user absent', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.assignInvigilator({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('assignInvigilator — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.assignInvigilator(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getInvigilatorAssignments — user absent', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getInvigilatorAssignments(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getInvigilatorAssignments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getInvigilatorAssignments(
-          '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStaffSchedule — user absent', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getStaffSchedule(
-          '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStaffSchedule — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getStaffSchedule(
-          '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getTerms — user absent', async () => {
-    try {
-      await Promise.resolve(completenessController.getTerms({} as any));
-    } catch (_) {}
-  });
-
-  it('getTerms — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getTerms({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getClasses — user absent', async () => {
-    try {
-      await Promise.resolve(completenessController.getClasses({} as any));
-    } catch (_) {}
-  });
-
-  it('getClasses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getClasses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getSubjects — user absent', async () => {
-    try {
-      await Promise.resolve(completenessController.getSubjects({} as any));
-    } catch (_) {}
-  });
-
-  it('getSubjects — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getSubjects({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getClassSections — user absent', async () => {
-    try {
-      await Promise.resolve(completenessController.getClassSections({} as any));
-    } catch (_) {}
-  });
-
-  it('getClassSections — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getClassSections({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getGradeCompleteness — user absent', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getGradeCompleteness({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getGradeCompleteness — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getGradeCompleteness(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getMissingGrades — user absent', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getMissingGrades({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getMissingGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        completenessController.getMissingGrades(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getExamReportStats — user absent', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getExamReportStats({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getExamReportStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.getExamReportStats(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('generatePdfReport — user absent', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.generatePdfReport({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('generatePdfReport — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        operationsController.generatePdfReport(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
-
-  it('createSession null', async () => {
-    try {
-      await sessionsController.createSession({} as any, {} as any);
-    } catch {}
-  });
-  it('createSession user-empty', async () => {
-    try {
-      await sessionsController.createSession({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAllSessions null', async () => {
-    try {
-      await sessionsController.findAllSessions({} as any, {} as any);
-    } catch {}
-  });
-  it('findAllSessions user-empty', async () => {
-    try {
-      await sessionsController.findAllSessions({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('findOneSession null', async () => {
-    try {
-      await sessionsController.findOneSession('id1', {} as any);
-    } catch {}
-  });
-  it('findOneSession user-empty', async () => {
-    try {
-      await sessionsController.findOneSession('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('updateSession null', async () => {
-    try {
-      await sessionsController.updateSession('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateSession user-empty', async () => {
-    try {
-      await sessionsController.updateSession(
-        'id1',
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
-  });
-  it('getStatistics null', async () => {
-    try {
-      await sessionsController.getStatistics('id1', {} as any);
-    } catch {}
-  });
-  it('getStatistics user-empty', async () => {
-    try {
-      await sessionsController.getStatistics('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('createTimetableEntry null', async () => {
-    try {
-      await controller.createTimetableEntry({} as any, {} as any);
-    } catch {}
-  });
-  it('createTimetableEntry user-empty', async () => {
-    try {
-      await controller.createTimetableEntry({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('getTimetable null', async () => {
-    try {
-      await controller.getTimetable('id1', {} as any);
-    } catch {}
-  });
-  it('getTimetable user-empty', async () => {
-    try {
-      await controller.getTimetable('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('generateSeating null', async () => {
-    try {
-      await controller.generateSeating({} as any, {} as any);
-    } catch {}
-  });
-  it('generateSeating user-empty', async () => {
-    try {
-      await controller.generateSeating({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('getSeating null', async () => {
-    try {
-      await controller.getSeating('id1', {} as any);
-    } catch {}
-  });
-  it('getSeating user-empty', async () => {
-    try {
-      await controller.getSeating('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('getStudentSeating null', async () => {
-    try {
-      await controller.getStudentSeating('id1', 'es1', {} as any);
-    } catch {}
-  });
-  it('getStudentSeating user-empty', async () => {
-    try {
-      await controller.getStudentSeating('id1', 'es1', { user: {} } as any);
-    } catch {}
-  });
-  it('assignInvigilator null', async () => {
-    try {
-      await operationsController.assignInvigilator({} as any, {} as any);
-    } catch {}
-  });
-  it('assignInvigilator user-empty', async () => {
-    try {
-      await operationsController.assignInvigilator(
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
-  });
-  it('getInvigilatorAssignments null', async () => {
-    try {
-      await operationsController.getInvigilatorAssignments('id1', {} as any);
-    } catch {}
-  });
-  it('getInvigilatorAssignments user-empty', async () => {
-    try {
-      await operationsController.getInvigilatorAssignments('id1', {
-        user: {},
-      } as any);
-    } catch {}
-  });
-  it('getStaffSchedule null', async () => {
-    try {
-      await operationsController.getStaffSchedule('id1', 'es1', {} as any);
-    } catch {}
-  });
-  it('getStaffSchedule user-empty', async () => {
-    try {
-      await operationsController.getStaffSchedule('id1', 'es1', {
-        user: {},
-      } as any);
-    } catch {}
-  });
-  it('getTerms null', async () => {
-    try {
-      await completenessController.getTerms({} as any);
-    } catch {}
-  });
-  it('getTerms user-empty', async () => {
-    try {
-      await completenessController.getTerms({ user: {} } as any);
-    } catch {}
-  });
-  it('getClasses null', async () => {
-    try {
-      await completenessController.getClasses({} as any);
-    } catch {}
-  });
-  it('getClasses user-empty', async () => {
-    try {
-      await completenessController.getClasses({ user: {} } as any);
-    } catch {}
-  });
-  it('getSubjects null', async () => {
-    try {
-      await completenessController.getSubjects({} as any);
-    } catch {}
-  });
-  it('getSubjects user-empty', async () => {
-    try {
-      await completenessController.getSubjects({ user: {} } as any);
-    } catch {}
-  });
-  it('getClassSections null', async () => {
-    try {
-      await completenessController.getClassSections({} as any);
-    } catch {}
-  });
-  it('getClassSections user-empty', async () => {
-    try {
-      await completenessController.getClassSections({ user: {} } as any);
-    } catch {}
-  });
-  it('getGradeCompleteness null', async () => {
-    try {
-      await completenessController.getGradeCompleteness({} as any, {} as any);
-    } catch {}
-  });
-  it('getGradeCompleteness user-empty', async () => {
-    try {
-      await completenessController.getGradeCompleteness(
-        { user: {} } as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('getMissingGrades null', async () => {
-    try {
-      await completenessController.getMissingGrades({} as any, {} as any);
-    } catch {}
-  });
-  it('getMissingGrades user-empty', async () => {
-    try {
-      await completenessController.getMissingGrades(
-        { user: {} } as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('getExamReportStats null', async () => {
-    try {
-      await operationsController.getExamReportStats({} as any, {} as any);
-    } catch {}
-  });
-  it('getExamReportStats user-empty', async () => {
-    try {
-      await operationsController.getExamReportStats(
-        { user: {} } as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('generatePdfReport null', async () => {
-    try {
-      await operationsController.generatePdfReport({} as any, {} as any);
-    } catch {}
-  });
-  it('generatePdfReport user-empty', async () => {
-    try {
-      await operationsController.generatePdfReport(
-        { user: {} } as any,
-        {} as any,
-      );
-    } catch {}
+    for (const [name, call, message] of handlers) {
+      for (const [label, req] of shapes) {
+        it(`${name} — ${label} → ForbiddenException, nothing reached`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(message);
+          for (const [fn, mock] of [
+            ...Object.entries(mockExamsService),
+            ...Object.entries(mockSeatingService),
+          ]) {
+            expect([fn, mock.mock.calls.length]).toEqual([fn, 0]);
+          }
+        });
+      }
+    }
   });
 });

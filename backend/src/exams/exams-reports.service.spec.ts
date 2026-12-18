@@ -55,10 +55,6 @@ describe('ExamsReportsService (direct)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined (constructor wiring)', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('lookup helpers', () => {
     it('getTerms scopes by tenant and orders by number', async () => {
       prisma.terms.findMany.mockResolvedValue([{ id: 't-1' }]);

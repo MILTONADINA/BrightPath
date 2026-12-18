@@ -191,26 +191,21 @@ describe('ClassesController', () => {
 
   describe('createGradeLevel', () => {
     it('should call service with the authenticated actor', async () => {
-      mockClassesService.createGradeLevel = jest
-        .fn()
-        .mockResolvedValue({ id: 'gl1' });
+      const createGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' });
+      Object.assign(mockClassesService, { createGradeLevel });
       const r = await controller.createGradeLevel(
         { user: { sub: 'u1' } } as any,
         {} as any,
       );
       expect(r).toEqual({ id: 'gl1' });
       // The actor is the authenticated subject, never a body field.
-      expect(mockClassesService.createGradeLevel).toHaveBeenCalledWith(
-        'u1',
-        {},
-      );
+      expect(createGradeLevel).toHaveBeenCalledWith('u1', {});
     });
   });
   describe('updateGradeLevel', () => {
     it('should call service with the request tenant and actor', async () => {
-      mockClassesService.updateGradeLevel = jest
-        .fn()
-        .mockResolvedValue({ id: 'gl1' });
+      const updateGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' });
+      Object.assign(mockClassesService, { updateGradeLevel });
       const r = await controller.updateGradeLevel(
         'gl1',
         {} as any,
@@ -218,12 +213,7 @@ describe('ClassesController', () => {
       );
       expect(r).toEqual({ id: 'gl1' });
       // The tenant and actor come from the authenticated request.
-      expect(mockClassesService.updateGradeLevel).toHaveBeenCalledWith(
-        'gl1',
-        't1',
-        {},
-        'u1',
-      );
+      expect(updateGradeLevel).toHaveBeenCalledWith('gl1', 't1', {}, 'u1');
     });
   });
 

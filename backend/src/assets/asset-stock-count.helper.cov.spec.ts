@@ -49,3 +49,39 @@ describe('stock correction intent replay mismatch', () => {
     });
   });
 });
+
+describe('stock correction already-corrected probe', () => {
+  it('looks for a prior correction only inside the principal tenant', async () => {
+    const tx = {
+      stock_variances: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'v',
+          item_id: 'item-1',
+          opened_by: 'keeper',
+          quantity: new Prisma.Decimal(1),
+        }),
+      },
+      stock_corrections: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: 'c-existing' }),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
+    };
+    await expect(
+      approveStockCorrection(
+        prisma as unknown as PrismaService,
+        ctx,
+        'approver',
+        'v',
+        { intent_id: 'idem-test-2' } as never,
+      ),
+    ).rejects.toThrow('already corrected');
+    expect(tx.stock_corrections.findFirst.mock.calls[1][0]).toEqual({
+      where: { tenant_id: 'tenant-1', variance_id: 'v' },
+    });
+  });
+});

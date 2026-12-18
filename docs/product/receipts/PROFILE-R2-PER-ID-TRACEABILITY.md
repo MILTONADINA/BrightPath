@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `de721955ef6c06ad8a25ba78cd28cb58165e7c91502a391e552f9ceb95a6e1a1` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `3872e728cff1dfa4d7e46c4dd91a03282100a388d1c83d41691fc4e8c8b03c56` |
 
 ## 1. The 19 compared classifications and their live register cells
 
@@ -75,19 +75,19 @@ operation enables nothing; a signed manifest must admit it.
 | 18 | `BP-ACADEMIC-COHORT-001` | 4 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.cohort.publish`, `academic.cohort.supersede` |
 | 19 | `BP-ACADEMIC-ASSIGNMENT-001` | 2 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assignment.assign`, `academic.assignment.end`, `academic.assignment.supersede` |
 | 20 | `BP-ASSESSMENT-POLICY-001` | 21 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | none |
-| 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create` |
+| 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create`, `enrolment.prerequisite-policy.draft`, `enrolment.prerequisite-policy.publish`, `enrolment.prerequisite.authorize` |
 | 22 | `BP-PROGRESSION-WITHDRAW-001` | 107 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `progression.enrolment.withdraw` |
-| 23 | `BP-ATTENDANCE-POLICY-001` | 26 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.policy.draft`, `attendance.policy.publish` |
+| 23 | `BP-ATTENDANCE-POLICY-001` | 26 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.policy.current`, `attendance.policy.draft`, `attendance.policy.list`, `attendance.policy.publish` |
 | 24 | `BP-ATTENDANCE-SESSION-001` | 28 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.open` |
 | 25 | `BP-ATTENDANCE-CAPTURE-001` | 23 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | none |
 | 26 | `BP-ATTENDANCE-COMMIT-001` | 24 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | `attendance.session.commit` |
-| 27 | `BP-ATTENDANCE-CORRECT-001` | 25 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.mark.correct` |
-| 28 | `BP-ATTENDANCE-PROJECTION-001` | 27 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | none |
+| 27 | `BP-ATTENDANCE-CORRECT-001` | 25 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.commit.read`, `attendance.mark.correct` |
+| 28 | `BP-ATTENDANCE-PROJECTION-001` | 27 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.list`, `attendance.session.read`, `attendance.session.roster` |
 | 29 | `BP-ASSESSMENT-DEFINE-001` | 20 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assessment_definition.change`, `academic.assessment_definition.define` |
-| 30 | `BP-GRADE-DRAFT-001` | 59 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `publication.grade.draft.cohort.read` |
+| 30 | `BP-GRADE-DRAFT-001` | 59 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `publication.grade.draft.cohort.read`, `publication.grade.draft.save` |
 | 31 | `BP-GRADE-SUBMIT-001` | 62 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.submit` |
-| 32 | `BP-GRADE-APPROVE-001` | 57 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.history.read` |
-| 33 | `BP-GRADE-PUBLISH-001` | 61 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.published.read` |
+| 32 | `BP-GRADE-APPROVE-001` | 57 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.decide`, `publication.grade.history.read` |
+| 33 | `BP-GRADE-PUBLISH-001` | 61 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.publish`, `publication.grade.published.read` |
 | 34 | `BP-GRADE-CORRECT-001` | 58 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.correct` |
 | 35 | `BP-GRADE-WITHDRAW-001` | 63 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.withdraw` |
 | 36 | `BP-FEE-ITEM-001` | 44 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `finance.fee_item.create`, `finance.fee_item.supersede` |
@@ -111,7 +111,7 @@ operation enables nothing; a signed manifest must admit it.
 | 54 | `BP-CRASH-EVENT-001` | 38 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | none |
 | 55 | `BP-ENROLMENT-BATCH-001` | 790 | FULL_SCOPE_PROPOSAL_UNAPPROVED | PENDING_INDEPENDENT_SEMANTIC_REVIEW | 0 / 0 / 13 | `enrolment.existing_batch.cancel`, `enrolment.existing_batch.commit`, `enrolment.existing_batch.items`, `enrolment.existing_batch.read`, `enrolment.existing_batch.validate` |
 
-Counts: 55 list A rows; 36 name at least one catalogue operation; 19 name none.
+Counts: 55 list A rows; 37 name at least one catalogue operation; 18 name none.
 
 ## 3. The new control
 

@@ -158,4 +158,96 @@ void main() {
       expect(find.text(_en.syncStatusPending), findsOneWidget);
     });
   });
+
+  // Verdict S3 (2026-12-18): without a principal the strip makes no
+  // reachability claim, but a visible open conflict or pending work is still
+  // reported; an absent strip is the "synchronized" signal, so hiding it
+  // there would make one unresolved conflict read as all changes synced.
+  group('D1 sync strip: no principal still reports the visible queue', () {
+    void expectNoClaimOfReachabilityOrSync() {
+      expect(find.text(_en.syncStatusUnreachable), findsNothing);
+      expect(find.text(_en.syncStatusSynchronized), findsNothing);
+    }
+
+    testWidgets('signed out, empty queue, no probe: hidden', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _SignedOutAuthNotifier(AuthStatus.unauthenticated),
+          probeReachable: false,
+        ),
+      );
+      expect(find.byKey(const ValueKey('sync-status-label')), findsNothing);
+    });
+
+    testWidgets('signed out with an open conflict: attention is shown',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _SignedOutAuthNotifier(AuthStatus.unauthenticated),
+          probeReachable: false,
+          state: const SyncState(conflictedCount: 1),
+        ),
+      );
+      expect(find.text(_en.syncStatusAttention), findsOneWidget);
+      expectNoClaimOfReachabilityOrSync();
+    });
+
+    testWidgets('signed out with a failed item: attention is shown',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _SignedOutAuthNotifier(AuthStatus.unknown),
+          probeReachable: false,
+          state: const SyncState(failedCount: 1),
+        ),
+      );
+      expect(find.text(_en.syncStatusAttention), findsOneWidget);
+      expectNoClaimOfReachabilityOrSync();
+    });
+
+    testWidgets('signed out with pending work only: pending is shown',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _SignedOutAuthNotifier(AuthStatus.unauthenticated),
+          probeReachable: false,
+          state: const SyncState(pendingCount: 2),
+        ),
+      );
+      expect(find.text(_en.syncStatusPending), findsOneWidget);
+      expectNoClaimOfReachabilityOrSync();
+    });
+
+    testWidgets(
+        'locked-entry read partition with a conflict and pending work: '
+        'attention is shown', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _StateAuthNotifier(
+            const AuthState(
+              status: AuthStatus.unauthenticated,
+              user: _user,
+              tenantId: 'tenant-1',
+            ),
+          ),
+          probeReachable: false,
+          state: const SyncState(conflictedCount: 1, pendingCount: 2),
+        ),
+      );
+      expect(find.text(_en.syncStatusAttention), findsOneWidget);
+      expectNoClaimOfReachabilityOrSync();
+    });
+
+    testWidgets('signed in, offline, conflict: unreachable is still shown',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => FakeAuthNotifier(fakeUserId: 'user-a'),
+          probeReachable: false,
+          state: const SyncState(conflictedCount: 1),
+        ),
+      );
+      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
+    });
+  });
 }

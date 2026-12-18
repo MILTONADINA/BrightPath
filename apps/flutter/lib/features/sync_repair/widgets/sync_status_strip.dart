@@ -8,9 +8,10 @@ import '../../../l10n/l10n_context.dart';
 /// Production sync status line (FR-025, BP-OFFLINE-STATUS-UX-001).
 ///
 /// Renders [syncStripStatusProvider], which derives from the authenticated
-/// NestJS probe and the principal's queue — never from Wi-Fi presence. It is
-/// hidden when the derived status is synchronized, and when nobody is signed
-/// in (no probe ran, so "unreachable" would be false). For a signed-in
+/// NestJS probe and the visible queue — never from Wi-Fi presence. It is
+/// hidden when there is nothing to report: synchronized, or nobody signed in
+/// with an empty queue. Signed out it never claims "unreachable" (no probe
+/// ran) but still shows an open conflict or pending work. For a signed-in
 /// principal an unreachable server or one open conflict always shows a
 /// non-synchronized line. [onReview] opens
 /// conflict review (open conflicts) or sync repair (everything else).

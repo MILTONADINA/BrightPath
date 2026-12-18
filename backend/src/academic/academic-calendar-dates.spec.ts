@@ -162,9 +162,14 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
       .mockResolvedValue({ id: 'ay-1' } as never);
     await service.update('ay-1', TENANT, {
       start_date: '2026-09-01T00:30:00+02:00',
+      end_date: '2026-12-01',
     } as never);
-    const data = update.mock.calls[0][3] as { start_date: unknown };
+    const data = update.mock.calls[0][3] as {
+      start_date: unknown;
+      end_date: unknown;
+    };
     expect(data.start_date).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+    expect(data.end_date).toEqual(new Date('2026-12-01T00:00:00.000Z'));
     update.mockRestore();
   });
 });

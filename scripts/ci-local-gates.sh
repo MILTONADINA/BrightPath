@@ -1997,6 +1997,10 @@ node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconc
 node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-181 (preflight G1.2): the V1 AC register is fresh and its non-atomic rows never grow.
+node_test_floor 'G1.2 AC register freshness and atomicity ratchet' scripts/g1-2-atomic-register.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
 echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
 echo "     are useful only when the accepted value fits the destination; a"

@@ -11,16 +11,45 @@ import { collectSources } from '../check-agent-runner-permissions.mjs';
 import { refreshedInventory } from './refresh-runner-permission-hashes.mjs';
 
 const helper = resolve('scripts/ci/install-playwright-chromium.sh');
-const forbidden = /\bsudo\b|\bapt-get\b|\bapt\s|--with-deps\b|\binstall-deps\b/;
+// Privilege escalation and OS package managers. Seen in `run:` text and in the
+// `shell:` a step, its job's defaults or the workflow's defaults run it with.
+// Not seen: commands inside a script a step runs, and third-party actions.
+const forbidden = /\bsudo\b|\bsu(?:\s|$)|\bdoas\b|\bpkexec\b|\bapt-get\b|\bapt\s|\bdnf\b|\byum\b|\bapk\s+add\b|--with-deps\b|\binstall-deps\b/;
+const hostedLabel = (label) => typeof label === 'string' && /^(?:ubuntu|windows|macos)-[A-Za-z0-9.]+(?:-[A-Za-z0-9.]+)*$/.test(label);
+
+// GitHub-hosted only when every label is a hosted image label, or a
+// `${{ matrix.<key> }}` whose literal values are all hosted image labels.
+// Plain self-hosted, a runner group, any other expression or a missing
+// runs-on is not provably hosted, so it is treated as a local runner.
+function provablyHosted(job) {
+  const runsOn = job['runs-on'];
+  const labels = typeof runsOn === 'string' ? [runsOn] : Array.isArray(runsOn) ? runsOn : [];
+  return labels.length > 0 && labels.every((label) => {
+    if (hostedLabel(label)) return true;
+    const key = /^\$\{\{\s*matrix\.([A-Za-z_][\w-]*)\s*\}\}$/.exec(String(label))?.[1];
+    const matrix = job.strategy?.matrix;
+    if (!key || !matrix || typeof matrix !== 'object' || Array.isArray(matrix)) return false;
+    if (matrix[key] !== undefined && !Array.isArray(matrix[key])) return false;
+    const include = Array.isArray(matrix.include) ? matrix.include : matrix.include === undefined ? [] : null;
+    if (include === null) return false;
+    const values = [...(matrix[key] ?? []), ...include.filter((entry) => entry && typeof entry === 'object' && key in entry).map((entry) => entry[key])];
+    return values.length > 0 && values.every(hostedLabel);
+  });
+}
+
+// Matrix and object labels can also resolve to bp-local.
+const routedLocal = (job) => /bp-local|vars\.BP_LINUX_RUNNER/.test(JSON.stringify([job['runs-on'], job.strategy])) || !provablyHosted(job);
 
 function problems(workflow) {
   const errors = [];
+  const check = (where, text) => { if (typeof text === 'string' && forbidden.test(text)) errors.push(`${where}: ${text}`); };
   for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
-    // Matrix and object labels can also resolve to bp-local.
-    const routing = JSON.stringify([job['runs-on'], job.strategy]);
-    if (!/bp-local|vars\.BP_LINUX_RUNNER/.test(routing)) continue;
+    if (!routedLocal(job)) continue;
+    check(`${id} workflow defaults.run.shell`, workflow.defaults?.run?.shell);
+    check(`${id} defaults.run.shell`, job.defaults?.run?.shell);
     for (const [index, step] of (job.steps ?? []).entries()) {
-      if (typeof step.run === 'string' && forbidden.test(step.run)) errors.push(`${id} step ${index}: ${step.run}`);
+      check(`${id} step ${index}`, step.run);
+      check(`${id} step ${index} shell`, step.shell);
     }
   }
   return errors;
@@ -52,7 +81,7 @@ test('every parsed local-runner workflow run step is free of root-only commands'
   assert.equal(parsed.status, 0, parsed.stderr);
   let walked = 0;
   const errors = JSON.parse(parsed.stdout).flatMap((workflow, i) => {
-    walked += Object.values(workflow.jobs ?? {}).filter((job) => /bp-local|vars\.BP_LINUX_RUNNER/.test(JSON.stringify(job))).length;
+    walked += Object.values(workflow.jobs ?? {}).filter(routedLocal).length;
     return problems(workflow).map((error) => `${names[i]}: ${error}`);
   });
   assert.ok(walked > 0, 'must walk local-runner jobs');
@@ -70,9 +99,48 @@ test('class guard refuses every forbidden command for label, expression and matr
   }
 });
 
+test('class guard refuses privilege-escalation and OS package-manager commands', () => {
+  for (const command of ['su -c whoami', 'su root', 'echo x | su', 'doas true', 'pkexec true', 'dnf install -y x', 'yum install -y x', 'apk add x', 'apt install x']) {
+    assert.equal(problems({ jobs: { build: { 'runs-on': ['self-hosted', 'bp-local'], steps: [{ run: command }] } } }).length, 1, command);
+  }
+  for (const benign of ['echo summary', 'pnpm --filter marketing build', 'bash scripts/ci/install-playwright-chromium.sh marketing']) {
+    assert.deepEqual(problems({ jobs: { build: { 'runs-on': ['bp-local'], steps: [{ run: benign }] } } }), [], benign);
+  }
+});
+
+test('class guard inspects step shell, job defaults.run.shell and workflow defaults.run.shell', () => {
+  const local = { 'runs-on': ['self-hosted', 'bp-local'] };
+  assert.equal(problems({ jobs: { build: { ...local, steps: [{ shell: 'sudo bash -e {0}', run: 'true' }] } } }).length, 1);
+  assert.equal(problems({ jobs: { build: { ...local, defaults: { run: { shell: 'doas sh {0}' } }, steps: [{ run: 'true' }] } } }).length, 1);
+  assert.equal(problems({ defaults: { run: { shell: 'su -c "bash {0}"' } }, jobs: { build: { ...local, steps: [{ run: 'true' }] } } }).length, 1);
+  assert.deepEqual(problems({ defaults: { run: { shell: 'bash {0}' } }, jobs: { build: { ...local, steps: [{ shell: 'sh', run: 'true' }] } } }), []);
+  // A hosted job may escalate through its shell.
+  assert.deepEqual(problems({ defaults: { run: { shell: 'sudo bash {0}' } }, jobs: { build: { 'runs-on': 'ubuntu-latest', steps: [{ shell: 'sudo bash {0}', run: 'true' }] } } }), []);
+});
+
+test('a runs-on that is not provably GitHub-hosted is routed local', () => {
+  for (const routing of [
+    { 'runs-on': 'self-hosted' },
+    { 'runs-on': ['self-hosted'] },
+    { 'runs-on': ['self-hosted', 'ubuntu-latest'] },
+    { 'runs-on': { group: 'linux-pool' } },
+    { 'runs-on': { group: 'linux-pool', labels: ['ubuntu-latest'] } },
+    { 'runs-on': '${{ inputs.runner }}' },
+    { 'runs-on': "${{ vars.RUNNER || 'ubuntu-latest' }}" },
+    { 'runs-on': '${{ matrix.runner }}', strategy: { matrix: { runner: ['ubuntu-latest', '${{ vars.RUNNER }}'] } } },
+    { 'runs-on': '${{ matrix.runner }}', strategy: { matrix: { runner: ['ubuntu-latest'], include: [{ runner: 'self-hosted' }] } } },
+    { 'runs-on': '${{ matrix.runner }}', strategy: { matrix: '${{ fromJSON(inputs.matrix) }}' } },
+    { 'runs-on': '${{ matrix.runner }}', strategy: { matrix: { runner: '${{ fromJSON(inputs.runners) }}' } } },
+    {},
+  ]) assert.equal(problems({ jobs: { build: { ...routing, steps: [{ run: 'sudo true' }] } } }).length, 1, JSON.stringify(routing));
+});
+
 test('hosted-only jobs and helper calls are admitted', () => {
   assert.deepEqual(problems({ jobs: {
     hosted: { 'runs-on': 'ubuntu-latest', steps: [{ run: 'sudo apt-get update' }] },
+    pinned: { 'runs-on': ['ubuntu-22.04'], steps: [{ run: 'sudo dnf install x' }] },
+    hostedMatrix: { 'runs-on': '${{ matrix.os }}', strategy: { matrix: { os: ['ubuntu-latest', 'macos-latest'], include: [{ os: 'windows-latest' }] } },
+      steps: [{ run: 'sudo apt-get update' }] },
     local: { 'runs-on': ['bp-local'], steps: [{ run: 'bash scripts/ci/install-playwright-chromium.sh marketing' }, { uses: 'example/action' }] },
   } }), []);
 });

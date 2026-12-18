@@ -10,8 +10,8 @@
 // Options (used by the test): --spec <openapi.json> --out <file> --min-operations <n>
 // Contract mirrors scripts/mobile-dart-sdk.sh: the committed output is a pure
 // function of backend/openapi.json; no dependency, no clock, no environment.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -123,6 +123,20 @@ function blocks(text) {
   return map;
 }
 
+/**
+ * INV-VERIFY-214: the generated directory holds only what this generator
+ * writes. A hand-written file placed beside the projection would be exported
+ * as "generated" while no freshness check ever compares it with the spec.
+ */
+export function strayEntries(outPath) {
+  const dir = dirname(outPath);
+  if (!existsSync(dir)) return [];
+  const own = basename(outPath);
+  return readdirSync(dir)
+    .filter((name) => name !== own)
+    .sort();
+}
+
 /** Operation ids whose generated block differs, was added or was removed. */
 export function drift(expected, actual) {
   const a = blocks(expected);
@@ -177,6 +191,14 @@ export function main(argv) {
       `wrote ${opts.out} (${collectOperations(JSON.parse(readFileSync(specPath, 'utf8'))).size} operations)`
     );
     return 0;
+  }
+  const stray = strayEntries(outPath);
+  if (stray.length > 0) {
+    console.error(
+      `FAIL: ${dirname(opts.out)} holds entries the generator does not write: ${stray.join(', ')}`
+    );
+    console.error('only scripts/shared-ts-projection.mjs --write may produce files there.');
+    return 1;
   }
   const committed = existsSync(outPath) ? readFileSync(outPath, 'utf8') : '';
   if (committed === generated) {

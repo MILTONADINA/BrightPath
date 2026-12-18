@@ -1453,7 +1453,7 @@ if [ "$SHARED_TS_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$SHARED_TS_OUT"
 fi
-node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 7
+node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 9
 [ $? -ne 0 ] && fail=1
 
 LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)

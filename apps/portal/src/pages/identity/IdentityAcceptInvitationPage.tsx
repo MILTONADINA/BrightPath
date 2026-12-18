@@ -156,12 +156,11 @@ export default function IdentityAcceptInvitationPage() {
       return;
     }
     tenantlessAtAccept.current = principal.tenantId === null;
-    const next = acceptAndRebind;
     if (principal.mfaRequired) {
-      setMfaResume(() => () => void next());
+      setMfaResume(() => () => void acceptAndRebind());
       return;
     }
-    await next();
+    await acceptAndRebind();
   };
 
   const acceptAndRebind = async () => {

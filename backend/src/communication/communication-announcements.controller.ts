@@ -22,17 +22,18 @@ import {
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   CommAnnouncementsQueryDto,
   CommCreateAnnouncementDto,
   CommUpdateAnnouncementDto,
 } from './dto/comm-announcements.dto';
 import {
+  CommCapabilityRouteGuard,
   CommSendPermission,
   CommSendPermissionGuard,
+  RequireCommCapability,
 } from './comm-send-permission.guard';
 import { ANNOUNCEMENT_READER_ROLES } from './communication-announcement-roles.helper';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -82,12 +83,9 @@ export class CommunicationAnnouncementsController {
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const createdBy = requireActorId(req.user?.sub || req.user?.userId);
+    const announcement = { ...dto, tenant_id: tenantId, created_by: createdBy };
     return this.communicationService.createAnnouncement(
-      {
-        ...dto,
-        tenant_id: tenantId,
-        created_by: createdBy,
-      },
+      announcement,
       req.authorizedRoleRows ?? [],
     );
   }
@@ -113,6 +111,9 @@ export class CommunicationAnnouncementsController {
   }
 
   @Patch('announcements/:id')
+  // FR-024: publish, audience and content changes are send steps.
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.broadcast.send')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update an announcement' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -132,6 +133,8 @@ export class CommunicationAnnouncementsController {
   }
 
   @Delete('announcements/:id')
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.broadcast.send')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Delete an announcement' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -141,10 +144,7 @@ export class CommunicationAnnouncementsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.communicationService.deleteAnnouncement(
-      id,
-      tenantId,
-      req.authorizedRoleRows ?? [],
-    );
+    const rows = req.authorizedRoleRows ?? [];
+    return this.communicationService.deleteAnnouncement(id, tenantId, rows);
   }
 }

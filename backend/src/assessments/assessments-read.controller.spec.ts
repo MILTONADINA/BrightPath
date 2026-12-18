@@ -49,10 +49,6 @@ describe('AssessmentsReadController', () => {
     userRoles: ['teacher'],
   };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('should have GET methods', () => {
     expect(controller.findAll).toBeDefined();
     expect(controller.findOne).toBeDefined();

@@ -206,10 +206,6 @@ describe('AssessmentsService', () => {
     armTenantGuard();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // findAll
   it('findAll scopes to tenant', async () => {
     mockPrisma.assessments.findMany.mockResolvedValue([]);
@@ -1481,41 +1477,13 @@ describe('AssessmentsService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('create — branch edge cases', async () => {
-    try {
-      await service.create();
-    } catch (_) {}
-  });
-
-  it('getStatistics — branch edge cases', async () => {
-    try {
-      await service.getStatistics();
-    } catch (_) {}
-  });
-
-  it('updateStatus — branch edge cases', async () => {
-    try {
-      await service.updateStatus();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('create with due_date provided (L27 arm0)', async () => {
-      (mockPrisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      mockPrisma.assessments.create.mockResolvedValue({ id: 'a1' });
-      try {
-        await service.create(
-          { due_date: '2024-06-01', name: 'Test' } as any,
-          'u1',
-        );
-      } catch (_) {}
-    });
-
+  // The former no-argument "branch edge cases" blocks and the four due_date
+  // blocks asserted nothing reachable (each swallowed its outcome, one
+  // replaced prisma.assessments for the rest of the file). The due_date write
+  // paths are proven by assessment-calendar-date-paths.spec.ts ('create
+  // stores the Nairobi due day' and 'update carries the resolved Nairobi due
+  // day into the locked write').
+  describe('getStatistics pass-rate arms', () => {
     it('getStatistics with max_marks=0 excluded from pass count (arm1)', async () => {
       (mockPrisma as any).profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
@@ -1536,51 +1504,6 @@ describe('AssessmentsService', () => {
       expect(res.count).toBe(1);
       expect(res.passRate).toBe(0);
       expect(res.failRate).toBe(100);
-    });
-
-    it('update with due_date provided (L184 arm0)', async () => {
-      mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
-      try {
-        await service.update('a1', { due_date: '2024-06-01' } as any, 'u1');
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: update — due_date truthy (L184 arm=0)
-  // ====================================================================
-  describe('update — due_date truthy', () => {
-    it('should convert due_date to Date when provided (L184 arm=0)', async () => {
-      mockPrisma.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        tenant_id: 'tn1',
-      });
-      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
-
-      try {
-        await service.update('a1', { due_date: '2026-06-15' } as any, 'tn1');
-        expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({
-              due_date: expect.any(Date),
-            }),
-          }),
-        );
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L184 arm=0 — due_date is provided in update
-  describe('update: due_date provided (L184 arm=0)', () => {
-    it('should use provided due_date in update', async () => {
-      (mockPrisma as any).assessments = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'a1', tenant_id: 't1' }),
-        update: jest.fn().mockResolvedValue({ id: 'a1' }),
-      };
-      try {
-        await service.update('a1', 't1', { due_date: '2024-12-31' } as any);
-      } catch (_) {}
     });
   });
 });

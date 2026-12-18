@@ -11,6 +11,13 @@ import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { AssessmentListReadRequest } from './assessments-list-read.guard';
+import {
+  AssessmentType,
+  type CreateAssessmentDto,
+} from './dto/create-assessment.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyAnswerService } from './lms-quiz-journey-answer.service';
 import { LmsQuizJourneyAttemptController } from './lms-quiz-journey-attempt.controller';
@@ -82,10 +89,6 @@ describe('AssessmentsController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it('should have GET methods', () => {
@@ -255,103 +258,70 @@ describe('AssessmentsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== FALSY TENANT/SUB ==========
+  // Every tenant-addressed route resolves the tenant through requireTenantId
+  // before AssessmentsService (service_role Prisma). `create` names no
+  // tenant: it forwards only the subject and roles, and the service resolves
+  // the tenant server-side (R8-03, authorizeAssessmentCreate).
+  const assessmentId = '00000000-0000-0000-0000-000000000001';
+  const falsyTenant: AuthenticatedRequest = {
+    user: { sub: '', tenant_id: '' },
+    userRoles: ['teacher'],
+  };
+  const falsyListTenant = {
+    user: { sub: '', userId: '', tenant_id: '' },
+    userRoles: ['teacher'],
+  } as AssessmentListReadRequest;
+  it.each<[string, () => unknown]>([
+    [
+      'findAll',
+      () =>
+        readController.findAll('', '', '', '', '', 100, '', falsyListTenant),
+    ],
+    ['findOne', () => readController.findOne(assessmentId, falsyTenant)],
+    [
+      'getStatistics',
+      () => readController.getStatistics(assessmentId, falsyTenant),
+    ],
+    [
+      'findGrades',
+      () => readController.findGrades(assessmentId, 100, '', falsyTenant),
+    ],
+    [
+      'update',
+      () => controller.update(assessmentId, { name: 'Quiz' }, falsyTenant),
+    ],
+    [
+      'updateStatus',
+      () =>
+        controller.updateStatus(assessmentId, { status: 'draft' }, falsyTenant),
+    ],
+    ['remove', () => controller.remove(assessmentId, falsyTenant)],
+  ])(
+    '%s — falsy tenant/sub is 403 Tenant context required and never reaches the service',
+    (_route, call) => {
+      expect(call).toThrow(new ForbiddenException('Tenant context required'));
+      for (const fn of Object.values(mockAssessmentsService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    },
+  );
 
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          100,
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getStatistics — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStatistics('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findGrades(
-          '00000000-0000-0000-0000-000000000001',
-          100,
-          undefined as any,
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateStatus(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('create — falsy tenant/sub forwards only the subject and roles; the service resolves the tenant', async () => {
+    mockAssessmentsService.create.mockRejectedValue(
+      new ForbiddenException('No profile'),
+    );
+    const dto: CreateAssessmentDto = {
+      name: 'Quiz 1',
+      type: AssessmentType.QUIZ,
+    };
+    await expect(controller.create(dto, falsyTenant)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(mockAssessmentsService.create).toHaveBeenCalledTimes(1);
+    expect(mockAssessmentsService.create).toHaveBeenCalledWith(dto, '', [
+      'teacher',
+    ]);
   });
 });
 

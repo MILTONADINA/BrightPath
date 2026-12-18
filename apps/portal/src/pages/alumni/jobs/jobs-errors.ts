@@ -3,6 +3,8 @@
 // conventions"). The canonical envelope is { error: { code } }; a raw Nest
 // exception body with a top-level `code` is read as a fallback.
 
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
+
 export type AlumniJobsErrorKind =
   | 'absent'
   | 'offline'
@@ -109,6 +111,17 @@ export function classifyAlumniJobsError(error: unknown): AlumniJobsError {
     kind = offline ? 'offline' : 'indeterminate';
   } else kind = 'error';
   return { kind, code, message: ALUMNI_JOBS_ERROR_MESSAGE[kind], reason: detailReason(error) };
+}
+
+/**
+ * Classify a failed WRITE (INV-VERIFY-191): a 408 or a 5xx with no known code
+ * is as unknown as no answer, so it reads "We could not confirm whether this
+ * went through" and the caller's retry of the same payload reuses its intent.
+ */
+export function classifyAlumniJobsSaveError(error: unknown): AlumniJobsError {
+  const classified = classifyAlumniJobsError(error);
+  if (classified.kind !== 'error' || !isSaveOutcomeUnknown(error)) return classified;
+  return { ...classified, kind: 'indeterminate', message: ALUMNI_JOBS_ERROR_MESSAGE.indeterminate };
 }
 
 /** A section whose operation is not admitted renders nothing (denied = absent). */

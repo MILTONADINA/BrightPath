@@ -178,7 +178,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/alumni-jobs.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/alumni/g52-job-report-receipt.test.tsx"
+      ]
     },
     "lib/api/alumni-mentorship.ts": {
       "suites": [
@@ -448,16 +450,18 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/alumni/jobs/DraftPostingForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/alumni/jobs/HandoffNoticeDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/alumni/jobs/ModerationDecisionForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/alumni/jobs/ReportJobForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/alumni/g52-job-report-receipt.test.tsx"
+      ]
     },
     "pages/asset-journeys/aftercare/AftercareStates.helpers.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

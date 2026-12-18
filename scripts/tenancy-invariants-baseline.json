@@ -35,7 +35,6 @@
     "TENANCY-001|backend/src/auth/session-tracking.helper.ts|user_sessions.findMany|where:user_id,OR",
     "TENANCY-001|backend/src/auth/session-tracking.helper.ts|user_sessions.updateMany|where:user_id,session_token",
     "TENANCY-001|backend/src/auth/session-tracking.helper.ts|user_sessions.updateMany|where:user_id,session_token",
-    "TENANCY-001|backend/src/billing/billing-upgrade-requests.service.ts|plan_upgrade_requests.findUnique|where:id",
     "TENANCY-001|backend/src/classes/class-scoped-write.helper.ts|classes.update|where:id",
     "TENANCY-001|backend/src/classes/class-soft-delete.helper.ts|classes.update|where:id",
     "TENANCY-001|backend/src/common/api-replay/api-replay-intent-transaction.helper.ts|idempotency_keys.update|where:key",

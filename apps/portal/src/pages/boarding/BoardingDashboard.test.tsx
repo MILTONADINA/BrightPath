@@ -156,3 +156,50 @@ describe('BoardingDashboard leave custody display', () => {
     expect(cells['Returned']).toBe('Not returned');
   });
 });
+
+const observed = (iso: string) => format(new Date(iso), 'MMM d, yyyy HH:mm');
+
+// Covers the first Then clause of BP-BOARDING-RETURN-AC-001 through the page:
+// the expected return time is never shown as an observed arrival. Duplicate
+// capture and unresolved discrepancies are served by /boarding/returns and
+// /boarding/reconciliation-items, not by this page's leave list.
+describe('BoardingDashboard leave return display', () => {
+  it('shows only a recorded sign-in as the return and leaves an overdue departure not returned', async () => {
+    leaveRows([
+      {
+        id: 'e2',
+        student_id: 's2',
+        status: 'departed',
+        leave_start: '2026-03-20T08:00:00.000Z',
+        leave_end: '2026-03-22T18:00:00.000Z',
+        sign_out_time: '2026-03-20T09:15:00.000Z',
+        sign_in_time: null,
+        is_late_return: false,
+        reason: 'Family visit',
+      },
+      {
+        id: 'e3',
+        student_id: 's3',
+        status: 'returned',
+        leave_start: '2026-03-10T08:00:00.000Z',
+        leave_end: '2026-03-12T18:00:00.000Z',
+        sign_out_time: '2026-03-10T08:30:00.000Z',
+        sign_in_time: '2026-03-13T07:45:00.000Z',
+        is_late_return: true,
+        reason: 'Family visit',
+      },
+    ]);
+    await openLeaveTable();
+    expect(await screen.findByText('departed')).toBeInTheDocument();
+
+    const away = cellsFor('departed');
+    expect(away['Departed']).toBe(observed('2026-03-20T09:15:00.000Z'));
+    expect(away['Returned']).toBe('Not returned');
+
+    const back = cellsFor('returned');
+    expect(back['Departed']).toBe(observed('2026-03-10T08:30:00.000Z'));
+    expect(back['Returned']).toContain(observed('2026-03-13T07:45:00.000Z'));
+    expect(back['Returned']).toContain('Late return');
+    expect(back['Returned']).not.toContain(format(new Date('2026-03-12T18:00:00.000Z'), 'MMM d'));
+  });
+});

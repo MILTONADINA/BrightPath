@@ -71,5 +71,6 @@ export function mapExeatRequest(row: Record<string, unknown>): ExeatRequest {
       (row.expected_return_date as string) ?? (row.leave_end as string) ?? '',
     sign_out_time: (row.sign_out_time as string | null | undefined) ?? null,
     sign_in_time: (row.sign_in_time as string | null | undefined) ?? null,
+    is_late_return: row.is_late_return === true,
   } as ExeatRequest;
 }

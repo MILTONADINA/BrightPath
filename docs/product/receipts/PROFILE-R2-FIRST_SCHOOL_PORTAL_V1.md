@@ -338,6 +338,15 @@ still writes `date_of_birth` and `gender` when supplied
 (`learner-only-item-helper.ts`), which answer-sheet question 27 restricts until
 an LB-08 matrix is supplied. Item 4 stays listed.
 
+Item 1 traceability (2026-12-18): the per-ID/profile traceability of the six
+row-50/51/55 classifications and the thirteen new-control cells, with each
+live register cell and every list A row's catalogue operations, is generated at
+`docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md` by
+`scripts/profile-r2-per-id-traceability.mjs` (`--check`: `CHECK OK`;
+INV-VERIFY-212). All sixteen register cells it covers are `PENDING`; no cell was
+changed. Traceability is not the owner's D1-D3 decisions or the durable receipts
+item 1 also requires, so item 1 stays listed.
+
 Every value was recomputed on 2026-11-28. `<set>` is the commit that carries
 this section: the rebind commit of the PROFILE-R2 amendment set, a descendant of
 `origin/dev` `f968c0a7c5`. For a `<set>` row the command is

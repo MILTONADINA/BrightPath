@@ -118,7 +118,7 @@ test('all backend build entry points and the local mirror invoke the verifier', 
   assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);
   assert.match(
     gates,
-    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 6/,
+    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 8/,
   );
 });
 

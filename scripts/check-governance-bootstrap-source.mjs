@@ -119,7 +119,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       'node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs' ||
     createHash('sha256')
       .update(steps[6]?.run ?? '')
-      .digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
+      .digest('hex') !== 'fa87d3b520fbde0879e852af5d87090321164d8baf3779fbe6e369be8474351f' ||
     createHash('sha256')
       .update(steps[7]?.run ?? '')
       .digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||

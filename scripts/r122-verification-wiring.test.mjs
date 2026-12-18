@@ -105,7 +105,7 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
   );
   assert.match(
     gates,
-    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 48/
+    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 54/
   );
   assert.match(masterpieceRunner, /run-detector-calibration/);
   assert.match(masterpieceRunner, /run-detector-task/);
@@ -848,7 +848,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 19/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 21/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -983,7 +983,7 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 19',
+      'scripts/verify-portal-security-report.test.mjs 21',
       'scripts/removed.test.mjs 19',
     ],
     [

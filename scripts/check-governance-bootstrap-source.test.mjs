@@ -155,11 +155,13 @@ test('removing an inherited detector or proof command is refused', () => {
   for (const command of [
     'node scripts/scan-edge-unchecked-writes.mjs',
     'node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs',
-    'run_proof scripts/shrink-only-ratchet.test.mjs 13',
+    'run_proof scripts/shrink-only-ratchet.test.mjs 17',
     'node scripts/check-spec-traceability.mjs --selftest',
     'python3 scripts/check-flutter-money-scale.py',
   ]) {
-    reject({ gate: current.gate.replace(command, 'true') }, /source and proof commands/);
+    const mutated = current.gate.replace(command, 'true');
+    assert.notEqual(mutated, current.gate, `mutation target missing: ${command}`);
+    reject({ gate: mutated }, /source and proof commands/);
   }
 });
 

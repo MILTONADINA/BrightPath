@@ -359,15 +359,10 @@ test('fixture: the governance proof runner registry is compared with the other g
     ['FLOOR-MISMATCH: scripts/a.test.mjs w.yml=3 run-governance-bootstrap-proof.mjs=2']);
 });
 
-// Disclosed debt (2026-12-18): these floors sit inside the gate-integrity required job, whose
-// step text is hash-pinned by scripts/check-governance-bootstrap-source.mjs (INV-SEC-084), so
-// raising them is a governance-pin change left to the CTO. ci-local-gates.sh already carries the
-// real count. Shrink-only: an entry that agrees again, or a new mismatch, fails below.
-export const FLOOR_MISMATCH_DEBT = [
-  'scripts/portal-typecheck-baseline.test.mjs',
-  'scripts/scan-edge-unchecked-writes.test.mjs',
-  'scripts/shrink-only-ratchet.test.mjs',
-];
+// Batch 81: the required job now uses the measured floors and its reviewed
+// step hash is re-pinned. All three disclosed mismatches are eliminated.
+// Shrink-only: any new mismatch fails below.
+export const FLOOR_MISMATCH_DEBT = [];
 
 test('every file registered with a floor in more than one gate carries the same floor in each', () => {
   const runner = readFileSync(join(root, 'scripts/run-governance-bootstrap-proof.mjs'), 'utf8');
@@ -376,5 +371,5 @@ test('every file registered with a floor in more than one gate carries the same 
   const paths = found.map((f) => f.split(' ')[1]);
   assert.deepEqual(paths.filter((p) => !FLOOR_MISMATCH_DEBT.includes(p)), [], found.join('\n'));
   assert.deepEqual(FLOOR_MISMATCH_DEBT.filter((p) => !paths.includes(p)), [], 'stale FLOOR_MISMATCH_DEBT entry: remove it');
-  assert.equal(FLOOR_MISMATCH_DEBT.length, 3, 'FLOOR_MISMATCH_DEBT may only shrink');
+  assert.equal(FLOOR_MISMATCH_DEBT.length, 0, 'FLOOR_MISMATCH_DEBT may only shrink');
 });

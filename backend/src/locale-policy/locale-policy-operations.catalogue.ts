@@ -3,20 +3,19 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
 /**
  * Feature 24 operation catalogue (FR-003, FR-005, FR-008).
  *
- * One row per operation: its capability, its durable idempotency contract,
- * whether the active release profile admits it, and its global-acceptance
- * applicability. The vocabulary is defined here in the backend and published
+ * One row per operation: its capability, its durable idempotency contract
+ * and its global-acceptance applicability. The vocabulary is defined here in the backend and published
  * through OpenAPI; clients consume it unchanged (CLAUDE.md rule 10).
  *
- * Admission: FIRST_SCHOOL_PORTAL_V1 is a DRAFT, unapproved profile and the
- * ADR-007 envelope is not signed, so NO operation is admitted. Rights and
- * safeguarding rows are additionally list B / not listed (LB-08-RIGHTS-MANUAL,
- * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
- * `admitted` never admits on its own in a release-restricted runtime: the
- * signed ADR-007 manifest must also name the route (INV-AUTHZ-190,
- * LocalePolicyAdmissionGuard). It stays a deny-only code lock in every
- * runtime until the CTO decides whether the manifest alone may admit
- * locale-policy operations (list B rights/erasure rows included).
+ * Admission (CTO ruling 2026-12-18, INV-AUTHZ-190): this file holds no
+ * admission flag. In a release-restricted runtime the signed ADR-007 manifest
+ * decides (LocalePolicyAdmissionGuard), and the register cells below are a
+ * deny-only term. The level-structure and subject rows (FIRST_SCHOOL_PORTAL_V1
+ * list A rows 16 and 17) are decided by manifest + cells. The rights and
+ * erasure rows (list B, LB-08-RIGHTS-MANUAL) and LOCALE_POLICY_READ (whose
+ * row mapping the profile does not settle) are withheld by the release
+ * catalogue itself (`deny_only` entries in release-catalogue.entries.ts), so a
+ * manifest naming one is refused at admission and by the gate.
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 
@@ -28,7 +27,6 @@ export interface LocalePolicyOperation {
   requirement: string;
   capability: LocalePolicyCapabilityId | null;
   idempotency: IdempotencyContract;
-  admitted: boolean;
 }
 
 export const LOCALE_POLICY_OPERATIONS = [
@@ -37,84 +35,72 @@ export const LOCALE_POLICY_OPERATIONS = [
     requirement: 'BP-ACADEMIC-LEVEL-001',
     capability: 'academic.level.write',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_LEVEL_STRUCTURE_SUPERSEDE',
     requirement: 'BP-ACADEMIC-LEVEL-001',
     capability: 'academic.level.write',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_LEVEL_STRUCTURE_READ',
     requirement: 'BP-ACADEMIC-LEVEL-001',
     capability: 'academic.level.read',
     idempotency: 'NONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_SUBJECT_CREATE',
     requirement: 'BP-ACADEMIC-SUBJECT-001',
     capability: 'academic.subject.write',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_SUBJECT_SUPERSEDE',
     requirement: 'BP-ACADEMIC-SUBJECT-001',
     capability: 'academic.subject.write',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_SUBJECT_ARCHIVE',
     requirement: 'BP-ACADEMIC-SUBJECT-001',
     capability: 'academic.subject.write',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_SUBJECT_READ',
     requirement: 'BP-ACADEMIC-SUBJECT-001',
     capability: 'academic.subject.read',
     idempotency: 'NONE',
-    admitted: false,
   },
   {
     id: 'LOCALE_POLICY_READ',
     requirement: 'BP-ACADEMIC-LEVEL-001',
     capability: 'locale.policy.read',
     idempotency: 'NONE',
-    admitted: false,
   },
   {
     id: 'PRIVACY_RIGHTS_CASE_OPEN',
     requirement: 'BP-RIGHTS-INTAKE-001',
     capability: null,
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'PRIVACY_RIGHTS_CASE_READ',
     requirement: 'BP-RIGHTS-INTAKE-001',
     capability: 'privacy.case.read',
     idempotency: 'NONE',
-    admitted: false,
   },
   {
     id: 'PRIVACY_ERASURE_PLAN_APPROVE',
     requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.erasure.approve',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
   {
     id: 'PRIVACY_ERASURE_PLAN_EXECUTE',
     requirement: 'BP-RIGHTS-ERASE-001',
     capability: 'privacy.erasure.execute',
     idempotency: 'ZERO_OR_ONE',
-    admitted: false,
   },
 ] as const satisfies readonly LocalePolicyOperation[];
 
@@ -161,20 +147,14 @@ export const LOCALE_POLICY_APPLICABILITY: Record<
   'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001': cells([13]),
 };
 
-/** A row with any PENDING cell cannot be activated, whatever `admitted` says. */
+/** A row with any PENDING cell cannot be activated, whatever the manifest says. */
 export function requirementActivatable(requirement: string): boolean {
   const row = LOCALE_POLICY_APPLICABILITY[requirement];
   if (!row) return false;
   return CRITERIA.every((c) => row[c] === 'APPLIES');
 }
 
-/** The static `admitted` code lock of one operation (deny-only; INV-AUTHZ-190). */
-export function localeCodeLockAdmits(id: LocalePolicyOperationId): boolean {
-  return localePolicyOperation(id).admitted;
-}
-
-/** Admitted only with a release admission AND a fully dispositioned register row. */
+/** The catalogue-level term: the operation's register row has no PENDING cell. */
 export function operationAdmitted(id: LocalePolicyOperationId): boolean {
-  const op = localePolicyOperation(id);
-  return op.admitted && requirementActivatable(op.requirement);
+  return requirementActivatable(localePolicyOperation(id).requirement);
 }

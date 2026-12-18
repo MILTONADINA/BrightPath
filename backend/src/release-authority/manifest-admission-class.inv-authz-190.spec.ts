@@ -1,7 +1,8 @@
 /**
  * INV-AUTHZ-190 class test: an operation the signed manifest enables in a
  * release-restricted runtime is refused by no second, hard-coded admission
- * list other than the two named, reviewed, deny-only code locks.
+ * list. Withholding an operation from every release is the release
+ * catalogue's `deny_only` entry alone (CTO ruling 2026-12-18).
  *
  * Input: the operations the practice generator's OWN v4 PUBLICATION and SCHOOL
  * profiles enable (practice-root-core.cjs through the canonical mount, the
@@ -13,17 +14,24 @@
  * guard (including a new one) is constructed with its real Reflector and the
  * production admission set, and a dependency it touches fails the test.
  *
- * 1. Register cells and the two named, reviewed code locks held open: no
- *    enabled operation is refused for release (404 RELEASE.OPERATION.DISABLED /
- *    503 RELEASE_AUTHORITY_UNAVAILABLE). With only the cells held open,
- *    exactly the pinned CODE_LOCKED operations are refused, each by its code
- *    lock (LB-07-ACADEMIC academic set; locale `admitted` flags), deny-only
- *    pending the CTO decision on retiring them.
+ * 1. Register cells held open: no enabled operation is refused for release
+ *    (404 RELEASE.OPERATION.DISABLED / 503 RELEASE_AUTHORITY_UNAVAILABLE);
+ *    the operations the two retired code locks used to refuse pass.
  * 2. Same, without the ADR-007 decision: exactly the operations behind a
  *    route-level release gate are refused (the gate is not vacuous).
  * 3. Register cells as committed: exactly the pinned operations are refused,
  *    and for each one the cell term itself (called through, not replaced)
  *    reported a PENDING cell (a governed disposition, never a list).
+ *
+ * 4. (a) Every academic/locale operation of a FIRST_SCHOOL_PORTAL_V1 list A
+ *    row: manifest + cells open -> admitted; cells as committed -> refused by
+ *    the cell term naming the PENDING cells; manifest omits it -> refused.
+ * 5. (b) Every other academic/locale operation is a `deny_only` catalogue
+ *    entry: a manifest naming it is refused at admission (OPERATION_WITHHELD)
+ *    and by the catalogue gate.
+ * 6. (c) Census: no file under backend/src other than the release catalogue
+ *    and the admission helper declares a static admitted set, flag or code
+ *    lock, except the reviewed, reasoned exceptions (stale ones fail).
  *
  * Scope: route guards only. Handler- and service-level release checks are not
  * executed here; none is reached by an operation these profiles enable (the
@@ -31,7 +39,7 @@
  */
 import { HttpException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   compiledRoutesOf,
@@ -45,7 +53,31 @@ import * as localeCatalogue from '../locale-policy/locale-policy-operations.cata
 import * as financeCollection from '../finance-collection/applicability/finance-collection-release-admission.helper';
 import * as financeAdjustments from '../finance-adjustments/finance-adjustments.catalogue';
 import * as academicCells from '../academic/academic-structure-applicability';
-import * as academicLock from '../common/capabilities/academic-structure.capabilities';
+import { ACADEMIC_CATALOGUE_OPERATIONS } from '../common/capabilities/academic-structure.capabilities';
+import { ACADEMIC_CATALOGUE_OPERATION_KEY } from '../academic/academic-catalogue-operation.decorator';
+import { LOCALE_POLICY_OPERATION_KEY } from '../locale-policy/locale-policy-admission.guard';
+import { decideCatalogueGate } from '../release-catalogue/release-catalogue-gate.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { withheldOperationIds } from '../release-catalogue/release-catalogue-withheld.helper';
+import { WITHHELD_OPERATION_IDS } from './withheld-operation-ids.projection';
+import { sha256Digest } from './release-authority-canonical.helper';
+import {
+  admitProfileManifest,
+  manifestDigest,
+  type AdmissionContext,
+} from './manifest-admission.helper';
+import {
+  TEST_CATALOGUE_DIGEST,
+  TEST_CATALOGUE_IDS,
+  TEST_TARGET,
+  signEnvelope,
+  testArtifactBody,
+  testBuildObservation,
+  testPolicy,
+  testProfileBody,
+  testProfileContract,
+  testSigner,
+} from './testing/release-authority.fixtures';
 import { RELEASE_ADMISSION_SET } from './release-admission-set.provider';
 import { RELEASE_AUTHORITY_ADMISSION } from './release-authority-gate.helper';
 import type { ProfileManifestBody } from './release-authority.types';
@@ -108,11 +140,11 @@ const CELL_BLOCKED = [
 ];
 
 /**
- * Refused with cells held open only by a reviewed, deny-only code lock
- * (LB-07-ACADEMIC academic set; locale-policy `admitted` flags). Retiring them
- * in favour of the manifest alone is a pending CTO decision (INV-AUTHZ-190).
+ * Refused before the CTO ruling of 2026-12-18 by the two retired code locks
+ * (LB-07-ACADEMIC academic set; locale-policy `admitted` flags). All are list
+ * A rows 16, 17 and 29: decided now by manifest + register cells only.
  */
-const CODE_LOCKED = [
+const FORMERLY_CODE_LOCKED = [
   'GET /api/v1/academic/level-structures/in-force',
   'GET /api/v1/academic/subject-versions/in-force',
   'POST /api/v1/academic/assessments',
@@ -165,9 +197,8 @@ function guardName(guard: unknown): string {
     : (guard as object).constructor.name;
 }
 
-/** Set by the call-through cell / code-lock spies while one route is evaluated. */
+/** Set by the call-through cell spies while one route is evaluated. */
 let cellDenied = false;
-let lockDenied = false;
 
 /** The release refusal code a route's non-allowlisted guards raise, or null. */
 async function releaseRefusal(
@@ -211,6 +242,170 @@ async function releaseRefusal(
     }
   }
   return null;
+}
+
+/** FIRST_SCHOOL_PORTAL_V1 list A requirement rows, read from the profile document (its vendored, byte-checked copy, INV-VERIFY-097). */
+function listARows(): Set<string> {
+  const text = readFileSync(
+    join(
+      __dirname,
+      '../../test/fixtures/canonical-mount/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md',
+    ),
+    'utf8',
+  );
+  const start = text.indexOf('### A. Proposed ENABLED');
+  const end = text.indexOf('### B.', start);
+  return new Set(
+    [
+      ...text.slice(start, end).matchAll(/^\| \d+ \| `(BP-[A-Z0-9-]+)` \|/gm),
+    ].map((m) => m[1]),
+  );
+}
+
+/**
+ * A list A row whose operation mapping the profile does not settle is treated
+ * as NOT list A (CTO ruling point 4) and withheld. Reason per binding.
+ */
+const AMBIGUOUS_LIST_A: Readonly<Record<string, string>> = {
+  'GET /api/v1/settings/locale-policy':
+    'LOCALE_POLICY_READ is mapped in code to row 16 BP-ACADEMIC-LEVEL-001 ("Grade/level structure"); the profile does not say the school locale policy belongs to that row',
+};
+
+/** The academic/locale requirement row a compiled route declares, or null. */
+function academicOrLocaleRequirement(route: CompiledRoute): string | null {
+  const academic: unknown = Reflect.getMetadata(
+    ACADEMIC_CATALOGUE_OPERATION_KEY,
+    route.handler,
+  );
+  if (typeof academic === 'string' && academic in ACADEMIC_CATALOGUE_OPERATIONS)
+    return academicCells.ACADEMIC_OPERATION_REQUIREMENT[
+      academic as keyof typeof ACADEMIC_CATALOGUE_OPERATIONS
+    ];
+  const locale = new Reflector().getAllAndOverride<string | undefined>(
+    LOCALE_POLICY_OPERATION_KEY,
+    [route.handler, route.controller],
+  );
+  return locale
+    ? localeCatalogue.localePolicyOperation(
+        locale as localeCatalogue.LocalePolicyOperationId,
+      ).requirement
+    : null;
+}
+
+/** The PENDING global-acceptance cells of one academic or locale row. */
+function pendingCells(requirement: string): string[] {
+  const locale = localeCatalogue.LOCALE_POLICY_APPLICABILITY[requirement];
+  if (locale)
+    return Object.entries(locale)
+      .filter(([, v]) => v === 'PENDING')
+      .map(([k]) => k);
+  return Object.entries(
+    academicCells.ACADEMIC_STRUCTURE_APPLICABILITY[requirement] ?? {},
+  )
+    .filter(([, v]) => v === 'PENDING')
+    .map(([k]) => k.replace(/_/g, '-'));
+}
+
+/**
+ * Census (c): a static admitted set, flag or code lock. Allowed only in the
+ * release catalogue and the runtime admission helper; every other match is a
+ * reviewed exception with its reason, and an exception that no longer matches
+ * fails as stale.
+ */
+const ADMISSION_SET =
+  /^[ \t]*(?:export\s+)?const\s+([A-Z0-9_]*ADMITTED[A-Z0-9_]*)\s*(?::[^=]+)?=\s*(?:new Set|Object\.freeze|immutableSet|\[|\{)/gm;
+const ADMISSION_FLAG = /^[ \t]*admitted:\s*(?:true|false),?[ \t]*$/m;
+const CODE_LOCK = /\b\w+LockAdmits\b/;
+const CENSUS_ALLOWED = new Set([
+  'release-catalogue/release-catalogue.entries.ts',
+  'release-authority/runtime-operation-admission.helper.ts',
+]);
+const OUTSIDE_RULING =
+  'feature-level static list outside the academic/locale scope of the 2026-12-18 ruling; empty, so it admits nothing and refuses only; converting it to catalogue withholding is open debt';
+const CENSUS_EXCEPTIONS: Readonly<Record<string, string>> = {
+  'identity/identity-requirement-gate.ts': `SIGNED_PROFILE_ADMITTED_REQUIREMENTS: staging/dev identity rows only; a restricted runtime uses the manifest term (INV-AUTHZ-190) and the cells. ${OUTSIDE_RULING}`,
+  'assets/journeys/asj-admission.guard.ts': `ASSET_JOURNEY_ADMITTED_OPERATIONS: ${OUTSIDE_RULING}`,
+  'common/capabilities/employment-relationships.capabilities.ts': `EMPLOYMENT_ADMITTED_OPERATIONS: ${OUTSIDE_RULING}`,
+  'common/capabilities/file-issuance.capabilities.ts': `FILE_ISSUANCE_ADMITTED_OPERATIONS (OWNER-FILE-001): ${OUTSIDE_RULING}`,
+  'common/capabilities/ict-support.capabilities.ts': `ICT_ROWS_ADMITTED_BY_FIRST_SCHOOL_PORTAL_V1 (no ICT row in lists A-C): ${OUTSIDE_RULING}`,
+  'common/capabilities/durable-process-release-comms.capabilities.ts': `DURABLE_PROCESS_COMMS_ADMITTED_OPERATIONS: ${OUTSIDE_RULING}`,
+  'common/capabilities/institution-model-authority.capabilities.ts': `ADMITTED_MERCHANT_PROVIDER_OPERATIONS: provider bindings, not route admission; ${OUTSIDE_RULING}`,
+  'integrations/webhook-admission.guard.ts': `WEBHOOK_ADMITTED_ROWS: ${OUTSIDE_RULING}`,
+  'sync/native-offline-journeys.helper.ts': `NATIVE_OFFLINE_ADMITTED_OPERATIONS: native offline allowlist (LB-09), not online release admission; ${OUTSIDE_RULING}`,
+  'admissions/admissions-release-profile.ts': `PROFILE_ADMITTED_ROWS / PROFILE_ADMITTED_EVIDENCE_ITEM_OPERATIONS (feature 04): ${OUTSIDE_RULING}`,
+  'staff/hr-prototype-containment.catalogue.ts': `ADMITTED_HR_PROTOTYPE_OPERATION_IDS (HR prototype containment): ${OUTSIDE_RULING}`,
+  'alumni-outcomes/alumni-journey-claims.helper.ts': `ADMITTED_ALUMNI_OFFLINE_OPERATIONS: offline allowlist, not online release admission; ${OUTSIDE_RULING}`,
+  'release-control/release-activation-preconditions.helper.ts':
+    'ADMITTED_REHEARSAL_RECORDS: rehearsal evidence records (AC-010), not operations; empty',
+  'common/graph-api-sync-policy-helper.ts':
+    "OFFLINE_ADMITTED_SURFACES: the surfaces ('native') an offline operation may run on, not an operation admission list",
+};
+
+function censusMatches(root: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        walk(path);
+        continue;
+      }
+      if (
+        !name.endsWith('.ts') ||
+        /\.(spec|test)\.ts$|spec-helper|\.d\.ts$/.test(name)
+      )
+        continue;
+      const text = readFileSync(path, 'utf8');
+      const hits = [...text.matchAll(ADMISSION_SET)]
+        .map((m) => m[1])
+        .filter((n) => !n.includes('NOT_ADMITTED'));
+      if (
+        /\.(catalogue|capabilities)\.ts$/.test(name) &&
+        ADMISSION_FLAG.test(text)
+      )
+        hits.push('static admitted flag');
+      const lock = CODE_LOCK.exec(text);
+      if (lock) hits.push(`code lock ${lock[0]}`);
+      if (hits.length) out[path.slice(root.length + 1)] = hits;
+    }
+  };
+  walk(root);
+  return out;
+}
+
+const artifactSigner = testSigner('inv-authz-190-artifact');
+const profileSigner = testSigner('inv-authz-190-profile');
+const admissionPolicy = testPolicy([
+  { signer: artifactSigner, roles: ['ARTIFACT_SIGNER'] },
+  { signer: profileSigner, roles: ['PROFILE_SIGNER', 'OWNER_APPROVER'] },
+]);
+
+/** Findings of a signed profile manifest that enables exactly `operations`. */
+function profileAdmissionFindings(operations: string[]): string[] {
+  const artifactDigest = manifestDigest(testArtifactBody());
+  const ctx: AdmissionContext = {
+    profile_contract: testProfileContract(),
+    observed_build: testBuildObservation(),
+    policy: admissionPolicy,
+    policy_digest: sha256Digest('policy'),
+    target: TEST_TARGET,
+    catalogue_digest: TEST_CATALOGUE_DIGEST,
+    catalogue_ids: new Set([...TEST_CATALOGUE_IDS, ...operations]),
+    now: new Date('2026-06-01T00:00:00Z'),
+  };
+  const verdict = admitProfileManifest(
+    signEnvelope(
+      testProfileBody(artifactDigest, {
+        enabled_operations: operations,
+        dependencies: {},
+      }),
+      [profileSigner],
+    ),
+    ctx,
+    new Set([artifactDigest]),
+    null,
+  );
+  return verdict.ok ? [] : verdict.findings;
 }
 
 describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate', () => {
@@ -269,31 +464,6 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       .spyOn(financeAdjustments, 'isFinanceAdjustmentsOperationAdmitted')
       .mockReturnValue(true);
     jest.spyOn(academicCells, 'academicRowActivatable').mockReturnValue(true);
-  }
-
-  function holdCodeLocksOpen(): void {
-    jest.spyOn(academicLock, 'academicCodeLockAdmits').mockReturnValue(true);
-    jest.spyOn(localeCatalogue, 'localeCodeLockAdmits').mockReturnValue(true);
-  }
-
-  /** Call-through spies: record when a reviewed code lock itself denies. */
-  function recordLockDenials(): void {
-    const academic = academicLock.academicCodeLockAdmits;
-    jest
-      .spyOn(academicLock, 'academicCodeLockAdmits')
-      .mockImplementation((operation) => {
-        const ok = academic(operation);
-        if (!ok) lockDenied = true;
-        return ok;
-      });
-    const locale = localeCatalogue.localeCodeLockAdmits;
-    jest
-      .spyOn(localeCatalogue, 'localeCodeLockAdmits')
-      .mockImplementation((id) => {
-        const ok = locale(id);
-        if (!ok) lockDenied = true;
-        return ok;
-      });
   }
 
   /** Call-through spies: record when the register-cell term itself denies. */
@@ -360,11 +530,8 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       });
       for (const route of compiled) {
         cellDenied = false;
-        lockDenied = false;
         const refusal = await releaseRefusal(route, admitted);
-        if (refusal)
-          out[op] =
-            `${refusal}:${cellDenied ? 'CELL' : lockDenied ? 'LOCK' : 'NOT_CELL'}`;
+        if (refusal) out[op] = `${refusal}:${cellDenied ? 'CELL' : 'NOT_CELL'}`;
       }
     }
     return out;
@@ -383,28 +550,38 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       expect(enabled).toContain(op);
   });
 
-  it('1. with register cells and the named code locks held open, no enabled operation is refused for release', async () => {
+  it('0. the practice profiles enable no operation the release catalogue withholds', () => {
+    const withheld = withheldOperationIds();
+    expect(withheld.size).toBeGreaterThan(0);
+    expect(enabled.filter((op) => withheld.has(`backend:${op}`))).toEqual([]);
+  });
+
+  it('1. with register cells held open, no enabled operation is refused for release', async () => {
     holdCellsOpen();
-    holdCodeLocksOpen();
     expect(await refused(true)).toEqual({});
   });
 
-  it('1b. with register cells held open, exactly the CODE_LOCKED operations are refused, each by its code lock', async () => {
+  it('1b. the operations the retired code locks refused pass with cells open and stay refused only by a PENDING cell as committed', async () => {
     holdCellsOpen();
-    recordLockDenials();
-    const actual = await refused(true);
-    expect(Object.keys(actual).sort()).toEqual([...CODE_LOCKED].sort());
-    for (const [op, refusal] of Object.entries(actual))
-      expect({ op, lock: refusal.endsWith(':LOCK') }).toEqual({
+    const open = await refused(true);
+    for (const op of FORMERLY_CODE_LOCKED) {
+      expect(enabled).toContain(op);
+      expect({ op, refusal: open[op] }).toEqual({ op, refusal: undefined });
+    }
+    jest.restoreAllMocks();
+    recordCellDenials();
+    const committed = await refused(true);
+    for (const op of FORMERLY_CODE_LOCKED)
+      expect({ op, cell: committed[op]?.endsWith(':CELL') }).toEqual({
         op,
-        lock: true,
+        cell: true,
       });
   });
 
   it('2. without the ADR-007 decision, every route-level release gate refuses (not vacuous)', async () => {
     holdCellsOpen();
     const gates = Object.values(await refused(false)).map((g) =>
-      g.replace(/:(NOT_CELL|CELL|LOCK)$/, ''),
+      g.replace(/:(NOT_CELL|CELL)$/, ''),
     );
     const byGate = gates.reduce<Record<string, number>>((acc, g) => {
       acc[g] = (acc[g] ?? 0) + 1;
@@ -429,5 +606,137 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
         op,
         cell: true,
       });
+  });
+
+  describe('CTO ruling 2026-12-18: academic and locale-policy admission', () => {
+    let listA: Set<string>;
+    let scoped: { route: CompiledRoute; requirement: string }[];
+    const index = new Map(RELEASE_CATALOGUE_ENTRIES.map((e) => [e.binding, e]));
+    const isListA = (r: { route: CompiledRoute; requirement: string }) =>
+      listA.has(r.requirement) &&
+      !Object.hasOwn(AMBIGUOUS_LIST_A, r.route.binding);
+
+    beforeAll(() => {
+      listA = listARows();
+      scoped = [];
+      for (const list of routes.values())
+        for (const route of list) {
+          const requirement = academicOrLocaleRequirement(route);
+          if (requirement) scoped.push({ route, requirement });
+        }
+    });
+
+    it('the profile document has 55 list A rows; 23 academic/locale routes are list A, 5 are not', () => {
+      expect(listA.size).toBe(55);
+      const a = scoped.filter(isListA).map((r) => r.route.binding);
+      const notA = scoped
+        .filter((r) => !isListA(r))
+        .map((r) => r.route.binding);
+      expect(a).toHaveLength(23);
+      expect(notA.sort()).toEqual(
+        [
+          'GET /api/v1/privacy/rights-cases/:id',
+          'GET /api/v1/settings/locale-policy',
+          'POST /api/v1/privacy/rights-cases',
+          'POST /api/v1/privacy/rights-cases/:id/erasure-plan',
+          'POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute',
+        ].sort(),
+      );
+      for (const binding of Object.keys(AMBIGUOUS_LIST_A))
+        expect(notA).toContain(binding);
+    });
+
+    it('(a) every list A operation: manifest + cells open -> admitted; cells as committed -> refused naming the PENDING cells; manifest omits it -> refused', async () => {
+      const verdicts: Record<string, unknown> = {};
+      for (const { route, requirement } of scoped.filter(isListA)) {
+        // Not withheld: the catalogue holds no list A operation back.
+        expect({
+          b: route.binding,
+          withheld: index.get(route.binding)?.deny_only === true,
+        }).toEqual({ b: route.binding, withheld: false });
+        holdCellsOpen();
+        const open = await releaseRefusal(route, true);
+        const omitted = await releaseRefusal(route, false);
+        jest.restoreAllMocks();
+        recordCellDenials();
+        cellDenied = false;
+        const committed = await releaseRefusal(route, true);
+        verdicts[route.binding] = {
+          open,
+          omitted: omitted !== null,
+          committed: committed !== null && cellDenied,
+          cells: pendingCells(requirement),
+        };
+        jest.restoreAllMocks();
+      }
+      for (const [binding, verdict] of Object.entries(verdicts))
+        expect({ binding, verdict }).toEqual({
+          binding,
+          verdict: {
+            open: null,
+            omitted: true,
+            committed: true,
+            cells: ['BP-GLOBAL-AC-005', 'BP-GLOBAL-AC-006'],
+          },
+        });
+      expect(Object.keys(verdicts)).toHaveLength(23);
+    });
+
+    it('(b) every non-list-A operation is withheld by the catalogue: a manifest naming it is refused at admission and by the gate', () => {
+      const notA = scoped.filter((r) => !isListA(r));
+      expect(notA).toHaveLength(5);
+      const withheld = withheldOperationIds();
+      // The verifier's measured projection is exactly the catalogue's withheld set.
+      expect([...WITHHELD_OPERATION_IDS].sort()).toEqual([...withheld].sort());
+      for (const { route } of notA) {
+        const op = `backend:${route.binding}`;
+        const entry = index.get(route.binding);
+        expect({ op, deny_only: entry?.deny_only }).toEqual({
+          op,
+          deny_only: true,
+        });
+        expect(withheld.has(op)).toBe(true);
+        expect(profileAdmissionFindings([op])).toContain(
+          `OPERATION_WITHHELD:${op}`,
+        );
+        const verdict = decideCatalogueGate({
+          binding: route.binding,
+          index,
+          admitted: new Set([entry?.catalogue_operation_id ?? '']),
+        });
+        expect({ op, verdict }).toEqual({
+          op,
+          verdict: {
+            allow: false,
+            code: 'RELEASE.OPERATION.DISABLED',
+            reason: 'UNLISTED_BINDING',
+            operation_class: 'UNMAPPED',
+          },
+        });
+      }
+      // A list A operation is not refused as withheld at admission.
+      expect(
+        profileAdmissionFindings([
+          'backend:POST /api/v1/academic/level-structures',
+        ]).filter((f) => f.startsWith('OPERATION_WITHHELD')),
+      ).toEqual([]);
+    });
+
+    it('(c) census: no static admitted set, flag or code lock outside the catalogue and the admission helper, except reviewed exceptions', () => {
+      const matches = censusMatches(join(__dirname, '..'));
+      const unreviewed = Object.keys(matches).filter(
+        (file) =>
+          !CENSUS_ALLOWED.has(file) && !Object.hasOwn(CENSUS_EXCEPTIONS, file),
+      );
+      expect({
+        unreviewed: unreviewed.map((f) => `${f}: ${matches[f].join(', ')}`),
+      }).toEqual({ unreviewed: [] });
+      const stale = Object.keys(CENSUS_EXCEPTIONS).filter(
+        (file) => !matches[file],
+      );
+      expect({ stale }).toEqual({ stale: [] });
+      for (const reason of Object.values(CENSUS_EXCEPTIONS))
+        expect(reason.length).toBeGreaterThan(20);
+    });
   });
 });

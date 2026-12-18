@@ -18,6 +18,7 @@ import {
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
 import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
+import { withheldOperationFindings } from './withheld-operation-ids.projection';
 import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   PROFILE_POLICY_SHAPES,
@@ -513,6 +514,7 @@ function operationFindings(
     if (control.includes(op))
       f.push(`CONTROL_PLANE_OPERATION_IN_PROFILE:${op}`);
   }
+  f.push(...withheldOperationFindings(enabled));
   if (!isPlainObject(b.dependencies)) return [...f, 'DEPENDENCIES_INVALID'];
   for (const [op, deps] of Object.entries(b.dependencies)) {
     if (!enabled.has(op)) f.push(`DEPENDENCY_OWNER_NOT_ENABLED:${op}`);

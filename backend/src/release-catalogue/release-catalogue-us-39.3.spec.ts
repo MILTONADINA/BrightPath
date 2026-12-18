@@ -62,10 +62,21 @@ describe('US-39.3 only individually declared operations can be executed', () => 
   );
 
   it('P2 retained feature-39 control entries are deny-only even if mistakenly admitted', () => {
-    const retained = RELEASE_CATALOGUE_ENTRIES.filter(
+    // The retained feature-39 control entries; the feature-24 withheld
+    // entries (CTO ruling 2026-12-18) are deny_only too and are pinned by
+    // manifest-admission-class.inv-authz-190.spec.ts (b).
+    const withheld = RELEASE_CATALOGUE_ENTRIES.filter(
       (e) => e.deny_only === true,
     );
+    const retained = withheld.filter(
+      (e) => e.operation_class === 'RELEASE_CONTROL',
+    );
     expect(retained).toHaveLength(5);
+    expect(withheld).toHaveLength(10);
+    for (const entry of withheld)
+      expect(
+        gate(entry.binding, new Set([entry.catalogue_operation_id])),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
     for (const entry of retained) {
       expect(
         gate(entry.binding, new Set([entry.catalogue_operation_id])),

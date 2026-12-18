@@ -11,14 +11,12 @@ import {
   ACADEMIC_CATALOGUE_OPERATIONS,
   ACADEMIC_STRUCTURE_CAPABILITIES,
   ACADEMIC_STRUCTURE_CAPABILITY_GRANTS,
-  FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS,
 } from '../common/capabilities/academic-structure.capabilities';
 import * as capabilities from '../common/capabilities/academic-structure.capabilities';
 import { ACADEMIC_CATALOGUE_OPERATION_KEY } from './academic-catalogue-operation.decorator';
 import {
   AcademicCatalogueOperationGuard,
   academicCellsAdmit,
-  academicLockAdmits,
   isAcademicOperationAdmitted,
 } from './academic-catalogue-operation.guard';
 import * as applicability from './academic-structure-applicability';
@@ -180,43 +178,49 @@ describe('FR-007: catalogue operation gate', () => {
       academicCellsAdmit('academic.assessment_definition.define', production),
     ).toBe(false);
     expect(admitted).toThrow(ServiceUnavailableException);
-    // With the row dispositioned, the reviewed LB-07-ACADEMIC code lock (empty) still refuses.
+    // With the row dispositioned, no static code lock remains (CTO ruling 2026-12-18): the
+    // manifest decision admits its own route and nothing else.
     const cells = jest
       .spyOn(applicability, 'academicRowActivatable')
       .mockReturnValue(true);
-    const lock = jest.spyOn(capabilities, 'academicCodeLockAdmits');
     try {
-      expect(admitted).toThrow(ServiceUnavailableException);
-      expect(lock).toHaveBeenCalledWith(
+      expect(admitted()).toBe(true);
+      expect(cells).toHaveBeenCalledWith(
         'academic.assessment_definition.define',
       );
-      // Only with that lock lifted does the manifest's decision admit.
-      lock.mockReturnValue(true);
-      expect(admitted()).toBe(true);
+      // The manifest naming another route still refuses, cells open.
+      expect(() =>
+        guard.canActivate(
+          context(
+            AcademicStructureController.prototype.define,
+            admittedRequest('/api/v1/academic/assessments/:id'),
+          ),
+        ),
+      ).toThrow(ServiceUnavailableException);
     } finally {
       cells.mockRestore();
-      lock.mockRestore();
     }
   });
 
-  it('LB-07-ACADEMIC: the reviewed code lock is empty and deny-only in a release-restricted runtime', () => {
-    expect(FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS.size).toBe(0);
+  it('LB-07-ACADEMIC (CTO ruling 2026-12-18): no static academic admission list or code lock remains; every operation belongs to a list A row', () => {
+    expect(
+      'FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS' in capabilities,
+    ).toBe(false);
+    expect('academicCodeLockAdmits' in capabilities).toBe(false);
     for (const op of Object.keys(ACADEMIC_CATALOGUE_OPERATIONS)) {
-      expect(capabilities.academicCodeLockAdmits(op as never)).toBe(false);
+      expect([
+        'BP-ASSESSMENT-POLICY-001',
+        'BP-ASSESSMENT-DEFINE-001',
+      ]).toContain(applicability.ACADEMIC_OPERATION_REQUIREMENT[op as never]);
+      // Outside a release-restricted runtime only the bound id is checked.
+      expect(academicCellsAdmit(op as never, { NODE_ENV: 'test' })).toBe(true);
       for (const env of [
         { NODE_ENV: 'production' },
         { NODE_ENV: 'test', VERCEL: '1' },
         { NODE_ENV: 'test', VERCEL_ENV: 'preview' },
       ])
-        expect(academicLockAdmits(op as never, env)).toBe(false);
-      expect(academicLockAdmits(op as never, { NODE_ENV: 'test' })).toBe(true);
+        expect(academicCellsAdmit(op as never, env)).toBe(false);
     }
-    expect(
-      capabilities.academicCodeLockAdmits(
-        'academic.assessment_policy.publish',
-        new Set(['academic.assessment_policy.publish'] as const),
-      ),
-    ).toBe(true);
   });
 
   it('FR-008: the academic cell term is deny-only and applies only in a release-restricted runtime', () => {

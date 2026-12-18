@@ -1117,7 +1117,6 @@ GET /api/v1/principal/students/active-count
 GET /api/v1/principal/system-alerts
 GET /api/v1/privacy/restrictions
 GET /api/v1/privacy/rights-cases
-GET /api/v1/privacy/rights-cases/:id
 GET /api/v1/privacy/telemetry/signals/health
 GET /api/v1/profile/claims
 GET /api/v1/progression/batches
@@ -1206,7 +1205,6 @@ GET /api/v1/settings/integrations/email
 GET /api/v1/settings/integrations/sms
 GET /api/v1/settings/integrations/sso
 GET /api/v1/settings/integrations/whatsapp
-GET /api/v1/settings/locale-policy
 GET /api/v1/settings/role-descriptions
 GET /api/v1/settings/security-logs
 GET /api/v1/settings/system/:key
@@ -2605,15 +2603,12 @@ POST /api/v1/principal/assign-hod
 POST /api/v1/privacy/restrictions
 POST /api/v1/privacy/restrictions/:id/lift
 POST /api/v1/privacy/restrictions/check
-POST /api/v1/privacy/rights-cases
 POST /api/v1/privacy/rights-cases/:id/access-export
 POST /api/v1/privacy/rights-cases/:id/access-export/capabilities
 POST /api/v1/privacy/rights-cases/:id/appeal
 POST /api/v1/privacy/rights-cases/:id/close
 POST /api/v1/privacy/rights-cases/:id/corrections
 POST /api/v1/privacy/rights-cases/:id/decide
-POST /api/v1/privacy/rights-cases/:id/erasure-plan
-POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute
 POST /api/v1/privacy/rights-cases/:id/verify
 POST /api/v1/privacy/rights-cases/:id/work-items/:store/attempts
 POST /api/v1/privacy/rights-exports/redeem

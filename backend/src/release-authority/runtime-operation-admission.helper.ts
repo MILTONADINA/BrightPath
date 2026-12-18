@@ -17,10 +17,11 @@
  * policy `bp.boot-policy.staging.v1`): the caller's legacy term alone,
  * unchanged.
  *
- * Register-cell dispositions (a PENDING global-acceptance cell) and the two
- * named, reviewed code locks (LB-07-ACADEMIC academic set, locale-policy
- * `admitted` flags; kept pending a CTO decision) are separate, deny-only terms
- * that callers keep; this helper never discharges one.
+ * Register-cell dispositions (a PENDING global-acceptance cell) are a
+ * separate, deny-only term that callers keep; this helper never discharges
+ * one. No other static list or flag may hold an operation back: withholding
+ * an operation from every release is the release catalogue's `deny_only`
+ * entry (release-catalogue-withheld.helper.ts; CTO ruling 2026-12-18).
  */
 import type { ExecutionContext } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';

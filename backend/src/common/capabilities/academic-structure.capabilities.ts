@@ -9,10 +9,13 @@
  *   authority that still applies is the pre-existing ACADEMIC_POLICY_ROLES /
  *   ACADEMIC_DEFINE_ROLES checks on each route plus the live-assignment checks.
  * - Operation ids are WORKING ids; LB-09 assigns the final catalogue_operation_id values.
- * - Admission in a deployment is the signed ADR-007 manifest (INV-AUTHZ-190). Two deny-only
- *   terms still refuse there: the register cells of each row
- *   (academic/academic-structure-applicability.ts) while any is PENDING, and the reviewed
- *   LB-07-ACADEMIC code lock below. No environment variable can admit an operation.
+ * - Admission in a deployment is the signed ADR-007 manifest (INV-AUTHZ-190). Every operation
+ *   here belongs to a FIRST_SCHOOL_PORTAL_V1 list A row (20 BP-ASSESSMENT-POLICY-001, 29
+ *   BP-ASSESSMENT-DEFINE-001), so none is withheld; the only other term is deny-only: the
+ *   register cells of each row (academic/academic-structure-applicability.ts) while any is
+ *   PENDING. Holding an operation back from every release is the release catalogue's job
+ *   (release-catalogue.entries.ts), never a static list here. No environment variable can
+ *   admit an operation.
  */
 
 export const ACADEMIC_STRUCTURE_CAPABILITIES = [
@@ -74,22 +77,4 @@ export function isAcademicCatalogueOperationId(
     typeof value === 'string' &&
     Object.prototype.hasOwnProperty.call(ACADEMIC_CATALOGUE_OPERATIONS, value)
   );
-}
-
-/**
- * LB-07-ACADEMIC code lock (reviewed, deny-only): operations FIRST_SCHOOL_PORTAL_V1 may run in a
- * release-restricted runtime. EMPTY until the school's written assessment policy (LB-07-ACADEMIC)
- * is supplied. It never admits on its own: the signed manifest must also name the route
- * (INV-AUTHZ-190). Retiring this lock in favour of the manifest alone is a pending CTO decision;
- * changing the set is a reviewed code change.
- */
-export const FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS: ReadonlySet<AcademicCatalogueOperationId> =
-  new Set<AcademicCatalogueOperationId>();
-
-/** The LB-07-ACADEMIC code-lock term (deny-only; INV-AUTHZ-190). */
-export function academicCodeLockAdmits(
-  operation: AcademicCatalogueOperationId,
-  admitted: ReadonlySet<AcademicCatalogueOperationId> = FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS,
-): boolean {
-  return admitted.has(operation);
 }

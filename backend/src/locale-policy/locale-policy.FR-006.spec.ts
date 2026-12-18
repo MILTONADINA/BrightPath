@@ -25,18 +25,13 @@ import {
 describe('FR-006 online-only feature', () => {
   it('[BP-GLOBAL-AC-005 FR-006] no locale-policy operation declares an offline envelope or is admitted', () => {
     expect(LOCALE_POLICY_OPERATIONS.length).toBeGreaterThan(0);
-    const allowedKeys = [
-      'id',
-      'requirement',
-      'capability',
-      'idempotency',
-      'admitted',
-    ];
+    const allowedKeys = ['id', 'requirement', 'capability', 'idempotency'];
     for (const op of LOCALE_POLICY_OPERATIONS) {
       const keys = Object.keys(op);
       expect(keys.filter((k) => !allowedKeys.includes(k))).toEqual([]);
       expect(keys.some((k) => /offline|envelope|sync/i.test(k))).toBe(false);
-      expect(op.admitted).toBe(false);
+      // CTO ruling 2026-12-18: no row carries a static admission flag.
+      expect(Object.hasOwn(op, 'admitted')).toBe(false);
     }
     const catalogueSource = readFileSync(
       join(__dirname, 'locale-policy-operations.catalogue.ts'),
@@ -71,7 +66,7 @@ describe('FR-006 online-only feature', () => {
         admitted: false,
       });
       expect(Object.keys(localePolicyOperation(op.id)).sort()).toEqual(
-        ['admitted', 'capability', 'id', 'idempotency', 'requirement'].sort(),
+        ['capability', 'id', 'idempotency', 'requirement'].sort(),
       );
     }
     for (const id of ['offline_operations', 'locale_policy.offline_sync']) {

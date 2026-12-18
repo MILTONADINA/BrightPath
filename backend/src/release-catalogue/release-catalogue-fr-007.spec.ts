@@ -247,6 +247,14 @@ const PINNED: Record<string, string> = {
   'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Withheld (deny_only) feature-24 operations, CTO ruling 2026-12-18.
+  'privacy.rights_case.open': 'POST /api/v1/privacy/rights-cases',
+  'privacy.rights_case.read': 'GET /api/v1/privacy/rights-cases/:id',
+  'privacy.erasure_plan.approve':
+    'POST /api/v1/privacy/rights-cases/:id/erasure-plan',
+  'privacy.erasure_plan.execute':
+    'POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute',
+  'locale.policy.read': 'GET /api/v1/settings/locale-policy',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -249,41 +249,41 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
     return new LocalePolicyAdmissionGuard(reflector);
   };
 
-  it('(a) restricted, manifest names the route -> admitted only once the register term and the static code lock pass; refused by both today', () => {
+  it('(a) restricted, manifest names the route -> admitted exactly when the register term passes (no code lock); refused by its PENDING cells today', () => {
     restricted();
     expect(
       refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
     ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
-    jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
-    // The static `admitted: false` code lock stays deny-only (CTO decision pending).
-    const lock = jest.spyOn(localeCatalogue, 'localeCodeLockAdmits');
-    expect(
-      refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
-    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
-    expect(lock).toHaveBeenCalledWith('LOCALE_LEVEL_STRUCTURE_CREATE');
-    lock.mockReturnValue(true);
+    const cells = jest
+      .spyOn(localeCatalogue, 'requirementActivatable')
+      .mockReturnValue(true);
+    // CTO ruling 2026-12-18: no static `admitted` flag remains to veto it.
+    expect('localeCodeLockAdmits' in localeCatalogue).toBe(false);
     expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
+    expect(cells).toHaveBeenCalledWith('BP-ACADEMIC-LEVEL-001');
   });
 
   it('(b) restricted, no decision or another route -> 404 RELEASE.OPERATION.DISABLED', () => {
     restricted();
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
-    jest.spyOn(localeCatalogue, 'localeCodeLockAdmits').mockReturnValue(true);
     for (const req of [request(LEVEL, null), request(LEVEL, ISSUE)])
       expect(refusal(() => guard().canActivate(http(req)))).toBe(
         ErrorCode.RELEASE_OPERATION_DISABLED,
       );
   });
 
-  it('(c) development/test: the static `admitted: false` flag still refuses, whatever the request carries', () => {
+  it('(c) development/test: the legacy term and the register term decide, whatever the request carries', () => {
     development();
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
     const context = http(request(LEVEL, LEVEL));
     const reads = jest.spyOn(context, 'getArgByIndex');
-    expect(refusal(() => guard().canActivate(context))).toBe(
-      ErrorCode.RELEASE_OPERATION_DISABLED,
-    );
+    expect(guard().canActivate(context)).toBe(true);
     // The request (argument 0, what getRequest returns) is never read.
     expect(reads).not.toHaveBeenCalled();
+    // As committed the row's PENDING cells refuse in development too.
+    jest.restoreAllMocks();
+    expect(refusal(() => guard().canActivate(http(request(LEVEL, null))))).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
   });
 });

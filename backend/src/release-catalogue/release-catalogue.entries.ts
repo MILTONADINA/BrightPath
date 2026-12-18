@@ -488,6 +488,19 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+/** Register acceptance ids of the two withheld list B rights rows. */
+const RIGHTS_INTAKE_ACCEPTANCE: readonly string[] = [
+  'BP-RIGHTS-INTAKE-AC-001',
+  'BP-BLUEPRINT-0349-R03-AC-001',
+  'BP-BLUEPRINT-0434-R01-AC-001',
+];
+const RIGHTS_ERASE_ACCEPTANCE: readonly string[] = [
+  'BP-RIGHTS-ERASE-AC-001',
+  'BP-BLUEPRINT-0349-R04-AC-001',
+  'BP-BLUEPRINT-0434-R05-AC-001',
+  'BP-BLUEPRINT-0489-R02-AC-001',
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -4999,7 +5012,106 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['PROFILE'],
     semantic_digest: 'sem.v1:security.lockouts.read',
   },
+  // ---------------- WITHHELD locale-policy operations (CTO ruling 2026-12-18)
+  // The release catalogue is the ONE place that holds an operation back from
+  // every release (ADR-007: the manifest says what IS enabled, the catalogue
+  // what CAN be). These feature-24 operations are not FIRST_SCHOOL_PORTAL_V1
+  // list A operations, so each is `deny_only`: ReleaseOperationGuard refuses
+  // it in a release-restricted runtime and profile-manifest admission refuses
+  // a manifest that names it (OPERATION_WITHHELD, manifest-admission.helper).
+  // Rights and erasure rows are list B (LB-08-RIGHTS-MANUAL, handled manually
+  // through the school as controller). LOCALE_POLICY_READ is mapped in code to
+  // row 16 BP-ACADEMIC-LEVEL-001, but the profile names that row "Grade/level
+  // structure", not the locale policy, so the mapping is treated as ambiguous
+  // and withheld until the CTO settles it.
+  withheldLocaleEntry(
+    'privacy.rights_case.open',
+    'POST /api/v1/privacy/rights-cases',
+    'BP-RIGHTS-INTAKE-001',
+    RIGHTS_INTAKE_ACCEPTANCE,
+    'ZERO_OR_ONE',
+    'open one data-subject rights case (list B; manual through the school)',
+  ),
+  withheldLocaleEntry(
+    'privacy.rights_case.read',
+    'GET /api/v1/privacy/rights-cases/:id',
+    'BP-RIGHTS-INTAKE-001',
+    RIGHTS_INTAKE_ACCEPTANCE,
+    'NONE',
+    'read one data-subject rights case (list B; manual through the school)',
+  ),
+  withheldLocaleEntry(
+    'privacy.erasure_plan.approve',
+    'POST /api/v1/privacy/rights-cases/:id/erasure-plan',
+    'BP-RIGHTS-ERASE-001',
+    RIGHTS_ERASE_ACCEPTANCE,
+    'ZERO_OR_ONE',
+    'approve one erasure plan (list B; manual through the school)',
+  ),
+  withheldLocaleEntry(
+    'privacy.erasure_plan.execute',
+    'POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute',
+    'BP-RIGHTS-ERASE-001',
+    RIGHTS_ERASE_ACCEPTANCE,
+    'ZERO_OR_ONE',
+    'execute one approved erasure plan (list B; manual through the school)',
+  ),
+  withheldLocaleEntry(
+    'locale.policy.read',
+    'GET /api/v1/settings/locale-policy',
+    'BP-ACADEMIC-LEVEL-001',
+    ['BP-ACADEMIC-LEVEL-AC-001', 'BP-BLUEPRINT-0351-R01-AC-001'],
+    'NONE',
+    'read the school locale policy (row mapping ambiguous; withheld)',
+  ),
 ];
+
+/**
+ * A withheld (`deny_only`) feature-24 binding: catalogued so it is known,
+ * classed and refusable by name, never so it can run in any release.
+ */
+function withheldLocaleEntry(
+  id: string,
+  binding: string,
+  requirement: string,
+  acceptance: readonly string[],
+  effect: 'NONE' | 'ZERO_OR_ONE',
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    deny_only: true,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: requirement,
+    acceptance_ids: acceptance,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: effect,
+    idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'withheld; no effect is reachable in any release',
+    purpose,
+    resource_scope: 'session tenant and one leaf school; withheld',
+    duty_separation: 'withheld in every release; no duty is exercised',
+    projection: 'none while withheld',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    boot_rule: 'MANIFEST_ADMITTED',
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

@@ -58,6 +58,8 @@ export const TCB_MODULES: Readonly<
     'pre-principal-response-evidence.helper',
     'profile-evidence-admission.helper',
     'profile-contract-set.helper',
+    // CTO ruling 2026-12-18: the catalogue's withheld ids admission refuses.
+    'withheld-operation-ids.projection',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
     'boot-runtime-inputs.helper',

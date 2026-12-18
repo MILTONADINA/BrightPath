@@ -109,11 +109,17 @@ function responseProof(script, root, artifactBody) {
   }
 }
 
-/** Only list A rows plus the named boot/meta rows, closed over dependencies (refuses anything else). */
+/**
+ * Only list A rows plus the named boot/meta rows, closed over dependencies (refuses anything else).
+ * A catalogue entry marked `deny_only` is withheld from every release (CTO ruling 2026-12-18), so
+ * it is never chosen, whatever its requirement row: profile admission would refuse it.
+ */
 function allowlist(b, omit) {
   const listA = new Set(b.listA);
   const chosen = b.entries.filter(
-    (e) => listA.has(e.requirement_id) || TCB_ALLOWED.includes(e.catalogue_operation_id)
+    (e) =>
+      e.deny_only !== true &&
+      (listA.has(e.requirement_id) || TCB_ALLOWED.includes(e.catalogue_operation_id))
   );
   const ids = new Set(chosen.map((e) => e.catalogue_operation_id));
   for (const e of chosen)

@@ -69,10 +69,19 @@ const COMPILED_BINDINGS = 3239;
 // refuse the cohort route.
 // First-school activation types two existing compiled bindings (platform.tenant.activation_offers_read,
 // platform.tenant.subscription_activate): 148 -> 150, compiled total unchanged (measured 2026-12-17).
-const TYPED_CATALOGUE_BINDINGS = 150;
-/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+// CTO ruling 2026-12-18 maps five existing feature-24 bindings as withheld
+// (deny_only) entries: 150 -> 155; they stay refused (DENY_ONLY_BINDINGS).
+const TYPED_CATALOGUE_BINDINGS = 155;
+/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only; the catalogue withholds the rest. */
 const DENY_ONLY_BINDINGS = [
+  // Withheld feature-24 operations (CTO ruling 2026-12-18, INV-AUTHZ-190) are
+  // listed with the retained receipts; the list is kept in sorted order.
+  'GET /api/v1/privacy/rights-cases/:id',
   'GET /api/v1/release-control/receipts',
+  'GET /api/v1/settings/locale-policy',
+  'POST /api/v1/privacy/rights-cases',
+  'POST /api/v1/privacy/rights-cases/:id/erasure-plan',
+  'POST /api/v1/privacy/rights-cases/:id/erasure-plan/execute',
   'POST /api/v1/release-control/activations',
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',

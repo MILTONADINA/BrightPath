@@ -172,7 +172,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/alumni-contributions.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/alumni/contributions/g52-contribution-offer-receipt.test.tsx"
+      ]
     },
     "lib/api/alumni-directory.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -444,7 +446,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/alumni/contributions/OfferContributionDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/alumni/contributions/g52-contribution-offer-receipt.test.tsx"
+      ]
     },
     "pages/alumni/events/editor/EventLocationPicker.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

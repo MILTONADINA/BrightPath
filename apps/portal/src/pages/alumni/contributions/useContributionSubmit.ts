@@ -32,6 +32,18 @@ export interface ContributionSubmit<TBody> {
   reset: () => void;
 }
 
+/**
+ * A failed SAVE (INV-VERIFY-191): the shared classifier calls a 503
+ * "unavailable" so the list can show its degraded state, but after a save an
+ * uncoded or non-release 503 may follow the commit, so it is indeterminate.
+ */
+function classifySubmitFailure(error: unknown): ContributionFailure {
+  const classified = classifyContributionError(error);
+  if (classified.kind !== 'unavailable' || classified.status !== 503) return classified;
+  if (classified.code !== undefined && /^RELEASE[._]/.test(classified.code)) return classified;
+  return { ...classified, kind: 'indeterminate' };
+}
+
 export function useContributionSubmit<TBody extends object, TResult>(
   send: (body: TBody & { intent_id: string }) => Promise<TResult>,
   onSuccess: (result: TResult) => void,
@@ -59,7 +71,7 @@ export function useContributionSubmit<TBody extends object, TResult>(
         setPhase('succeeded');
         onSuccess(result);
       } catch (error: unknown) {
-        const classified = classifyContributionError(error);
+        const classified = classifySubmitFailure(error);
         setFailure(classified);
         if (classified.kind === 'indeterminate') {
           // Keep the frozen body and intent: only a same-intent replay is safe.

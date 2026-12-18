@@ -1990,6 +1990,11 @@ node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
 python_test_floor 'V1 preflight totals reporting proofs' 8 docs/release/preflight_totals.py
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-174: the K14 subset reconciliation outputs the PROFILE-R2 receipt pins
+# equal what reconcile.py derives from their current inputs (CHECK OK, no write).
+node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconciliation-freshness.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
 echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
 echo "     are useful only when the accepted value fits the destination; a"

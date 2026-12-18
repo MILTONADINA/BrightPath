@@ -920,57 +920,204 @@ describe('Communication MessagesService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('create — empty senderId', async () => {
-    try {
-      await service.create(
+  it('create — an empty senderId with no matching profile is refused before any message write', async () => {
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+    const error = await service
+      .create(
         { recipients: [], subject: 'S', body: 'B', tenant_id: '' } as any,
         '',
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({ message: 'Sender has no tenant assigned' });
+    expect(mockPrismaService.messages.create).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.message_recipients.createMany,
+    ).not.toHaveBeenCalled();
   });
 
-  it('create — null recipients', async () => {
-    try {
-      await service.create(
-        { recipients: null, subject: 'S', body: 'B', tenant_id: 't1' } as any,
-        'u1',
+  it('create stamps the sender profile tenant, never the client tenant_id, and writes no recipient rows for null recipients', async () => {
+    const result = await service.create(
+      { recipients: null, subject: 'S', body: 'B', tenant_id: 't1' } as any,
+      'u1',
+    );
+    expect(result).toEqual({ id: 'msg-3' });
+    expect(mockPrismaService.messages.create.mock.calls).toEqual([
+      [
+        {
+          data: {
+            tenant_id: 'tenant-1',
+            sender_id: 'u1',
+            subject: 'S',
+            body: 'B',
+            sent_at: expect.any(Date),
+          },
+        },
+      ],
+    ]);
+    expect(mockPrismaService.profiles.findUnique.mock.calls).toEqual([
+      [{ where: { id: 'u1' }, select: { id: true, tenant_id: true } }],
+    ]);
+    expect(
+      mockPrismaService.message_recipients.createMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('findAll without user and tenant context is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.findAll('', '', 1, 25))
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'User and tenant context are required',
+    });
+    expect(mockPrismaService.messages.findMany).not.toHaveBeenCalled();
   });
 
-  it('findAll — page 1 limit 25', async () => {
-    try {
-      await service.findAll('', '', 1, 25);
-    } catch (_) {}
-  });
-
-  it('findAll — page 2 limit 10', async () => {
-    try {
-      await service.findAll('u1', 't1', 2, 10);
-    } catch (_) {}
-  });
-
-  it('findOne — empty id', async () => {
-    try {
-      await service.findOne('', '');
-    } catch (_) {}
-  });
-
-  it('markAsRead — empty ids', async () => {
-    try {
-      await service.markAsRead('', '', '');
-    } catch (_) {}
-  });
-
-  it('delete — empty ids', async () => {
-    try {
-      await service.delete('', '', '');
-    } catch (_) {}
-  });
-
-  it('getThread — empty id', async () => {
-    try {
-      await service.getThread('', '');
-    } catch (_) {}
+  it('findAll page 2 limit 10 reads only messages the caller received in the tenant', async () => {
+    const result = await service.findAll('u1', 't1', 2, 10);
+    expect(result).toEqual({
+      data: [],
+      meta: { total: 3, page: 2, limit: 10, hasMore: false },
+    });
+    expect(mockPrismaService.messages.findMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            tenant_id: 't1',
+            AND: [{}],
+            message_recipients: {
+              some: { recipient_id: 'u1', deleted_at: null },
+            },
+          },
+          select: { sender_id: true },
+          distinct: ['sender_id'],
+          take: 1001,
+        },
+      ],
+      [
+        {
+          where: {
+            AND: [
+              {
+                tenant_id: 't1',
+                users: { tenant_id: 't1' },
+                message_recipients: {
+                  some: {
+                    recipient_id: 'u1',
+                    tenant_id: 't1',
+                    deleted_at: null,
+                    archived_at: null,
+                  },
+                },
+              },
+              {},
+              {
+                sender_id: { notIn: [] },
+                message_recipients: {
+                  some: { deleted_at: null, recipient_id: { notIn: [] } },
+                },
+              },
+            ],
+          },
+          skip: 10,
+          take: 10,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          include: {
+            users: {
+              select: {
+                id: true,
+                tenant_id: true,
+                first_name: true,
+                last_name: true,
+                avatar_url: true,
+              },
+            },
+            message_recipients: {
+              where: {
+                tenant_id: 't1',
+                deleted_at: null,
+                recipient_id: 'u1',
+                users: { tenant_id: 't1' },
+                archived_at: null,
+              },
+              include: {
+                users: {
+                  select: {
+                    id: true,
+                    tenant_id: true,
+                    first_name: true,
+                    last_name: true,
+                    avatar_url: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    ]);
+    expect(mockPrismaService.messages.count.mock.calls).toEqual([
+      [
+        {
+          where: {
+            AND: [
+              {
+                tenant_id: 't1',
+                users: { tenant_id: 't1' },
+                message_recipients: {
+                  some: {
+                    recipient_id: 'u1',
+                    tenant_id: 't1',
+                    deleted_at: null,
+                    archived_at: null,
+                  },
+                },
+              },
+              {},
+              {
+                sender_id: { notIn: [] },
+                message_recipients: {
+                  some: { deleted_at: null, recipient_id: { notIn: [] } },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+    expect(mockPrismaService.message_recipients.findMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            tenant_id: 't1',
+            deleted_at: null,
+            messages: { tenant_id: 't1', sender_id: 'u1', AND: [{}] },
+          },
+          select: { recipient_id: true },
+          distinct: ['recipient_id'],
+          take: 1001,
+        },
+      ],
+    ]);
+    expect(mockPrismaService.comm_user_blocks.findMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            tenant_id: 't1',
+            state: 'active',
+            OR: [{ blocker_id: 'u1' }, { blockee_id: 'u1' }],
+          },
+          select: { blocker_id: true, blockee_id: true },
+          take: 1001,
+        },
+      ],
+    ]);
   });
 });

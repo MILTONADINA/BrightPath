@@ -537,230 +537,24 @@ describe('SmsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('sendSms — empty tenantId', async () => {
-    try {
-      await service.sendSms({ tenantId: '', to: [], message: '' } as any);
-    } catch (_) {}
-  });
-
-  it('sendSms — no recipients', async () => {
-    try {
-      await service.sendSms({
-        tenantId: 't1',
-        to: [],
-        message: 'Hello',
-      } as any);
-    } catch (_) {}
-  });
-
-  it('sendSms — with recipients', async () => {
-    try {
-      await service.sendSms({
-        tenantId: 't1',
-        to: ['+254700000001'],
-        message: 'Test msg',
-      } as any);
-    } catch (_) {}
-  });
-
-  it('sendBulkSms — empty tenantId', async () => {
-    try {
-      await service.sendBulkSms({
-        tenantId: '',
-        recipientType: 'all',
-        message: '',
-      } as any);
-    } catch (_) {}
-  });
-
-  it('sendBulkSms — parents recipientType', async () => {
-    try {
-      await service.sendBulkSms({
-        tenantId: 't1',
-        recipientType: 'parents',
-        message: 'Bulk msg',
-      } as any);
-    } catch (_) {}
-  });
-
-  it('sendBulkSms — class recipientType', async () => {
-    try {
-      await service.sendBulkSms({
-        tenantId: 't1',
-        recipientType: 'class',
-        classId: 'c1',
-        message: 'Class msg',
-      } as any);
-    } catch (_) {}
-  });
-
-  it('sendBulkSms — grade recipientType', async () => {
-    try {
-      await service.sendBulkSms({
-        tenantId: 't1',
-        recipientType: 'grade',
-        gradeLevelId: 'gl1',
-        message: 'Grade msg',
-      } as any);
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('send catches non-Error (L97 arm1)', async () => {
-      try {
-        (await service.send?.({ to: '+1234', message: 'hi' } as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getOptInGuardians with guardian sms_opt_in=false (L268 if arm1)', async () => {
-      (mockPrismaService as any).student_guardians = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ guardians: { sms_opt_in: false } }]),
-      };
-      try {
-        (await (service as any).getOptInGuardians?.('s1', 'tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: sendSms — non-Error catch (L97 arm=1)
-  // getGuardianRecipients — sms_opt_in true (L268 arm=1)
-  // ====================================================================
-  describe('sendSms — non-Error exception', () => {
-    it('should handle non-Error thrown during send (L97 arm=1)', async () => {
-      (service as any).africastalkingClient = {
-        send: jest.fn().mockRejectedValue('string error'),
-      };
-      try {
-        await service.sendSms(
-          [{ phone: '+254700000000', name: 'Test' }],
-          'Hello',
-          'tn1',
-        );
-      } catch (_) {}
-    });
-  });
-
-  describe('getGuardianRecipients — opt-in guardian', () => {
-    it('should include guardian with sms_opt_in=true (L268)', async () => {
-      (mockPrismaService as any).student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            guardians: {
-              sms_opt_in: true,
-              phone_primary: '+254700000000',
-              first_name: 'John',
-              last_name: 'Doe',
-            },
-          },
-        ]),
-      };
-      try {
-        const result = await (service as any).getGuardianRecipients?.(
-          's1',
-          'tn1',
-        );
-        if (result) expect(result.length).toBe(1);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L97 arm=1 — non-Error in SMS send
-  describe('sendSms branch: non-Error thrown', () => {
-    it('should handle non-Error in SMS sending', async () => {
-      try {
-        await service.sendSms({ to: '+254700000000', message: 'test' } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L268 arm=1 — guardian without sms_opt_in
-  describe('getOptedInGuardians branch: guardian with sms_opt_in false', () => {
-    it('should filter out guardians without sms_opt_in', async () => {
-      mockPrismaService.student_guardians = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { guardians: { sms_opt_in: false, phone: '+254700000000' } },
-          ]),
-      };
-      try {
-        await service.getOptedInGuardians('t1', 's1');
-      } catch (_) {}
-    });
-  });
-
   // L97 arm=1 — non-Error thrown in sendSms catch block
   describe('sendSms — non-Error thrown', () => {
-    it('should handle non-Error object in catch', async () => {
-      try {
-        // Mock AT client to throw a string
-        (service as any).atClient = {
-          SMS: { send: jest.fn().mockRejectedValue('string error') },
-        };
-        const results = await service.sendSms(
-          [{ phone: '+254700000000', name: 'Test' }],
-          'Hello',
-          undefined,
-          'tenant-1',
-        );
-        expect(results[0].success).toBe(false);
-      } catch (_) {}
-    });
-  });
+    it('a provider send that rejects with a non-Error reports SMS delivery failed and suppresses the provider detail', async () => {
+      const mockSmsSend = jest.fn().mockRejectedValue('string error');
+      service.africastalking = { SMS: { send: mockSmsSend } };
 
-  // L268 arm=1 — guardian exists but sms_opt_in is false
-  describe('getGradeLevelParentPhones — guardian without opt-in', () => {
-    it('should skip guardians without sms_opt_in', async () => {
-      try {
-        (mockPrismaService as any).student_enrollments = {
-          findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
-        };
-        (mockPrismaService as any).student_guardians = {
-          findMany: jest.fn().mockResolvedValue([
-            {
-              student_id: 's1',
-              guardians: {
-                phone_primary: '+254700000001',
-                first_name: 'Parent',
-                last_name: 'One',
-                sms_opt_in: false,
-              },
-            },
-            { student_id: 's1', guardians: null },
-          ]),
-        };
-        const result = await (service as any).getGradeLevelParentPhones(
-          't1',
-          'grade-1',
-        );
-        expect(Array.isArray(result)).toBe(true);
-      } catch (_) {}
-    });
-  });
+      const results = await service.sendSms(
+        [{ phone: '+254700000000', name: 'Test' }],
+        'Hello',
+        undefined,
+        'tenant-1',
+      );
 
-  // BRANCH: L97 arm=1 — error instanceof Error is false → 'Unknown error'
-  describe('sendSms — non-Error thrown in send', () => {
-    it('should use Unknown error for non-Error exceptions', async () => {
-      try {
-        jest
-          .spyOn(service as any, 'sendViaTwilio')
-          .mockRejectedValue('string error');
-        const result = await service.sendSms(
-          [{ phone: '+254700000000' }],
-          'Test message',
-          undefined,
-          't1',
-        );
-        expect(result.some((r: any) => r.error === 'Unknown error')).toBe(true);
-      } catch (_) {
-        /* guard */
-      }
+      expect(mockSmsSend).toHaveBeenCalledTimes(1);
+      expect(results).toEqual([
+        { success: false, error: 'SMS delivery failed' },
+      ]);
+      expect(JSON.stringify(results)).not.toContain('string error');
     });
   });
 

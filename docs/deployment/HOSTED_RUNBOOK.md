@@ -107,9 +107,9 @@ folder and `bp-job-p-c4f1`. `mkdir` refuses an existing folder: a rehearsal from
 zero first tears down the previous run (step 16) and moves its folder to the
 Trash. Put the source clone at `$RUN/repo`. On Docker Desktop for macOS, a file
 bind of a freshly created folder can fail with `stat ...: operation not
-permitted` until the folder has been mounted once; mounting the directory
-read-only in a throwaway container first is an environment step, not a product
-failure.
+permitted` until the folder has been mounted once; the `core` action (step 4)
+performs that read-only priming mount itself before starting anything. It is an
+environment step, not a product failure.
 
 Using a file editor or the agent file tool, save Appendix A verbatim as
 `$RUN/rehearsal.mjs` (not in the repository). Then:
@@ -219,8 +219,11 @@ uninterpolated JSON template.
 node "$RUN/rehearsal.mjs" "$RUN" core
 ```
 
-Expected: five services healthy and `REHEARSAL_COMMAND action=core exit_code=0`.
-This creates only this project's database/Auth/REST/Storage/gateway. It does not
+Expected: `MOUNT_PRIME ok=true` and `REHEARSAL_COMMAND action=mount-prime exit_code=0`
+(the action first mounts `$RUN` and the source clone read-only in a throwaway,
+network-less container of the built image, the Docker Desktop environment step
+of step 2), then five services healthy and `REHEARSAL_COMMAND action=core exit_code=0`.
+`core` therefore runs after `build`. This creates only this project's database/Auth/REST/Storage/gateway. It does not
 start the shared local-stack CLI. Provider startup owns its auth/storage
 schemas; application migrations remain step 5. On timeout retain the exact
 unhealthy service line, rerun once after an interrupted command, then diagnose
@@ -1261,10 +1264,15 @@ directory for owner disposal; never copy secrets or practice receipts into the
 repository. The helper compares the two protected projects' running container
 names with the before snapshot and prints
 `REHEARSAL_PROTECTED_PROJECTS unchanged=true` only on an exact match. It never
-inspects or changes those containers.
+inspects or changes those containers. It also prints
+`REHEARSAL_PROTECTED_CHANGE added=<names|none> removed=<names|none>` for the
+protected projects and
+`REHEARSAL_OTHER_PROJECTS_CHANGE added=… removed=… verdict=not-judged` for every
+other project except this one (`snapshot-absent` for a run initialized before
+`containers-before.json` existed). Only the protected names decide `unchanged`.
 
 If this returns `unchanged=false`, retain both name snapshots and report the
-added/removed protected names. Concurrent jobs can change that comparison; the
+added/removed protected names from `REHEARSAL_PROTECTED_CHANGE`. Concurrent jobs can change that comparison; the
 comparison alone cannot establish who changed them. Never stop, recreate or
 otherwise repair a protected project to make the assertion pass. Own resources
 may still be proved absent, but protected-project invariance is NOT VERIFIED.
@@ -1459,14 +1467,27 @@ SELECT 'REHEARSAL_BOOT_STATE ' || json_build_object(
   'generation', (SELECT generation FROM public.release_authority_fences WHERE target_key = 'self-hosted:${project}:practice-${project}')
 );`
   );
+const protectedPrefixes = ['bp-v1-20261120-', 'bp-v1b-20261127-'];
+const containerNames = (text) => text.trim().split('\n').filter(Boolean).sort();
 const protectedNames = (text) =>
-  text
-    .trim()
-    .split('\n')
-    .filter(
-      (n) => n.startsWith('bp-v1-20261120-') || n.startsWith('bp-v1b-20261127-')
-    )
-    .sort();
+  containerNames(text).filter((n) => protectedPrefixes.some((p) => n.startsWith(p)));
+// Teardown comparison. Only the named protected projects decide `unchanged`;
+// every other project's added/removed names are reported, never judged.
+function teardownComparison(beforeAll, afterAll, protectedBefore, ownProject, prefixes) {
+  const diff = (a, b) => a.filter((n) => !b.includes(n));
+  const isProtected = (n) => prefixes.some((p) => n.startsWith(p));
+  const isOther = (n) => !isProtected(n) && !n.startsWith(ownProject + '-');
+  const protectedAfter = afterAll.filter(isProtected);
+  const result = {
+    protectedAdded: diff(protectedAfter, protectedBefore),
+    protectedRemoved: diff(protectedBefore, protectedAfter),
+    otherAdded: beforeAll ? diff(afterAll.filter(isOther), beforeAll) : null,
+    otherRemoved: beforeAll ? diff(beforeAll.filter(isOther), afterAll) : null,
+  };
+  result.unchanged =
+    result.protectedAdded.length === 0 && result.protectedRemoved.length === 0;
+  return result;
+} // end teardownComparison
 const occupiedPorts = new Set();
 async function freePort() {
   const s = createServer();
@@ -1492,6 +1513,7 @@ if (action === 'init') {
   ]);
   if (before.code) process.exit(before.code);
   put('protected-before.json', protectedNames(before.output));
+  put('containers-before.json', containerNames(before.output));
   const ports = cmd('ports-before', 'docker', ['ps', '--format', '{{.Ports}}']);
   if (ports.code) process.exit(ports.code);
   for (const m of ports.output.matchAll(/:(\d+)->/g))
@@ -1750,6 +1772,26 @@ if (action === 'init') {
       'deploy/selfhost/provider-edge',
     ]).code;
 } else if (action === 'core') {
+  // Docker Desktop for macOS: a file bind from a freshly created folder fails
+  // with `stat ...: operation not permitted` until that folder has been
+  // mounted once (step 2). Prime the run folder and the source clone read-only
+  // in a throwaway, network-less container of the built image, then start.
+  const prime = cmd('mount-prime', 'docker', [
+    'run',
+    '--rm',
+    '--no-healthcheck',
+    '--network',
+    'none',
+    '-v',
+    `${run}:/prime/run:ro`,
+    '-v',
+    `${repo}:/prime/repo:ro`,
+    `${project}:candidate`,
+    'node',
+    '-e',
+    "const ok=require('fs').existsSync('/prime/repo/deploy/selfhost/volumes/db/bp-selfhost-init.sql');console.log('MOUNT_PRIME ok='+ok);process.exitCode=ok?0:1;",
+  ]);
+  if (prime.code) process.exit(prime.code);
   process.exitCode = dc('core', [
     'up',
     '-d',
@@ -2387,9 +2429,12 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     }
   }
 } else if (action === 'root') {
+  // The signer serves no HTTP: the image's backend HEALTHCHECK would mark it
+  // unhealthy forever, so every non-HTTP role disables it.
   process.exitCode = cmd(action, 'docker', [
     'run',
     '-d',
+    '--no-healthcheck',
     '--name',
     `${project}-practice-signer`,
     '--rm',
@@ -2433,6 +2478,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
   const allowlist = cmd('build-allowlist', 'docker', [
     'run',
     '--rm',
+    '--no-healthcheck',
     '--network',
     'none',
     '--user',
@@ -2624,12 +2670,25 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '--format',
     '{{.Names}}',
   ]);
-  const unchanged =
-    !after.code &&
-    JSON.stringify(protectedNames(after.output)) ===
-      JSON.stringify(
-        JSON.parse(readFileSync(join(run, 'protected-before.json'), 'utf8'))
-      );
+  const allBefore = existsSync(join(run, 'containers-before.json'))
+    ? JSON.parse(readFileSync(join(run, 'containers-before.json'), 'utf8'))
+    : null;
+  const compared = teardownComparison(
+    allBefore,
+    after.code ? [] : containerNames(after.output),
+    JSON.parse(readFileSync(join(run, 'protected-before.json'), 'utf8')),
+    project,
+    protectedPrefixes
+  );
+  const list = (names) =>
+    names === null ? 'snapshot-absent' : names.join(',') || 'none';
+  console.log(
+    `REHEARSAL_PROTECTED_CHANGE added=${list(compared.protectedAdded)} removed=${list(compared.protectedRemoved)}`
+  );
+  console.log(
+    `REHEARSAL_OTHER_PROJECTS_CHANGE added=${list(compared.otherAdded)} removed=${list(compared.otherRemoved)} verdict=not-judged`
+  );
+  const unchanged = !after.code && compared.unchanged;
   console.log(`REHEARSAL_PROTECTED_PROJECTS unchanged=${unchanged}`);
   if (!unchanged) process.exitCode = 1;
 } else throw new Error('REHEARSAL_ACTION_REFUSED');

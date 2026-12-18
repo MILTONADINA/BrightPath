@@ -185,9 +185,12 @@ their modes too. Do not mount or publish that directory to another container.
 
 The step-7 root invocation (from an authorized fresh external run folder) is:
 
-    docker run -d --name "${project}-practice-signer" --rm --network none --user root -v "$repo/deploy/selfhost/practice:/gen:ro" -v "$run:/out" -v "$repo/backend/scripts:/scripts:ro" "${project}:candidate" node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance "$project" --environment "practice-${project}" --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs
+    docker run -d --no-healthcheck --name "${project}-practice-signer" --rm --network none --user root -v "$repo/deploy/selfhost/practice:/gen:ro" -v "$run:/out" -v "$repo/backend/scripts:/scripts:ro" "${project}:candidate" node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance "$project" --environment "practice-${project}" --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs
 
 No private key file is written or read, including on the school subcommand.
+`--no-healthcheck`: the signer serves no HTTP, so the candidate image's backend
+HEALTHCHECK (`backend/Dockerfile.selfhost`) would otherwise mark it unhealthy
+while it works; every non-HTTP role of that image disables it.
 
 Order: preflight -> publication -> provision -> root school signing ->
 admit-profile -> change-cohort -> SCHOOL DISABLED -> STAGED -> invitation,

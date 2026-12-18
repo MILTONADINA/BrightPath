@@ -2460,6 +2460,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
     deploy/selfhost/tests/practice-school.test.mjs) ;; # INV-SEC-265 post-provision SCHOOL signing, floor below
+    deploy/selfhost/tests/practice-runbook-commands.test.mjs) ;; # INV-VERIFY-086 runbook/README practice commands match their code, floor below
     deploy/selfhost/tests/first-school-smoke.test.mjs) ;; # INV-VERIFY-086 first-school runbook smoke client, floor below
     deploy/selfhost/tests/first-school-handoff.test.mjs) ;; # INV-VERIFY-086 step-14 TLS handoff and ledger, floor below
     deploy/selfhost/tests/custodian-run.test.mjs) ;; # INV-SEC-266 memory-only custodian, floor below
@@ -2502,6 +2503,8 @@ node_test_floor 'first-school runbook smoke client: exact refusals, readback, no
 node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP14 ledger (INV-VERIFY-086)' deploy/selfhost/tests/first-school-handoff.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'restore drill container prefix stays inside the caller project (INV-VERIFY-086)' deploy/selfhost/tests/restore-drill-prefix.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice runbook and README commands match their code (INV-VERIFY-086)' deploy/selfhost/tests/practice-runbook-commands.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 15
 [ $? -ne 0 ] && fail=1

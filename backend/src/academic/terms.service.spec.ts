@@ -584,12 +584,4 @@ describe('TermsService', () => {
       );
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('update — branch edge cases', async () => {
-    try {
-      await service.update();
-    } catch (_) {}
-  });
 });

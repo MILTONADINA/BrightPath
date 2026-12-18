@@ -1230,14 +1230,6 @@ describe('ClassesService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStudentCount — branch edge cases', async () => {
-    try {
-      await service.getStudentCount();
-    } catch (_) {}
-  });
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getStudentCount returns 0 for an empty class', async () => {

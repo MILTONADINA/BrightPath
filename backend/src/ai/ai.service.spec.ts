@@ -721,12 +721,4 @@ describe('AiService', () => {
       expect(result.instructions).toContain('Cells');
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getSettings — branch edge cases', async () => {
-    try {
-      await service.getSettings();
-    } catch (_) {}
-  });
 });

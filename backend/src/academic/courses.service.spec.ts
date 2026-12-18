@@ -575,12 +575,4 @@ describe('CoursesService', () => {
       );
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
-  });
 });

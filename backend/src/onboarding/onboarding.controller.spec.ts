@@ -110,10 +110,6 @@ describe('OnboardingController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('GET endpoints', () => {
     it('should get incomplete state', async () => {
       service.getIncompleteState.mockResolvedValue({ step: 2 });
@@ -266,12 +262,6 @@ describe('OnboardingController', () => {
       service.getOnboardingState.mockResolvedValue({ step: 3 });
       const result = await controller.getOnboardingStatus(user);
       expect(result).toEqual({ step: 3 });
-    });
-  });
-
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(controller).toBeDefined();
     });
   });
 

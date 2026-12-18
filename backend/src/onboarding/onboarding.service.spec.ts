@@ -120,10 +120,6 @@ describe('OnboardingService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createInvitation', () => {
     it('issues a fixed 72-hour expiry and persists only the token digest', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));

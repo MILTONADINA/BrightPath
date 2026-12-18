@@ -29,10 +29,6 @@ describe('InvitationsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('list forwards tenant, status filter and the authenticated actor', () => {
     service.list.mockReturnValue([]);
     const req = { user: { tenant_id: 't-1', sub: 'u-1' } } as never;

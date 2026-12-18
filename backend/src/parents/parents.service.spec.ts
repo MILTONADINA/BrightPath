@@ -76,10 +76,6 @@ describe('ParentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getParentChildren', () => {
     it('should return mapped children for a parent', async () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([

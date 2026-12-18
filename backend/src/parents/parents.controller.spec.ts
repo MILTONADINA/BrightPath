@@ -61,10 +61,6 @@ describe('ParentsController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getChildren', () => {
     it('should call parentsService.getParentChildren after access validation', async () => {
       mockParentsService.getParentChildren.mockResolvedValue([

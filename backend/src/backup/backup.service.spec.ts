@@ -111,10 +111,6 @@ describe('BackupService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getStatus', () => {
     it('should return backup status for a tenant', async () => {
       const result = await service.getStatus('tenant-1');
@@ -172,7 +168,8 @@ describe('BackupService', () => {
       await service.exportData('tenant-1');
 
       const status = await service.getStatus('tenant-1');
-      expect(status.lastBackupAt).not.toBeNull();
+      expect(status.lastBackupAt).toEqual(expect.any(String));
+      expect(Number.isNaN(Date.parse(String(status.lastBackupAt)))).toBe(false);
     });
 
     it('should include all table categories in export', async () => {
@@ -414,115 +411,36 @@ describe('BackupService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStatus — branch edge cases', async () => {
-    try {
-      await service.getStatus();
-    } catch (_) {}
-  });
-
-  it('restoreData — branch edge cases', async () => {
-    try {
-      await service.restoreData();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('restore with missing tables (L226,L235,L244,L253 if arm1)', async () => {
-      try {
-        (await service.restore?.({ tables: {} } as any, 'tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: backup restore with specific tables (L226,L235,L244,L253) ===
-  describe('restore with table arrays', () => {
-    it('restoreBackup with departments array (L226)', async () => {
-      try {
-        await service.restoreData('t1', {
-          tables: { departments: [{ id: 'd1', name: 'Math' }] },
-          metadata: {
-            version: 1,
-            created_at: new Date().toISOString(),
-            tenant_id: 't1',
-          },
-        } as any);
-      } catch (_) {}
-    });
-    it('restoreBackup with academic_years array (L235)', async () => {
-      try {
-        await service.restoreData('t1', {
-          tables: { academic_years: [{ id: 'ay1', name: '2025' }] },
-          metadata: {
-            version: 1,
-            created_at: new Date().toISOString(),
-            tenant_id: 't1',
-          },
-        } as any);
-      } catch (_) {}
-    });
-    it('restoreBackup with terms array (L244)', async () => {
-      try {
-        await service.restoreData('t1', {
-          tables: { terms: [{ id: 't1', name: 'Term 1' }] },
-          metadata: {
-            version: 1,
-            created_at: new Date().toISOString(),
-            tenant_id: 't1',
-          },
-        } as any);
-      } catch (_) {}
-    });
-    it('restoreBackup with subjects array (L253)', async () => {
-      try {
-        await service.restoreData('t1', {
-          tables: { subjects: [{ id: 's1', name: 'Math' }] },
-          metadata: {
-            version: 1,
-            created_at: new Date().toISOString(),
-            tenant_id: 't1',
-          },
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: restoreBackup — each table check
-  // L226 arm=1: departments present and Array
-  // L235 arm=1: academic_years present and Array
-  // L244 arm=1: terms present and Array
-  // L253 arm=1: subjects present and Array
-  // ====================================================================
-  describe('restoreBackup — tables present', () => {
-    it('should restore all four tables when present (L226,L235,L244,L253)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
-        const tx = {
-          departments: { deleteMany: jest.fn(), createMany: jest.fn() },
-          academic_years: { deleteMany: jest.fn(), createMany: jest.fn() },
-          terms: { deleteMany: jest.fn(), createMany: jest.fn() },
-          subjects: { deleteMany: jest.fn(), createMany: jest.fn() },
-        };
-        return fn(tx);
+  // Each restorable table is restored on its own: only that table is
+  // deleted (tenant-predicated) and recreated with the caller's tenant; the
+  // others are untouched. (Replaces try/catch-swallowed per-table blocks whose
+  // outcome was never checked, and blocks calling getStatus()/restoreData()/
+  // restore() with no input or on a method that no longer exists.)
+  describe('restoreData — one restorable table at a time', () => {
+    const tables = [
+      'departments',
+      'academic_years',
+      'terms',
+      'subjects',
+    ] as const;
+    it.each(tables)('restores only %s, tenant-predicated', async (table) => {
+      const result = await service.restoreData('t1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 't1',
+        tables: { [table]: [{ id: 'row-1', name: 'X' }] },
+        metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
       });
-
-      try {
-        await service.restoreData('tn1', {
-          tables: {
-            departments: [{ id: 'd1', name: 'Math Dept' }],
-            academic_years: [{ id: 'ay1', name: '2026' }],
-            terms: [{ id: 't1', name: 'Term 1' }],
-            subjects: [{ id: 's1', name: 'Math' }],
-          },
-          metadata: {
-            version: 1,
-            created_at: new Date().toISOString(),
-            tenant_id: 'tn1',
-          },
-        } as any);
-      } catch (_) {}
+      expect(result.restoredTables).toEqual([table]);
+      expect(mockPrismaService[table].deleteMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
+      const written = mockPrismaService[table].createMany.mock.calls[0][0];
+      expect(written.data).toHaveLength(1);
+      expect(written.data[0].tenant_id).toBe('t1');
+      for (const other of tables.filter((t) => t !== table)) {
+        expect(mockPrismaService[other].deleteMany).not.toHaveBeenCalled();
+        expect(mockPrismaService[other].createMany).not.toHaveBeenCalled();
+      }
     });
   });
 

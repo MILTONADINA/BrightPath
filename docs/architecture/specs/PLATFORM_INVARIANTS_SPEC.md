@@ -19344,3 +19344,98 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-SEC-274 — A factor replacement MUST decide ownership and step-up before it reveals provider support, and never answer 5xx for a disabled path
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** `POST /api/v1/auth/web-session/mfa/replace` and the verify of a
+pending replacement binding (`MfaCeremony.replace` / `MfaCeremony.verify` in
+`backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts`).
+
+**Normative:** A replace request MUST first resolve the factor reference among
+the caller's own ACTIVE bindings (any other reference, including another
+account's, is 409 AUTH.MFA.FACTOR_NOT_PENDING) and then require a live
+FACTOR_CHANGE elevation of the exact session (403 AUTH.ELEVATION.REQUIRED).
+Only a caller who passes both may learn how replacement is provisioned. While
+the provider adapter that owns assurance cannot remove the old provider factor
+and revoke every session atomically, replacement MUST answer the registered
+disabled refusal (404 RELEASE.OPERATION.DISABLED) and start no provider
+enrolment and no pending binding; it MUST NOT answer 503 or any other 5xx for
+this designed state, and a pending replacement binding MUST be refused the
+same way at verify. The portal MUST read that refusal as "not available".
+
+**Falsified by:** a foreign factor reference or a caller without step-up
+receiving anything but 409/403; a replace answering 5xx with the
+assurance-owning provider; a provider enrolment or pending binding created on
+that path; or the portal reading the refusal as degraded or retryable.
+
+**Why:** The replace route answered 503 AUTH.CEREMONY.UNAVAILABLE to every
+caller before any ownership or step-up check, so a probe for another account's
+factor reference and a legitimate administrator saw the same "outage", and
+availability monitoring counted a designed refusal as a server fault.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts`
+and `apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`.
+
+### INV-SEC-275 — Native-app MFA routes MUST refuse the portal session channel with one 403 code
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** every route of `MfaCeremonyController` (`/api/v1/auth/mfa/*`,
+`backend/src/auth-ceremonies/mfa-ceremony.controller.ts`).
+
+**Normative:** Every `auth/mfa/*` route MUST declare the BEARER channel only
+(`@CredentialChannels('BEARER')`), so a request presenting the portal session
+cookie is refused by the global credential-channel guard with 403
+AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED before the release gate, the Bearer guard,
+the reauth guard, any handler or any provider call. A handler-level copy of the
+refusal MUST use the same code. A Bearer request MUST still reach the route's
+own guards. Portal clients MUST read the refusal as "not available" and offer
+the web-session ceremony instead.
+
+**Falsified by:** any `auth/mfa/*` route evaluating or acting on a portal
+session; a portal-cookie request answered with any status other than 403 or
+any code other than AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED; or a Bearer request
+refused by the channel guard.
+
+**Why:** The older native MFA routes evaluated a portal session cookie instead
+of refusing the channel (only challenge refused it, with an uncoded 403), so
+portal callers fell into reauth and elevation answers on routes that can
+never serve them.
+
+**Enforced by:** `backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts`,
+`backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts` and
+`apps/portal/src/components/auth-ceremonies/mfa/mfa-error-map.test.ts`.
+
+### INV-SEC-276 — Step-up MUST be evaluated only for a caller that release admission and authorization allow
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** the purpose-bound elevation stage for routes mapped in
+`ELEVATION_PURPOSE_ROUTES` (`PurposeElevationGuard`'s decision) and its
+registration in `backend/src/app.module.ts`.
+
+**Normative:** The global elevation decision MUST run after every guard
+(global release admission, channel, throttling, subscription, password, MFA,
+authority generation and lifecycle guards, and every controller and route
+guard, including route release gates, RolesGuard and capability guards) and
+before every other application interceptor, pipe and handler. It is the
+`PurposeElevationInterceptor` registered directly after the BFF response fence
+and MUST NOT be registered as a global guard. The decision itself MUST be
+unchanged: for every route, principal and state the set of admitted requests
+is identical to the guard-first order; only the refusal shown to a caller that
+release or authorization refuses changes, and that caller MUST NOT be told
+AUTH.ELEVATION.REQUIRED. No idempotency key may be reserved before the stage.
+
+**Falsified by:** a cell of the before/after HTTP matrix admitted after but
+not before (or the reverse); a release-refused or authorization-refused caller
+answered AUTH.ELEVATION.REQUIRED; or the stage registered as an APP_GUARD or
+behind any other application interceptor.
+
+**Why:** The global step-up guard ran before route release gates and
+capability checks, so a caller was told AUTH.ELEVATION.REQUIRED on routes it
+could never use, and a disabled route revealed which ceremony it needed.
+
+**Enforced by:** `backend/src/auth/web-credentials/step-up-after-authorization.INV-SEC-276.http.spec.ts`
+and `backend/src/app.module.spec.ts`.

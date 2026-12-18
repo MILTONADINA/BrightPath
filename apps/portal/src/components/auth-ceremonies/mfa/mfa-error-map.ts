@@ -28,6 +28,9 @@ const BY_CODE: Record<string, MfaErrorKind> = {
   'AUTH.MFA.FALLBACK_DENIED': 'no-weaker-fallback',
   'AUTH.MFA.LAST_FACTOR': 'last-factor',
   'RELEASE.OPERATION.DISABLED': 'disabled',
+  // INV-SEC-275: the native /auth/mfa/* routes refuse the portal session
+  // channel; for this surface the operation is not available.
+  'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED': 'disabled',
   RELEASE_AUTHORITY_UNAVAILABLE: 'disabled',
   'RELEASE.AUTHORITY.UNAVAILABLE': 'disabled',
   NOT_FOUND: 'disabled',

@@ -117,13 +117,46 @@ describe('MfaCeremony provider-assurance adapters', () => {
     },
   );
 
-  it('refuses a factor replacement when the provider owns assurance, before reading bindings', async () => {
-    const t = build({ assure: true });
+  describe('INV-SEC-274 replacement with the provider owning assurance', () => {
+    const own = () => [row({ id: 'a1', status: 'ACTIVE' })];
 
-    await expect(codeOf(t.svc.replace(ctx(), 'a1', 'i'))).resolves.toBe(
-      ErrorCode.AUTH_CEREMONY_UNAVAILABLE,
-    );
-    expect(t.bindings.active).not.toHaveBeenCalled();
+    it("refuses another account's factor reference with 409 before any step-up or provider work", async () => {
+      const t = build({ assure: true });
+      t.bindings.active.mockResolvedValue(own());
+
+      await expect(
+        codeOf(t.svc.replace(ctx(), 'foreign-ref', 'i')),
+      ).resolves.toBe(ErrorCode.AUTH_MFA_FACTOR_NOT_PENDING);
+      expect(t.bindings.active).toHaveBeenCalledWith('u1');
+      expect(t.elevations.decide).not.toHaveBeenCalled();
+      expect(t.provider.enrollTotp).not.toHaveBeenCalled();
+    });
+
+    it('refuses an owned factor without FACTOR_CHANGE step-up with 403', async () => {
+      const t = build({ assure: true });
+      t.bindings.active.mockResolvedValue(own());
+      t.elevations.decide.mockResolvedValue({ elevated: false });
+
+      await expect(codeOf(t.svc.replace(ctx(), 'a1', 'i'))).resolves.toBe(
+        ErrorCode.AUTH_ELEVATION_REQUIRED,
+      );
+      expect(t.elevations.decide).toHaveBeenCalledWith(
+        expect.objectContaining({ purpose: 'FACTOR_CHANGE' }),
+        NOW,
+      );
+      expect(t.provider.enrollTotp).not.toHaveBeenCalled();
+    });
+
+    it('with step-up answers the registered disabled refusal (404), never a 5xx, and starts nothing', async () => {
+      const t = build({ assure: true });
+      t.bindings.active.mockResolvedValue(own());
+
+      await expect(codeOf(t.svc.replace(ctx(), 'a1', 'i'))).resolves.toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+      );
+      expect(t.provider.enrollTotp).not.toHaveBeenCalled();
+      expect(t.bindings.createPending).not.toHaveBeenCalled();
+    });
   });
 
   it('verifies a first factor through provider assurance, activating inside the proof', async () => {
@@ -146,12 +179,12 @@ describe('MfaCeremony provider-assurance adapters', () => {
     );
   });
 
-  it('refuses to verify a replacement binding when the provider owns assurance', async () => {
+  it('refuses to verify a replacement binding when the provider owns assurance (disabled, never 5xx)', async () => {
     const t = build({ assure: true });
     t.bindings.find.mockResolvedValue(row({ replacesBindingId: 'old' }));
 
     await expect(codeOf(t.svc.verify(ctx(), 'b1', '123456'))).resolves.toBe(
-      ErrorCode.AUTH_CEREMONY_UNAVAILABLE,
+      ErrorCode.RELEASE_OPERATION_DISABLED,
     );
     expect(t.budget.reserve).not.toHaveBeenCalled();
   });

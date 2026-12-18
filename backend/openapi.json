@@ -21564,6 +21564,9 @@
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
+          },
           "409": {
             "description": "The referenced factor is not pending, or the factor limit is reached."
           },
@@ -21640,6 +21643,9 @@
           },
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
           },
           "409": {
             "description": "The referenced factor is not pending, or the factor limit is reached."
@@ -169546,7 +169552,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169613,7 +169619,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169684,7 +169690,7 @@
             "description": "AUTH.SESSION.EXPIRED stale or revoked session"
           },
           "403": {
-            "description": "Cookie-session callers must use the web-session MFA ceremony."
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169826,7 +169832,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"

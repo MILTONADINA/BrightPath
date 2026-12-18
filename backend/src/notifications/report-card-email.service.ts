@@ -141,7 +141,7 @@ export class ReportCardEmailService {
 
       const status = result.success ? 'sent' : 'failed';
       await this.prisma.report_card_email_log.update({
-        where: { id: log.id },
+        where: { id: log.id, tenant_id: tenantId },
         data: {
           status,
           sent_at: result.success ? new Date() : null,
@@ -154,7 +154,7 @@ export class ReportCardEmailService {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       await this.prisma.report_card_email_log.update({
-        where: { id: log.id },
+        where: { id: log.id, tenant_id: tenantId },
         data: { status: 'failed', error: message, updated_at: new Date() },
       });
       throw err;

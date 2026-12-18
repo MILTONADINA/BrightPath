@@ -1004,6 +1004,12 @@ describe('AlumniService', () => {
       });
 
       expect(result.title).toBe('Updated Reunion');
+      // The write itself carries the tenant predicate (the backend bypasses RLS).
+      expect(mockPrismaService.alumni_events.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'ev-1', tenant_id: 'tenant-1' }),
+        }),
+      );
     });
 
     it('should throw NotFoundException when event to update not found', async () => {

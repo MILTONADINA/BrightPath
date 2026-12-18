@@ -424,7 +424,7 @@ echo "     INV-AUTHZ-110: the owner receipt tool's show path, signed-state and b
 node_test_floor 'owner signature receipt tool (no signature)' scripts/sign-owner-receipt.test.mjs 34
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-323: the owner-cells packet changes only the three owner cells and applies only after a verified owner-signed ACCEPT bound to the patch bytes."
-node_test_floor 'owner-cells packet (no signature)' scripts/owner-cells-packet.test.mjs 10
+node_test_floor 'owner-cells packet (no signature)' scripts/owner-cells-packet.test.mjs 11
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"

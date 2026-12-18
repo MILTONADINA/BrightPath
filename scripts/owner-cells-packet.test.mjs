@@ -113,6 +113,29 @@ test('the register changes in exactly the three owner cells, PENDING to APPLIES'
 });
 
 
+function hunkOf(patch, file) {
+  const start = patch.indexOf(`diff --git a/${file} b/${file}`);
+  assert.notEqual(start, -1, `the patch changes ${file}`);
+  const next = patch.indexOf('\ndiff --git ', start + 1);
+  return patch.slice(start, next === -1 ? undefined : next).split('\n')
+    .filter((l) => /^[-+]/.test(l) && !/^(---|\+\+\+) /.test(l));
+}
+
+test('the runtime tables re-key only the settled rows; reconcile.py trusts only the signature verifier', () => {
+  // Admission code: identity rebinds only row 10's settled cell, locale-policy only row 16; row 17 stays.
+  assert.deepEqual(hunkOf(PATCH, 'backend/src/identity/identity-requirement-gate.ts').filter((l) => !l.startsWith('+//')),
+    ['+const OWNER_SETTLED_ALL_APPLIES = cells([]);', '-    INVITATION_PENDING_005,', '+    OWNER_SETTLED_ALL_APPLIES,']);
+  const locale = hunkOf(PATCH, 'backend/src/locale-policy/locale-policy-operations.catalogue.ts').filter((l) => !l.startsWith('+//'));
+  assert.deepEqual(locale.filter((l) => /BP-[A-Z]/.test(l)),
+    ["-  'BP-ACADEMIC-LEVEL-001': ATOMIC,", "+  'BP-ACADEMIC-LEVEL-001': OWNER_SETTLED_ALL_APPLIES,"]);
+  assert.equal(locale.length, 3);
+  // The patched reconciliation accepts the receipt only through the verifier, never a Status prefix.
+  const reconcile = hunkOf(PATCH, 'docs/product/release-profiles/k14-tools/reconcile.py').join('\n');
+  assert.match(reconcile, /"owner-cells-accept\.py"\), "signed"\]/);
+  assert.match(reconcile, /assert owner_accept_verified\(\)/);
+  assert.doesNotMatch(reconcile, /\+.*Status: ACCEPTED/);
+});
+
 // ---- Fixtures: throwaway repositories and keys --------------------------------------------
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
 env.LC_ALL = 'C';

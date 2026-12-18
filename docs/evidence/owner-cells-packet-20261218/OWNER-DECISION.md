@@ -74,8 +74,12 @@ questions 1 and 2); this makes that answer a signed record.
    on the receipt's Status line, which records APPLIES for all three boxes.
    The tool makes one signed local commit and pushes nothing.
 4. Push that branch (or ask the CTO to). Engineering then runs
-   `bash docs/evidence/owner-cells-packet-20261218/apply-after-owner-decision.sh`,
-   which refuses unless your signed ACCEPT is there.
+   `bash docs/evidence/owner-cells-packet-20261218/apply-after-owner-decision.sh`.
+   It does not trust the receipt's Status line: it refuses unless the commit
+   that wrote ACCEPT carries a valid signature of your registered key and the
+   receipt's "Bound bytes" table names the exact patch, helper and register
+   bytes it would apply (`scripts/owner-cells-accept.py`). Any other bytes, or
+   a register that changed after you signed, are refused and need a new receipt.
 
 Later, when you sign PROFILE-R2, its owner block (section 9) row "Row 16
 `BP-ACADEMIC-LEVEL-001` AC-005 / AC-006" is filled as

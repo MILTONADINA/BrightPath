@@ -1,119 +1,115 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createClient } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
 
 jest.mock('@supabase/supabase-js', () => ({
-  createClient: jest.fn().mockReturnValue({ auth: {} }),
+  createClient: jest.fn(),
 }));
 
+const createClientMock = jest.mocked(createClient);
+const CLIENT_OPTIONS = {
+  auth: { autoRefreshToken: false, persistSession: false },
+};
+
+/** A ConfigService that answers only the keys given. */
+function configWith(values: Record<string, string>): ConfigService {
+  const config = new ConfigService();
+  jest
+    .spyOn(config, 'get')
+    .mockImplementation((key: string) => values[key] as never);
+  return config;
+}
+
 describe('SupabaseService', () => {
-  let service: SupabaseService;
-  let configService: ConfigService;
+  let warn: jest.SpyInstance;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        SupabaseService,
-        { provide: ConfigService, useValue: { get: jest.fn() } },
-      ],
-    }).compile();
-
-    service = module.get<SupabaseService>(SupabaseService);
-    configService = module.get<ConfigService>(ConfigService);
+  beforeEach(() => {
+    createClientMock.mockReset();
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
+  afterEach(() => jest.restoreAllMocks());
 
-  it('should initialize client on module init', () => {
-    configService.get.mockReturnValue(undefined);
-    service.onModuleInit();
-    expect(service.getClient()).toBeDefined();
-  });
-
-  it('should use SUPABASE_URL when available', () => {
-    configService.get
-      .mockReturnValueOnce('https://custom.supabase.co')
-      .mockReturnValueOnce(undefined)
-      .mockReturnValueOnce(undefined)
-      .mockReturnValueOnce('service-role-key');
-    service.onModuleInit();
-    expect(service.getClient()).toBeDefined();
-  });
-
-  it('should NOT warn when service role key is configured (line 27 falsy arm)', () => {
-    const warnSpy = jest.spyOn(service.logger, 'warn');
-    (configService.get as jest.Mock).mockImplementation((key: string) =>
-      key === 'SUPABASE_SERVICE_ROLE_KEY' ? 'sk-real-key' : undefined,
+  it('builds one non-persisting client from SUPABASE_URL and the service role key, and serves it', () => {
+    const client = { auth: {} };
+    createClientMock.mockReturnValue(client as never);
+    const service = new SupabaseService(
+      configWith({
+        SUPABASE_URL: 'https://custom.supabase.co',
+        VITE_SUPABASE_URL: 'https://ignored.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+        VITE_SUPABASE_ANON_KEY: 'anon-ignored',
+      }),
     );
+
     service.onModuleInit();
-    expect(warnSpy).not.toHaveBeenCalled();
+
+    expect(createClientMock).toHaveBeenCalledTimes(1);
+    expect(createClientMock).toHaveBeenCalledWith(
+      'https://custom.supabase.co',
+      'service-role-key',
+      CLIENT_OPTIONS,
+    );
+    expect(service.getClient()).toBe(client);
+    expect(warn).not.toHaveBeenCalled();
   });
 
-  it('should warn when service role key missing', () => {
-    const warnSpy = jest.spyOn(service.logger, 'warn');
-    configService.get.mockReturnValue(undefined);
-    service.onModuleInit();
-    expect(warnSpy).toHaveBeenCalled();
+  it('falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent', () => {
+    new SupabaseService(
+      configWith({
+        VITE_SUPABASE_URL: 'https://vite.supabase.co',
+        VITE_SUPABASE_ANON_KEY: 'anon-key',
+      }),
+    ).onModuleInit();
+
+    expect(createClientMock).toHaveBeenCalledWith(
+      'https://vite.supabase.co',
+      'anon-key',
+      CLIENT_OPTIONS,
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  it('uses SUPABASE_INTERNAL_URL for server REST calls when set', () => {
+    new SupabaseService(
+      configWith({
+        SUPABASE_URL: 'https://public.supabase.co',
+        SUPABASE_INTERNAL_URL: 'http://kong:8000',
+        SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+      }),
+    ).onModuleInit();
 
-  it('onModuleInit — branch edge cases', async () => {
-    try {
-      await service.onModuleInit();
-    } catch (_) {}
+    expect(createClientMock).toHaveBeenCalledWith(
+      'http://kong:8000',
+      'service-role-key',
+      CLIENT_OPTIONS,
+    );
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)', () => {
-      const orig = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      try {
-        expect(service).toBeDefined();
-      } catch (_) {}
-      if (orig) process.env.SUPABASE_SERVICE_ROLE_KEY = orig;
-    });
+  it('refuses a non-http SUPABASE_INTERNAL_URL before building a client', () => {
+    const service = new SupabaseService(
+      configWith({ SUPABASE_INTERNAL_URL: 'postgres://db:5432/postgres' }),
+    );
+
+    expect(() => service.onModuleInit()).toThrow(
+      'SUPABASE_INTERNAL_URL must be an http or https URL',
+    );
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  // Branch coverage: L27 arm=1 — supabaseKey is undefined
-  describe('SupabaseService branch: no supabase key', () => {
-    it('should handle missing supabase key', () => {
-      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      expect(key).toBeUndefined();
-      if (origKey !== undefined)
-        process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
-    });
-  });
+  it('warns and builds a keyless local client when no key and no URL are configured', () => {
+    new SupabaseService(configWith({})).onModuleInit();
 
-  // L27 arm=1 — supabaseKey is falsy (empty), triggers warning
-  describe('onModuleInit — empty supabase key', () => {
-    it('should warn when all key sources return empty', () => {
-      try {
-        (configService.get as jest.Mock).mockReturnValue(undefined);
-        service.onModuleInit();
-        expect(service.getClient()).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L27 arm=1 — !supabaseKey → warn log
-  describe('constructor — missing service role key', () => {
-    it('should warn when no Supabase key is configured', () => {
-      try {
-        const { SupabaseService } = require('./supabase.service');
-        const emptyConfig = {
-          get: jest.fn().mockReturnValue(undefined),
-        };
-        const svc = new SupabaseService(emptyConfig as any);
-        expect(svc).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
-    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      'Supabase service role key not found - some features may not work',
+    );
+    expect(createClientMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:54321',
+      '',
+      CLIENT_OPTIONS,
+    );
   });
 });

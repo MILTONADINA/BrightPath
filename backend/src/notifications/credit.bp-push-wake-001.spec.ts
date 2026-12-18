@@ -50,7 +50,9 @@ function build(tokens: string[]) {
   jest
     .spyOn(store, 'removeDeviceTokens')
     .mockImplementation(async (_u, t) => void removed.push(t));
-  const push = new NotificationPushService(new ConfigService({}), store);
+  const push = new NotificationPushService(new ConfigService({}), store, {
+    admit: jest.fn().mockResolvedValue(true),
+  } as never);
   push.fcmEnabled = true;
   return { push, removed };
 }

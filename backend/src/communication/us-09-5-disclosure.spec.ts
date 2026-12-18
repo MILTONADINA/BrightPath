@@ -23,6 +23,7 @@ import {
   WHATSAPP_DISPATCH_DISABLED,
 } from './whatsapp/whatsapp-dispatch.adapter';
 import { NotificationPushService } from '../notifications/notification-push.service';
+import { NotificationPushAdmission } from '../notifications/notification-push-admission.helper';
 import { NotificationDeviceTokensService } from '../notifications/notification-device-tokens.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -176,6 +177,10 @@ describe('US-09.5', () => {
       const moduleRef = await Test.createTestingModule({
         providers: [
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           { provide: ConfigService, useValue: { get: () => undefined } },
           {
             provide: NotificationDeviceTokensService,

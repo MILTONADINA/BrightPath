@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
+import { NotificationPushAdmission } from './notification-push-admission.helper';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationRecordsService } from './notification-records.service';
@@ -170,6 +171,10 @@ describe('NotificationService', () => {
       providers: [
         NotificationService,
         NotificationPushService,
+        {
+          provide: NotificationPushAdmission,
+          useValue: { admit: jest.fn().mockResolvedValue(true) },
+        },
         NotificationDeliveryService,
         NotificationPreferencesService,
         NotificationRecordsService,
@@ -1141,7 +1146,7 @@ describe('NotificationService', () => {
         data: expect.objectContaining({
           status: 'failed',
           sent_at: null,
-          error: expect.stringContaining('FCM not configured'),
+          error: expect.stringContaining('PUSH_NOT_CONFIGURED'),
         }),
       });
     });
@@ -2526,6 +2531,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2565,6 +2574,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2602,6 +2615,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2690,6 +2707,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2765,6 +2786,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2827,6 +2852,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2893,6 +2922,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -2970,6 +3003,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -3033,6 +3070,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,
@@ -3693,6 +3734,10 @@ describe('NotificationService', () => {
         providers: [
           NotificationService,
           NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
           NotificationDeliveryService,
           NotificationPreferencesService,
           NotificationRecordsService,

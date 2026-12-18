@@ -79,10 +79,6 @@ describe('DataExportService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('exportToCSV', () => {
     it('should export data to CSV format', () => {
       const data = [

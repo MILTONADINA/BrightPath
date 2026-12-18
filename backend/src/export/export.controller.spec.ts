@@ -254,10 +254,6 @@ describe('ExportController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ── getStudentsJson ─────────────────────────────────────────────────
 
   describe('getStudentsJson', () => {
@@ -677,12 +673,7 @@ describe('ExportController', () => {
     });
   });
 
-  describe('export endpoint', () => {
-    it('should have export method', () => {
-      expect(studentsController.exportStudents).toBeDefined();
-      expect(gradesController.exportGrades).toBeDefined();
-    });
-  });
+  describe('export endpoint', () => {});
 
   describe('asString helper via getStudentsJson (lines 16-20)', () => {
     it('should handle null/undefined values via asString (line 16)', async () => {

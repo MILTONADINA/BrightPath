@@ -77,6 +77,21 @@ export function assertCanMutateJssScore(
 /** POST jss/practical-scores admits ADMIN/TEACHER. */
 const JSS_SCORE_WRITE_ROLES = [APP_ROLES.ADMIN, APP_ROLES.TEACHER] as const;
 
+export async function resolveJssCallerTenant(
+  prisma: PrismaService,
+  userId: string,
+): Promise<string> {
+  // The caller's own identity row (userId is the authenticated subject and
+  // profiles.id its auth identity key), so no tenant predicate can precede
+  // it. Every JSS read and write resolves the caller's tenant here, once.
+  const profile = await prisma.profiles.findUnique({
+    where: { id: userId },
+    select: { tenant_id: true },
+  });
+  if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+  return profile.tenant_id;
+}
+
 export async function resolveJssScoreTenant(
   prisma: PrismaService,
   userId: string,
@@ -84,12 +99,7 @@ export async function resolveJssScoreTenant(
   studentId: string,
   roles?: string[],
 ): Promise<{ tenantId: string; maxScore: number }> {
-  const profile = await prisma.profiles.findUnique({
-    where: { id: userId },
-    select: { tenant_id: true },
-  });
-  if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-  const tenantId = profile.tenant_id;
+  const tenantId = await resolveJssCallerTenant(prisma, userId);
   // SEC-F8-SIB (ADR-006): the learner must be in a school of the caller's
   // route-authorizing staff row, not merely in the tenant.
   const scope = await resolveActorCapabilityOrganizationScope(

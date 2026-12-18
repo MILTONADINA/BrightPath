@@ -15,7 +15,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import census from './receipt-census.json';
-import { PORTAL_SRC, isSaveUnitSource, reachableFrom, receiptSuiteGaps, scanSaveUnits } from './receipt-census-scan';
+import intentless from './intentless-writers.json';
+import {
+  PORTAL_SRC,
+  isIntentlessWriterSource,
+  isSaveUnitSource,
+  reachableFrom,
+  receiptSuiteGaps,
+  scanIntentlessWriters,
+  scanSaveUnits,
+} from './receipt-census-scan';
 
 export const RESIDUE_CEILING = 167;
 
@@ -102,12 +111,29 @@ describe('INV-VERIFY-217 receipt census of effectful portal saves', () => {
   });
 });
 
+describe('INV-VERIFY-217 named debt: intent-less portal writers', () => {
+  it('names every writer that sends a mutating call without minting an intent, and nothing else', () => {
+    const writers = scanIntentlessWriters();
+    expect(writers.filter((unit) => units.includes(unit))).toEqual([]);
+    expect(writers.filter((path) => !intentless.writers.includes(path))).toEqual([]);
+    expect(intentless.writers.filter((path) => !writers.includes(path))).toEqual([]);
+  });
+});
+
 describe('INV-VERIFY-217 census scanner on planted sources', () => {
   it('counts a file that mints an intent and sends it, and nothing that does only one', () => {
     expect(isSaveUnitSource("const id = newIntentId(); post(url, b, { headers: { 'Idempotency-Key': id } });")).toBe(true);
     expect(isSaveUnitSource('const key = crypto.randomUUID(); send({ intent_id: key });')).toBe(true);
     expect(isSaveUnitSource('const rowKey = crypto.randomUUID();')).toBe(false);
     expect(isSaveUnitSource("headers: { 'Idempotency-Key': props.intentId }")).toBe(false);
+  });
+
+  it('counts as an intent-less writer only a mutating call with no minted intent', () => {
+    expect(isIntentlessWriterSource('await backendApi.post(`/v1/x`, body);')).toBe(true);
+    expect(isIntentlessWriterSource("fetch(url, { method: 'DELETE' });")).toBe(true);
+    expect(isIntentlessWriterSource('await backendApi.get(`/v1/x`);')).toBe(false);
+    expect(isIntentlessWriterSource('// backendApi.post(`/v1/x`) moved away')).toBe(false);
+    expect(isIntentlessWriterSource("const id = newIntentId(); http.post(u, b, { headers: { 'Idempotency-Key': id } });")).toBe(false);
   });
 
   it('flags a receipt suite that drives no 5xx, no 408, no lost answer, no coded 4xx or no contract', () => {

@@ -115,7 +115,7 @@ export function classifyAlumniJobsError(error: unknown): AlumniJobsError {
 
 /**
  * Classify a failed WRITE (INV-VERIFY-191): a 408 or a 5xx with no known code
- * is as unknown as no answer, so it reads "We could not confirm whether this
+ * leaves the outcome as uncertain as no answer, so it reads "We could not confirm whether this
  * went through" and the caller's retry of the same payload reuses its intent.
  */
 export function classifyAlumniJobsSaveError(error: unknown): AlumniJobsError {

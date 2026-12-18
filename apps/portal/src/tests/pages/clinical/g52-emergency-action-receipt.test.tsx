@@ -29,7 +29,7 @@ import { backendApi } from '@/lib/api/backendApi';
 import EmergencyActionPage from '@/pages/clinical/emergency/EmergencyActionPage';
 
 const LEARNER = '6f1c2d3e-4a5b-4c6d-8e7f-901234567890';
-const post = backendApi.post as unknown as ReturnType<typeof vi.fn>;
+const post = vi.mocked(backendApi.post);
 const RECORDED = { data: { id: 'a1', review_state: 'review_required', dispatch_state: 'sent', replayed: true } };
 const answered = (status: number, data: unknown) => Object.assign(new Error('answered'), { response: { status, data } });
 

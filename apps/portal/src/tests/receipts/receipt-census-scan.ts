@@ -167,3 +167,24 @@ export function receiptSuiteGaps(source: string): string[] {
   if (!drives(code, CODED_4XX, numbers, STATUS_4XX)) gaps.push('drives no coded 4xx refusal');
   return gaps;
 }
+
+const MUTATING_CALL =
+  /\.(?:post|put|patch|delete)\s*(?:<[^>()]*>)?\s*\(|method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/;
+
+/**
+ * True when this source sends a mutating HTTP call but is not an effectful
+ * save unit: it mints no intent of its own (its caller may, or nothing does).
+ * INV-VERIFY-217 does not census these; they are named debt, not verified.
+ */
+export function isIntentlessWriterSource(source: string): boolean {
+  return MUTATING_CALL.test(executableSource(source)) && !isSaveUnitSource(source);
+}
+
+/** Every intent-less writer, as a path relative to apps/portal/src. */
+export function scanIntentlessWriters(root = PORTAL_SRC): string[] {
+  return walk(root, [])
+    .map((path) => relative(root, path).split('\\').join('/'))
+    .filter((rel) => !NOT_PRODUCT.test(rel))
+    .filter((rel) => isIntentlessWriterSource(readFileSync(join(root, rel), 'utf8')))
+    .sort();
+}

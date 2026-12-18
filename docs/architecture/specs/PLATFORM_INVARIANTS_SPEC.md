@@ -19158,19 +19158,27 @@ unit"); and the census `apps/portal/src/tests/receipts/receipt-census.json`.
 **Normative:** Every effectful save unit MUST appear in the census exactly
 once, and the census MUST list nothing that is not one. Each entry MUST be
 exactly one of: `suites`, naming INV-VERIFY-191 receipt suites that exist,
-name the G5.2 / INV-VERIFY-191 contract, drive a 5xx and a lost answer, and
-statically import the unit; `unreachable`, only while no module reachable
+name the G5.2 / INV-VERIFY-191 contract, drive in executable code (not a
+comment, a test label or an unused helper) a 5xx, a 408, a lost answer and a
+coded 4xx refusal, and statically import the unit (suites that predate the
+408 / coded-4xx requirement are an exact, shrink-only list in the census
+test); `unreachable`, only while no module reachable
 from `apps/portal/src/main.tsx` imports the unit; `exception`, with a stated
 reason why INV-VERIFY-191 does not apply (for example an authentication
 ceremony); or `residue`, with a stated reason. The residue count MUST equal
 the ceiling in the census test, so it can only fall: covering a unit lowers
 the ceiling in the same change, and a new effectful screen cannot enter as
-residue without visibly raising it.
+residue without visibly raising it. A portal file that sends a POST, PUT,
+PATCH or DELETE but mints no intent of its own is not a save unit; it MUST be
+named in `apps/portal/src/tests/receipts/intentless-writers.json`, which MUST
+equal the scan exactly. That list is named debt: neither its files nor their
+callers are verified against INV-VERIFY-191 by this clause.
 
 **Falsified by:** a new screen that mints and sends an intent with no census
 entry; a census entry for a file that no longer mints one; a `suites` entry
-whose suite is missing, drives no 5xx or no lost answer, or does not import
-the unit; an `unreachable` entry for a unit a live route imports; or a
+whose suite is missing, drives no 5xx, no 408, no lost answer or no coded
+4xx refusal (or names one only in a comment, label or unused helper), or does
+not import the unit; an intent-less writer missing from the named-debt list; an `unreachable` entry for a unit a live route imports; or a
 residue count that differs from the ceiling.
 
 **Why:** INV-VERIFY-191 was proven only for the screens that happened to carry

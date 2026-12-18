@@ -81,7 +81,7 @@ export class CommunicationService {
     if (!message)
       throw new ForbiddenException('Message not found or access denied');
     return this.prisma.messages.update({
-      where: { id },
+      where: { id, tenant_id: tenantId, sender_id: userId },
       data: legacyMessagePatch(data),
     });
   }

@@ -208,6 +208,11 @@ describe('CommunicationService', () => {
       );
 
       expect(result.subject).toBe('Updated');
+      expect(mockPrismaService.messages.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'msg-1', tenant_id: 'tenant-1', sender_id: 'user-1' },
+        }),
+      );
     });
 
     it('should throw ForbiddenException when message not found or not sender', async () => {

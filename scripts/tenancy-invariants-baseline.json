@@ -7,7 +7,6 @@
     "TENANCY-001|backend/src/academic/research-projects.service.ts|research_projects.update|where:id",
     "TENANCY-001|backend/src/academic/subjects-enrollments.service.ts|student_course_enrollments.update|where:id",
     "TENANCY-001|backend/src/academic/subjects-withdraw.controller.ts|student_course_enrollments.update|where:id",
-    "TENANCY-001|backend/src/admissions/admissions-offer.service.ts|admission_offers.updateMany|where:id,offer_state",
     "TENANCY-001|backend/src/alumni/alumni-employment.helper.ts|alumni_employment.update|where:id",
     "TENANCY-001|backend/src/alumni/alumni-event-registration-scope.helper.ts|alumni_event_registrations.update|where:id",
     "TENANCY-001|backend/src/alumni/alumni-event-version.helper.ts|alumni_event_versions.update|where:id",

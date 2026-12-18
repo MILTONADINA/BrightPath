@@ -84,7 +84,7 @@ async function refusal(run: () => unknown): Promise<string> {
 const uuid = (tail: string) =>
   `0c5a0000-0000-4000-8000-${tail.padStart(12, '0')}`;
 
-describe('BP-ACCOUNT-STATUS-001 US-21.5 explicit account status transitions stay closed until the edge table is decided', () => {
+describe('BP-ACCOUNT-STATUS-001 US-21.5 NOT_PROVEN (DECISION::BP-ACCOUNT-STATUS-001 allowed-edge table and appeal path are undecided; only the fail-closed refusal is asserted) explicit account status transitions stay closed until the edge table is decided', () => {
   it('BP-ACCOUNT-STATUS-001 US-21.5 NOT_PROVEN (DECISION::BP-ACCOUNT-STATUS-001 allowed-edge table and appeal path are undecided): the six states admit no edge at all, so every transition is refused before any read with one non-leaking answer and history is untouched', async () => {
     // The decided vocabulary: exactly the six states FR-016 names.
     expect([...ACCOUNT_STATUSES]).toEqual([
@@ -157,7 +157,7 @@ describe('BP-ACCOUNT-STATUS-001 US-21.5 explicit account status transitions stay
   });
 });
 
-describe('BP-ACCOUNT-STATUS-001 FR-016 one explicit account transition with a closed contract', () => {
+describe('BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (DECISION::BP-ACCOUNT-STATUS-001 allowed-edge table and appeal path are undecided; only the fail-closed refusal is asserted) one explicit account transition with a closed contract', () => {
   it('BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (DECISION::BP-ACCOUNT-STATUS-001 allowed-edge table and appeal path are undecided): the routed operation refuses every target state, its contract is closed, and an unknown legacy status is never guessed into a state', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,
@@ -262,7 +262,7 @@ describe('BP-ACCOUNT-STATUS-001 FR-016 one explicit account transition with a cl
   });
 });
 
-describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 minor-to-adult authority at an effective time is not decided', () => {
+describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 NOT_PROVEN (DECISION::BP-ACCOUNT-AGE-TRANSITION-001 jurisdiction age of adult authority and transition rules are undecided; only the fail-closed refusal is asserted) minor-to-adult authority at an effective time is not decided', () => {
   it('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 NOT_PROVEN (DECISION::BP-ACCOUNT-AGE-TRANSITION-001 jurisdiction age of adult authority and transition rules are undecided): the transition is refused before any read and leaves neither guardian authority nor learner history changed', async () => {
     // A learner with an established guardian relationship: the refused
     // transition must not narrow it, end it, or replace it with adult authority.
@@ -320,7 +320,7 @@ describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 minor-to-adult authority at an e
   });
 });
 
-describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 the age transition needs its own capability and a closed contract', () => {
+describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 NOT_PROVEN (DECISION::BP-ACCOUNT-AGE-TRANSITION-001 jurisdiction age of adult authority and transition rules are undecided; only the fail-closed refusal is asserted) the age transition needs its own capability and a closed contract', () => {
   it('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 NOT_PROVEN (DECISION::BP-ACCOUNT-AGE-TRANSITION-001 jurisdiction age of adult authority and transition rules are undecided): the routed operation is refused for every role, an ungranted capability could never authorise it, and the contract accepts only an effective instant and an opaque jurisdiction reference', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const controller = new IdentityAccountController(svc);

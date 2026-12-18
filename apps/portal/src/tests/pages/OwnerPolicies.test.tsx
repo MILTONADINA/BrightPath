@@ -66,9 +66,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('OwnerPolicies', () => {
   beforeEach(() => { vi.clearAllMocks(); reads.organizationsError = null; reads.tenantsError = null; reads.templatesError = null; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OwnerPolicies />);
-    expect(container).toBeTruthy();
+  it('shows the Policy Templates heading and the empty-templates state when every read succeeds empty', () => {
+    wrap(<OwnerPolicies />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Policy Templates' })).toBeInTheDocument();
+    expect(screen.getByText('No policy templates yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry policies' })).toBeNull();
   });
 
   it.each(['organizationsError', 'tenantsError', 'templatesError'] as const)('blocks false policy forms and retries all dependencies when %s occurs', (failedRead) => {

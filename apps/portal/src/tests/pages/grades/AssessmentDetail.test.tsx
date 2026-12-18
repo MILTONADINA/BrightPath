@@ -76,8 +76,21 @@ describe('AssessmentDetail', () => {
     expect(screen.queryByText('null%')).toBeNull();
     expect(screen.queryByText('0%')).toBeNull();
   });
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentDetail />);
-    expect(container).toBeTruthy();
+  it('shows a spinner, requests the routed assessment id, then Assessment Not Found for a null result', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce(null as never);
+    wrap(<AssessmentDetail />);
+    expect(screen.getByTestId('loadingspinner')).toBeTruthy();
+    expect(await screen.findByText('Assessment Not Found')).toBeTruthy();
+    expect(fetchAssessmentWithRelations).toHaveBeenCalledExactlyOnceWith('a1');
+    expect(screen.getByText('Back to Grades')).toBeTruthy();
+  });
+
+  it('distinguishes a failed read from not-found and offers Retry', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockRejectedValueOnce(new Error('grades offline'));
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText("Couldn't load assessment")).toBeTruthy();
+    expect(screen.getByText('grades offline')).toBeTruthy();
+    expect(screen.getByText('Retry')).toBeTruthy();
+    expect(screen.queryByText('Assessment Not Found')).toBeNull();
   });
 });

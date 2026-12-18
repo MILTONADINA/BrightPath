@@ -155,9 +155,27 @@ describe('InvoicesTable', () => {
     mockSnapshotConflict = false;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoicesTable searchQuery={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('filters rows client-side by invoice number, student name or admission number, case-insensitively', () => {
+    mockInvoicesData = [
+      makeInvoice({ id: 'inv1', invoice_number: 'INV-001', students: { first_name: 'Amina', last_name: 'Otieno', admission_number: 'ADM-1' } }),
+      makeInvoice({ id: 'inv2', invoice_number: 'INV-002', students: { first_name: 'Brian', last_name: 'Kip', admission_number: 'ADM-2' } }),
+    ];
+    const { getByTestId, queryByTestId, rerender } = wrap(<InvoicesTable searchQuery="amina otieno" />);
+    expect(getByTestId('row-inv1')).toBeTruthy();
+    expect(queryByTestId('row-inv2')).toBeNull();
+
+    const again = (q: string) => (
+      <QueryClientProvider client={qc}><MemoryRouter><InvoicesTable searchQuery={q} /></MemoryRouter></QueryClientProvider>
+    );
+    rerender(again('adm-2'));
+    expect(queryByTestId('row-inv1')).toBeNull();
+    expect(getByTestId('row-inv2')).toBeTruthy();
+
+    rerender(again('inv-00'));
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('2');
+
+    rerender(again('nobody'));
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('0');
   });
 
   // R6-28: statusFilter pre-filters rows to the matching status only.

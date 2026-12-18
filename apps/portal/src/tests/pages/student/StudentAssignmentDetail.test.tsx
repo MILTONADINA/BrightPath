@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -61,9 +61,21 @@ beforeEach(() => {
 });
 
 describe('StudentAssignmentDetail', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentAssignmentDetail />);
-    expect(container).toBeTruthy();
+  it('shows Assignment not found with a Back to Assignments action that navigates to the list', () => {
+    const navigate = vi.fn();
+    detail.current = { ...detail.current, navigate };
+    const { getByText, queryByTestId } = wrap(<StudentAssignmentDetail />);
+    expect(getByText('Assignment not found')).toBeTruthy();
+    expect(queryByTestId('StudentAssignmentSubmission')).toBeNull();
+    fireEvent.click(getByText('Back to Assignments'));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/student/assignments');
+  });
+
+  it('shows only the spinner while the assignment loads', () => {
+    detail.current = { ...detail.current, isLoading: true };
+    const { getByTestId, queryByText } = wrap(<StudentAssignmentDetail />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
+    expect(queryByText('Assignment not found')).toBeNull();
   });
 
   it('renders an error instead of assignment-not-found when a submission read fails', () => {

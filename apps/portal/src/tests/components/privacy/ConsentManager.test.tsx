@@ -136,10 +136,17 @@ describe('ConsentManager - render attempt', () => {
     expect(container.firstChild).toBeTruthy();
   });
 
-  it('renders loading or content — not an uncaught exception', async () => {
+  it('shows Loading consents… then loads the signed-in user\'s consents and renders toggles and the legal basis', async () => {
     const { ConsentManager } = await import('@/components/privacy/ConsentManager');
-    const { container } = wrap(<ConsentManager />);
-    expect(container).toBeTruthy();
+    const api = await import('@/lib/api/consent');
+    vi.mocked(api.loadUserConsents).mockClear();
+    wrap(<ConsentManager />);
+    expect(screen.getByText('Loading consents...')).toBeInTheDocument();
+    expect(await screen.findByTestId('consent-toggles')).toBeInTheDocument();
+    expect(vi.mocked(api.loadUserConsents)).toHaveBeenCalledExactlyOnceWith('u1');
+    expect(screen.getByText('Legal Basis')).toBeInTheDocument();
+    expect(screen.queryByText('Loading consents...')).toBeNull();
+    expect(screen.queryByTestId('error-boundary')).toBeNull();
   });
 
   it('error boundary text present only if TDZ error occurs', async () => {

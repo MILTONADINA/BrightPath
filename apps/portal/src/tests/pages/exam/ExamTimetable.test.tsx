@@ -68,9 +68,13 @@ beforeEach(() => {
 });
 
 describe('ExamTimetable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamTimetable />);
-    expect(container).toBeTruthy();
+  it('loads the tenant\'s current term and courses, then that term\'s exam slots, and shows the scheduled-exams card', async () => {
+    const { findByText, getByText } = wrap(<ExamTimetable />);
+    expect(await findByText('Term 1 - Create and manage exam schedules')).toBeTruthy();
+    await waitFor(() => expect(reads.slots).toHaveBeenCalledWith('term-1'));
+    expect(reads.term).toHaveBeenCalledWith('t1');
+    expect(reads.courses).toHaveBeenCalledWith('t1');
+    expect(getByText('Scheduled Exams')).toBeTruthy();
   });
 
   it.each(Object.entries(reads))('renders a distinct error when the %s timetable read rejects', async (_name, read) => {

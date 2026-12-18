@@ -45,11 +45,16 @@ describe('SetupTypeSelection', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      React.createElement(SetupTypeSelection, { onSelectType: mockOnSelectType })
-    );
-    expect(container).toBeTruthy();
+  it('exposes both setup cards as focusable buttons selectable from the keyboard', () => {
+    wrap(React.createElement(SetupTypeSelection, { onSelectType: mockOnSelectType }));
+    const standalone = screen.getByRole('button', { name: /standalone school/i });
+    const group = screen.getByRole('button', { name: /group of schools/i });
+    expect(standalone).toHaveAttribute('tabindex', '0');
+    expect(group).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(group, { key: 'Enter' });
+    fireEvent.keyDown(standalone, { key: ' ' });
+    expect(mockOnSelectType.mock.calls).toEqual([['group'], ['standalone']]);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('renders the headline text', () => {

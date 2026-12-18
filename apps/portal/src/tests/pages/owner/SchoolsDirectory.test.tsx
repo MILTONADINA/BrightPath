@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,17 +11,24 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const dirSpies = vi.hoisted(() => ({
+  openEditDialog: vi.fn(),
+  openSuspendDialog: vi.fn(),
+  setSearchQuery: vi.fn(),
+  setIsAddDialogOpen: vi.fn(),
+}));
+
 vi.mock('@/hooks/useSchoolsDirectory', () => ({
   useSchoolsDirectory: () => ({
     searchQuery: '',
-    setSearchQuery: vi.fn(),
+    setSearchQuery: dirSpies.setSearchQuery,
     schoolsList: [
       { id: 's1', name: 'Sunrise Academy', address: '123 Main St', school_type: 'primary', principal_name: 'Dr. Alice', student_count: 300, staff_count: 25, status: 'active' },
       { id: 's2', name: 'Valley High', address: '456 Hill Rd', school_type: 'secondary', principal_name: null, student_count: 500, staff_count: 40, status: 'suspended' },
     ],
     schoolsLoading: false,
     isAddDialogOpen: false,
-    setIsAddDialogOpen: vi.fn(),
+    setIsAddDialogOpen: dirSpies.setIsAddDialogOpen,
     isEditDialogOpen: false,
     setIsEditDialogOpen: vi.fn(),
     isSuspendDialogOpen: false,
@@ -35,8 +42,8 @@ vi.mock('@/hooks/useSchoolsDirectory', () => ({
     handleAddSchool: vi.fn(),
     handleEditSchool: vi.fn(),
     handleSuspendSchool: vi.fn(),
-    openEditDialog: vi.fn(),
-    openSuspendDialog: vi.fn(),
+    openEditDialog: dirSpies.openEditDialog,
+    openSuspendDialog: dirSpies.openSuspendDialog,
   }),
 }));
 
@@ -94,9 +101,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SchoolsDirectory', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolsDirectory />);
-    expect(container).toBeTruthy();
+  it('routes row actions, Add School and search typing to the directory hook with the exact school/value', () => {
+    Object.values(dirSpies).forEach((spy) => spy.mockClear());
+    wrap(<SchoolsDirectory />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Sunrise Academy' }));
+    expect(dirSpies.openEditDialog).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 's1', name: 'Sunrise Academy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate Valley High' }));
+    expect(dirSpies.openSuspendDialog).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 's2', status: 'suspended' }));
+    fireEvent.click(screen.getByText('Add School'));
+    expect(dirSpies.setIsAddDialogOpen).toHaveBeenCalledExactlyOnceWith(true);
+    fireEvent.change(screen.getByPlaceholderText('Search schools...'), { target: { value: 'val' } });
+    expect(dirSpies.setSearchQuery).toHaveBeenCalledExactlyOnceWith('val');
   });
 
   it('renders the Schools Directory heading', () => {

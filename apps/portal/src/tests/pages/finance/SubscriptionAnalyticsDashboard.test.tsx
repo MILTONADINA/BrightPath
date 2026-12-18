@@ -58,11 +58,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SubscriptionAnalyticsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubscriptionAnalyticsDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels receipt-derived values as collections, not recurring revenue', () => {
     wrap(<SubscriptionAnalyticsDashboard />);
 

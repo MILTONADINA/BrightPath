@@ -75,9 +75,15 @@ describe('PlatformSubscriptions', () => {
     auth.role = 'platform_admin';
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlatformSubscriptions />);
-    expect(container).toBeTruthy();
+  it('shows the page heading with loading placeholders, not zero figures, while the summary is pending', async () => {
+    summary.value = { planMix: [{ tier: 'trial', count: 4 }], renewalsThisMonth: 5, activeTenants: 4 };
+    wrap(<PlatformSubscriptions />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Subscriptions & Entitlements' })).toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.getByTestId('renewals-this-month')).toHaveTextContent('…');
+    expect(await screen.findByText('Trial')).toBeInTheDocument();
+    expect(screen.getByTestId('renewals-this-month')).toHaveTextContent('5');
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 
   it('does not show the billing-issues banner without ?filter=issues', () => {

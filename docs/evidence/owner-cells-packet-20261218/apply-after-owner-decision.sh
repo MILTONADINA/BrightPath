@@ -4,10 +4,16 @@
 # Engineering runs this, never before the owner has run
 #   python3 scripts/sign-owner-receipt.py OWNER-CELLS-1218 ACCEPT --allowed-signers <path>
 # in the owner's own terminal. It applies cells.patch and runs every check the
-# change needs, stopping at the first failure. It signs nothing, pushes nothing,
-# calls no hosted service and opens no pull request. Run from the repository root.
+# change needs, stopping at the first failure and restoring the tree it started
+# from; it commits only after every check passed. It signs nothing, pushes
+# nothing, calls no hosted service and opens no pull request. Run from the
+# repository root. Optional: --allowed-signers <absolute owner-supplied path>.
 #
-# INV-AUTHZ-323: refuses unless the receipt reads "Status: ACCEPTED BY THE OWNER".
+# INV-AUTHZ-323: never trusts the receipt's Status line. It applies only when
+# scripts/owner-cells-accept.py gate verifies that the commit which wrote the
+# ACCEPT carries a valid SSH signature of the owner key and that cells.patch,
+# the register-pin helper and the pre-patch register are the exact bytes the
+# signed receipt names; any other state refuses with a reason, before any write.
 set -u
 
 PACKET=docs/evidence/owner-cells-packet-20261218
@@ -16,7 +22,19 @@ BRIEF_COMMIT=1033ef052
 # docs/architecture/BLUEPRINT_RECONCILIATION.json after the refresh, from the scratch proof.
 LEDGER_SHA256=f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657
 
-stop() { echo "STOP: $1"; exit 1; }
+written=""
+head0=""
+stop() {
+  if [ -n "$written" ]; then
+    # The tree was clean (untracked files included) at HEAD $head0 before the first
+    # write, so this restores exactly that state; ignored files are left alone.
+    git reset -q --hard "$head0" && git clean -fdq
+    echo "STOP: $1; the tree is restored to $head0 and nothing is committed"
+  else
+    echo "STOP: $1"
+  fi
+  exit 1
+}
 step() { echo; echo "== $1"; }
 run() {
   "$@"
@@ -27,12 +45,13 @@ run() {
 root=$(git rev-parse --show-toplevel 2>/dev/null) || stop "not inside a git repository"
 cd "$root" || stop "cannot enter $root"
 
-step "1. the owner's decision"
-status_line=$(grep -m1 '^Status: ' "$RECEIPT" 2>/dev/null)
-case "$status_line" in
-  "Status: ACCEPTED BY THE OWNER "*) echo "$status_line" ;;
-  *) stop "$RECEIPT is not accepted by the owner (${status_line:-no Status line}); nothing applied" ;;
-esac
+step "1. the owner's signed decision, bound to these exact bytes"
+verifier=(python3 -I scripts/owner-cells-accept.py gate)
+if [ "$#" -gt 0 ]; then
+  [ "$#" -eq 2 ] && [ "$1" = "--allowed-signers" ] || stop "usage: $0 [--allowed-signers <path>]; nothing applied"
+  verifier+=(--allowed-signers "$2")
+fi
+"${verifier[@]}" || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
 
 step "2. a clean tree and the reconciliation's brief commit"
 [ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || stop "the working tree is not clean; nothing applied"
@@ -41,6 +60,8 @@ git cat-file -e "${BRIEF_COMMIT}^{commit}" 2>/dev/null \
 
 step "3. apply cells.patch and refresh the Blueprint ledger's register pin"
 run git apply --check "$PACKET/cells.patch"
+head0=$(git rev-parse HEAD) || stop "cannot read HEAD; nothing applied"
+written=yes
 run git apply "$PACKET/cells.patch"
 # The ledger is one 3.9 MB JSON line, so the patch does not carry it: its single
 # register pin and manifest_id are refreshed by the reviewed helper and the
@@ -56,21 +77,6 @@ run python3 docs/product/release-profiles/k14-tools/reconcile.py --check
 run python3 scripts/masterpiece/blueprint_reconciliation.py --structure
 run python3 scripts/masterpiece/build_blueprint_task_catalog.py --check
 run python3 -m pytest -q docs/product/release-profiles/k14-tools/test_atomic_register.py
-
-step "4b. one local commit (the receipt tests read committed files); nothing is pushed"
-message=$(mktemp) || stop "mktemp failed"
-cat > "$message" <<'MSG'
-docs(owner-cells): apply the three first-school register cells after the owner's signed receipt
-
-Applies docs/evidence/owner-cells-packet-20261218/cells.patch and refreshes the
-Blueprint ledger's register pin. The owner's ACCEPT of OWNER-CELLS-1218 settled
-BP-INVITATION-ISSUE-001 AC-005 and BP-ACADEMIC-LEVEL-001 AC-005/AC-006 APPLIES.
-Enables nothing: operations still need a signed release manifest.
-MSG
-run git add -A
-run git commit -q -F "$message"
-rm -f "$message"
-echo "local commit $(git rev-parse --short HEAD); if a later step stops, inspect it before anything is pushed"
 
 step "5. receipt tests and PROFILE-R2 pins"
 run node --test scripts/sign-owner-receipt.test.mjs
@@ -102,6 +108,22 @@ status=$?
 
 step "7. spec traceability"
 run node scripts/check-spec-traceability.mjs
+
+step "8. one local commit, only now that every check passed; nothing is pushed"
+message=$(mktemp) || stop "mktemp failed"
+cat > "$message" <<'MSG'
+docs(owner-cells): apply the three first-school register cells after the owner's signed receipt
+
+Applies docs/evidence/owner-cells-packet-20261218/cells.patch and refreshes the
+Blueprint ledger's register pin. The owner's ACCEPT of OWNER-CELLS-1218 settled
+BP-INVITATION-ISSUE-001 AC-005 and BP-ACADEMIC-LEVEL-001 AC-005/AC-006 APPLIES.
+Enables nothing: operations still need a signed release manifest.
+MSG
+run git add -A
+run git commit -q -F "$message"
+rm -f "$message"
+written=""
+echo "local commit $(git rev-parse --short HEAD)"
 
 echo
 echo "ALL GREEN: the three cells read APPLIES. Nothing is enabled until a signed manifest names the operations."

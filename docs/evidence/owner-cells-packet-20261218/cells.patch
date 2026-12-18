@@ -1,5 +1,5 @@
 diff --git a/backend/src/common/full-platform-coverage-register.ts b/backend/src/common/full-platform-coverage-register.ts
-index d2f614d573..a6c0e4e29f 100644
+index d2f614d57..a6c0e4e29 100644
 --- a/backend/src/common/full-platform-coverage-register.ts
 +++ b/backend/src/common/full-platform-coverage-register.ts
 @@ -17,7 +17,7 @@ import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-he
@@ -12,7 +12,7 @@ index d2f614d573..a6c0e4e29f 100644
  export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
    {
 diff --git a/backend/src/identity/identity-FR-005-FR-008.spec.ts b/backend/src/identity/identity-FR-005-FR-008.spec.ts
-index a57c540c01..8e2700d1c0 100644
+index a57c540c0..8e2700d1c 100644
 --- a/backend/src/identity/identity-FR-005-FR-008.spec.ts
 +++ b/backend/src/identity/identity-FR-005-FR-008.spec.ts
 @@ -62,18 +62,23 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
@@ -44,7 +44,7 @@ index a57c540c01..8e2700d1c0 100644
      expect(pickup.cells['013']).toBe('APPLIES');
      expect(pickup.cells['001']).toBe('PENDING');
 diff --git a/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts b/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
-index d8f89627c8..7e158a57f9 100644
+index d8f89627c..7e158a57f 100644
 --- a/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
 +++ b/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
 @@ -35,8 +35,15 @@ describe('feature 21 FR-008 applicability and projections', () => {
@@ -66,7 +66,7 @@ index d8f89627c8..7e158a57f9 100644
      const controllers = moduleControllers(IdentityModule);
      const paths = featureApiPaths(controllers);
 diff --git a/backend/src/identity/identity-requirement-gate.ts b/backend/src/identity/identity-requirement-gate.ts
-index 644ce284be..80103555c8 100644
+index 644ce284b..80103555c 100644
 --- a/backend/src/identity/identity-requirement-gate.ts
 +++ b/backend/src/identity/identity-requirement-gate.ts
 @@ -102,6 +102,9 @@ const FULL_SCOPE_PENDING = cells([
@@ -89,7 +89,7 @@ index 644ce284be..80103555c8 100644
    'BP-IDENTITY-RECOVERY-ASSIST-001': fullScope(),
    'BP-INVITATION-REISSUE-001': fullScope(),
 diff --git a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
-index 0a8e01eedd..eaeb1ecb80 100644
+index 0a8e01eed..eaeb1ecb8 100644
 --- a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
 +++ b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
 @@ -35,8 +35,14 @@ describe('feature 24 FR-008 applicability and projections', () => {
@@ -110,7 +110,7 @@ index 0a8e01eedd..eaeb1ecb80 100644
      for (const op of LOCALE_POLICY_OPERATIONS) {
        expect(LOCALE_POLICY_APPLICABILITY[op.requirement]).toBeDefined();
 diff --git a/backend/src/locale-policy/locale-policy-operations.catalogue.ts b/backend/src/locale-policy/locale-policy-operations.catalogue.ts
-index ac41da9fff..24d55b04b3 100644
+index ac41da9ff..24d55b04b 100644
 --- a/backend/src/locale-policy/locale-policy-operations.catalogue.ts
 +++ b/backend/src/locale-policy/locale-policy-operations.catalogue.ts
 @@ -146,12 +146,15 @@ function cells(applies: number[]): Record<string, ApplicabilityCell> {
@@ -131,7 +131,7 @@ index ac41da9fff..24d55b04b3 100644
    'BP-RIGHTS-ERASE-001': ATOMIC,
    'BP-RIGHTS-INTAKE-001': ATOMIC,
 diff --git a/backend/src/locale-policy/locale-policy.FR-008.spec.ts b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
-index 7121a544af..68b0d74273 100644
+index 7121a544a..68b0d7427 100644
 --- a/backend/src/locale-policy/locale-policy.FR-008.spec.ts
 +++ b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
 @@ -30,10 +30,15 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
@@ -169,7 +169,7 @@ index 7121a544af..68b0d74273 100644
      expect(requirementActivatable('BP-UNKNOWN-001')).toBe(false);
    });
 diff --git a/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts b/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
-index bb1484db04..0ea7ed2c7b 100644
+index bb1484db0..0ea7ed2c7 100644
 --- a/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
 +++ b/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
 @@ -7,11 +7,11 @@
@@ -269,7 +269,7 @@ index bb1484db04..0ea7ed2c7b 100644
    });
  
 diff --git a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
-index 3737fff55e..3a8ee24104 100644
+index 3737fff55..3a8ee2410 100644
 --- a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
 +++ b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
 @@ -47,7 +47,6 @@ jest.setTimeout(120_000);
@@ -317,7 +317,7 @@ index 3737fff55e..3a8ee24104 100644
        expect({ op, cell: refusal.endsWith(':CELL') }).toEqual({
          op,
 diff --git a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
-index ceabfe6acd..4f8fed11ab 100644
+index ceabfe6ac..4f8fed11a 100644
 --- a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
 +++ b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
 @@ -166,11 +166,12 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
@@ -378,7 +378,7 @@ index ceabfe6acd..4f8fed11ab 100644
    });
  
 diff --git a/backend/src/release-authority/staging-boot-policy.loader.spec.ts b/backend/src/release-authority/staging-boot-policy.loader.spec.ts
-index e78a3757ab..b3bd5e55ed 100644
+index e78a3757a..b3bd5e55e 100644
 --- a/backend/src/release-authority/staging-boot-policy.loader.spec.ts
 +++ b/backend/src/release-authority/staging-boot-policy.loader.spec.ts
 @@ -138,9 +138,21 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
@@ -404,7 +404,7 @@ index e78a3757ab..b3bd5e55ed 100644
            isRequirementAdmitted('BP-INVITATION-ACCEPT-001', result.admitted, {
              'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
 diff --git a/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json b/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
-index 98515f882e..5c51d66fb4 100644
+index 98515f882..5c51d66fb 100644
 --- a/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
 +++ b/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
 @@ -7,9 +7,9 @@
@@ -429,7 +429,7 @@ index 98515f882e..5c51d66fb4 100644
    },
    "tasks": [
 diff --git a/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv b/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
-index 2269292db2..147168445d 100644
+index 2269292db..147168445 100644
 --- a/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
 +++ b/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
 @@ -2,7 +2,7 @@ schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,so
@@ -451,7 +451,7 @@ index 2269292db2..147168445d 100644
  1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVOICE-CREDIT-001,BP-INVOICE-CREDIT-AC-001|BP-BLUEPRINT-0256-R01-AC-001|BP-BLUEPRINT-0269-R04-AC-001,BP-FIN-FEES-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§9,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
  1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVOICE-ISSUE-001,BP-INVOICE-ISSUE-AC-001|BP-BLUEPRINT-0202-R01-AC-001|BP-BLUEPRINT-0251-R02-AC-001|BP-BLUEPRINT-0252-R01-AC-001|BP-BLUEPRINT-0253-R01-AC-001|BP-BLUEPRINT-0254-R01-AC-001|BP-BLUEPRINT-0255-R01-AC-001|BP-BLUEPRINT-0476-R01-AC-001,BP-FIN-FEES-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§9,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
 diff --git a/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md b/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
-index 9dc65af71c..59a08abaea 100644
+index 9dc65af71..28baa41fa 100644
 --- a/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
 +++ b/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
 @@ -233,6 +233,23 @@ stay disabled.
@@ -469,7 +469,7 @@ index 9dc65af71c..59a08abaea 100644
 +- `docs/architecture/BLUEPRINT_RECONCILIATION.json`: register and PRODUCT_SPEC.md pin values only (74603b1550, 0a5186dfab and this rebind); +1/-1
 +- `backend/src/release-catalogue/release-catalogue.entries.ts`: 21 commits 12-11..12-17 (reissue, scheduler, lockout read, onboarding, cohort and academic-year routes, MFA and step-up admission); +992/-26
 +- reconciliation JSON and MD: regenerated by `reconcile.py` (`--check`: `CHECK OK`); input digests R2-R4 and the three settled cells' `register_current`
-+- `docs/product/release-profiles/k14-tools/reconcile.py`: the three owner-settled cells stay in the brief's subject (counts unchanged: 346 cells; 72/288/311), fail-closed on the owner receipt
++- `docs/product/release-profiles/k14-tools/reconcile.py`: the three owner-settled cells stay in the brief's subject (counts unchanged: 346 cells; 72/288/311), fail-closed unless scripts/owner-cells-accept.py verifies the owner-signed ACCEPT
 +- `features/feature-24-locale-policy.md`: its register-generated applicability table splits row 16 out (no PENDING cell)
 +
 +Section 8 item 2 is thereby done for row 16 only: row 17's AC-005/AC-006 stay
@@ -494,7 +494,7 @@ index 9dc65af71c..59a08abaea 100644
 +| BLUEPRINT_RECONCILIATION.json (R4 input; pins rebound, `manifest_id` `e0617f29…121e`) | `<set>:docs/architecture/BLUEPRINT_RECONCILIATION.json` | `f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657` |
 +| Reconciliation JSON, regenerated by `reconcile.py` (`--check`: `CHECK OK`) | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `c31bd6870ea8ee1166935c3d1b2bc306cdfd0156e7546b9430a1ddd94e823a5a` |
 +| Reconciliation MD, regenerated by `reconcile.py` | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` | `b61b58c55336b833e57b13d8c76bf55c25ec040950dffabf5afb2b5d265880b9` |
-+| Reconciliation tool (register-derived groups, stale-label check) | `<set>:docs/product/release-profiles/k14-tools/reconcile.py` | `ba138d29380ec7e9df48c394dc277072733a23437bcd57e254d304350aaef5ff` |
++| Reconciliation tool (register-derived groups, stale-label check) | `<set>:docs/product/release-profiles/k14-tools/reconcile.py` | `20dd66de0f209954c93caf28876c36561c98998573aeb6d35e003666a960ca66` |
 +| Release catalogue entries (pre-principal acceptance added) | `<set>:backend/src/release-catalogue/release-catalogue.entries.ts` | `de721955ef6c06ad8a25ba78cd28cb58165e7c91502a391e552f9ceb95a6e1a1` |
  | First review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` |
  | K14 review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json` | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` |
@@ -509,7 +509,7 @@ index 9dc65af71c..59a08abaea 100644
  | K14 owner decisions (O-1..O-16) | `origin/dev:docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md` | `1ecdcccf29680ab1c3ffb75d3246e63030134849b7424ecf9b8b34ac7b288aeb` |
  | R1 erratum (disclosures the signing request must show; LB-06 delegated decision 2) | `origin/dev:docs/product/receipts/profile-r1/ERRATA-2026-11-25.md` | `9a92d647c56db6b58c59a22a740462d48cdb02d5734a6422e7c2ed80d57debae` |
 diff --git a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
-index bf9328cc57..89598b19fc 100644
+index bf9328cc5..89598b19f 100644
 --- a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
 +++ b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
 @@ -25,21 +25,21 @@
@@ -565,7 +565,7 @@ index bf9328cc57..89598b19fc 100644
        "first_record_disposition": "APPLICABLE",
        "k14": "APPLIES",
 diff --git a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
-index 8da2001313..a85481bb91 100644
+index 8da200131..a85481bb9 100644
 --- a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
 +++ b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
 @@ -7,9 +7,9 @@ Records compared: first record FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json
@@ -590,23 +590,37 @@ index 8da2001313..a85481bb91 100644
  Brief section 10 reproduced: narrow 72, wide 288, wide with C5 311.
  
 diff --git a/docs/product/release-profiles/k14-tools/reconcile.py b/docs/product/release-profiles/k14-tools/reconcile.py
-index fabb699e42..1b8863721f 100644
+index fabb699e4..f0d1077c6 100644
 --- a/docs/product/release-profiles/k14-tools/reconcile.py
 +++ b/docs/product/release-profiles/k14-tools/reconcile.py
-@@ -61,6 +61,30 @@ REG_COL = {ac: "BP_GLOBAL_" + ac.replace("-", "_") for ac in ACS}
+@@ -61,6 +61,42 @@ REG_COL = {ac: "BP_GLOBAL_" + ac.replace("-", "_") for ac in ACS}
  
  NOT_IN_REGISTER = "NOT IN REGISTER"
  
 +# Subject cells the owner settled APPLIES after the brief, each by a named signed
 +# owner receipt (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY). They stay in the brief's
 +# subject with their reconciled value; register_current shows the register.
-+# Fail-closed: the receipt must read ACCEPTED BY THE OWNER and the register APPLIES.
++# Fail-closed: the receipt's ACCEPT must be in a commit carrying a valid owner SSH
++# signature, bound to the exact packet bytes (scripts/owner-cells-accept.py signed,
++# INV-AUTHZ-323; a Status line alone is never trusted), and the register APPLIES.
 +OWNER_CELLS_RECEIPT = "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md"
 +OWNER_SETTLED = {
 +    ("BP-INVITATION-ISSUE-001", "AC-005"): OWNER_CELLS_RECEIPT,
 +    ("BP-ACADEMIC-LEVEL-001", "AC-005"): OWNER_CELLS_RECEIPT,
 +    ("BP-ACADEMIC-LEVEL-001", "AC-006"): OWNER_CELLS_RECEIPT,
 +}
++
++_OWNER_ACCEPT = []
++
++
++def owner_accept_verified():
++    """Run the owner-signature verifier once; never trust the receipt's Status line."""
++    if not _OWNER_ACCEPT:
++        result = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "owner-cells-accept.py"), "signed"],
++                                cwd=ROOT, capture_output=True, text=True, check=False)
++        assert result.returncode == 0, (result.stdout + result.stderr).strip()
++        _OWNER_ACCEPT.append(True)
++    return _OWNER_ACCEPT[0]
 +
 +
 +def brief_pending(reg, rid, ac):
@@ -615,16 +629,14 @@ index fabb699e42..1b8863721f 100644
 +    receipt = OWNER_SETTLED.get((rid, ac))
 +    if receipt is None:
 +        return value == "PENDING"
-+    status = next((line for line in (ROOT / receipt).read_text(encoding="utf-8").splitlines()
-+                   if line.startswith("Status: ")), "")
-+    assert status.startswith("Status: ACCEPTED BY THE OWNER "), f"{receipt} is not accepted by the owner: {status!r}"
++    assert owner_accept_verified(), f"{receipt}: no verified owner-signed ACCEPT"
 +    assert value == "APPLIES", f"{rid}/{ac}: owner-settled cell reads {value!r} in the register"
 +    return True
 +
  
  def register_label(rid, reg):
      return "(register)" if rid in reg else "(not in register)"
-@@ -191,7 +215,7 @@ def build():
+@@ -191,7 +227,7 @@ def build():
          if rid not in reg:
              continue
          for ac in ACS:
@@ -633,7 +645,7 @@ index fabb699e42..1b8863721f 100644
                  universe.append((rid, ac))
      assert len(universe) == 346, len(universe)
  
-@@ -219,7 +243,7 @@ def build():
+@@ -219,7 +255,7 @@ def build():
          r1v = norm_r1(r1e) if r1e else None
          k1 = k14_value(rid, ac)
          entry = {"row_or_control": rid, "group": group_of(rid), "criterion": ac,
@@ -642,7 +654,7 @@ index fabb699e42..1b8863721f 100644
                   "first_record_disposition": r1e["disposition"] if r1e else None,
                   "k14": k1}
          if r1v is None and k1 is None:
-@@ -251,7 +275,7 @@ def build():
+@@ -251,7 +287,7 @@ def build():
          if rid not in reg:
              continue
          for ac in ACS:
@@ -651,7 +663,7 @@ index fabb699e42..1b8863721f 100644
                  continue
              r1e = r1_entry(rid, ac)
              if r1e is None:
-@@ -376,11 +400,11 @@ def build():
+@@ -376,11 +412,11 @@ def build():
      }
  
      # Section 10 of the brief, recomputed here (N/A-free narrow/wide/wide+C5 counts).
@@ -666,7 +678,7 @@ index fabb699e42..1b8863721f 100644
      counts["brief_section_10_reproduced"] = {"narrow": narrow, "wide": wide, "wide_with_C5": wide5}
  
      # Receipt tokens: a token is issuable only if no cell referencing it is in conflict.
-@@ -689,6 +713,8 @@ def render_md(data):
+@@ -689,6 +725,8 @@ def render_md(data):
      w(f"Conditional and added rows with a first-record verdict: {c['conditional_and_added_rows_with_first_verdict']}. K14-only rows (no first verdict): {c['conditional_and_added_rows_k14_only']}.")
      w(f"Controls: {c['controls_subject']} in subject. First-record verdict fields present: {c['controls_first_verdict_present']} (controls carry a note, not a verdict). NOT_COMPARABLE: {c['controls_NOT_COMPARABLE']}. Not in the first record (F02): {c['controls_not_in_first_record']}.")
      w(f"Register PENDING cells in subject: {c['register_pending_cells_in_subject']}. AGREE: {c['cells_status'].get('AGREE', 0)}. DISAGREE: {c['cells_status'].get('DISAGREE', 0)}. K14 only (first record did not propose): {c['cells_status'].get('K14_ONLY', 0)}. Reconciled APPLIES (agreed): {c['cells_agree_APPLIES']}. Reconciled N/A, receipt not issued (agreed): {c['cells_agree_NA_receipt_not_issued']}. Reconciled PENDING: {c['cells_reconciled_PENDING']}.")
@@ -676,7 +688,7 @@ index fabb699e42..1b8863721f 100644
      w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
      s10 = c["brief_section_10_reproduced"]
 diff --git a/features/feature-21-identity-relationships.md b/features/feature-21-identity-relationships.md
-index 21429f5cf0..c906323a2a 100644
+index 21429f5cf..c906323a2 100644
 --- a/features/feature-21-identity-relationships.md
 +++ b/features/feature-21-identity-relationships.md
 @@ -156,7 +156,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
@@ -690,7 +702,7 @@ index 21429f5cf0..c906323a2a 100644
  ---
  
 diff --git a/features/feature-24-locale-policy.md b/features/feature-24-locale-policy.md
-index 93d9184233..25eea9123a 100644
+index 93d918423..25eea9123 100644
 --- a/features/feature-24-locale-policy.md
 +++ b/features/feature-24-locale-policy.md
 @@ -93,7 +93,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
@@ -704,7 +716,7 @@ index 93d9184233..25eea9123a 100644
  
  ---
 diff --git a/scripts/sign-owner-receipt.py b/scripts/sign-owner-receipt.py
-index 93b1d29aa6..7137354e68 100644
+index c442e79a1..9780a4ea9 100644
 --- a/scripts/sign-owner-receipt.py
 +++ b/scripts/sign-owner-receipt.py
 @@ -193,7 +193,7 @@ ITEMS = {
@@ -712,7 +724,7 @@ index 93b1d29aa6..7137354e68 100644
      "PROFILE-R2": {
          "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
 -        "pins": {PROFILE_R2: "a35339845fd68054ae3053dcae97a27121c92023e821516048b7e8fef04251a6"},
-+        "pins": {PROFILE_R2: "95af2c84a32a364a881f1d1eb25f9225b5ad3dd11d91ca5e45f7eead69e4a607"},
++        "pins": {PROFILE_R2: "74a578e63c32ce2d20797f886588d13766c693392ab8776c9f363ffc8e2b2426"},
          "blocked": lambda: (profile_r2_stale((ROOT / PROFILE_R2).read_bytes())
                              + profile_r2_section8((ROOT / PROFILE_R2).read_bytes())),
          "modes": {

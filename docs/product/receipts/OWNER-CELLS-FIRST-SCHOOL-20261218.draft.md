@@ -53,12 +53,30 @@ ACCEPT for row 10 covers every route of that row: `POST /identity/invitations`,
 `POST /platform/tenants/:tenantId/administrator-invitations`; for row 16, the
 level-structure create, supersede and in-force read.
 
+## Bound bytes
+
+ACCEPT approves exactly these bytes and no others. The apply script and
+`reconcile.py` refuse any other patch or helper bytes, and refuse to apply
+unless the register still has the bytes it had when this receipt was drafted
+(so a replay after the register changed is refused):
+
+| File | sha256 |
+| --- | --- |
+| `docs/evidence/owner-cells-packet-20261218/cells.patch` | `9de2212d21bbe9fab3b53e6b37d85caaee7c9a3ca70eb5db5efbbbb1a4c848d8` |
+| `docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py` | `68540346a3a1d8ede511b51b8e40edc98f7d03f52c6a4e7ed7fb3e9a5bee7e5e` |
+| `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (before cells.patch)` | `24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852` |
+
 ## After ACCEPT (engineering, not the owner)
 
 `docs/evidence/owner-cells-packet-20261218/apply-after-owner-decision.sh`
-refuses unless this file reads `Status: ACCEPTED BY THE OWNER`, then applies
+never trusts the Status line. It first runs `scripts/owner-cells-accept.py gate`,
+which refuses unless the commit that wrote `Status: ACCEPTED BY THE OWNER` here
+changed only that line of this file and carries a valid SSH signature of the
+owner key (the owner-signature check of `scripts/sign-adr007-amendment-4.py`),
+and every file above still has its sha256. Only then does it apply
 `cells.patch` (the three cells, the runtime tables, the register-generated
 feature tables, the reconciliation, the PROFILE-R2 pin rebind and the
-INV-AUTHZ-191 pin) and stops on the first failing check. If the base has moved
-and the patch no longer applies, engineering regenerates it for these same
-three cells; the decision above does not change.
+INV-AUTHZ-191 pin) and stops on the first failing check, restoring the tree it started from. If
+the base has moved, the bytes above no longer match and nothing is applied:
+engineering regenerates the packet for these same three cells and a new
+receipt is drafted for the owner to sign.

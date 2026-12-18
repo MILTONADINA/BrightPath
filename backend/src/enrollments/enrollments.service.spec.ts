@@ -3444,19 +3444,6 @@ describe('EnrollmentsService', () => {
     await expectFailsClosedBeforePrisma(() => service.getStats(), TypeError);
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('bulkEnroll catches non-Error (L596 arm1)', async () => {
-      try {
-        (await service.bulkEnroll?.(
-          [{ student_id: 's1' }] as any,
-          'tn1',
-          'u1',
-        )) ?? true;
-      } catch (_) {}
-    });
-  });
-
   // ====================================================================
   // BRANCH COVERAGE: batchWithdraw — per-id failure reporting
   // (enrollment-batch-withdraw.helper.ts; bulkWithdraw no longer exists)
@@ -3484,21 +3471,6 @@ describe('EnrollmentsService', () => {
         },
         { enrollmentId: 'e2', success: false, error: 'Enrollment not found' },
       ]);
-    });
-  });
-
-  // Branch coverage: L596 arm=1 — error not instanceof Error in bulk enroll
-  describe('bulkEnroll branch: non-Error thrown', () => {
-    it('should handle non-Error during bulk enrollment', async () => {
-      mockPrismaService.class_enrollments = {
-        create: jest.fn().mockRejectedValue('string error'),
-      };
-      try {
-        await service.bulkEnroll('t1', {
-          class_id: 'c1',
-          student_ids: ['s1'],
-        } as any);
-      } catch (_) {}
     });
   });
 

@@ -289,3 +289,60 @@ test('registered floor equals the real test count', () => {
   const own = readFileSync(fileURLToPath(import.meta.url), 'utf8');
   assert.equal(Number(m[1]), [...own.matchAll(/^test\(/gm)].length);
 });
+
+// INV-VERIFY-062 (2026-12-18): one file registered with a floor in two gates (a workflow run_proof
+// and a ci-local-gates.sh node_test_floor) must carry the same floor in both, so the looser copy
+// cannot keep passing after tests are deleted (check-governance-bootstrap-source sat at 29 in
+// workflow-guard-tests.yml while ci-local-gates.sh required 34).
+// A third registry, scripts/run-governance-bootstrap-proof.mjs (PROOFS: ['scripts/<f>.test.mjs', floor]),
+// is run by the gate-integrity required job and is compared too.
+export function floorDisagreements({ workflows, gatesScript, proofRunner = '' }) {
+  const floors = new Map();
+  const add = (path, form, floor) => { if (!floors.has(path)) floors.set(path, []); floors.get(path).push(`${form}=${floor}`); };
+  for (const [name, text] of Object.entries(workflows)) {
+    for (const line of commandLines(text)) {
+      const rp = line.match(/^run_proof\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
+      if (rp) add(rp[1], name, Number(rp[2]));
+    }
+  }
+  for (const line of commandLines(gatesScript)) {
+    const nf = line.match(/^node_test_floor\s+(?:'[^']*'|"[^"]*")\s+(scripts\/\S+\.test\.mjs)\s+(\d+)\s*$/);
+    if (nf) add(nf[1], 'ci-local-gates.sh', Number(nf[2]));
+  }
+  for (const m of proofRunner.matchAll(/^\s*\['(scripts\/\S+\.test\.mjs)',\s*(\d+)\],?\s*$/gm)) add(m[1], 'run-governance-bootstrap-proof.mjs', Number(m[2]));
+  return [...floors].filter(([, fs]) => new Set(fs.map((f) => f.split('=').pop())).size > 1)
+    .map(([p, fs]) => `FLOOR-MISMATCH: ${p} ${fs.join(' ')}`).sort();
+}
+
+test('fixture: a file whose floors differ between a workflow and ci-local-gates.sh is reported', () => {
+  const wf = { 'a.yml': '          run_proof scripts/a.test.mjs 3\n          run_proof scripts/b.test.mjs 4\n' };
+  const gates = "node_test_floor 'x' \\\n  scripts/a.test.mjs 3\n[ $? -ne 0 ] && fail=1\nnode_test_floor 'y' scripts/b.test.mjs 5\n";
+  assert.deepEqual(floorDisagreements({ workflows: wf, gatesScript: gates }), ['FLOOR-MISMATCH: scripts/b.test.mjs a.yml=4 ci-local-gates.sh=5']);
+});
+
+test('fixture: the governance proof runner registry is compared with the other gates', () => {
+  const runner = "const PROOFS = [\n  ['scripts/a.test.mjs', 2],\n  ['scripts/c.test.mjs', 7],\n];\n";
+  const wf = { 'w.yml': '          run_proof scripts/a.test.mjs 3\n          run_proof scripts/c.test.mjs 7\n' };
+  assert.deepEqual(floorDisagreements({ workflows: wf, gatesScript: '', proofRunner: runner }),
+    ['FLOOR-MISMATCH: scripts/a.test.mjs w.yml=3 run-governance-bootstrap-proof.mjs=2']);
+});
+
+// Disclosed debt (2026-12-18): these floors sit inside the gate-integrity required job, whose
+// step text is hash-pinned by scripts/check-governance-bootstrap-source.mjs (INV-SEC-084), so
+// raising them is a governance-pin change left to the CTO. ci-local-gates.sh already carries the
+// real count. Shrink-only: an entry that agrees again, or a new mismatch, fails below.
+export const FLOOR_MISMATCH_DEBT = [
+  'scripts/portal-typecheck-baseline.test.mjs',
+  'scripts/scan-edge-unchecked-writes.test.mjs',
+  'scripts/shrink-only-ratchet.test.mjs',
+];
+
+test('every file registered with a floor in more than one gate carries the same floor in each', () => {
+  const runner = readFileSync(join(root, 'scripts/run-governance-bootstrap-proof.mjs'), 'utf8');
+  assert.match(runner, /^const PROOFS = \[$/m, 'proof runner registry moved; update floorDisagreements');
+  const found = floorDisagreements({ ...loadSources(), proofRunner: runner });
+  const paths = found.map((f) => f.split(' ')[1]);
+  assert.deepEqual(paths.filter((p) => !FLOOR_MISMATCH_DEBT.includes(p)), [], found.join('\n'));
+  assert.deepEqual(FLOOR_MISMATCH_DEBT.filter((p) => !paths.includes(p)), [], 'stale FLOOR_MISMATCH_DEBT entry: remove it');
+  assert.equal(FLOOR_MISMATCH_DEBT.length, 3, 'FLOOR_MISMATCH_DEBT may only shrink');
+});

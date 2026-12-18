@@ -16408,7 +16408,11 @@ in another test is not execution. A registration MUST name a file that exists. T
 guard's own floor MUST equal its real passing test count, and every other `run_proof`
 or `node_test_floor` floor MUST be at least 1; the guard does not check that those
 floors equal each file's real count, and `node --test` registrations carry no floor.
-Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
+Each file's exact count is held by its own registration. A file registered with a
+floor in more than one place (a workflow `run_proof`, a `ci-local-gates.sh`
+`node_test_floor`, or the `PROOFS` list of `scripts/run-governance-bootstrap-proof.mjs`)
+MUST carry the same floor in each, except the files in the guard's shrink-only
+`FLOOR_MISMATCH_DEBT`, whose looser copy sits in a hash-pinned governance step. The only files exempt are those listed in the guard's
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
 registration or disappears MUST be removed from it. A file a `run_proof` line in
 `.github/workflows/workflow-guard-tests.yml` executes, and every local module it imports,
@@ -16418,7 +16422,8 @@ import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 **Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
 import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
-its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+its real test count; two registered floors for one file that differ outside
+`FLOOR_MISMATCH_DEBT`, or a new entry in it; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
 **Why:** Eight script tests had no gate that ran them: three true orphans
 (`check-portal-coverage-surface`, `verify-vercel-deployment` and

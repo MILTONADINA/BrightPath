@@ -397,7 +397,7 @@ node_test_floor 'backend build artifact completeness' scripts/backend-build-arti
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
 echo "     built artifact and writes the hashed catalogue receipt (dist/operation-catalogue.build.json)."
-node_test_floor 'backend build operation catalogue' scripts/backend-build-catalogue.test.mjs 9
+node_test_floor 'backend build operation catalogue' scripts/backend-build-catalogue.test.mjs 12
 [ $? -ne 0 ] && fail=1
 echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
@@ -2048,7 +2048,7 @@ echo "     does not throw. The detector walks every deployable edge source,"
 echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
 node scripts/scan-edge-unchecked-writes.mjs --selftest
 [ $? -ne 0 ] && fail=1
-node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 24
+node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 26
 [ $? -ne 0 ] && fail=1
 node scripts/scan-edge-unchecked-writes.mjs
 [ $? -ne 0 ] && fail=1
@@ -2209,7 +2209,7 @@ echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
 echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
 echo "     all fail closed; every maintenance-capable script is registered."
 node_test_floor 'shared shrink-only ratchet mutation proof' \
-  scripts/shrink-only-ratchet.test.mjs 15
+  scripts/shrink-only-ratchet.test.mjs 16
 [ $? -ne 0 ] && fail=1
 node_test_floor 'ratchet bootstrap proposal read-only proof' \
   scripts/ratchet-bootstrap-proposals.test.mjs 5
@@ -2295,7 +2295,7 @@ echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
 echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
 echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
 node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
-  scripts/privileged-runner-rule.test.mjs 52
+  scripts/privileged-runner-rule.test.mjs 54
 [ $? -ne 0 ] && fail=1
 node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
   scripts/ci/install-playwright-chromium.test.mjs 16
@@ -2334,7 +2334,7 @@ python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/s
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G2.2 removed duplicate orphan build bindings' scripts/backend-build-catalogue.test.mjs 12
 [ $? -ne 0 ] && fail=1
-node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 2
+node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 27
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."

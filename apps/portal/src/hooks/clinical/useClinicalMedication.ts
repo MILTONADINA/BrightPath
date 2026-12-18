@@ -16,7 +16,7 @@ import {
   recordClinicalMedicationOrder,
 } from '@/lib/clinical/clinical-api';
 import { isClinicalOperationAdmitted } from '@/lib/clinical/clinical-release-gate';
-import { toClinicalError, type ClinicalError } from '@/lib/clinical/clinical-errors';
+import { toClinicalError, toClinicalWriteError, type ClinicalError } from '@/lib/clinical/clinical-errors';
 import { ClinicalIntentTracker } from '@/lib/clinical/clinical-intent';
 import type {
   ClinicalMedicationAdministration,
@@ -37,6 +37,15 @@ async function typed<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     throw toClinicalError(error);
+  }
+}
+
+/** A write: an uncoded 408/5xx is not_confirmed and keeps its intent (INV-VERIFY-191). */
+async function typedWrite<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw toClinicalWriteError(error);
   }
 }
 
@@ -73,7 +82,7 @@ export function useRecordClinicalMedicationOrder() {
     RecordMedicationOrderInput
   >({
     mutationFn: (input) =>
-      typed(() => recordClinicalMedicationOrder(input, intents.intentFor(input))),
+      typedWrite(() => recordClinicalMedicationOrder(input, intents.intentFor(input))),
     onSuccess: () => {
       intents.settle();
       void queryClient.invalidateQueries({ queryKey: clinicalMedicationKeys.all });
@@ -101,7 +110,7 @@ export function useRecordClinicalAdministration(orderId: string) {
     RecordAdministrationInput
   >({
     mutationFn: (input) =>
-      typed(() => recordClinicalAdministration(orderId, input, intents.intentFor(input))),
+      typedWrite(() => recordClinicalAdministration(orderId, input, intents.intentFor(input))),
     onSuccess: () => {
       intents.settle();
       void queryClient.invalidateQueries({ queryKey: clinicalMedicationKeys.order(orderId) });

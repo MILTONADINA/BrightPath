@@ -22,7 +22,7 @@ import {
   recordClinicalEncounter,
 } from '@/lib/clinical/clinical-api';
 import { isClinicalOperationAdmitted } from '@/lib/clinical/clinical-release-gate';
-import { toClinicalError, type ClinicalError } from '@/lib/clinical/clinical-errors';
+import { toClinicalError, toClinicalWriteError, type ClinicalError } from '@/lib/clinical/clinical-errors';
 import { ClinicalIntentTracker } from '@/lib/clinical/clinical-intent';
 import type {
   ClinicalEncounter,
@@ -44,6 +44,15 @@ async function typed<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     throw toClinicalError(error);
+  }
+}
+
+/** A write: an uncoded 408/5xx is not_confirmed and keeps its intent (INV-VERIFY-191). */
+async function typedWrite<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw toClinicalWriteError(error);
   }
 }
 
@@ -95,7 +104,7 @@ export function useRecordClinicalEncounter() {
   const intents = useIntentTracker();
   const mutation = useMutation<ClinicalEncounter, ClinicalError, RecordEncounterInput>({
     mutationFn: (input) =>
-      typed(() => recordClinicalEncounter(input, intents.intentFor(input))),
+      typedWrite(() => recordClinicalEncounter(input, intents.intentFor(input))),
     onSuccess: () => {
       intents.settle();
       void queryClient.invalidateQueries({ queryKey: clinicalEncounterKeys.all });
@@ -116,7 +125,7 @@ export function useCorrectClinicalEncounter(id: string) {
   const intents = useIntentTracker();
   const mutation = useMutation<ClinicalEncounter, ClinicalError, CorrectEncounterInput>({
     mutationFn: (input) =>
-      typed(() => correctClinicalEncounter(id, input, intents.intentFor(input))),
+      typedWrite(() => correctClinicalEncounter(id, input, intents.intentFor(input))),
     onSuccess: (encounter) => {
       intents.settle();
       queryClient.setQueryData(clinicalEncounterKeys.detail(id), encounter);

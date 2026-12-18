@@ -93,13 +93,14 @@ export async function createManualRefundRequest(
     const requestedIdentity =
       'amount' in dto && dto.amount !== undefined ? String(dto.amount) : 'full';
     if (operationKey) {
-      const prior = await tx.idempotency_keys.findUnique({
-        where: { key: operationKey },
+      // INV-TENANCY-001: only this tenant's reservation is ever read. A key
+      // another tenant holds is refused by the primary key at the insert below.
+      const prior = await tx.idempotency_keys.findFirst({
+        where: { key: operationKey, tenant_id: tenantId },
       });
       if (prior) {
         const record = parseManualRefundReservation(prior.response);
         if (
-          prior.tenant_id !== tenantId ||
           prior.path !== MANUAL_REFUND_RESERVATION_PATH ||
           !record ||
           record.payment_id !== dto.payment_id ||
@@ -242,17 +243,24 @@ export async function createManualRefundRequest(
       expiresAt.setUTCFullYear(
         expiresAt.getUTCFullYear() + MANUAL_REFUND_RESERVATION_YEARS,
       );
-      await tx.idempotency_keys.create({
-        data: {
-          key: operationKey,
-          tenant_id: tenantId,
-          method: 'POST',
-          path: MANUAL_REFUND_RESERVATION_PATH,
-          response: reservation,
-          status_code: 102,
-          expires_at: expiresAt,
-        },
-      });
+      await tx.idempotency_keys
+        .create({
+          data: {
+            key: operationKey,
+            tenant_id: tenantId,
+            method: 'POST',
+            path: MANUAL_REFUND_RESERVATION_PATH,
+            response: reservation,
+            status_code: 102,
+            expires_at: expiresAt,
+          },
+        })
+        .catch((error: unknown) => {
+          if ((error as { code?: string })?.code !== 'P2002') throw error;
+          throw new ConflictException(
+            'Idempotency-Key was already used for another refund request',
+          );
+        });
     }
 
     const created = await tx.refunds.create({

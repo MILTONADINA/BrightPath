@@ -1,3 +1,4 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createManualRefundRequest } from './refund-create.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
@@ -48,7 +49,7 @@ function makeDb(overrides: Record<string, unknown> = {}) {
       create: jest.fn().mockResolvedValue(created),
     },
     idempotency_keys: {
-      findUnique: jest.fn().mockResolvedValue(null),
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
@@ -122,7 +123,7 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
 
   it('replays a valid durable reservation without creating a second refund', async () => {
     const { prisma, tx, created } = makeDb();
-    tx.idempotency_keys.findUnique.mockResolvedValue({
+    tx.idempotency_keys.findFirst.mockResolvedValue({
       tenant_id: TENANT,
       path: '/finance/refunds',
       response: {
@@ -154,7 +155,7 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
     'rejects an invalid prior reservation response (%j)',
     async (response) => {
       const { prisma, tx } = makeDb();
-      tx.idempotency_keys.findUnique.mockResolvedValue({
+      tx.idempotency_keys.findFirst.mockResolvedValue({
         tenant_id: TENANT,
         path: '/finance/refunds',
         response,
@@ -173,9 +174,72 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
     },
   );
 
+  it('INV-TENANCY-001: never reads or replays another tenant reservation under the same key', async () => {
+    const { prisma, tx, created } = makeDb();
+    const store = scopedRowStore('idempotency_keys', [
+      {
+        key: 'refund-operation-r124',
+        tenant_id: 'tenant-foreign',
+        path: '/finance/refunds',
+        response: {
+          __manualRefundReservation: true,
+          payment_id: PAYMENT,
+          requested_amount: '10.00',
+          reason: 'Student withdrew from the program',
+          refund_method: 'cash',
+          refund_id: created.id,
+        },
+      },
+    ]);
+    tx.idempotency_keys.findFirst.mockImplementation(store.findFirst);
+    tx.idempotency_keys.create.mockRejectedValue(
+      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+    );
+
+    await expect(
+      createManualRefundRequest(
+        prisma as never,
+        TENANT,
+        'actor-r124',
+        dto(),
+        undefined,
+        'refund-operation-r124',
+      ),
+    ).rejects.toThrow(
+      new ConflictException(
+        'Idempotency-Key was already used for another refund request',
+      ),
+    );
+    expect(tx.idempotency_keys.findFirst).toHaveBeenCalledWith({
+      where: { key: 'refund-operation-r124', tenant_id: TENANT },
+    });
+    expect(tx.refunds.findFirst).not.toHaveBeenCalled();
+    expect(tx.refunds.create).not.toHaveBeenCalled();
+  });
+
+  it('propagates a reservation insert failure that is not a key collision', async () => {
+    const { prisma, tx } = makeDb();
+    const failure = Object.assign(new Error('connection reset'), {
+      code: 'P1017',
+    });
+    tx.idempotency_keys.create.mockRejectedValue(failure);
+
+    await expect(
+      createManualRefundRequest(
+        prisma as never,
+        TENANT,
+        'actor-r124',
+        dto(),
+        undefined,
+        'refund-operation-r124',
+      ),
+    ).rejects.toBe(failure);
+    expect(tx.refunds.create).not.toHaveBeenCalled();
+  });
+
   it('rejects a reservation whose durable refund row disappeared', async () => {
     const { prisma, tx, created } = makeDb();
-    tx.idempotency_keys.findUnique.mockResolvedValue({
+    tx.idempotency_keys.findFirst.mockResolvedValue({
       tenant_id: TENANT,
       path: '/finance/refunds',
       response: {

@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import { APP_ROLES, normalizeRole } from './app-roles';
 
 interface ImpersonationRoleRow {
@@ -20,12 +21,10 @@ const TARGET_UNAVAILABLE = 'Target user is not available for impersonation';
  * INV-SEC-012: a locked or disabled account must not be the subject of a new or
  * continuing impersonation. Shared by the start path and the effective-session path.
  */
-export const UNAVAILABLE_TARGET_STATUSES: readonly string[] = [
+export const UNAVAILABLE_TARGET_STATUSES: readonly string[] = Object.freeze([
   'locked',
-  'suspended',
-  'archived',
-  'disabled',
-];
+  ...DISABLED_PROFILE_STATUSES,
+]);
 
 function denyUnavailableTarget(): never {
   throw new ForbiddenException(TARGET_UNAVAILABLE);

@@ -290,6 +290,28 @@ describe('FR-014 one authorization snapshot across the guard chain', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('INV-AUTHZ-195: a compromised account (feature-21 state) is refused by the strategy and by RolesGuard exactly like a suspended one', async () => {
+    for (const status of ['compromised', 'suspended']) {
+      const { prisma } = world({
+        profile: {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          status,
+          updated_at: null,
+          must_change_password: false,
+        },
+      });
+      const req = request();
+      const reflector = new Reflector();
+      await expect(
+        new SupabaseStrategy(prisma).validate(req as never, payload()),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(
+        new RolesGuard(reflector, prisma).canActivate(ctx(req)),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+  });
+
   it('a revoked session and an inactive tenant are seen by every authority guard', async () => {
     for (const over of [
       {

@@ -19328,3 +19328,33 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-AUTHZ-195 — An account state the approved documents say ends access MUST end it at every authority guard, from one list
+
+**Applies to:** `backend/src/auth/account-access-status.ts` and every
+access-ending path under `backend/src/auth`, `backend/src/auth-ceremonies` and
+`backend/src/identity` (strategy, RolesGuard liveness, support elevation, MFA
+elevation, passkey sign-in and registration, impersonation target refusal).
+
+**Normative:** Every feature-21 account state whose access effect the approved
+documents decide MUST be in `DISABLED_PROFILE_STATUSES`, and every path that
+ends access on a profile status MUST read that one list (it may add `locked`,
+whose lockout policy the strategy owns). Decided today: `suspended` and
+`compromised` deny new NestJS-authorized work at the next protected boundary
+(BLUEPRINT.md section 3.9 and "Refresh, logout, and bounded revocation
+propagation" item 2). The effects of `pending`, `restricted` and `closed` are
+OPEN under DECISION::BP-ACCOUNT-STATUS-001 and are not implied by this clause.
+
+**Falsified by:** a profile in a decided blocking state passing the strategy or
+RolesGuard; an access-ending path keeping its own literal copy of the list.
+
+**Why:** The strategy's comment promised that a compromised account holding a
+still-valid Bearer token reaches no endpoint, but `compromised` was in none of
+the four separate status lists (snapshot, passkey sign-in, passkey
+registration, impersonation), so an account in the six-state vocabulary's
+compromised state kept full access (found 2026-12-18).
+
+**Enforced by:** `backend/src/auth/account-access-status.INV-AUTHZ-195.spec.ts`
+and `backend/src/auth/fr-014-snapshot-across-guards.spec.ts`
+("INV-AUTHZ-195: a compromised account (feature-21 state) is refused by the
+strategy and by RolesGuard exactly like a suspended one").

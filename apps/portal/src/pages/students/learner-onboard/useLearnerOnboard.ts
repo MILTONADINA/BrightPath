@@ -13,6 +13,7 @@ import {
   type LearnerOnboardInput,
   type LearnerOnboardResult,
 } from '@/lib/api/learner-onboard';
+import { isOutcomeUnknownStatus } from '@/lib/domain-persistence/save-outcome';
 import { learnerOnboardRefusal, type LearnerOnboardRefusal } from './learner-onboard.strings';
 
 export type LearnerOnboardDetails = Omit<LearnerOnboardInput, 'mode' | 'intent_id'>;
@@ -47,11 +48,6 @@ function clean(details: LearnerOnboardDetails): LearnerOnboardDetails {
   };
 }
 
-/** No answer, a timeout or a server fault: the save may or may not have happened. */
-function outcomeUnknown(status: number | null): boolean {
-  return status === null || status === 408 || status >= 500;
-}
-
 export function useLearnerOnboard(organizationId: string | null) {
   const [state, setState] = useState<LearnerOnboardState>({ kind: 'idle' });
   const intent = useRef<{ key: string; id: string } | null>(null);
@@ -73,7 +69,7 @@ export function useLearnerOnboard(organizationId: string | null) {
       setState(mode === 'validate' ? { kind: 'validated', result, key } : { kind: 'committed', result });
     } catch (error) {
       const { code, status } = learnerOnboardErrorCode(error);
-      if (outcomeUnknown(status)) {
+      if (isOutcomeUnknownStatus(status)) {
         setState({ kind: 'indeterminate', mode });
         return;
       }

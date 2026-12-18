@@ -28,10 +28,6 @@ describe('ProgramEnrollmentsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('findAll delegates to the service with the JWT sub (never a body/param tenant)', async () => {
     const rows = [{ id: 'pe-1', registration_number: 'REG-1' }];
     mockService.findAll.mockResolvedValue(rows);

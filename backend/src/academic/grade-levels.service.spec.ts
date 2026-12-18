@@ -85,10 +85,6 @@ describe('GradeLevelsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should return grade levels scoped by tenant_id', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({

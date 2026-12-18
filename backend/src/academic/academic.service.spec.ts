@@ -63,10 +63,6 @@ describe('AcademicYearsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should return all academic years for user tenant', async () => {
       const mockUser = { tenant_id: 'tenant-1' };

@@ -92,11 +92,6 @@ describe('CourseMaterialsWriteController + Service', () => {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as unknown as Request;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-    expect(service).toBeDefined();
-  });
-
   it('creates a material deriving tenant+uploader from JWT and mapping fields', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
     mockPrisma.courses.findFirst.mockResolvedValue({ id: 'course-1' });

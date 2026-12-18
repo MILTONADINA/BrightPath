@@ -46,10 +46,6 @@ describe('TermsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should throw if academic year not found', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue(null);

@@ -95,10 +95,6 @@ describe('ReportCardsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('generateReportCard', () => {
     it('should throw NotFoundException if student not found', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue(null);

@@ -27,10 +27,6 @@ describe('AcademicYearsCompatController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('creates a year using the JWT tenant and defaulting status, ignoring body tenant/school', () => {
     mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
     const req = {

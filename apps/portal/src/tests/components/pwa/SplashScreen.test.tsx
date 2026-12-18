@@ -1,34 +1,53 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: vi.fn()
+const sp = vi.hoisted(() => ({
+  profile: { id: 'u1', tenant_id: 't1', school_id: undefined as string | undefined },
+  get: vi.fn(),
 }));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: sp.profile }) }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: sp.get } }));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import { SplashScreen } from '@/components/pwa/SplashScreen';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+const wrap = (ui: ReactElement) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
 );
 
+beforeEach(() => {
+  sp.profile = { id: 'u1', tenant_id: 't1', school_id: undefined };
+  sp.get.mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
 describe('SplashScreen', () => {
-  it('renders SplashScreen without crashing', () => {
+  it('without a school shows BrightPath branding with no logo and requests nothing', () => {
+    wrap(<SplashScreen />);
+    expect(screen.getByRole('heading', { level: 1, name: 'BrightPath' })).toBeInTheDocument();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(sp.get).not.toHaveBeenCalled();
+  });
+
+  it("fetches the signed-in user's school and shows its name and logo", async () => {
+    sp.profile = { id: 'u1', tenant_id: 't1', school_id: 'school-9' };
+    sp.get.mockResolvedValue({ data: { name: 'Hillside Academy', logo_url: 'https://cdn.example/logo.png' } });
+    wrap(<SplashScreen />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hillside Academy' })).toBeInTheDocument();
+    expect(sp.get).toHaveBeenCalledWith('/organization/schools/school-9/basic');
+    expect(screen.getByRole('img', { name: 'Hillside Academy' })).toHaveAttribute('src', 'https://cdn.example/logo.png');
+  });
+
+  it('disappears after two seconds', () => {
+    vi.useFakeTimers();
     const { container } = wrap(<SplashScreen />);
-    expect(container).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(1999); });
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(container).toBeEmptyDOMElement();
   });
 });

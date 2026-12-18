@@ -144,11 +144,6 @@ describe('MatronDashboard', () => {
     expect(queryByText('No welfare issues recorded')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MatronDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<MatronDashboard />);
     expect(getByText('Matron Dashboard')).toBeTruthy();

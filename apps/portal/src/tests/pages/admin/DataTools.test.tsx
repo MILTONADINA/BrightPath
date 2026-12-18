@@ -88,9 +88,12 @@ describe('DataTools', () => {
     healthQuery.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DataTools />);
-    expect(container).toBeTruthy();
+  it('shows the no-imports-yet empty state with the template and bulk import cards when history is empty', () => {
+    wrap(<DataTools />);
+    expect(screen.getByText(/No imports yet\. Download a template/)).toBeInTheDocument();
+    expect(screen.getByTestId('CsvTemplatesCard')).toBeInTheDocument();
+    expect(screen.getByTestId('BulkImportCard')).toBeInTheDocument();
+    expect(screen.queryByTestId('imports-error')).toBeNull();
   });
 
   // INV-TRUTH-001: the rejection branch must precede the genuine empty state.

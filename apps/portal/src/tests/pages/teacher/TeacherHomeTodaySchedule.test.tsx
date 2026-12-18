@@ -43,13 +43,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TodaySchedule', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <TodaySchedule todaySlots={[]} currentPeriod={undefined} nextPeriod={undefined} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it("renders Today's Schedule heading", () => {
     const { getByText } = wrap(
       <TodaySchedule todaySlots={[]} currentPeriod={undefined} nextPeriod={undefined} />

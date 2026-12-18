@@ -1,72 +1,53 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock('@/components/auth/PasswordInput', () => ({ PasswordInput: ({ id, label, ...props }: any) => <input id={id} aria-label={label} {...props} /> }));
-
-vi.mock('@/pages/hooks/useSchoolAdminSignup', () => ({
-  useSchoolAdminSignup: () => ({
-    formData: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '', schoolName: '', schoolType: '', country: '' },
-    setFormData: vi.fn(),
-    errors: {},
-    isLoading: false,
-    handleSignup: vi.fn(),
-    navigate: vi.fn(),
-  }),
-}));
-
-vi.mock('@mui/material/Box', () => ({ default: ({ children, component, ...props }: any) => { const Tag = component || 'div'; return <Tag {...props}>{children}</Tag>; } }));
-vi.mock('@mui/material/TextField', () => ({ default: ({ label, ...props }: any) => <input aria-label={label} {...props} /> }));
 
 import { SchoolAdminSignupPersonalInfo } from '@/pages/SchoolAdminSignupPersonalInfo';
+import type { SignupFormData } from '@/pages/hooks/useSchoolAdminSignup';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
-const baseFormData = {
-  firstName: '',
-  lastName: '',
-  email: '',
+const baseFormData: SignupFormData = {
+  fullName: 'Amina Odhiambo',
+  email: 'amina@school.ke',
   password: '',
-  confirmPassword: '',
-  schoolName: '',
-  schoolType: '',
-  country: '',
+  schoolName: 'Hillside Academy',
+  schoolLevel: 'primary',
+  country: 'KE',
+  acceptedTerms: false,
 };
 
 describe('SchoolAdminSignupPersonalInfo', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <SchoolAdminSignupPersonalInfo
-        formData={baseFormData as any}
-        setFormData={vi.fn()}
-        errors={{}}
-      />
-    );
-    expect(container).toBeTruthy();
+  it('shows required name and email fields pre-filled from form data, plus a password field', () => {
+    render(<SchoolAdminSignupPersonalInfo formData={baseFormData} setFormData={vi.fn()} errors={{}} />);
+    const name = screen.getByRole('textbox', { name: /Full name/ });
+    const email = screen.getByRole('textbox', { name: /Email address/ });
+    expect(name).toHaveValue('Amina Odhiambo');
+    expect(name).toBeRequired();
+    expect(email).toHaveValue('amina@school.ke');
+    expect(email).toHaveAttribute('type', 'email');
+    expect(screen.getByPlaceholderText('At least 8 characters')).toBeInTheDocument();
   });
 
-  it('renders with errors', () => {
-    const { container } = wrap(
+  it('shows each field error as helper text and marks that field invalid', () => {
+    render(
       <SchoolAdminSignupPersonalInfo
-        formData={baseFormData as any}
+        formData={baseFormData}
         setFormData={vi.fn()}
-        errors={{ firstName: 'Required', email: 'Invalid email' }}
-      />
+        errors={{ fullName: 'Required', email: 'Invalid email' }}
+      />,
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Required')).toBeInTheDocument();
+    expect(screen.getByText('Invalid email')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Full name/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('textbox', { name: /Email address/ })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('writes edits back through setFormData preserving the other fields', () => {
+    const setFormData = vi.fn();
+    render(<SchoolAdminSignupPersonalInfo formData={baseFormData} setFormData={setFormData} errors={{}} />);
+    fireEvent.change(screen.getByRole('textbox', { name: /Email address/ }), { target: { value: 'head@school.ke' } });
+    expect(setFormData).toHaveBeenLastCalledWith({ ...baseFormData, email: 'head@school.ke' });
+    fireEvent.change(screen.getByPlaceholderText('At least 8 characters'), { target: { value: 'S3cure!pass' } });
+    expect(setFormData).toHaveBeenLastCalledWith({ ...baseFormData, password: 'S3cure!pass' });
   });
 });

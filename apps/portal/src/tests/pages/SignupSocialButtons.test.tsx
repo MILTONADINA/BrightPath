@@ -34,11 +34,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SignupSocialButtons', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SignupSocialButtons handleSocialSignup={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders social provider buttons', () => {
     wrap(<SignupSocialButtons handleSocialSignup={vi.fn()} />);
     expect(screen.getByText('Google')).toBeTruthy();

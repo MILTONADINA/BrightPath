@@ -53,11 +53,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NotificationCenter', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NotificationCenter />);
-    expect(container).toBeTruthy();
-  });
-
   it('keeps a genuine zero aggregate and labels page-derived figures', () => {
     wrap(<NotificationCenter />);
     const unreadCard = screen.getByText('Unread').closest('[data-testid="card"]');

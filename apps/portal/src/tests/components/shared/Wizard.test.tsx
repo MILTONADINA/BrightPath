@@ -54,15 +54,6 @@ const steps = [
 ];
 
 describe('Wizard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <Wizard steps={steps} currentStep={0}>
-        <div>Content</div>
-      </Wizard>
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows the current step name', () => {
     wrap(
       <Wizard steps={steps} currentStep={0}>

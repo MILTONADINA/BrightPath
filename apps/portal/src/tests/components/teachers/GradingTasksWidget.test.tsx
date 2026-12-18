@@ -45,10 +45,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradingTasksWidget', () => {
-  it('renders GradingTasksWidget without crashing', () => {
+  it('loads tasks once and shows the no-pending-tasks state for an empty list', async () => {
     fetchGradingTasks.mockResolvedValue([]);
-    const { container } = wrap(<GradingTasksWidget />);
-    expect(container).toBeTruthy();
+    wrap(<GradingTasksWidget />);
+    expect(screen.getByText('Loading tasks...')).toBeInTheDocument();
+    expect(await screen.findByText(/No pending grading tasks/)).toBeInTheDocument();
+    expect(fetchGradingTasks).toHaveBeenCalledWith();
   });
 
   it('labels the sum as belonging only to the shown capped tasks', async () => {

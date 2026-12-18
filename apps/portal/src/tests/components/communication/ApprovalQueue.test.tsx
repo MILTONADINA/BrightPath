@@ -81,11 +81,6 @@ describe('ApprovalQueue', () => {
     approvalWire.refetch.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ApprovalQueue />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no pending approvals', () => {
     wrap(<ApprovalQueue />);
     expect(screen.getByText('No pending approvals')).toBeTruthy();

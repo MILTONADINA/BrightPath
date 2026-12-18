@@ -34,11 +34,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('OverallStatsCards', () => {
   const stats = { avgScore: 78, avgPassRate: 85, totalStudents: 120, totalAssessments: 10 };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OverallStatsCards stats={stats} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders total students count', () => {
     const { getByText } = wrap(<OverallStatsCards stats={stats} />);
     expect(getByText('120')).toBeTruthy();
@@ -62,11 +57,6 @@ describe('OverallStatsCards', () => {
 
 describe('AssignmentCompletionCard', () => {
   const stats = { total: 20, graded: 15, submitted: 3, overdue: 2 };
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssignmentCompletionCard stats={stats} />);
-    expect(container).toBeTruthy();
-  });
 
   it('renders Assignment Completion heading', () => {
     const { getByText } = wrap(<AssignmentCompletionCard stats={stats} />);
@@ -103,11 +93,6 @@ describe('ClassPerformanceCard', () => {
       submissionRate: 90,
     },
   ];
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClassPerformanceCard filteredPerformance={perfData} />);
-    expect(container).toBeTruthy();
-  });
 
   it('renders Class Performance heading', () => {
     const { getByText } = wrap(<ClassPerformanceCard filteredPerformance={perfData} />);

@@ -60,9 +60,13 @@ describe('OnboardingAnalyticsDashboard', () => {
     mocks.useEngagementMetrics.mockReturnValue({ data: null, isLoading: true, error: null, refetch: mocks.refetchEngagement });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OnboardingAnalyticsDashboard />);
-    expect(container).toBeTruthy();
+  it('requests 30 days of engagement and shows only a progress indicator while loading', () => {
+    const { getByRole, queryByTestId } = wrap(<OnboardingAnalyticsDashboard />);
+    expect(mocks.useEngagementMetrics).toHaveBeenCalledWith(30);
+    expect(mocks.useOnboardingFunnelData).toHaveBeenCalledWith();
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders backend rates as-is (percent) and avg time in minutes without scaling ×100', () => {

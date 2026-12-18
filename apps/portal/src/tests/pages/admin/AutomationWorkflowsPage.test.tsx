@@ -70,9 +70,10 @@ describe('AutomationWorkflowsPage', () => {
     mockWorkflows = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AutomationWorkflowsPage />);
-    expect(container).toBeTruthy();
+  it('shows the no-workflows empty state and toggles nothing when the list is empty', () => {
+    const { getByText } = wrap(<AutomationWorkflowsPage />);
+    expect(getByText('No workflows')).toBeTruthy();
+    expect(toggleWorkflow).not.toHaveBeenCalled();
   });
 
   it('renders real is_enabled status, execution_count and last_executed_at from the backend contract', () => {

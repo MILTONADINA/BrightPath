@@ -12,6 +12,7 @@
  */
 import { NotFoundException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import * as identityGate from '../identity/identity-requirement-gate';
@@ -60,13 +61,32 @@ function request(
   };
 }
 
+/** Request reads of each context: switchToHttp().getRequest() reads arg 0. */
+const requestReads = new WeakMap<ExecutionContext, jest.SpyInstance[]>();
+
+class TestController {
+  handle(): void {}
+}
+
+/** A real Nest execution context (no cast) whose request reads are spied. */
 function http(req: Record<string | symbol, unknown>): ExecutionContext {
-  const getRequest = jest.fn(() => req);
-  return {
-    getHandler: () => undefined,
-    getClass: () => undefined,
-    switchToHttp: () => ({ getRequest }),
-  } as unknown as ExecutionContext;
+  const context = new ExecutionContextHost(
+    [req, {}, () => undefined],
+    TestController,
+    TestController.prototype.handle,
+  );
+  requestReads.set(context, [
+    jest.spyOn(context, 'getArgByIndex'),
+    jest.spyOn(context, 'getArgs'),
+  ]);
+  return context;
+}
+
+/** Whether anything read the request off the context. */
+function requestWasRead(context: ExecutionContext): boolean {
+  return (requestReads.get(context) ?? []).some(
+    (spy) => spy.mock.calls.length > 0,
+  );
 }
 
 /** A staging admission set that names the invitation row and settles its cell. */
@@ -156,7 +176,7 @@ describe('INV-AUTHZ-190 manifestAdmitsRoute / releaseTermAdmits', () => {
     expect(
       releaseTermAdmits(context, () => true, { NODE_ENV: 'development' }),
     ).toBe(true);
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    expect(requestWasRead(context)).toBe(false);
   });
 });
 
@@ -244,15 +264,21 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
     expect(
       new InvitationRevokeGate(STAGING_ADMITS_ISSUE).canActivate(context),
     ).toBe(true);
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    expect(requestWasRead(context)).toBe(false);
   });
 });
 
+/** A real Reflector whose route metadata names the locale operation. */
+function localeReflector(): Reflector {
+  const reflector = new Reflector();
+  jest
+    .spyOn(reflector, 'getAllAndOverride')
+    .mockReturnValue('LOCALE_LEVEL_STRUCTURE_CREATE');
+  return reflector;
+}
+
 describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
-  const guard = () =>
-    new LocalePolicyAdmissionGuard({
-      getAllAndOverride: () => 'LOCALE_LEVEL_STRUCTURE_CREATE',
-    } as unknown as Reflector);
+  const guard = () => new LocalePolicyAdmissionGuard(localeReflector());
 
   it('(a) restricted, manifest names the route -> admitted once the register term passes; refused by its PENDING cells today', () => {
     restricted();
@@ -279,6 +305,6 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
     expect(refusal(() => guard().canActivate(context))).toBe(
       ErrorCode.RELEASE_OPERATION_DISABLED,
     );
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    expect(requestWasRead(context)).toBe(false);
   });
 });

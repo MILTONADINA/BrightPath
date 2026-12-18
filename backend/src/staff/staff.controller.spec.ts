@@ -58,10 +58,6 @@ describe('StaffController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should return paginated staff list', async () => {
       const mockResult = {

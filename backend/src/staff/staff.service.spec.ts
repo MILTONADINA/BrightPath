@@ -215,10 +215,6 @@ describe('StaffService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create a staff member with auth user and profile', async () => {
       const mockCreator = {

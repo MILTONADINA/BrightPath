@@ -30,10 +30,6 @@ describe('StaffHodService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('resolveTenantId', () => {
     it('returns the JWT tenant id when present', async () => {
       expect(await service.resolveTenantId('t-1', 'u-1')).toBe('t-1');

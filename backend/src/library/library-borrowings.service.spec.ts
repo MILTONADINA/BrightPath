@@ -56,10 +56,6 @@ describe('LibraryBorrowingsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('returnBook', () => {
     // R5-19 + R4-20: returnBook now runs EVERYTHING inside one interactive
     // ($transaction(cb)) transaction — the borrowing read, the already-returned

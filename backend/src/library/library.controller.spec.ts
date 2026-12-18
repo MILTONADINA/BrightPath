@@ -54,10 +54,6 @@ describe('LibraryController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('books CRUD', () => {
     it('should list books', () => {
       service.findAllBooks.mockResolvedValue([]);

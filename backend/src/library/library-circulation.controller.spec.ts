@@ -63,10 +63,6 @@ describe('LibraryCirculationController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const getSvc = () => controller['libraryService'] as any;
   const getCirc = () => controller['circulationService'] as any;
 

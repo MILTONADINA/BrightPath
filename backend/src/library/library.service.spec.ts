@@ -109,10 +109,6 @@ describe('LibraryService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllBooks', () => {
     it('should return all books for a tenant', async () => {
       const mockBooks = [

@@ -36,10 +36,6 @@ describe('LibraryFinesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const getSvc = () => controller['libraryService'] as any;
 
   describe('fines', () => {

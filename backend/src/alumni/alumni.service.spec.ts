@@ -128,6 +128,7 @@ describe('AlumniService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     alumni_event_registrations: {
@@ -1030,7 +1031,7 @@ describe('AlumniService', () => {
       await service.updateEvent(
         'ev-1',
         'tenant-1',
-        { organizer_id: 'org-user' } as any,
+        { organizer_id: 'org-user' },
         schoolScope,
       );
 
@@ -1102,9 +1103,9 @@ describe('AlumniService', () => {
         tenant_id: 'tenant-1',
         alumni_event_registrations: [],
       });
-      (mockPrismaService.alumni_events as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.alumni_events.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.deleteEvent('ev-1', 'tenant-1');
 
@@ -1117,9 +1118,9 @@ describe('AlumniService', () => {
         tenant_id: 'tenant-1',
         alumni_event_registrations: [],
       });
-      (mockPrismaService.alumni_events as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.alumni_events.deleteMany.mockResolvedValue({
+        count: 1,
+      });
 
       await service.deleteEvent('ev-1', 'tenant-1', {
         tenantWide: false,

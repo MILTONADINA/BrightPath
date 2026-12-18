@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   NotFoundException,
   UnprocessableEntityException,
@@ -10,6 +12,10 @@ import {
   CreateSanctionDto,
   UpdateSanctionDto,
 } from './dto/disciplinary.dto';
+import { ConductAllegationDecisionService as F60ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
+import { ConductAppealDecisionService as F60ConductAppealDecisionService } from './conduct/conduct-appeal-decision.service';
+import { ConductAppealService as F60ConductAppealService } from './conduct/conduct-appeal.service';
+import { ConductPolicyVersionService as F60ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
 
 /**
  * FR-020 (feature 60): every hearing/sanction read and write takes the
@@ -486,5 +492,562 @@ describe('DisciplinaryHearingsService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(m.audit_logs.create).not.toHaveBeenCalled();
     });
+  });
+});
+
+/**
+ * Feature 60 D3 (server primitives) for US-60.4 and US-60.6. Each case runs the
+ * real DisciplinaryHearingsService (finalization and sanction gates) and the
+ * real conduct decision and appeal services against one in-memory Prisma fake.
+ */
+const F60_TENANT = '00000000-0000-4000-8000-00000000601a';
+const F60_SCHOOL = '00000000-0000-4000-8000-00000000601b';
+const F60_ACTOR = '00000000-0000-4000-8000-00000000601c';
+const F60_NOW = new Date('2026-11-12T08:00:00Z');
+const F60_HEARING_DAY = new Date('2026-11-12T00:00:00Z');
+
+type F60Receipt = {
+  receipt_kind: string;
+  party_role: string | null;
+  accessible: boolean;
+  delivered_on: Date | null;
+};
+const f60Notice: F60Receipt = {
+  receipt_kind: 'notice_delivered',
+  party_role: null,
+  accessible: true,
+  delivered_on: new Date('2026-11-05T00:00:00Z'),
+};
+const f60Present = (party: string): F60Receipt => ({
+  receipt_kind: 'participant_present',
+  party_role: party,
+  accessible: true,
+  delivered_on: null,
+});
+const f60Absent: F60Receipt = {
+  receipt_kind: 'absence_recorded',
+  party_role: 'learner',
+  accessible: true,
+  delivered_on: null,
+};
+const f60Kind = (kind: string): F60Receipt => ({
+  receipt_kind: kind,
+  party_role: null,
+  accessible: true,
+  delivered_on: null,
+});
+
+function f60World(
+  over: {
+    receipts?: F60Receipt[];
+    allegations?: { id: string }[];
+    decided?: { allegation_id: string }[];
+    hearing?: Record<string, unknown> | null;
+    appeals?: { id: string }[];
+    appealDecisions?: { outcome: string }[];
+    conflict?: { conflict_declared: boolean } | null;
+  } = {},
+) {
+  const policy = {
+    id: 'policy-1',
+    organization_id: F60_SCHOOL,
+    jurisdiction: 'KE',
+    effective_from: new Date('2026-01-01T00:00:00Z'),
+    effective_until: null,
+    appeal_window_days: 14,
+    proof_standard: 'balance_of_probabilities',
+    aggregate_min_cell_size: 3,
+    allowed_outcome_types: ['suspension', 'warning'],
+  };
+  const hearing =
+    over.hearing === undefined
+      ? {
+          id: 'h1',
+          incident_id: 'inc-1',
+          hearing_date: F60_HEARING_DAY,
+          is_final: false,
+          decision: 'pending',
+          presided_by: 'panel-chair',
+          finalized_at: null,
+        }
+      : over.hearing;
+  const p: Record<string, any> = {
+    user_roles: {
+      findMany: jest.fn(async () => [
+        { role: 'admin', organization_id: F60_SCHOOL },
+      ]),
+    },
+    public_users: { findFirst: jest.fn(async () => ({ id: F60_ACTOR })) },
+    profiles: { findFirst: jest.fn(async () => ({ id: 'approver-1' })) },
+    behavior_incidents: {
+      findFirst: jest.fn(async () => ({
+        id: 'inc-1',
+        student_id: 'student-1',
+        reported_by: 'reporter-1',
+      })),
+    },
+    students: {
+      findFirst: jest.fn(async () => ({
+        id: 'student-1',
+        organization_id: F60_SCHOOL,
+      })),
+    },
+    disciplinary_hearings: {
+      findFirst: jest.fn(async () => hearing),
+      updateMany: jest.fn(async () => ({ count: 1 })),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    conduct_hearing_receipts: {
+      findMany: jest.fn(async () => over.receipts ?? []),
+    },
+    conduct_allegations: {
+      findMany: jest.fn(async () => over.allegations ?? []),
+      // The decision service reads the allegation by id; the rights gate reads
+      // an emergency-escalated allegation, of which there is none here.
+      findFirst: jest.fn(async (a: any) =>
+        a.where.id ? { id: a.where.id, organization_id: F60_SCHOOL } : null,
+      ),
+    },
+    conduct_hearing_allegation_decisions: {
+      findMany: jest.fn(async () => over.decided ?? []),
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async (a: any) => ({ id: 'dec-1', ...a.data })),
+    },
+    conduct_protective_measures: { findFirst: jest.fn(async () => null) },
+    conduct_policy_versions: { findFirst: jest.fn(async () => policy) },
+    conduct_conflict_checks: {
+      findFirst: jest.fn(async () =>
+        over.conflict === undefined
+          ? { conflict_declared: false }
+          : over.conflict,
+      ),
+    },
+    conduct_appeals: {
+      findMany: jest.fn(async () => over.appeals ?? []),
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async (a: any) => ({ id: 'ap1', ...a.data })),
+    },
+    conduct_appeal_decisions: {
+      findMany: jest.fn(async () => over.appealDecisions ?? []),
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async (a: any) => ({ id: 'apd-1', ...a.data })),
+    },
+    disciplinary_sanctions: {
+      create: jest.fn(async (a: any) => ({ id: 'sanction-1', ...a.data })),
+    },
+    audit_logs: { create: jest.fn(async () => ({})) },
+    ...auditFactsFake(),
+  };
+  p.$transaction = jest.fn(async (fn: (c: unknown) => unknown) => fn(p));
+  const prisma = asPrisma(p);
+  return {
+    p,
+    hearings: new DisciplinaryHearingsService(prisma),
+    decisions: new F60ConductAllegationDecisionService(
+      prisma,
+      new F60ConductPolicyVersionService(prisma),
+    ),
+    appeals: new F60ConductAppealService(
+      prisma,
+      new F60ConductPolicyVersionService(prisma),
+    ),
+    appealDecisions: new F60ConductAppealDecisionService(prisma),
+  };
+}
+
+const f60Actor = { tenantId: F60_TENANT, actorId: F60_ACTOR };
+const f60Code = async (p: Promise<unknown>) => {
+  const e = (await p.then(
+    () => undefined,
+    (x: unknown) => x,
+  )) as { getResponse?: () => { code?: string } } | undefined;
+  return e?.getResponse?.().code;
+};
+const f60Outcome = { decision: 'substantiated', notes: 'Reasoned finding.' };
+const f60Decision = (over: Record<string, unknown> = {}) =>
+  ({
+    intent_id: '88888888-8888-4888-8888-888888886001',
+    allegation_id: 'a1',
+    decision: 'substantiated',
+    reasons: 'Two consistent accounts and the footage agree.',
+    proof_standard_met: true,
+    dissent: 'One member would find a lesser breach.',
+    ...over,
+  }) as never;
+const f60Sanction = {
+  incident_id: 'inc-1',
+  student_id: 'student-1',
+  hearing_id: 'h1',
+  sanction_type: 'suspension',
+  start_date: '2026-11-16',
+};
+const f60Approval = { approvalReference: 'APR-1', approverId: 'approver-1' };
+const f60Fair = [f60Notice, f60Present('learner'), f60Present('advocate')];
+
+describe('BP-BLUEPRINT-0739-001', () => {
+  it('BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver', async () => {
+    // Given an absent learner with no recorded absence, a missing
+    // accommodation, or a conflicted panel: finalization is refused.
+    for (const [receipts, code] of [
+      [[f60Notice, f60Present('advocate')], 'NOTICE_MISSING'],
+      [[f60Present('learner'), f60Present('advocate')], 'NOTICE_MISSING'],
+      [
+        [...f60Fair, f60Kind('accommodation_required')],
+        'ACCOMMODATION_MISSING',
+      ],
+    ] as const) {
+      const w = f60World({ receipts: [...receipts] });
+      expect(
+        await f60Code(
+          w.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+        ),
+      ).toBe(code);
+      expect(w.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+      // The receipts are bound to this hearing under the tenant.
+      expect(
+        w.p.conduct_hearing_receipts.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: F60_TENANT, hearing_id: 'h1' });
+    }
+
+    // A conflicted panel member cannot record the reasoned finding.
+    const conflicted = f60World({ conflict: { conflict_declared: true } });
+    expect(
+      await f60Code(
+        conflicted.decisions.record(
+          F60_TENANT,
+          F60_ACTOR,
+          'h1',
+          f60Decision(),
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CONFLICT_DECLARED');
+    expect(
+      conflicted.p.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+
+    // Without a reasoned finding per allegation the hearing stays open.
+    const undecided = f60World({
+      receipts: f60Fair,
+      allegations: [{ id: 'a1' }],
+      decided: [],
+    });
+    expect(
+      await f60Code(
+        undecided.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+      ),
+    ).toBe('REASONS_MISSING');
+    expect(undecided.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+
+    // Then an impartial current decision maker applies the proof standard per
+    // allegation with reason and dissent.
+    const fair = f60World({
+      receipts: [
+        ...f60Fair,
+        f60Kind('accommodation_required'),
+        f60Kind('accommodation_provided'),
+      ],
+      allegations: [{ id: 'a1' }],
+      decided: [{ allegation_id: 'a1' }],
+    });
+    await fair.decisions.record(
+      F60_TENANT,
+      F60_ACTOR,
+      'h1',
+      f60Decision(),
+      F60_NOW,
+    );
+    expect(
+      fair.p.conduct_hearing_allegation_decisions.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      allegation_id: 'a1',
+      policy_version_id: 'policy-1',
+      reasons: 'Two consistent accounts and the footage agree.',
+      dissent: 'One member would find a lesser breach.',
+      decided_by: F60_ACTOR,
+    });
+    await fair.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome);
+    expect(
+      fair.p.disciplinary_hearings.updateMany.mock.calls[0][0],
+    ).toMatchObject({
+      where: { id: 'h1', tenant_id: F60_TENANT, is_final: { not: true } },
+      data: { decision: 'substantiated', is_final: true },
+    });
+
+    // And absence is not inferred as waiver: only a recorded absence after
+    // accessible notice lets the hearing proceed.
+    const recordedAbsence = f60World({
+      receipts: [f60Notice, f60Absent, f60Present('advocate')],
+    });
+    await expect(
+      recordedAbsence.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+    ).resolves.toBeDefined();
+    expect(
+      recordedAbsence.p.disciplinary_hearings.updateMany,
+    ).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BP-BLUEPRINT-0743-001', () => {
+  it('BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate', async () => {
+    // Given accessible notice has not been given.
+    for (const notice of [
+      null,
+      { ...f60Notice, accessible: false },
+      { ...f60Notice, delivered_on: new Date('2026-11-13T00:00:00Z') },
+    ]) {
+      const w = f60World({
+        receipts: [
+          ...(notice ? [notice] : []),
+          f60Present('learner'),
+          f60Present('advocate'),
+        ],
+      });
+      expect(
+        await f60Code(
+          w.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+        ),
+      ).toBe('NOTICE_MISSING');
+      expect(w.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+    }
+
+    // Or the authorized advocate is unavailable.
+    const noAdvocate = f60World({
+      receipts: [f60Notice, f60Present('learner')],
+    });
+    expect(
+      await f60Code(
+        noAdvocate.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+      ),
+    ).toBe('ADVOCATE_UNAVAILABLE');
+    expect(
+      noAdvocate.p.disciplinary_hearings.updateMany,
+    ).not.toHaveBeenCalled();
+
+    // Then the finding proceeds once the fair-process condition is evidenced.
+    const evidenced = f60World({ receipts: f60Fair });
+    await expect(
+      evidenced.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+    ).resolves.toBeDefined();
+    expect(evidenced.p.disciplinary_hearings.updateMany).toHaveBeenCalledTimes(
+      1,
+    );
+  });
+});
+
+describe('BP-BLUEPRINT-0743-FINDING-001', () => {
+  it('BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision', async () => {
+    // Given a fixture with notice, advocate, an impartial current decision
+    // maker and evidence: it gets a reasoned decision.
+    const evidenced = f60World({
+      receipts: f60Fair,
+      allegations: [{ id: 'a1' }],
+      decided: [{ allegation_id: 'a1' }],
+    });
+    await expect(
+      evidenced.decisions.record(
+        F60_TENANT,
+        F60_ACTOR,
+        'h1',
+        f60Decision(),
+        F60_NOW,
+      ),
+    ).resolves.toEqual({ id: 'dec-1', replayed: false });
+    await evidenced.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome);
+    expect(
+      evidenced.p.disciplinary_hearings.updateMany.mock.calls[0][0].data,
+    ).toMatchObject({
+      decision: 'substantiated',
+      decision_rationale: 'Reasoned finding.',
+      is_final: true,
+    });
+
+    // And the other fixtures cannot yield guilt.
+    for (const [opts, dto, code] of [
+      [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED'],
+      [{ conflict: null }, {}, 'CONFLICT_UNDECLARED'],
+      [{}, { proof_standard_met: false }, 'PROOF_NOT_MET'],
+      [{}, { reasons: '  ' }, 'REASONS_MISSING'],
+    ] as const) {
+      const w = f60World(opts as never);
+      expect(
+        await f60Code(
+          w.decisions.record(
+            F60_TENANT,
+            F60_ACTOR,
+            'h1',
+            f60Decision(dto),
+            F60_NOW,
+          ),
+        ),
+      ).toBe(code);
+      expect(
+        w.p.conduct_hearing_allegation_decisions.create,
+      ).not.toHaveBeenCalled();
+    }
+    const unfair = f60World({ receipts: [f60Present('learner')] });
+    expect(
+      await f60Code(
+        unfair.hearings.recordHearingOutcome('h1', f60Actor, f60Outcome),
+      ),
+    ).toBe('NOTICE_MISSING');
+    expect(unfair.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+
+    // When an allegation is dismissed it is recorded with reasons, not guilt.
+    const dismissing = f60World();
+    await dismissing.decisions.record(
+      F60_TENANT,
+      F60_ACTOR,
+      'h1',
+      f60Decision({
+        decision: 'dismissed',
+        proof_standard_met: false,
+        reasons: 'Withdrawn.',
+      }),
+      F60_NOW,
+    );
+    expect(
+      dismissing.p.conduct_hearing_allegation_decisions.create.mock.calls[0][0]
+        .data,
+    ).toMatchObject({ decision: 'dismissed', reasons: 'Withdrawn.' });
+    // And dismissal cannot silently sanction.
+    const dismissed = f60World({
+      hearing: { id: 'h1', is_final: true, decision: 'dismissed' },
+    });
+    expect(
+      await f60Code(
+        dismissed.hearings.createSanction(f60Actor, f60Sanction, f60Approval),
+      ),
+    ).toBe('FINDING_NOT_VALID');
+    expect(dismissed.p.disciplinary_sanctions.create).not.toHaveBeenCalled();
+    expect(dismissed.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0743-APPEAL-001', () => {
+  it('BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history', async () => {
+    const finalHearing = {
+      id: 'h1',
+      incident_id: 'inc-1',
+      hearing_date: F60_HEARING_DAY,
+      is_final: true,
+      decision: 'substantiated',
+      presided_by: 'panel-chair',
+      finalized_at: new Date('2026-11-01T00:00:00Z'),
+    };
+    // Given a timely approved appeal; the channel is unavailable without an
+    // approved exception, and an approved outage exception applies.
+    const blocked = f60World({ hearing: finalHearing });
+    expect(
+      await f60Code(
+        blocked.appeals.file(
+          F60_TENANT,
+          F60_ACTOR,
+          'h1',
+          { intent_id: 'ap-intent-1', channel_available: false } as never,
+          new Date('2026-11-10T00:00:00Z'),
+        ),
+      ),
+    ).toBe('CHANNEL_UNAVAILABLE');
+    expect(blocked.p.conduct_appeals.create).not.toHaveBeenCalled();
+    const outage = f60World({ hearing: finalHearing });
+    await expect(
+      outage.appeals.file(
+        F60_TENANT,
+        F60_ACTOR,
+        'h1',
+        {
+          intent_id: 'ap-intent-1',
+          channel_available: false,
+          channel_exception_id: 'OUTAGE-1',
+        } as never,
+        new Date('2026-11-10T00:00:00Z'),
+      ),
+    ).resolves.toMatchObject({ replayed: false });
+    expect(outage.p.conduct_appeals.create.mock.calls[0][0].data).toMatchObject(
+      {
+        tenant_id: F60_TENANT,
+        organization_id: F60_SCHOOL,
+        window_days_applied: 14,
+      },
+    );
+
+    // The stale or conflicted reviewer is denied before any write.
+    const appealRow = {
+      id: 'ap1',
+      organization_id: F60_SCHOOL,
+      hearing_id: 'h1',
+      behavior_incident_id: 'inc-1',
+      appellant_user_id: 'learner-rep',
+    };
+    const overturn = {
+      outcome: 'overturned',
+      reasons: 'New alibi evidence.',
+    } as never;
+    for (const [conflict, stale] of [
+      [{ conflict_declared: true }, false],
+      [null, false],
+      [{ conflict_declared: false }, true],
+    ] as const) {
+      const w = f60World({ hearing: finalHearing, conflict });
+      w.p.conduct_appeals.findFirst.mockResolvedValue(appealRow);
+      if (stale) w.p.public_users.findFirst.mockResolvedValue(null);
+      expect(
+        await f60Code(
+          w.appealDecisions.decide(F60_TENANT, F60_ACTOR, 'ap1', overturn),
+        ),
+      ).toMatch(/REVIEWER_CONFLICT|CONFLICT_UNDECLARED/);
+      expect(w.p.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+    }
+
+    // When the appeal overturns the finding (current, unconflicted reviewer).
+    const w = f60World({
+      hearing: finalHearing,
+      appeals: [{ id: 'ap1' }],
+      appealDecisions: [{ outcome: 'overturned' }],
+    });
+    w.p.conduct_appeals.findFirst.mockResolvedValue(appealRow);
+    await expect(
+      w.appealDecisions.decide(F60_TENANT, F60_ACTOR, 'ap1', overturn),
+    ).resolves.toMatchObject({ appeal_id: 'ap1', outcome: 'overturned' });
+    expect(
+      w.p.conduct_appeal_decisions.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      tenant_id: F60_TENANT,
+      reviewer_user_id: F60_ACTOR,
+      reasons: 'New alibi evidence.',
+    });
+
+    // Then the learner projection reflects the corrected decision while the
+    // original finding stays in the lawful history.
+    w.p.conduct_appeal_decisions.findFirst.mockResolvedValue({
+      id: 'apd-1',
+      outcome: 'overturned',
+      reasons: 'New alibi evidence.',
+      reviewer_user_id: F60_ACTOR,
+      decided_at: new Date('2026-11-20T00:00:00Z'),
+    });
+    await expect(
+      w.appealDecisions.projection(F60_TENANT, F60_ACTOR, 'ap1'),
+    ).resolves.toEqual({
+      appeal_id: 'ap1',
+      decided: true,
+      findingStatus: 'overturned',
+      correctedByAppealId: 'ap1',
+      historyDecisionIds: ['h1', 'ap1'],
+    });
+
+    // And a separately authorized service outcome is refused on the
+    // overturned finding, with the protected hearing history unchanged.
+    expect(
+      await f60Code(
+        w.hearings.createSanction(f60Actor, f60Sanction, f60Approval),
+      ),
+    ).toBe('FINDING_OVERTURNED');
+    expect(w.p.disciplinary_sanctions.create).not.toHaveBeenCalled();
+    for (const write of ['updateMany', 'update', 'delete'] as const) {
+      expect(w.p.disciplinary_hearings[write]).not.toHaveBeenCalled();
+    }
   });
 });

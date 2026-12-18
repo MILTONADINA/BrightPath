@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
 import {
   BadRequestException,
   ConflictException,
@@ -9,6 +10,10 @@ import { FinanceProcurementService } from './finance-procurement.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PendingMigrationException } from '../common/pending-schema.helper';
+import { Prisma } from '@prisma/client';
+import * as asjCtx from '../assets/journeys/asj-context.helper';
+import * as asjFx from '../assets/journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyAcquisitionService } from '../assets/journeys/asj-acquisition.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -636,5 +641,170 @@ describe('FinanceProcurementService', () => {
         TENANT_WIDE,
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+});
+
+describe('BP-BLUEPRINT-0757-001', () => {
+  type Row = Record<string, any>;
+  /** Stateful receipt store over the journey fake: rows persist across calls. */
+  function receiptStore() {
+    const prisma = asjFx.makeFakePrisma();
+    const receipts: Row[] = [];
+    const lines: Row[] = [];
+    const commitment = {
+      id: 'commit-20',
+      unit: 'box',
+      quantity: new Prisma.Decimal('20'),
+      order_ref: 'PO-20',
+      amount: new Prisma.Decimal('400'),
+      currency: 'KES',
+    };
+    prisma.purchase_commitments.findFirst.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        where.id === commitment.id &&
+        where.tenant_id === asjFx.TENANT &&
+        where.organization_id === asjFx.SCHOOL
+          ? commitment
+          : null,
+    );
+    prisma.asset_receipts.findFirst.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        receipts.find(
+          (r) =>
+            r.tenant_id === where.tenant_id &&
+            r.organization_id === where.organization_id &&
+            (where.intent_id
+              ? r.intent_id === where.intent_id
+              : r.commitment_id === where.commitment_id &&
+                r.delivery_ref === where.delivery_ref),
+        ) ?? null,
+    );
+    prisma.asset_receipts.findMany.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        receipts.filter((r) => r.commitment_id === where.commitment_id),
+    );
+    prisma.asset_receipts.create.mockImplementation(
+      async ({ data }: { data: Row }) => {
+        const row = { id: `receipt-${receipts.length + 1}`, ...data };
+        receipts.push(row);
+        return row;
+      },
+    );
+    prisma.asset_receipt_lines.createMany.mockImplementation(
+      async ({ data }: { data: Row[] }) => {
+        lines.push(...data);
+        return { count: data.length };
+      },
+    );
+    prisma.asset_receipt_lines.findMany.mockImplementation(
+      async ({ where }: { where: Row }) =>
+        lines.filter((l) => l.receipt_id === where.receipt_id),
+    );
+    prisma.asset_receipt_lines.aggregate.mockImplementation(
+      async ({ where }: { where: Row }) => {
+        const ids: string[] = where.receipt_id.in;
+        const sum = lines
+          .filter((l) => l.line_kind === where.line_kind)
+          .filter((l) => ids.includes(l.receipt_id))
+          .reduce((acc, l) => acc.plus(l.quantity), new Prisma.Decimal(0));
+        return { _sum: { quantity: lines.length ? sum : null } };
+      },
+    );
+    return { prisma, receipts, lines, commitment };
+  }
+  const kinds = (rows: Row[]) =>
+    rows.map((l) => [l.line_kind, l.quantity.toString(), l.reason ?? null]);
+  let scopeSpy: jest.SpyInstance;
+  beforeEach(() => {
+    scopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => scopeSpy.mockRestore());
+
+  it('BP-BLUEPRINT-0757-AC-001: Partial or duplicate delivery is recorded without implying payment', async () => {
+    const { prisma, receipts, lines, commitment } = receiptStore();
+    const service = new AssetJourneyAcquisitionService(asPrisma(prisma));
+    const delivery = (
+      intent: string,
+      deliveryRef: string,
+      deliveredQuantity: string,
+    ) => ({
+      organizationId: asjFx.SCHOOL,
+      intent_id: intent,
+      commitmentId: commitment.id,
+      deliveryRef,
+      deliveredQuantity,
+      unit: 'box',
+      receivedAt: '2026-11-10T08:00:00Z',
+    });
+
+    // First delivery: 12 of the 20 committed units, inspected and accepted.
+    const first = await service.recordReceipt(
+      asjFx.ACTOR,
+      delivery(asjFx.INTENT, 'DN-1', '12'),
+    );
+    expect(first.replayed).toBe(false);
+    expect(first.receipt).toMatchObject({
+      commitment_id: commitment.id,
+      delivery_ref: 'DN-1',
+      order_ref: 'PO-20',
+      inspected_by: asjFx.ACTOR,
+    });
+    expect(kinds(first.lines)).toEqual([['ACCEPTED', '12', null]]);
+
+    // The same delivery note again (a new intent): the same receipt returns.
+    const duplicate = await service.recordReceipt(
+      asjFx.ACTOR,
+      delivery(asjFx.INTENT_2, 'DN-1', '12'),
+    );
+    expect(duplicate.replayed).toBe(true);
+    expect(duplicate.receipt.id).toBe(first.receipt.id);
+    expect(receipts).toHaveLength(1);
+
+    // A later delivery of 10 when only 8 remain: 8 accepted, 2 refused with a reason.
+    const excess = await service.recordReceipt(
+      asjFx.ACTOR,
+      delivery('99999999-9999-4999-8999-999999999999', 'DN-2', '10'),
+    );
+    expect(excess.replayed).toBe(false);
+    expect(excess.receipt).toMatchObject({
+      delivery_ref: 'DN-2',
+      order_ref: 'PO-20',
+    });
+    expect(kinds(excess.lines)).toEqual([
+      ['ACCEPTED', '8', null],
+      ['REFUSED', '2', 'EXCESS_OVER_COMMITMENT'],
+    ]);
+    expect(receipts).toHaveLength(2);
+    expect(lines.every((l) => l.unit === 'box')).toBe(true);
+    // Every receipt write is scoped by tenant and school leaf.
+    for (const row of [...receipts, ...lines]) {
+      expect(row).toMatchObject({
+        tenant_id: asjFx.TENANT,
+        organization_id: asjFx.SCHOOL,
+      });
+    }
+
+    // The commitment is unchanged and nothing reads or writes payment state.
+    expect(commitment.quantity.toString()).toBe('20');
+    expect(asjFx.writesTo(prisma, 'purchase_commitments')).toBe(0);
+    expect(asjFx.writesTo(prisma, 'purchase_orders')).toBe(0);
+    expect(prisma.purchase_orders.findFirst).not.toHaveBeenCalled();
+    expect(prisma.purchase_orders.findMany).not.toHaveBeenCalled();
+    expect(asjFx.writesTo(prisma, 'purchase_requisitions')).toBe(0);
+    // Identity, custody and assignment are later, separate stages.
+    for (const model of [
+      'assets',
+      'asset_reservations',
+      'asset_handovers',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+    expect(
+      JSON.stringify([...receipts, ...lines]).match(
+        /payment_status|paid_at|settlement_id/,
+      ),
+    ).toBeNull();
   });
 });

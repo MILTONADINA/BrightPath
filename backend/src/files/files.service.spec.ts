@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
@@ -6,6 +8,13 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { createHash } from 'crypto';
 import { FileLifecycleService } from './file-lifecycle.service';
+import { ConductEvidenceChainService as F60ConductEvidenceChainService } from '../disciplinary/conduct/conduct-evidence-chain.service';
+import { ConductEvidenceDisclosureService as F60ConductEvidenceDisclosureService } from '../disciplinary/conduct/conduct-evidence-disclosure.service';
+import { ConductWitnessStatementService as F60ConductWitnessStatementService } from '../disciplinary/conduct/conduct-witness-statement.service';
+import {
+  appendCustodyEvent as f60AppendCustodyEvent,
+  type CustodyEvent as F60CustodyEvent,
+} from '../disciplinary/conduct/conduct-evidence-custody.policy';
 
 interface FileRow {
   id: string;
@@ -1678,5 +1687,300 @@ describe('FilesService', () => {
       );
       expect(bucket.createSignedUrl.mock.calls.length).toBe(calls);
     });
+  });
+});
+
+/**
+ * Feature 60 D3 (server primitives) for US-60.3 FR-005: witness statements and
+ * evidence attachments sit behind their own purpose partition and an immutable,
+ * append-only custody chain. Real conduct witness, disclosure and chain
+ * services run against an in-memory Prisma fake that keeps the custody rows.
+ */
+const F60_TENANT = '00000000-0000-4000-8000-00000000604a';
+const F60_SCHOOL = '00000000-0000-4000-8000-00000000604b';
+const F60_PRINCIPAL = '00000000-0000-4000-8000-00000000604c';
+const F60_NOW = new Date('2026-11-12T08:00:00Z');
+
+interface F60CustodyRow {
+  seq: number;
+  kind: string;
+  object_digest: string;
+  custodian_id: string;
+  chain_digest: string;
+  intent_id: string;
+  request_digest: string;
+  created_at: Date;
+  evidence_item_id: string;
+  tenant_id: string;
+}
+
+function f60EvidenceWorld(grants: string[]) {
+  const rows: F60CustodyRow[] = [];
+  const toRow = (e: F60CustodyEvent): F60CustodyRow => ({
+    seq: e.seq,
+    kind: e.kind,
+    object_digest: e.objectDigest,
+    custodian_id: e.custodianId,
+    chain_digest: e.chainDigest,
+    intent_id: `seed-${e.seq}`,
+    request_digest: 'seed',
+    created_at: F60_NOW,
+    evidence_item_id: 'ev-1',
+    tenant_id: F60_TENANT,
+  });
+  const p: Record<string, any> = {
+    user_roles: {
+      findMany: jest.fn(async () => [
+        { role: 'admin', organization_id: F60_SCHOOL },
+      ]),
+    },
+    conduct_purpose_grants: {
+      findMany: jest.fn(async () =>
+        grants.map((partition) => ({
+          partition,
+          principal_id: F60_PRINCIPAL,
+          tenant_id: F60_TENANT,
+          organization_id: F60_SCHOOL,
+          expires_at: null,
+        })),
+      ),
+    },
+    behavior_incidents: {
+      findFirst: jest.fn(async () => ({
+        id: 'case-1',
+        witnesses: 'Witness A saw the push.',
+        students: { organization_id: F60_SCHOOL },
+      })),
+    },
+    disciplinary_hearings: { findMany: jest.fn(async () => []) },
+    conduct_evidence_items: {
+      findFirst: jest.fn(async () => ({
+        id: 'ev-1',
+        organization_id: F60_SCHOOL,
+      })),
+    },
+    conduct_custody_events: {
+      findFirst: jest.fn(async () => null),
+      findMany: jest.fn(async (a: any) =>
+        rows
+          .filter(
+            (r) =>
+              r.tenant_id === a.where.tenant_id &&
+              r.evidence_item_id === a.where.evidence_item_id,
+          )
+          .sort((x, y) => x.seq - y.seq)
+          .slice(a.skip ?? 0, (a.skip ?? 0) + (a.take ?? rows.length)),
+      ),
+      create: jest.fn(async (a: any) => {
+        const row = { ...a.data } as F60CustodyRow;
+        rows.push(row);
+        return row;
+      }),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    audit_logs: { create: jest.fn(async () => ({})) },
+    ...auditFactsFake(),
+  };
+  p.$transaction = jest.fn(async (fn: (c: unknown) => unknown) => fn(p));
+  const prisma = asPrisma(p);
+  const seed = (digest: string) =>
+    rows.push(
+      toRow(
+        f60AppendCustodyEvent([], {
+          kind: 'ingested',
+          objectDigest: digest,
+          custodianId: 'custodian-1',
+        })[0],
+      ),
+    );
+  return {
+    p,
+    rows,
+    seed,
+    witnesses: new F60ConductWitnessStatementService(prisma),
+    disclosure: new F60ConductEvidenceDisclosureService(prisma),
+    chain: new F60ConductEvidenceChainService(prisma),
+  };
+}
+
+const f60Code = async (pr: Promise<unknown>) => {
+  const e = (await pr.then(
+    () => undefined,
+    (x: unknown) => x,
+  )) as { getResponse?: () => { code?: string } } | undefined;
+  return e?.getResponse?.().code;
+};
+
+describe('BP-BLUEPRINT-0738-001', () => {
+  it('BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody', async () => {
+    // Given general incident access (an allegation grant only).
+    const general = f60EvidenceWorld(['allegation']);
+    general.seed('sha256:original');
+    // Then the purpose partition denies the witness request.
+    expect(
+      await f60Code(
+        general.witnesses.listWitnessStatements(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'case-1',
+          {},
+          F60_NOW,
+        ),
+      ),
+    ).toBe('PURPOSE_NOT_GRANTED');
+    expect(general.p.disciplinary_hearings.findMany).not.toHaveBeenCalled();
+    // And attachments are not disclosed through general access either.
+    expect(
+      await f60Code(
+        general.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:original',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('PURPOSE_NOT_GRANTED');
+    expect(general.p.conduct_custody_events.findMany).not.toHaveBeenCalled();
+
+    // Given an evidence attachment under immutable object custody and the
+    // exact protected_evidence grant: it discloses at its custody digest.
+    const custody = f60EvidenceWorld(['protected_evidence']);
+    custody.seed('sha256:original');
+    await expect(
+      custody.disclosure.disclose(
+        F60_TENANT,
+        F60_PRINCIPAL,
+        'ev-1',
+        'sha256:original',
+        F60_NOW,
+      ),
+    ).resolves.toEqual({
+      evidence_id: 'ev-1',
+      object_digest: 'sha256:original',
+    });
+
+    // When a substitute object is presented, it is refused.
+    expect(
+      await f60Code(
+        custody.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:substitute',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+
+    // When a correction is appended, the lawful original is preserved and the
+    // change is attributable.
+    const original = { ...custody.rows[0] };
+    await custody.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6001',
+        kind: 'correction_appended',
+        object_digest: 'sha256:corrected',
+      } as never,
+      F60_NOW,
+    );
+    expect(custody.rows).toHaveLength(2);
+    expect(custody.rows[0]).toEqual(original);
+    expect(custody.rows[1]).toMatchObject({
+      seq: 2,
+      kind: 'correction_appended',
+      custodian_id: F60_PRINCIPAL,
+    });
+    for (const write of ['update', 'updateMany', 'delete', 'deleteMany']) {
+      expect(custody.p.conduct_custody_events[write]).not.toHaveBeenCalled();
+    }
+
+    // When it is quarantined, disclosure is refused.
+    await custody.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6002',
+        kind: 'quarantined',
+        object_digest: 'sha256:corrected',
+      } as never,
+      F60_NOW,
+    );
+    expect(
+      await f60Code(
+        custody.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:corrected',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('DISCLOSURE_DENIED');
+
+    // When the stored object is tampered with (its chain breaks), the tamper
+    // is detected, disclosure and further custody changes are refused, and the
+    // gap stays attributable for review.
+    const tampered = f60EvidenceWorld(['protected_evidence']);
+    tampered.seed('sha256:original');
+    await tampered.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6003',
+        kind: 'released',
+        object_digest: 'sha256:original',
+      } as never,
+      F60_NOW,
+    );
+    tampered.rows[1].object_digest = 'sha256:swapped';
+    expect(
+      await f60Code(
+        tampered.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:swapped',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+    tampered.p.conduct_custody_events.create.mockClear();
+    expect(
+      await f60Code(
+        tampered.chain.appendCustody(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          {
+            intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6004',
+            kind: 'correction_appended',
+            object_digest: 'sha256:fresh',
+          } as never,
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+    expect(tampered.p.conduct_custody_events.create).not.toHaveBeenCalled();
+    const review = await tampered.chain.readCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+    );
+    expect(review).toMatchObject({
+      evidence_id: 'ev-1',
+      chain_ok: false,
+      broken_at: 2,
+    });
+    expect(review.events.map((e) => e.seq)).toEqual([1, 2]);
+    expect(JSON.stringify(review)).not.toContain('Witness A');
   });
 });

@@ -1217,3 +1217,215 @@ describe('BoardingAllocationsService', () => {
     });
   });
 });
+
+/**
+ * BPA-BOARDING D3 (feature 06) placement: the real BoardingAllocationsService
+ * against stateful in-memory placement, grant and policy tables, so the
+ * BOARDING_PLACE grant (not a school role or a free-bed count) decides.
+ */
+describe('BPA-BOARDING D3', () => {
+  const TENANT = 'tenant-1';
+  const ORG = 'organization-1';
+  const SCOPE = { tenantWide: false, organizationIds: [ORG] };
+  const REVIEWER = '40000000-0000-4000-8000-0000000000a1';
+  const SCHOOL_ADMIN = '40000000-0000-4000-8000-0000000000b2';
+  type Row = Record<string, unknown>;
+
+  const matches = (row: Row, where: Row = {}) =>
+    Object.entries(where).every(([key, value]) => {
+      if (value !== null && typeof value === 'object') {
+        if ('in' in (value as Row)) {
+          return ((value as Row).in as unknown[]).includes(row[key]);
+        }
+        return true; // relation filters: fixture rows are in tenant and scope
+      }
+      if (value === null) return row[key] === null || row[key] === undefined;
+      return row[key] === value;
+    });
+
+  function table(rows: Row[]) {
+    return {
+      rows,
+      findFirst: jest.fn(
+        async ({ where }: { where?: Row } = {}) =>
+          rows.find((r) => matches(r, where)) ?? null,
+      ),
+      count: jest.fn(
+        async ({ where }: { where?: Row } = {}) =>
+          rows.filter((r) => matches(r, where)).length,
+      ),
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        const row = { id: `alloc-${rows.length + 1}`, ...data };
+        rows.push(row);
+        return { ...row };
+      }),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    };
+  }
+
+  function world() {
+    const priorPlacement = {
+      id: 'alloc-history',
+      tenant_id: TENANT,
+      student_id: 'learner-1',
+      dormitory_room_id: 'room-old',
+      bed_number: '7',
+      status: 'ended',
+      placement_reason: 'Form 1 house',
+    };
+    const db = {
+      students: table([
+        {
+          id: 'learner-1',
+          tenant_id: TENANT,
+          organization_id: ORG,
+          gender: 'female',
+        },
+      ]),
+      dormitory_rooms: table([
+        {
+          id: 'room-1',
+          dormitory_id: 'dorm-1',
+          capacity: 4,
+          is_active: true,
+          dormitories: { gender_restriction: 'female', organization_id: ORG },
+        },
+      ]),
+      bed_allocations: table([
+        { ...priorPlacement },
+        {
+          id: 'alloc-other',
+          tenant_id: TENANT,
+          student_id: 'learner-9',
+          dormitory_room_id: 'room-1',
+          bed_number: '1',
+          status: 'occupied',
+        },
+      ]),
+      academic_years: table([
+        { id: 'year-1', tenant_id: TENANT, is_current: true },
+      ]),
+      boarding_placement_assignments: table([
+        {
+          id: 'grant-1',
+          tenant_id: TENANT,
+          dormitory_id: 'dorm-1',
+          organization_id: ORG,
+          staff_user_id: REVIEWER,
+          capability: 'BOARDING_PLACE',
+          revoked_at: null,
+        },
+      ]),
+      boarding_placement_policy_versions: table([
+        {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          version: 3,
+          inclusive_placement_review: false,
+          safeguarding_review_required: false,
+        },
+      ]),
+      $queryRaw: jest.fn(async () => [
+        { id: 'locked', dormitory_id: 'dorm-1', organization_id: ORG },
+      ]),
+    };
+    const prisma: PrismaService = {
+      ...db,
+      $transaction: jest.fn(async (fn: (tx: typeof db) => unknown) => fn(db)),
+    } as never;
+    return {
+      db,
+      priorPlacement,
+      service: new BoardingAllocationsService(prisma),
+    };
+  }
+
+  const input = (over: Partial<Row> = {}) =>
+    ({
+      studentId: 'learner-1',
+      roomId: 'room-1',
+      bedNumber: '2',
+      startDate: new Date('2026-01-15'),
+      tenantId: TENANT,
+      organizationScope: SCOPE,
+      placementReason: 'House placement',
+      intentId: '60000000-0000-4000-8000-0000000000a1',
+      actorId: REVIEWER,
+      ...over,
+    }) as Parameters<BoardingAllocationsService['allocateBed']>[0];
+  const refusal = async (p: Promise<unknown>) =>
+    (await p.catch((e: unknown) => e)) as {
+      getStatus(): number;
+      getResponse(): unknown;
+    };
+
+  it('BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed', async () => {
+    const w = world();
+    const liveRows = () =>
+      w.db.bed_allocations.rows.filter((r) => r.status === 'occupied');
+
+    // A generic school admin without the BOARDING_PLACE grant cannot place,
+    // although the room has free beds (1 of 4 occupied).
+    const role = await refusal(
+      w.service.allocateBed(input({ actorId: SCHOOL_ADMIN })),
+    );
+    expect(role.getStatus()).toBe(403);
+    expect(role.getResponse()).toMatchObject({
+      code: 'BOARDING_CAPABILITY_REQUIRED',
+    });
+
+    // The availability count never decides the bed: an occupied bed refuses.
+    const taken = await refusal(
+      w.service.allocateBed(input({ bedNumber: '1' })),
+    );
+    expect(taken.getResponse()).toMatchObject({ code: 'BED_TAKEN' });
+    expect(liveRows()).toHaveLength(1);
+
+    // The reviewer holding the grant makes the reviewed placement.
+    const placed = (await w.service.allocateBed(input())) as Row;
+    expect(placed).toMatchObject({
+      student_id: 'learner-1',
+      bed_number: '2',
+      status: 'occupied',
+      allocated_by: REVIEWER,
+      placement_reason: 'House placement',
+      placement_policy_version: 3,
+    });
+    // Private welfare data is minimized: the learner is read for identity,
+    // gender and school only, and the stored placement carries a short reason.
+    for (const [args] of w.db.students.findFirst.mock.calls as Array<
+      [{ select: Row }]
+    >) {
+      expect(
+        Object.keys(args.select).every((k) =>
+          ['id', 'gender', 'organization_id'].includes(k),
+        ),
+      ).toBe(true);
+    }
+    expect(
+      Object.keys(placed).filter((k) => /welfare|medical|health/.test(k)),
+    ).toEqual([]);
+
+    // A conflicting second placement for the same learner refuses.
+    const conflict = await refusal(
+      w.service.allocateBed(
+        input({
+          bedNumber: '3',
+          intentId: '60000000-0000-4000-8000-0000000000a2',
+        }),
+      ),
+    );
+    expect(conflict.getResponse()).toMatchObject({ code: 'NOT_ELIGIBLE' });
+    expect(liveRows()).toHaveLength(2);
+
+    // Prior placement history persists untouched.
+    expect(w.db.bed_allocations.rows[0]).toEqual(w.priorPlacement);
+    expect(w.db.bed_allocations.update).not.toHaveBeenCalled();
+    expect(w.db.bed_allocations.updateMany).not.toHaveBeenCalled();
+    expect(w.db.bed_allocations.delete).not.toHaveBeenCalled();
+    expect(w.db.bed_allocations.deleteMany).not.toHaveBeenCalled();
+  });
+});

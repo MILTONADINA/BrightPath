@@ -1,6 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { AuditService } from '../audit/audit.service';
+import { CounselingActor } from './counseling-actor';
+import { CounselingCapabilityService } from './counseling-capability.service';
+import { CounselingSafetyActionService } from './counseling-safety-action.service';
 import { CounselingSessionActionsService } from './counseling-session-actions.service';
+import { CounselingShareRecheckService } from './counseling-share-recheck.service';
+import { CounselingSupportActionService } from './counseling-support-action.service';
+import { SafetyActionDto, ShareSupportActionDto } from './dto/support-plan.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = 't-1';
@@ -202,5 +211,242 @@ describe('CounselingSessionActionsService', () => {
         content: 'x',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('counseling server primitives', () => {
+  const TENANT_P = '10000000-0000-4000-8000-00000000d361';
+  const SCHOOL_P = '20000000-0000-4000-8000-00000000d361';
+  const CASE_K = '60000000-0000-4000-8000-00000000d361';
+  const REFERRAL_K = '60000000-0000-4000-8000-00000000d3f6';
+  const LEARNER_L = '50000000-0000-4000-8000-00000000d361';
+  const TEACHER_T = '30000000-0000-4000-8000-00000000d3a6';
+  const COUNSELLOR_C = '30000000-0000-4000-8000-00000000d3c6';
+  const ACTION_TEXT = 'Seat near the door during tests';
+  const CASE_DETAIL = 'Confidential case note: disclosed bereavement';
+  const CONSENT = 'CONSENT-2026-0361';
+
+  type Row = Record<string, unknown>;
+  const counsellor: CounselingActor = {
+    tenantId: TENANT_P,
+    actorId: COUNSELLOR_C,
+  };
+
+  /** Case K with a teacher-visible action and recorded consent, in memory. */
+  function planWorld() {
+    const shares: Row[] = [];
+    const safety: Row[] = [];
+    const touched = new Set<string>();
+    const relation = { teacherAssigned: true };
+    const matches = (row: Row, where: Row) =>
+      Object.entries(where).every(([key, value]) =>
+        value && typeof value === 'object' && 'in' in value
+          ? (value as { in: unknown[] }).in.includes(row[key])
+          : row[key] === value,
+      );
+    const tables: Record<string, unknown> = {
+      counseling_cases: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: CASE_K,
+          organization_id: SCHOOL_P,
+          referral_id: REFERRAL_K,
+        }),
+        findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(
+            where.id.in.includes(CASE_K)
+              ? [{ id: CASE_K, referral_id: REFERRAL_K }]
+              : [],
+          ),
+        ),
+      },
+      counseling_referrals: {
+        findFirst: jest.fn().mockResolvedValue({ learner_id: LEARNER_L }),
+        findMany: jest.fn(() =>
+          Promise.resolve([{ id: REFERRAL_K, learner_id: LEARNER_L }]),
+        ),
+      },
+      counseling_case_assignments: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(
+            where.professional_principal_id === COUNSELLOR_C
+              ? { id: 'assignment-c' }
+              : null,
+          ),
+        ),
+      },
+      // Case detail lives beside the plan; sharing must never read it.
+      counseling_case_note_versions: {
+        findFirst: jest.fn().mockResolvedValue({ body_encrypted: CASE_DETAIL }),
+        findMany: jest.fn(),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-t' }) },
+      students: { findFirst: jest.fn() },
+      student_enrollments: {
+        findFirst: jest.fn(() =>
+          Promise.resolve(
+            relation.teacherAssigned ? { id: 'enrolment-l' } : null,
+          ),
+        ),
+      },
+      counseling_support_actions: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(shares.find((row) => matches(row, where)) ?? null),
+        ),
+        findMany: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(shares.filter((row) => matches(row, where))),
+        ),
+        create: jest.fn(({ data }: { data: Row }) => {
+          const row = {
+            id: `share-${shares.length + 1}`,
+            revoked_at: null,
+            created_at: new Date('2026-11-12T09:00:00.000Z'),
+            ...data,
+          };
+          shares.push(row);
+          return Promise.resolve(row);
+        }),
+        updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
+          const hit = shares.filter((row) => matches(row, where));
+          hit.forEach((row) => Object.assign(row, data));
+          return Promise.resolve({ count: hit.length });
+        }),
+      },
+      counseling_safety_actions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(({ data }: { data: Row }) => {
+          const row = {
+            id: `safety-${safety.length + 1}`,
+            created_at: new Date('2026-11-12T11:00:00.000Z'),
+            ...data,
+          };
+          safety.push(row);
+          return Promise.resolve(row);
+        }),
+      },
+    };
+    const db: Record<string, unknown> = new Proxy(tables, {
+      get(target, prop) {
+        if (prop === '$transaction') {
+          return (cb: (tx: unknown) => unknown) => cb(db);
+        }
+        if (typeof prop === 'string' && prop !== 'then') touched.add(prop);
+        return target[prop as string];
+      },
+    });
+    const audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
+    const capability: CounselingCapabilityService = {
+      has: jest.fn(
+        (_tenant: string, _school: string, actor: string, id: string) =>
+          Promise.resolve(
+            actor === COUNSELLOR_C &&
+              ['counseling.plan.write', 'counseling.safety.act'].includes(id),
+          ),
+      ),
+    } as never;
+    const encryption = {
+      encrypt: jest.fn((text: string) => `enc(${text})`),
+      decrypt: jest.fn((text: string) => text.slice(4, -1)),
+    };
+    const auditService: AuditService = audit as never;
+    return {
+      shares,
+      safety,
+      touched,
+      relation,
+      tables: tables as Record<string, Record<string, jest.Mock>>,
+      share: new CounselingSupportActionService(
+        db as never,
+        encryption as never,
+        auditService,
+        capability,
+      ),
+      safetyService: new CounselingSafetyActionService(
+        db as never,
+        auditService,
+        capability,
+      ),
+      recheck: new CounselingShareRecheckService(asPrisma(db), auditService),
+      /** What teacher T is shown: the live shares addressed to T. */
+      liveForTeacher: () =>
+        shares.filter(
+          (row) => row.recipient_principal_id === TEACHER_T && !row.revoked_at,
+        ),
+    };
+  }
+
+  const shareBody = () =>
+    plainToInstance(ShareSupportActionDto, {
+      action: ACTION_TEXT,
+      recipient_principal_id: TEACHER_T,
+      consent_ref: CONSENT,
+      intent_id: '90000000-0000-4000-8000-00000000d361',
+    });
+  const safetyBody = (n: number) =>
+    plainToInstance(SafetyActionDto, {
+      action_code: 'WELFARE_CHECK',
+      recipient_principal_id: TEACHER_T,
+      intent_id: `90000000-0000-4000-8000-00000000d36${n}`,
+    });
+
+  it('BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case', async () => {
+    // Run 1: counsellor C shares one action with teacher T, then consent is revoked.
+    const w = planWorld();
+    const shared = await w.share.share(counsellor, CASE_K, shareBody());
+    expect(shared).toEqual({
+      id: 'share-1',
+      recipient_principal_id: TEACHER_T,
+      state: 'SHARED',
+    });
+    const projection = JSON.stringify(shared);
+    for (const leak of [ACTION_TEXT, CASE_DETAIL, CASE_K, LEARNER_L, CONSENT]) {
+      expect(projection).not.toContain(leak);
+    }
+    expect(w.touched.has('counseling_case_note_versions')).toBe(false);
+    expect(w.shares[0]).toMatchObject({
+      action_text_encrypted: `enc(${ACTION_TEXT})`,
+      consent_ref: CONSENT,
+    });
+    expect(JSON.stringify(w.shares[0])).not.toContain(CASE_DETAIL);
+    expect(w.liveForTeacher()).toHaveLength(1);
+
+    await w.share.withdraw(counsellor, CASE_K, shared.id);
+    expect(w.liveForTeacher()).toHaveLength(0);
+    const afterConsent = await w.safetyService.record(
+      counsellor,
+      CASE_K,
+      safetyBody(2),
+    );
+    expect(afterConsent.state).toBe('RECORDED');
+    expect(w.safety).toHaveLength(1);
+
+    // Run 2: T's assignment to learner L ends; the re-check removes T's view.
+    const r = planWorld();
+    await r.share.share(counsellor, CASE_K, shareBody());
+    expect(r.liveForTeacher()).toHaveLength(1);
+    r.relation.teacherAssigned = false;
+    r.touched.clear();
+    const result = await r.recheck.recheckShares({
+      tenantId: TENANT_P,
+      organizationId: SCHOOL_P,
+      caseId: CASE_K,
+    });
+    expect(result).toEqual({ examined: 1, withdrawn: 1, remaining: false });
+    expect(r.liveForTeacher()).toHaveLength(0);
+    // The re-check never touches the safety partition, so it cannot suppress it.
+    expect(r.touched.has('counseling_safety_actions')).toBe(false);
+    const afterAssignment = await r.safetyService.record(
+      counsellor,
+      CASE_K,
+      safetyBody(3),
+    );
+    expect(afterAssignment.state).toBe('RECORDED');
+    expect(r.safety).toHaveLength(1);
+    expect(r.safety[0]).toMatchObject({
+      recipient_principal_id: TEACHER_T,
+      action_code: 'WELFARE_CHECK',
+    });
   });
 });

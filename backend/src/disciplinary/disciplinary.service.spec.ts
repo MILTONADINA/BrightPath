@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   ForbiddenException,
@@ -13,6 +15,12 @@ import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { ConductAllegationDecisionService as F60ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
+import { ConductAppealService as F60ConductAppealService } from './conduct/conduct-appeal.service';
+import { ConductIntakeService as F60ConductIntakeService } from './conduct/conduct-intake.service';
+import { ConductOutcomeObligationService as F60ConductOutcomeObligationService } from './conduct/conduct-outcome-obligation.service';
+import { ConductPolicyVersionService as F60ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
 
 const HEARING_DATE = new Date('2026-11-20T00:00:00Z');
 
@@ -1989,6 +1997,642 @@ describe('DisciplinaryService', () => {
           }),
         }),
       );
+    });
+  });
+});
+
+/**
+ * Feature 60 D3 (server primitives) for US-60.3, US-60.5 and US-60.7. Each case
+ * drives the real DisciplinaryService facade (over the real incidents and
+ * hearings services, sanction create/complete helpers and conduct gates) and the
+ * real conduct services against one in-memory Prisma fake whose policy table
+ * applies the effective-window predicate it is queried with.
+ */
+const F60_TENANT = '00000000-0000-4000-8000-00000000602a';
+const F60_OTHER_TENANT = '00000000-0000-4000-8000-00000000602f';
+const F60_SCHOOL = '00000000-0000-4000-8000-00000000602b';
+const F60_EXECUTOR = '00000000-0000-4000-8000-00000000602c';
+const F60_APPROVER = '00000000-0000-4000-8000-00000000602d';
+
+type F60Policy = Record<string, unknown> & {
+  effective_from: Date;
+  effective_until: Date | null;
+};
+const f60Policy = (over: Record<string, unknown> = {}): F60Policy => ({
+  id: 'policy-1',
+  organization_id: F60_SCHOOL,
+  jurisdiction: 'KE',
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_until: null,
+  appeal_window_days: 14,
+  proof_standard: 'balance_of_probabilities',
+  aggregate_min_cell_size: 3,
+  allowed_outcome_types: ['suspension', 'warning', 'counseling'],
+  ...over,
+});
+
+function f60Inforce(rows: F60Policy[], where: any): F60Policy | null {
+  const at: Date = where.effective_from.lte;
+  return (
+    rows
+      .filter(
+        (r) =>
+          r.effective_from <= at &&
+          (r.effective_until === null || r.effective_until > at),
+      )
+      .sort((a, b) => +b.effective_from - +a.effective_from)[0] ?? null
+  );
+}
+
+function f60World(
+  over: {
+    policies?: F60Policy[];
+    hearing?: Record<string, unknown> | null;
+    appeals?: { id: string }[];
+    appealDecisions?: { outcome: string }[];
+    executorConflict?: { conflict_declared: boolean } | null;
+    sanction?: Record<string, unknown> | null;
+    receipts?: { receipt_kind: string; party_role: string | null }[];
+    roles?: { role: string; organization_id: string | null }[];
+  } = {},
+) {
+  const policies = over.policies ?? [f60Policy()];
+  const p: Record<string, any> = {
+    user_roles: {
+      findMany: jest.fn(
+        async () =>
+          over.roles ?? [{ role: 'admin', organization_id: F60_SCHOOL }],
+      ),
+    },
+    tenants: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
+    public_users: { findFirst: jest.fn(async () => ({ id: F60_EXECUTOR })) },
+    profiles: { findFirst: jest.fn(async () => ({ id: F60_APPROVER })) },
+    behavior_incidents: {
+      findFirst: jest.fn(async () => ({
+        id: 'inc-1',
+        student_id: 'student-1',
+        reported_by: 'reporter-1',
+      })),
+      updateMany: jest.fn(async () => ({ count: 0 })),
+      update: jest.fn(),
+      create: jest.fn(async (a: any) => ({ id: 'inc-2', ...a.data })),
+    },
+    students: {
+      findFirst: jest.fn(async () => ({
+        id: 'student-1',
+        organization_id: F60_SCHOOL,
+      })),
+    },
+    disciplinary_hearings: {
+      findFirst: jest.fn(async () =>
+        over.hearing === undefined
+          ? {
+              id: 'h1',
+              incident_id: 'inc-1',
+              is_final: true,
+              decision: 'substantiated',
+              presided_by: 'panel-chair',
+              finalized_at: new Date('2026-11-01T00:00:00Z'),
+            }
+          : over.hearing,
+      ),
+      updateMany: jest.fn(async () => ({ count: 0 })),
+      update: jest.fn(),
+    },
+    conduct_policy_versions: {
+      findFirst: jest.fn(async (a: any) => f60Inforce(policies, a.where)),
+      update: jest.fn(),
+      create: jest.fn(),
+    },
+    conduct_appeals: {
+      findMany: jest.fn(async () => over.appeals ?? []),
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async (a: any) => ({ id: 'ap1', ...a.data })),
+    },
+    conduct_appeal_decisions: {
+      findMany: jest.fn(async () => over.appealDecisions ?? []),
+    },
+    conduct_conflict_checks: {
+      findFirst: jest.fn(async () =>
+        over.executorConflict === undefined
+          ? { conflict_declared: false }
+          : over.executorConflict,
+      ),
+    },
+    conduct_hearing_allegation_decisions: {
+      findFirst: jest.fn(async () => null),
+      findMany: jest.fn(async () => []),
+      create: jest.fn(async (a: any) => ({ id: 'dec-1', ...a.data })),
+    },
+    conduct_hearing_receipts: {
+      findMany: jest.fn(async () =>
+        (over.receipts ?? []).map((r) => ({
+          ...r,
+          accessible: true,
+          delivered_on: null,
+        })),
+      ),
+    },
+    conduct_allegations: {
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async (a: any) =>
+        a.where.id ? { id: a.where.id, organization_id: F60_SCHOOL } : null,
+      ),
+      create: jest.fn(async (a: any) => ({ id: 'allegation-1', ...a.data })),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    conduct_protective_measures: { findFirst: jest.fn(async () => null) },
+    disciplinary_sanctions: {
+      findFirst: jest.fn(async () =>
+        over.sanction === undefined ? null : over.sanction,
+      ),
+      create: jest.fn(async (a: any) => ({ id: 'sanction-1', ...a.data })),
+      updateMany: jest.fn(async () => ({ count: 1 })),
+      update: jest.fn(),
+    },
+    fee_items: { create: jest.fn() },
+    invoices: { create: jest.fn() },
+    counseling_sessions: {
+      findFirst: jest.fn(async () => ({ student_id: 'student-1' })),
+    },
+    conduct_purpose_grants: {
+      findMany: jest.fn(async () => [
+        {
+          partition: 'outcome',
+          principal_id: F60_EXECUTOR,
+          tenant_id: F60_TENANT,
+          organization_id: F60_SCHOOL,
+          expires_at: null,
+        },
+      ]),
+    },
+    conduct_outcome_obligations: {
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async (a: any) => ({
+        id: 'obligation-1',
+        sanction_id: a.data.sanction_id,
+        obligation_kind: a.data.obligation_kind,
+        linked_record_id: a.data.linked_record_id,
+        approved_by: a.data.approved_by,
+        request_digest: a.data.request_digest,
+        created_at: new Date('2026-11-12T08:00:00Z'),
+      })),
+    },
+    audit_logs: { create: jest.fn(async () => ({})) },
+    ...auditFactsFake(),
+  };
+  p.$transaction = jest.fn(async (fn: (c: unknown) => unknown) => fn(p));
+  const prisma = asPrisma(p);
+  const facade = new DisciplinaryService(
+    new DisciplinaryIncidentsService(prisma),
+    new DisciplinaryHearingsService(prisma),
+    {} as never,
+    {} as never,
+  );
+  return { p, prisma, facade };
+}
+
+const f60Actor = { tenantId: F60_TENANT, actorId: F60_EXECUTOR };
+const f60Approval = { approvalReference: 'APR-7', approverId: F60_APPROVER };
+const f60Sanction = (over: Record<string, unknown> = {}) =>
+  ({
+    incident_id: 'inc-1',
+    student_id: 'student-1',
+    hearing_id: 'h1',
+    sanction_type: 'suspension',
+    start_date: '2026-11-16',
+    end_date: '2026-11-18',
+    conditions: 'Return meeting with guardian.',
+    ...over,
+  }) as never;
+const f60Stored = (over: Record<string, unknown> = {}) => ({
+  id: 'sanction-1',
+  tenant_id: F60_TENANT,
+  incident_id: 'inc-1',
+  student_id: 'student-1',
+  hearing_id: 'h1',
+  sanction_type: 'suspension',
+  approved_by: F60_APPROVER,
+  approval_reference: 'APR-7',
+  start_date: new Date('2026-11-16T00:00:00Z'),
+  end_date: new Date('2026-11-18T00:00:00Z'),
+  duration_days: null,
+  conditions: null,
+  fine_amount: null,
+  status: 'pending',
+  ...over,
+});
+const f60Code = async (p: Promise<unknown>) => {
+  const e = (await p.then(
+    () => undefined,
+    (x: unknown) => x,
+  )) as { getResponse?: () => { code?: string; message?: string } } | undefined;
+  return e?.getResponse?.().code;
+};
+
+describe('BP-BLUEPRINT-0736-001', () => {
+  it('BP-BLUEPRINT-0736-AC-001: Distinct versioned records replace one mutable status', async () => {
+    // Then each fact is independently stored and scoped: the schema keeps one
+    // tenant-scoped record per fact instead of one case status.
+    const facts = {
+      protective_measure: Prisma.Conduct_protective_measuresScalarFieldEnum,
+      investigation: Prisma.Conduct_investigationsScalarFieldEnum,
+      allegation: Prisma.Conduct_allegationsScalarFieldEnum,
+      evidence_custody: Prisma.Conduct_custody_eventsScalarFieldEnum,
+      finding: Prisma.Conduct_hearing_allegation_decisionsScalarFieldEnum,
+      sanction: Prisma.Disciplinary_sanctionsScalarFieldEnum,
+      appeal: Prisma.Conduct_appealsScalarFieldEnum,
+      appeal_decision: Prisma.Conduct_appeal_decisionsScalarFieldEnum,
+      restoration: Prisma.Conduct_restorationsScalarFieldEnum,
+    };
+    for (const fields of Object.values(facts)) {
+      expect(fields).toHaveProperty('tenant_id');
+      expect(fields).toHaveProperty('id');
+    }
+    expect(Prisma.Conduct_allegationsScalarFieldEnum).toHaveProperty(
+      'policy_version',
+    );
+    expect(
+      Prisma.Conduct_hearing_allegation_decisionsScalarFieldEnum,
+    ).toHaveProperty('policy_version_id');
+    for (const own of [
+      Prisma.Conduct_allegationsScalarFieldEnum,
+      Prisma.Conduct_appeal_decisionsScalarFieldEnum,
+    ]) {
+      expect(own).not.toHaveProperty('finding');
+      expect(own).not.toHaveProperty('sanction_type');
+    }
+
+    // And a contract that proposes one mutable case status is rejected: an
+    // edit carrying status, finding or tenant never reaches the write.
+    const w = f60World({
+      roles: [{ role: 'admin', organization_id: F60_SCHOOL }],
+    });
+    await expect(
+      w.facade.updateIncident('inc-1', f60Actor, {
+        description: 'Corrected location of the break.',
+        status: 'resolved',
+        resolution_notes: 'guilty',
+        finding: 'substantiated',
+        tenant_id: F60_OTHER_TENANT,
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const update = w.p.behavior_incidents.updateMany.mock.calls[0][0];
+    for (const collapsed of [
+      'status',
+      'resolution_notes',
+      'finding',
+      'tenant_id',
+    ]) {
+      expect(update.data).not.toHaveProperty(collapsed);
+    }
+    // And the mutation cannot traverse tenants or leaves: it is predicated
+    // on the caller tenant and the caller's school leaf only.
+    expect(update.where).toMatchObject({
+      id: 'inc-1',
+      tenant_id: F60_TENANT,
+      deleted_at: null,
+      students: {
+        tenant_id: F60_TENANT,
+        organization_id: { in: [F60_SCHOOL] },
+      },
+    });
+    expect(w.p.audit_logs.create).not.toHaveBeenCalled();
+
+    // A sanction edit never moves its status and a hearing outcome in a leaf
+    // the caller does not hold is the same 404 with nothing written.
+    const s = f60World({ sanction: f60Stored() });
+    s.p.disciplinary_sanctions.findFirst.mockResolvedValue(f60Stored());
+    await s.facade
+      .updateSanction('sanction-1', f60Actor, {
+        notes: 'n',
+        status: 'completed',
+      } as never)
+      .catch(() => undefined);
+    for (const call of s.p.disciplinary_sanctions.updateMany.mock.calls) {
+      expect(call[0].data).not.toHaveProperty('status');
+      expect(call[0].where.tenant_id).toBe(F60_TENANT);
+    }
+    const foreign = f60World({ hearing: null });
+    await expect(
+      foreign.facade.recordHearingOutcome(
+        'h1',
+        { tenantId: F60_OTHER_TENANT, actorId: F60_EXECUTOR },
+        { decision: 'substantiated', notes: 'x' },
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(
+      foreign.p.disciplinary_hearings.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ id: 'h1', tenant_id: F60_OTHER_TENANT });
+    expect(foreign.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0740-001', () => {
+  it('BP-BLUEPRINT-0740-AC-001: Counseling and money obligations stay separate from the sanction', async () => {
+    // When counseling is converted into punishment, it is refused even though
+    // the policy lists it.
+    const counseling = f60World();
+    expect(
+      await f60Code(
+        counseling.facade.createSanction(
+          f60Actor,
+          f60Sanction({ sanction_type: 'counseling' }),
+          f60Approval,
+        ),
+      ),
+    ).toBe('OUTCOME_NOT_PERMITTED');
+    expect(counseling.p.disciplinary_sanctions.create).not.toHaveBeenCalled();
+
+    // When a floating-point fine is put on a sanction, the contract cannot
+    // carry it onto the row, and a stored legacy fine is never executed.
+    const fined = f60World();
+    await fined.facade.createSanction(
+      f60Actor,
+      f60Sanction({ fine_amount: 12.5 }),
+      f60Approval,
+    );
+    const row = fined.p.disciplinary_sanctions.create.mock.calls[0][0].data;
+    expect(row).not.toHaveProperty('fine_amount');
+    const legacy = f60World({ sanction: f60Stored({ fine_amount: 12.5 }) });
+    expect(
+      await f60Code(legacy.facade.completeSanction('sanction-1', f60Actor)),
+    ).toBe('MONEY_ON_SANCTION');
+    expect(legacy.p.disciplinary_sanctions.updateMany).not.toHaveBeenCalled();
+    expect(legacy.p.fee_items.create).not.toHaveBeenCalled();
+    expect(legacy.p.invoices.create).not.toHaveBeenCalled();
+
+    // Then support and exact-money obligations remain distinct records with
+    // their own authority: support is linked as its own row by a separate
+    // approver, the financial kind has no path, and the sanction is untouched.
+    const support = f60World();
+    support.p.disciplinary_sanctions.findFirst.mockResolvedValue({
+      id: 'sanction-1',
+      incident_id: 'inc-1',
+      student_id: 'student-1',
+      approved_by: F60_APPROVER,
+      students: { organization_id: F60_SCHOOL },
+    });
+    const obligations = new F60ConductOutcomeObligationService(support.prisma);
+    const link = {
+      intent_id: '99999999-9999-4999-8999-999999996001',
+      obligation_kind: 'support',
+      linked_record_id: 'counseling-1',
+      reason: 'Support plan',
+    } as never;
+    await obligations.linkObligation(
+      F60_TENANT,
+      F60_EXECUTOR,
+      'sanction-1',
+      link,
+      new Date('2026-11-12T08:00:00Z'),
+    );
+    expect(
+      support.p.conduct_outcome_obligations.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      sanction_id: 'sanction-1',
+      obligation_kind: 'support',
+      approved_by: F60_EXECUTOR,
+    });
+    expect(support.p.disciplinary_sanctions.update).not.toHaveBeenCalled();
+    expect(support.p.disciplinary_sanctions.updateMany).not.toHaveBeenCalled();
+    await expect(
+      obligations.linkObligation(F60_TENANT, F60_EXECUTOR, 'sanction-1', {
+        ...(link as object),
+        obligation_kind: 'financial',
+      } as never),
+    ).rejects.toBeDefined();
+    expect(support.p.conduct_outcome_obligations.create).toHaveBeenCalledTimes(
+      1,
+    );
+
+    // And only the approved exact outcome, reason, local interval and
+    // conditions exist, with approver and executor separate.
+    expect(row).toMatchObject({
+      tenant_id: F60_TENANT,
+      sanction_type: 'suspension',
+      approval_reference: 'APR-7',
+      approved_by: F60_APPROVER,
+      imposed_by: F60_EXECUTOR,
+      start_date: new Date('2026-11-16'),
+      end_date: new Date('2026-11-18'),
+      conditions: 'Return meeting with guardian.',
+    });
+    expect(row).not.toHaveProperty('status');
+    const self = f60World();
+    expect(
+      await f60Code(
+        self.facade.createSanction(f60Actor, f60Sanction(), {
+          approvalReference: 'APR-7',
+          approverId: F60_EXECUTOR,
+        }),
+      ),
+    ).toBe('SEPARATION_VIOLATION');
+
+    // And stay and appeal are explicit: an undecided appeal stays execution.
+    const stayed = f60World({
+      sanction: f60Stored(),
+      appeals: [{ id: 'ap1' }],
+    });
+    expect(
+      await f60Code(stayed.facade.completeSanction('sanction-1', f60Actor)),
+    ).toBe('STAY_ACTIVE');
+    expect(stayed.p.disciplinary_sanctions.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001', () => {
+  it('BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding', async () => {
+    // Given a fair-process finding and valid execution authority: only the
+    // exact approved outcome is executed.
+    const valid = f60World({ sanction: f60Stored() });
+    await valid.facade.completeSanction('sanction-1', f60Actor, 'Served.');
+    expect(valid.p.disciplinary_sanctions.updateMany).toHaveBeenCalledTimes(1);
+    expect(
+      valid.p.disciplinary_sanctions.updateMany.mock.calls[0][0],
+    ).toMatchObject({
+      where: {
+        id: 'sanction-1',
+        tenant_id: F60_TENANT,
+        status: { not: 'completed' },
+      },
+      data: { status: 'completed', notes: 'Served.' },
+    });
+
+    // And the other cases deny before any effect.
+    const cases: [Parameters<typeof f60World>[0], string][] = [
+      // missing permission: no current executor conflict check
+      [
+        { sanction: f60Stored(), executorConflict: null },
+        'CONFLICT_UNDECLARED',
+      ],
+      // an active stay: a filed, undecided appeal
+      [{ sanction: f60Stored(), appeals: [{ id: 'ap1' }] }, 'STAY_ACTIVE'],
+      // an overturned finding
+      [
+        {
+          sanction: f60Stored(),
+          appeals: [{ id: 'ap1' }],
+          appealDecisions: [{ outcome: 'overturned' }],
+        },
+        'FINDING_OVERTURNED',
+      ],
+      // a protected-rights conflict: a named advocate never recorded present
+      [
+        {
+          sanction: f60Stored(),
+          receipts: [
+            { receipt_kind: 'absence_recorded', party_role: 'advocate' },
+          ],
+        },
+        'RIGHTS_CONFLICT',
+      ],
+      // an outcome other than the approved type under the policy in force
+      [
+        { sanction: f60Stored({ sanction_type: 'expulsion' }) },
+        'OUTCOME_NOT_PERMITTED',
+      ],
+    ];
+    for (const [over, code] of cases) {
+      const w = f60World(over);
+      const failure = await w.facade
+        .completeSanction('sanction-1', f60Actor)
+        .catch((e: unknown) => e);
+      const body = (failure as { getResponse: () => any }).getResponse();
+      expect([body.code, body.error?.code, body.details?.gate]).toContain(code);
+      expect(w.p.disciplinary_sanctions.updateMany).not.toHaveBeenCalled();
+      expect(w.p.audit_logs.create).not.toHaveBeenCalled();
+    }
+
+    // And correction keeps factual and academic/financial history: nothing in
+    // execution rewrites the finding, the allegation or a finance record.
+    for (const w of [valid]) {
+      expect(w.p.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+      expect(w.p.disciplinary_hearings.update).not.toHaveBeenCalled();
+      expect(w.p.conduct_allegations.update).not.toHaveBeenCalled();
+      expect(w.p.fee_items.create).not.toHaveBeenCalled();
+    }
+
+    // And no sanction policy is invented: without a policy in force the
+    // execution is refused rather than defaulted.
+    const noPolicy = f60World({ sanction: f60Stored(), policies: [] });
+    expect(
+      await f60Code(noPolicy.facade.completeSanction('sanction-1', f60Actor)),
+    ).toBe('OUTCOME_NOT_PERMITTED');
+    expect(noPolicy.p.disciplinary_sanctions.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0744-001', () => {
+  it('BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision', async () => {
+    // Given a conduct policy past its effective approval.
+    const expired = [
+      f60Policy({ effective_until: new Date('2026-11-01T00:00:00Z') }),
+    ];
+    // When an outcome decision relies on it: denied, naming the missing rule.
+    const outcome = f60World({ policies: expired });
+    const failure = await outcome.facade
+      .createSanction(f60Actor, f60Sanction(), f60Approval)
+      .catch((e: unknown) => e);
+    const body = (failure as { getResponse: () => any }).getResponse();
+    expect(body.code).toBe('POLICY_MISSING');
+    expect(JSON.stringify(body)).toContain('allowedOutcomeTypes');
+    // And no example or automatic sanction is applied.
+    expect(outcome.p.disciplinary_sanctions.create).not.toHaveBeenCalled();
+    expect(outcome.p.conduct_policy_versions.create).not.toHaveBeenCalled();
+
+    // And another policy missing the proof standard refuses the finding, and
+    // one missing the appeal window refuses the appeal, each by name.
+    const noProof = f60World({
+      policies: [f60Policy({ proof_standard: null })],
+      hearing: { id: 'h1', incident_id: 'inc-1', is_final: false },
+    });
+    const decisions = new F60ConductAllegationDecisionService(
+      noProof.prisma,
+      new F60ConductPolicyVersionService(noProof.prisma),
+    );
+    expect(
+      await f60Code(
+        decisions.record(F60_TENANT, F60_EXECUTOR, 'h1', {
+          intent_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa6001',
+          allegation_id: 'a1',
+          decision: 'substantiated',
+          reasons: 'Reasoned.',
+          proof_standard_met: true,
+        } as never),
+      ),
+    ).toBe('POLICY_MISSING');
+    expect(
+      noProof.p.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+    const noWindow = f60World({
+      policies: [f60Policy({ appeal_window_days: null })],
+    });
+    const appeals = new F60ConductAppealService(
+      noWindow.prisma,
+      new F60ConductPolicyVersionService(noWindow.prisma),
+    );
+    expect(
+      await f60Code(
+        appeals.file(
+          F60_TENANT,
+          F60_EXECUTOR,
+          'h1',
+          {
+            intent_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbb6001',
+            channel_available: true,
+          } as never,
+          new Date('2026-11-05T00:00:00Z'),
+        ),
+      ),
+    ).toBe('POLICY_MISSING');
+    expect(noWindow.p.conduct_appeals.create).not.toHaveBeenCalled();
+
+    // Then only the dependent decision refuses: with the expired policy the
+    // intake of a new allegation is untouched.
+    const intakeWorld = f60World({ policies: expired });
+    const intake = new F60ConductIntakeService(intakeWorld.prisma);
+    await expect(
+      intake.recordAllegation(F60_TENANT, F60_EXECUTOR, {
+        intent_id: 'cccccccc-cccc-4ccc-8ccc-cccccccc6001',
+        student_id: 'student-1',
+        incident_type: 'fighting',
+        severity: 'major',
+        narrative: 'Reported push.',
+        occurred_at: '2026-11-09T10:00:00Z',
+        reported_at: '2026-11-09T11:00:00Z',
+        school_time_zone: 'Africa/Nairobi',
+        vocabulary_version: 'vocab-1',
+        policy_version: 'conduct-policy-7',
+        reporter_contact_permitted: true,
+        immediate_danger: false,
+      } as never),
+    ).resolves.toMatchObject({ learner_status: 'allegation' });
+
+    // And the outcome is allowed once the exact applicable version is
+    // supplied (a current, complete version for the school).
+    const current = f60World({
+      policies: [
+        ...expired,
+        f60Policy({
+          id: 'policy-2',
+          effective_from: new Date('2026-11-02T00:00:00Z'),
+        }),
+      ],
+    });
+    await expect(
+      current.facade.createSanction(f60Actor, f60Sanction(), f60Approval),
+    ).resolves.toMatchObject({ id: 'sanction-1' });
+    expect(
+      current.p.conduct_policy_versions.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: F60_TENANT,
+      organization_id: F60_SCHOOL,
+      OR: [
+        { effective_until: null },
+        { effective_until: { gt: expect.any(Date) } },
+      ],
     });
   });
 });

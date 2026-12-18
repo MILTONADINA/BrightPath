@@ -66,10 +66,6 @@ describe('SyncRecordController', () => {
     admissionSpy.mockRestore();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('keeps authentication and role guards wired on every sync-record route', () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, SyncRecordController);
 

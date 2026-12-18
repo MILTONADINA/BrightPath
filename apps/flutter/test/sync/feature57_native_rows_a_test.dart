@@ -762,7 +762,7 @@ void main() {
   });
 
   test(
-      '$_intentReq FR-007 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the test fakes it; see feature57_native_custody_prerequisite_test.dart): a supported mutation is retained atomically with a '
+      '$_intentReq FR-007 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the test fakes it; production RefusingIntentSealer refuses every seal, so no intent is retained): a supported mutation is retained atomically with a '
       'stable intent id and scope before the UI may say queued, keeps that '
       'identity across restart, and a transport request id never becomes its '
       'identity', () async {

@@ -348,7 +348,7 @@ describe('IntegrationsService', () => {
       expect(
         (mockPrismaService as any).integration_settings.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'sms-africastalking' },
+        where: { id: 'sms-africastalking', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),
       });
       expect(
@@ -387,7 +387,7 @@ describe('IntegrationsService', () => {
       expect(
         (mockPrismaService as any).integration_settings.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'existing-sms-row' },
+        where: { id: 'existing-sms-row', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),
       });
     });

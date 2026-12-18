@@ -2015,6 +2015,10 @@ node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconc
 node_test_floor 'profile register count sentences match the register' scripts/profile-register-counts.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-212: the generated PROFILE-R2 per-ID traceability file equals what its inputs derive.
+node_test_floor 'PROFILE-R2 per-ID traceability is generated and fresh' scripts/profile-r2-per-id-traceability.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 # INV-VERIFY-175 (preflight G1.5): no unmarked stale client-access / role-authority example in editable docs.
 node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 7
 [ $? -ne 0 ] && fail=1

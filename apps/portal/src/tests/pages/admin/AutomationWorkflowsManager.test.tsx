@@ -66,10 +66,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AutomationWorkflowsManager', () => {
-  it('renders without crashing', () => {
+  it('shows "No workflows" when the tenant has none', () => {
     mockWorkflows = [];
-    const { container } = wrap(<AutomationWorkflowsManager />);
-    expect(container).toBeTruthy();
+    const { getByText } = wrap(<AutomationWorkflowsManager />);
+    expect(getByText('No workflows')).toBeInTheDocument();
   });
 
   it('reflects the backend is_enabled field in the Status switch (not the non-existent is_active)', () => {

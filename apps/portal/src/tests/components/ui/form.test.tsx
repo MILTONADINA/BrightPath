@@ -55,11 +55,6 @@ function TestFormField() {
 }
 
 describe('Form', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestForm><div>Form content</div></TestForm>);
-    expect(container).toBeTruthy();
-  });
-
   it('renders children', () => {
     wrap(<TestForm><span data-testid="child">Child</span></TestForm>);
     expect(screen.getByTestId('child')).toBeTruthy();

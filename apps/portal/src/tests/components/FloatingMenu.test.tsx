@@ -1,47 +1,71 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  allowed: new Set<string>(),
+  navigate: vi.fn(),
+  signOut: vi.fn(),
+  toastError: vi.fn(),
+}));
 
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ signOut: h.signOut }) }));
+vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ canAccessRoute: (url: string) => h.allowed.has(url) }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ getHomeRoute: () => '/dashboard', canAccessRoute: () => true, canUseFeature: async () => true, canPerformAction: () => true, capabilities: { routes: [], features: [], actions: [] } }) }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/sheet', () => ({
-  Sheet: ({ children, ...props }: any) => <div data-testid="sheet" {...props}>{children}</div>,
-  SheetContent: ({ children, ...props }: any) => <div data-testid="sheetcontent" {...props}>{children}</div>,
-  SheetHeader: ({ children, ...props }: any) => <div data-testid="sheetheader" {...props}>{children}</div>,
-  SheetTitle: ({ children, ...props }: any) => <div data-testid="sheettitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/scroll-area', () => ({
-  ScrollArea: ({ children, ...props }: any) => <div data-testid="scrollarea" {...props}>{children}</div>
+vi.mock('sonner', () => ({ toast: { error: h.toastError } }));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => h.navigate,
 }));
 
 import { FloatingMenu } from '@/components/FloatingMenu';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const open = () => {
+  render(<MemoryRouter><FloatingMenu /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+  return within(screen.getByRole('presentation'));
+};
 
 describe('FloatingMenu', () => {
-  it('renders FloatingMenu without crashing', () => {
-    const { container } = wrap(<FloatingMenu />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.allowed = new Set(['/dashboard', '/students', '/finance/invoices']);
+    h.navigate.mockReset();
+    h.signOut.mockReset();
+    h.toastError.mockReset();
+  });
+
+  it('keeps the menu closed until "Open menu" is pressed', () => {
+    render(<MemoryRouter><FloatingMenu /></MemoryRouter>);
+    expect(screen.queryByText('Management Portal')).not.toBeInTheDocument();
+  });
+
+  it('lists only the routes the capability check allows, plus Logout', () => {
+    const menu = open();
+    expect(menu.getByText('Management Portal')).toBeInTheDocument();
+    // the sheet's icon-only close button carries no text; menu entries do
+    const items = menu.getAllByRole('button').map((b) => b.textContent).filter((t) => t !== '');
+    expect(items).toEqual(['Dashboard', 'Students', 'Invoices', 'Logout']);
+  });
+
+  it('navigates to the chosen route', () => {
+    const menu = open();
+    fireEvent.click(menu.getByRole('button', { name: 'Invoices' }));
+    expect(h.navigate).toHaveBeenCalledWith('/finance/invoices');
+  });
+
+  it('signs out and returns to /auth on Logout', async () => {
+    h.signOut.mockResolvedValue(undefined);
+    const menu = open();
+    fireEvent.click(menu.getByRole('button', { name: 'Logout' }));
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith('/auth'));
+    expect(h.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error toast and does not navigate when sign-out fails', async () => {
+    h.signOut.mockRejectedValue(new Error('network'));
+    const menu = open();
+    fireEvent.click(menu.getByRole('button', { name: 'Logout' }));
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Something went wrong. Please try again.'));
+    expect(h.navigate).not.toHaveBeenCalled();
   });
 });

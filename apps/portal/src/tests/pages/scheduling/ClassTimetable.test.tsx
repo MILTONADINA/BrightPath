@@ -86,11 +86,6 @@ function enterClassId(container: HTMLElement) {
 
 describe('ClassTimetable', () => {
   it('INV-TRUTH-001: distinguishes a timetable outage from empty weekdays', () => { timetableError = new Error('offline'); const { getByTestId, queryByText } = wrap(<ClassTimetable />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Monday')).toBeNull(); timetableError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClassTimetable />);
-    expect(container).toBeTruthy();
-  });
-
   // Regression: nested subjects.name / staff.profiles.full_name must resolve,
   // and entries must land under the correct (lowercase) day_of_week column.
   it('renders nested subject + teacher under the matching day column', () => {

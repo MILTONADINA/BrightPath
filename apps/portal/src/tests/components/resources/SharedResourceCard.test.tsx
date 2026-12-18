@@ -67,11 +67,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SharedResourceCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SharedResourceCard resource={mockResource} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders resource title', () => {
     wrap(<SharedResourceCard resource={mockResource} />);
     expect(screen.getByText('Biology Notes')).toBeTruthy();

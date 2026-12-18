@@ -47,9 +47,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ExamManagementPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamManagementPage />);
-    expect(container).toBeTruthy();
+  it('shows the empty-periods message when no exam periods exist', () => {
+    examState.periods = [];
+    wrap(<ExamManagementPage />);
+    expect(screen.getByText('No exam periods have been created yet')).toBeInTheDocument();
   });
 
   it('renders the canonical period fields and omits unsupported columns', () => {

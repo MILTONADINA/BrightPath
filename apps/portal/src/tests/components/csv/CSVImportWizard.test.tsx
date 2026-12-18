@@ -1,73 +1,102 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Result { success: number; failed: number; errors: string[] }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const mocks = vi.hoisted(() => ({
+  profile: { id: 'u1', tenant_id: 't1', school_id: 's1' as string | null },
+  toast: vi.fn(),
+  parseCSV: vi.fn(),
+  bulkImportStudents: vi.fn(),
+  bulkImportStaff: vi.fn(),
+  downloadBlob: vi.fn(),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: mocks.profile }) }));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
 }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/utils/download', () => ({
-  downloadBlob: vi.fn()
+vi.mock('@/lib/csvParser', () => ({
+  parseCSV: mocks.parseCSV,
+  bulkImportStudents: mocks.bulkImportStudents,
+  bulkImportStaff: mocks.bulkImportStaff,
+  bulkImportCourses: vi.fn(),
+  bulkImportFeeStructures: vi.fn(),
 }));
-
-vi.mock('@/lib/pii-safe-logger', () => ({
-  safeLogger: vi.fn()
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/scroll-area', () => ({
-  ScrollArea: ({ children, ...props }: any) => <div data-testid="scrollarea" {...props}>{children}</div>
-}));
-
+vi.mock('@/lib/utils/download', () => ({ downloadBlob: mocks.downloadBlob }));
+vi.mock('@/lib/pii-safe-logger', () => ({ safeLogger: { log: vi.fn(), logMetrics: vi.fn() } }));
 vi.mock('@/components/csv/CSVImportResult', () => ({
-  CSVImportResult: (props: any) => <div data-testid="CSVImportResult">{props.children || 'CSVImportResult'}</div>
+  CSVImportResult: ({ result }: { result: Result }) => (
+    <output data-testid="import-result">{`${result.success}/${result.failed}: ${result.errors.join('; ')}`}</output>
+  ),
 }));
 
 import { CSVImportWizard } from '@/components/csv/CSVImportWizard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const chooseFile = (name = 'students.csv') => {
+  const file = new File(['full_name\nAmina'], name, { type: 'text/csv' });
+  fireEvent.change(screen.getByLabelText('CSV File'), { target: { files: [file] } });
+  return file;
+};
 
 describe('CSVImportWizard', () => {
-  it('renders CSVImportWizard without crashing', () => {
-    const { container } = wrap(<CSVImportWizard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-10T09:00:00Z'));
+    mocks.profile = { id: 'u1', tenant_id: 't1', school_id: 's1' };
+    for (const m of [mocks.toast, mocks.parseCSV, mocks.bulkImportStudents, mocks.bulkImportStaff, mocks.downloadBlob]) m.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps Import disabled until a CSV file is chosen, then shows the file name', () => {
+    render(<CSVImportWizard />);
+    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
+    chooseFile();
+    expect(screen.getByText(/Selected: students\.csv/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
+  });
+
+  it('refuses to import without a school context and parses nothing', async () => {
+    mocks.profile = { id: 'u1', tenant_id: 't1', school_id: null };
+    render(<CSVImportWizard />);
+    chooseFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('School context missing');
+    expect(mocks.parseCSV).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'School Context Required', variant: 'destructive' }));
+  });
+
+  it('imports students with the profile scope and one tenant day, then reports the result', async () => {
+    const rows = [{ full_name: 'Amina' }];
+    mocks.parseCSV.mockResolvedValue(rows);
+    mocks.bulkImportStudents.mockResolvedValue({ success: 1, failed: 0, errors: [] });
+    render(<CSVImportWizard />);
+    const file = chooseFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(mocks.bulkImportStudents).toHaveBeenCalledTimes(1));
+    expect(mocks.parseCSV).toHaveBeenCalledWith(file);
+    expect(mocks.bulkImportStudents).toHaveBeenCalledWith(
+      rows,
+      { userId: 'u1', tenantId: 't1', schoolId: 's1', tenantDay: '2026-03-10' },
+      expect.any(Function),
+    );
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('1/0:');
+    expect(mocks.toast).toHaveBeenCalledWith({ title: 'Import Complete', description: 'Successfully created 1 students record' });
+  });
+
+  it('reports an empty CSV as a failed import without calling any bulk importer', async () => {
+    mocks.parseCSV.mockResolvedValue([]);
+    render(<CSVImportWizard />);
+    chooseFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('No data found in CSV file');
+    expect(mocks.bulkImportStudents).not.toHaveBeenCalled();
+  });
+
+  it('downloads the template for the selected entity type', () => {
+    render(<CSVImportWizard />);
+    fireEvent.click(screen.getByRole('button', { name: 'Template' }));
+    expect(mocks.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'students_template.csv');
   });
 });

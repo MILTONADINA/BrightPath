@@ -46,9 +46,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BroadcastLogs', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BroadcastLogs />);
-    expect(container).toBeTruthy();
+  it('shows "No broadcasts yet" and no error when there are no broadcast logs', () => {
+    broadcastState.logs = [];
+    const { getByText, queryByTestId } = wrap(<BroadcastLogs />);
+    expect(getByText('No broadcasts yet')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('scopes the delivery rate to the newest 50 broadcasts (INV-TRUTH-004)', () => {

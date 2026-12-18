@@ -67,10 +67,16 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('AISettings', () => {
-  it('renders without crashing', () => {
-    vi.mocked(settingsApi.fetchAISettingsDetailed).mockResolvedValue({} as any);
-    const { container } = wrap(<AISettings />);
-    expect(container).toBeTruthy();
+  it('renders the AI Features page sections for an existing row without auto-creating one', async () => {
+    vi.clearAllMocks();
+    vi.mocked(settingsApi.fetchAISettingsDetailed).mockResolvedValue({ summaries_enabled: false });
+    const { findByRole, getByTestId, getByText } = wrap(<AISettings />);
+    expect(await findByRole('heading', { level: 1, name: 'AI Features' })).toBeTruthy();
+    expect(getByText('Local Processing Only')).toBeTruthy();
+    expect(getByTestId('AISettingsFeatureToggles')).toBeTruthy();
+    expect(getByTestId('AISettingsLanguageCard')).toBeTruthy();
+    expect(settingsApi.fetchAISettingsDetailed).toHaveBeenCalledTimes(1);
+    expect(settingsApi.updateAISettingsDetailed).not.toHaveBeenCalled();
   });
 
   it('first-load (no row) auto-creates via PATCH then re-fetches — never POSTs a nonexistent route', async () => {

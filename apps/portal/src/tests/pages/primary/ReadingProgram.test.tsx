@@ -62,11 +62,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReadingProgram', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReadingProgram />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the student row (PersonIcon path) without an invalid-element crash', () => {
     const { getByText } = wrap(<ReadingProgram />);
     // Name is flattened from the nested `students` relation.

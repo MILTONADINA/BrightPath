@@ -1,61 +1,61 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface LevelFixture { id: string; name: string; code: string; level: number; education_level?: string }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  gradeLevels: [] as LevelFixture[],
+  isLoading: false,
+  error: null as Error | null,
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useGradeLevels', () => ({
-  useGradeLevels: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  useGradeLevels: () => ({ gradeLevels: h.gradeLevels, isLoading: h.isLoading, error: h.error }),
 }));
 
 import GradeLevelsManager from '@/pages/academic/GradeLevelsManager';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('GradeLevelsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeLevelsManager />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.gradeLevels = [];
+    h.isLoading = false;
+    h.error = null;
+  });
+
+  it('shows a progress indicator while grade levels load', () => {
+    h.isLoading = true;
+    render(<GradeLevelsManager />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Grade Levels Manager')).not.toBeInTheDocument();
+  });
+
+  it('shows the "Failed to load" error state when the hook reports an error', () => {
+    h.error = new Error('boom');
+    render(<GradeLevelsManager />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state and zero counts when there are no grade levels', () => {
+    render(<GradeLevelsManager />);
+    expect(screen.getByText('Grade Levels Manager')).toBeInTheDocument();
+    expect(screen.getByText('No grade levels')).toBeInTheDocument();
+    expect(screen.getByText('0 levels')).toBeInTheDocument();
+  });
+
+  it('lists grade levels sorted by level with education-type counts', () => {
+    h.gradeLevels = [
+      { id: 'b', name: 'Form 1', code: 'F1', level: 7, education_level: 'secondary' },
+      { id: 'a', name: 'Grade 1', code: 'G1', level: 1, education_level: 'primary' },
+      { id: 'c', name: 'Grade 2', code: 'G2', level: 2, education_level: 'primary' },
+    ];
+    render(<GradeLevelsManager />);
+    expect(screen.getByText('3 levels')).toBeInTheDocument();
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['Grade 1', 'Grade 2', 'Form 1']);
+    expect(screen.getByText('Primary').parentElement?.parentElement?.textContent).toBe('Primary2');
+    expect(screen.getByText('Secondary').parentElement?.parentElement?.textContent).toBe('Secondary1');
   });
 });

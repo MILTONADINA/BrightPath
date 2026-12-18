@@ -127,11 +127,6 @@ describe('DisciplinaryManagement', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DisciplinaryManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders tabs for incidents, hearings, sanctions', () => {
     const { getByText } = wrap(<DisciplinaryManagement />);
     expect(getByText('Incidents')).toBeTruthy();

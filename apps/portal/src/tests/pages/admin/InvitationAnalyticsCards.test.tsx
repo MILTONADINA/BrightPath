@@ -36,11 +36,6 @@ const sampleAnalytics = {
 };
 
 describe('InvitationAnalyticsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvitationAnalyticsCards analytics={sampleAnalytics} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Total Invitations card', () => {
     const { getByText } = wrap(<InvitationAnalyticsCards analytics={sampleAnalytics} />);
     expect(getByText('Total Invitations')).toBeTruthy();

@@ -26,11 +26,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Switch', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Switch />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders as checked when checked=true', () => {
     const { container } = wrap(<Switch checked={true} />);
     const input = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
@@ -68,15 +63,14 @@ describe('Switch', () => {
     expect(input.disabled).toBe(true);
   });
 
-  it('accepts className prop', () => {
+  it('applies the className to the switch root', () => {
     const { container } = wrap(<Switch className="my-switch" />);
-    expect(container).toBeTruthy();
+    expect(container.querySelector('.MuiSwitch-root')).toHaveClass('my-switch');
   });
 
-  it('accepts id prop', () => {
+  it('puts the id on the checkbox input so a label can target it', () => {
     const { container } = wrap(<Switch id="my-switch" />);
-    // MUI switch uses the id on the root element or input
-    expect(container).toBeTruthy();
+    expect(container.querySelector('input[type="checkbox"]')).toHaveAttribute('id', 'my-switch');
   });
 
   it('renders with React node label', () => {

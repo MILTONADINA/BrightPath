@@ -50,11 +50,6 @@ const defaultProps = {
 };
 
 describe('ClassesAndActivity', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClassesAndActivity {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders My Classes heading', () => {
     const { getByText } = wrap(<ClassesAndActivity {...defaultProps} />);
     expect(getByText('My Classes')).toBeTruthy();

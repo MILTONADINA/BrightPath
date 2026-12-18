@@ -72,11 +72,6 @@ describe('CalendarEventsManager', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CalendarEventsManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders every event returned for the selected month', () => {
     const { getByText } = wrap(<CalendarEventsManager />);
 

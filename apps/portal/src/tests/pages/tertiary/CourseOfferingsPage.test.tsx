@@ -89,9 +89,11 @@ describe('CourseOfferingsPage', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CourseOfferingsPage />);
-    expect(container).toBeTruthy();
+  it('shows the verified-empty "No courses offered" state with zero totals when the period has no offerings', () => {
+    const { getByText, queryByTestId } = wrap(<CourseOfferingsPage />);
+    expect(getByText('No courses offered')).toBeInTheDocument();
+    expect(getByText('Total Courses').parentElement?.parentElement?.textContent).toContain('0');
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('keeps offering failures distinct from zero course facts', () => {

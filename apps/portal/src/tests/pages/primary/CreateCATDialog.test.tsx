@@ -59,8 +59,8 @@ const mockSubjects = [
 ];
 
 describe('CreateCATDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('renders no dialog content when open=false', () => {
+    const { queryByText } = wrap(
       <CreateCATDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -72,7 +72,8 @@ describe('CreateCATDialog', () => {
         subjects={mockSubjects}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByText('Create New CAT')).toBeNull();
+    expect(queryByText('Create CAT')).toBeNull();
   });
 
   it('renders dialog when open=true', () => {

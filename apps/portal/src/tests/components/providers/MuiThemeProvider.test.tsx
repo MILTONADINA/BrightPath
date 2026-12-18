@@ -1,36 +1,50 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import { useTheme as useMuiTheme } from '@mui/material';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const h = vi.hoisted(() => ({ mode: 'light' as 'light' | 'dark' }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/theme-provider', () => ({
-  useTheme: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })
-}));
-
-vi.mock('@/components/ui/sonner', () => ({
-  ToastInitializer: ({ children, ...props }: any) => <div data-testid="toastinitializer" {...props}>{children}</div>
-}));
+vi.mock('@/components/theme-provider', () => ({ useTheme: () => ({ theme: h.mode }) }));
 
 import MuiThemeProvider from '@/components/providers/MuiThemeProvider';
+import { createAppTheme } from '@/theme/muiTheme';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function Probe() {
+  const theme = useMuiTheme();
+  return <span data-testid="probe">{`${theme.palette.mode}|${theme.palette.primary.main}|${theme.palette.background.default}`}</span>;
+}
+
+const expected = (variant: 'light' | 'dark' | 'high_contrast') => {
+  const t = createAppTheme(variant);
+  return `${t.palette.mode}|${t.palette.primary.main}|${t.palette.background.default}`;
+};
 
 describe('MuiThemeProvider', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MuiThemeProvider><span>content</span></MuiThemeProvider>);
-    expect(container).toBeTruthy();
+  afterEach(() => {
+    document.documentElement.classList.remove('high-contrast');
+    h.mode = 'light';
+  });
+
+  it('renders children under the light app theme when the app theme is light', () => {
+    render(<MuiThemeProvider><Probe /></MuiThemeProvider>);
+    expect(screen.getByTestId('probe')).toHaveTextContent(expected('light'));
+  });
+
+  it('switches children to the dark app theme when the app theme is dark', () => {
+    h.mode = 'dark';
+    render(<MuiThemeProvider><Probe /></MuiThemeProvider>);
+    expect(screen.getByTestId('probe').textContent).toBe(expected('dark'));
+    expect(expected('dark')).not.toBe(expected('light'));
+  });
+
+  it('switches to the high-contrast theme when the high-contrast class is added to <html>', async () => {
+    render(<MuiThemeProvider><Probe /></MuiThemeProvider>);
+    expect(screen.getByTestId('probe').textContent).toBe(expected('light'));
+    await act(async () => {
+      document.documentElement.classList.add('high-contrast');
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('probe').textContent).toBe(expected('high_contrast'));
+    expect(expected('high_contrast')).not.toBe(expected('light'));
   });
 });

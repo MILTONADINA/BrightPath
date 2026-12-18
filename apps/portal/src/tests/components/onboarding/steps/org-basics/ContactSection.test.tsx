@@ -63,11 +63,6 @@ describe('ContactSection', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestWrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Contact Information heading', () => {
     wrap(<TestWrapper />);
     expect(screen.getByText('Contact Information')).toBeTruthy();

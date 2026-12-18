@@ -144,9 +144,27 @@ describe('CommunicationsTab', () => {
     };
   });
 
-  it('renders CommunicationsTab without crashing', () => {
-    const { container } = wrap(<CommunicationsTab />);
-    expect(container).toBeTruthy();
+  it('shows the loading message and neither an error nor an empty claim while pages load', () => {
+    wrap(<CommunicationsTab />);
+    expect(screen.getByText('Communications')).toBeInTheDocument();
+    expect(screen.getByText('Loading communications...')).toBeInTheDocument();
+    expect(screen.queryByText(/No communications found/i)).toBeNull();
+    expect(screen.queryByText('Communications unavailable')).toBeNull();
+  });
+
+  it('shows the verified-empty message when the first page loads with no communications', () => {
+    communicationPages.current = {
+      data: { pages: [{ data: [] }] },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+      isFetchingNextPage: false,
+    };
+    wrap(<CommunicationsTab />);
+    expect(screen.getByText(/No communications found/i)).toBeInTheDocument();
+    expect(screen.queryByText('Loading communications...')).toBeNull();
   });
 
   it('renders a retryable read error instead of an empty communications claim', () => {

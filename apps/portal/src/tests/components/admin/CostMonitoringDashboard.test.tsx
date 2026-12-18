@@ -60,12 +60,6 @@ const exactMetrics = {
 describe('CostMonitoringDashboard', () => {
   beforeEach(() => fetchCostMetricsMock.mockReset());
 
-  it('renders CostMonitoringDashboard without crashing', () => {
-    fetchCostMetricsMock.mockResolvedValue(exactMetrics);
-    const { container } = wrap(<CostMonitoringDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders exact-string cost metrics returned by the backend', async () => {
     fetchCostMetricsMock.mockResolvedValue(exactMetrics);
     wrap(<CostMonitoringDashboard />);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -53,22 +53,34 @@ const defaultFormData: TemplateFormData = {
 };
 
 describe('CreateTemplateDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('edits the name via setFormData, reflects selected channels, and wires submit/cancel', () => {
+    const setFormData = vi.fn();
+    const onSubmit = vi.fn();
+    const onOpenChange = vi.fn();
+    const formData: TemplateFormData = { ...defaultFormData, template_name: 'Fee reminder', default_channels: ['sms'] };
+    wrap(
       <CreateTemplateDialog
-        open={false}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        setFormData={vi.fn()}
+        open={true}
+        onOpenChange={onOpenChange}
+        formData={formData}
+        setFormData={setFormData}
         templateTypes={[{ id: 'reminder', label: 'Reminder' }]}
         channels={['email', 'sms']}
         channelIcons={{ email: () => <span />, sms: () => <span /> }}
-        onSubmit={vi.fn()}
+        onSubmit={onSubmit}
         isCreating={false}
         toggleChannel={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByLabelText('Template Name *')).toHaveValue('Fee reminder');
+    fireEvent.change(screen.getByLabelText('Template Name *'), { target: { value: 'Fee reminder v2' } });
+    expect(setFormData).toHaveBeenCalledWith({ ...formData, template_name: 'Fee reminder v2' });
+    expect(document.getElementById('sms')).toBeChecked();
+    expect(document.getElementById('email')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm create template' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel creation' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('renders Create Template title', () => {

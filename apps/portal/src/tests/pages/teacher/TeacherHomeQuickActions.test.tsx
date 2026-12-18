@@ -1,39 +1,61 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => nav.navigate };
 });
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
 
 import { QuickActionsAndStats } from '@/pages/teacher/TeacherHomeQuickActions';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type Props = ComponentProps<typeof QuickActionsAndStats>;
+const base: Props = {
+  classCount: 3,
+  studentCount: 96,
+  attendanceToMark: 2,
+  ungradedCount: 7,
+  pendingAssessmentCount: 4,
+  todaySlotsCount: 5,
+};
+
+const cardValue = (title: string) => screen.getByText(title).parentElement?.nextElementSibling?.textContent;
 
 describe('QuickActionsAndStats', () => {
-  it('renders QuickActionsAndStats without crashing', () => {
-    const { container } = wrap(<QuickActionsAndStats classCount={undefined as any} studentCount={undefined as any} attendanceToMark={undefined as any} ungradedCount={undefined as any} pendingAssessmentCount={undefined as any} todaySlotsCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => nav.navigate.mockReset());
+
+  it('shows each stat card with its count and caption', () => {
+    render(<QuickActionsAndStats {...base} />);
+    expect(cardValue('My Classes')).toBe('396 total students');
+    expect(cardValue('Attendance to Mark')).toBe('2Sessions today');
+    expect(cardValue('Ungraded Assessments')).toBe('74 pending');
+    expect(cardValue("Today's Lessons")).toBe('5Classes scheduled');
+  });
+
+  it.each([
+    ['Mark Attendance', '/teacher/attendance'],
+    ['Enter Grades', '/teacher/grade-entry'],
+    ['View My Classes', '/teacher/my-classes'],
+    ['Send Message', '/communication?action=compose'],
+  ])('quick action "%s" navigates to %s', (label, path) => {
+    render(<QuickActionsAndStats {...base} />);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(nav.navigate).toHaveBeenCalledWith(path);
+  });
+
+  it('shows "Loading…" for ungraded assessments while stats load', () => {
+    render(<QuickActionsAndStats {...base} assessmentStatsLoading />);
+    expect(cardValue('Ungraded Assessments')).toBe('Loading…4 pending');
+  });
+
+  it('shows Unavailable with a Retry that retries without navigating when stats fail', () => {
+    const retry = vi.fn();
+    render(<QuickActionsAndStats {...base} assessmentStatsError={new Error('x')} retryAssessmentStats={retry} />);
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(nav.navigate).not.toHaveBeenCalled();
   });
 });

@@ -1,58 +1,39 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 
 import { Toast, ToastProvider, ToastViewport, ToastTitle, ToastDescription, ToastClose, ToastAction } from '@/components/ui/toast';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
-describe('Toast', () => {
-  it('renders Toast without crashing', () => {
-    const { container } = wrap(<Toast />);
-    expect(container).toBeTruthy();
+describe('Toast compatibility components', () => {
+  it('Toast renders its children in a div carrying the variant and forwards the ref', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(<Toast ref={ref} variant="destructive" role="alert">Saved failed</Toast>);
+    const el = screen.getByRole('alert');
+    expect(el).toHaveTextContent('Saved failed');
+    expect(el).toHaveAttribute('data-variant', 'destructive');
+    expect(ref.current).toBe(el);
   });
 
-  it('renders ToastProvider without crashing', () => {
-    const { container } = wrap(<ToastProvider><span>content</span></ToastProvider>);
-    expect(container).toBeTruthy();
+  it('Toast keeps open/onOpenChange off the DOM element', () => {
+    render(<Toast role="status" open onOpenChange={() => undefined}>x</Toast>);
+    const el = screen.getByRole('status');
+    expect(el).not.toHaveAttribute('open');
+    expect(el).not.toHaveAttribute('onOpenChange');
   });
 
-  it('renders ToastViewport without crashing', () => {
-    const { container } = wrap(<ToastViewport />);
-    expect(container).toBeTruthy();
+  it('ToastProvider, ToastTitle, ToastDescription and ToastAction pass their children through unchanged', () => {
+    const { container } = render(
+      <ToastProvider>
+        <ToastTitle><span>Title</span></ToastTitle>
+        <ToastDescription><span>Desc</span></ToastDescription>
+        <ToastAction><button type="button">Undo</button></ToastAction>
+      </ToastProvider>,
+    );
+    expect(container.innerHTML).toBe('<span>Title</span><span>Desc</span><button type="button">Undo</button>');
   });
 
-  it('renders ToastTitle without crashing', () => {
-    const { container } = wrap(<ToastTitle><span>content</span></ToastTitle>);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders ToastDescription without crashing', () => {
-    const { container } = wrap(<ToastDescription><span>content</span></ToastDescription>);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders ToastClose without crashing', () => {
-    const { container } = wrap(<ToastClose />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders ToastAction without crashing', () => {
-    const { container } = wrap(<ToastAction><span>content</span></ToastAction>);
-    expect(container).toBeTruthy();
+  it('ToastViewport and ToastClose render nothing', () => {
+    const { container } = render(<><ToastViewport /><ToastClose /></>);
+    expect(container.innerHTML).toBe('');
   });
 });

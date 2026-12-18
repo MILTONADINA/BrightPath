@@ -1,87 +1,105 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Route { id: string; route_name?: string; name?: string; description?: string; is_active: boolean; distance_km?: number; estimated_duration?: number }
+interface Vehicle { id: string; vehicle_registration: string; capacity: number; status: string }
+interface Q<T> { data: T[] | undefined; isLoading: boolean; error: Error | null }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  routes: { data: [], isLoading: false, error: null } as Q<Route>,
+  vehicles: { data: [], isLoading: false, error: null } as Q<Vehicle>,
+  mutate: vi.fn(),
+}));
 
 vi.mock('@/hooks/useTransport', () => ({
-  useTransportVehicles: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useTransportRoutes: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateRoute: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTransportRoutes: () => state.routes,
+  useTransportVehicles: () => state.vehicles,
+  useCreateRoute: () => ({ mutate: state.mutate, isPending: false }),
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/EmptyState', () => ({
-  EmptyState: ({ children, ...props }: any) => <div data-testid="emptystate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+vi.mock('@/pages/transport/custody/RouteVersionsDialog', () => ({
+  RouteVersionsDialog: ({ routeId, routeName }: { routeId: string; routeName: string }) => (
+    <div data-testid="route-versions">{`${routeId}:${routeName}`}</div>
+  ),
 }));
 
 import TransportRouteManagement from '@/pages/transport/TransportRouteManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderPage = () => render(<MemoryRouter><TransportRouteManagement /></MemoryRouter>);
 
 describe('TransportRouteManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportRouteManagement />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.routes = { data: [], isLoading: false, error: null };
+    state.vehicles = { data: [], isLoading: false, error: null };
+    state.mutate.mockReset();
+  });
+
+  it('shows a progress indicator while routes or vehicles load', () => {
+    state.vehicles = { data: undefined, isLoading: true, error: null };
+    renderPage();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Transport Routes')).toBeNull();
+  });
+
+  it('shows the load failure title when a read fails', () => {
+    state.routes = { data: undefined, isLoading: false, error: new Error('routes down') };
+    renderPage();
+    expect(screen.getByText('Failed to load transport data')).toBeInTheDocument();
+  });
+
+  it('shows both empty states when there are no routes or vehicles', () => {
+    renderPage();
+    expect(screen.getByText('No routes configured')).toBeInTheDocument();
+    expect(screen.getByText('No vehicles')).toBeInTheDocument();
+  });
+
+  it('renders route and vehicle rows with active counts', () => {
+    state.routes = {
+      data: [
+        { id: 'r1', route_name: 'Westlands Loop', description: 'Morning run', is_active: true, distance_km: 12, estimated_duration: 40 },
+        { id: 'r2', route_name: 'Karen Line', is_active: false },
+      ],
+      isLoading: false,
+      error: null,
+    };
+    state.vehicles = {
+      data: [{ id: 'v1', vehicle_registration: 'KDA 123A', capacity: 33, status: 'active' }],
+      isLoading: false,
+      error: null,
+    };
+    renderPage();
+    const westlands = screen.getByRole('row', { name: /Westlands Loop/ });
+    expect(within(westlands).getByText('Morning run')).toBeInTheDocument();
+    expect(within(westlands).getByText('12 km')).toBeInTheDocument();
+    expect(within(westlands).getByText('40 min')).toBeInTheDocument();
+    expect(within(westlands).getByText('Active')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Karen Line/ })).getByText('Inactive')).toBeInTheDocument();
+    expect(screen.getByText('2 routes configured')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /KDA 123A/ })).toHaveTextContent('33');
+    expect(screen.getByText('Active Routes').parentElement?.nextElementSibling).toHaveTextContent('1');
+  });
+
+  it('creates a route with the typed name and description as an active route', () => {
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add Route' })[0]);
+    const dialog = screen.getByRole('dialog');
+    const add = within(dialog).getByRole('button', { name: 'Add' });
+    expect(add).toBeDisabled();
+    const [name, description] = within(dialog).getAllByRole('textbox');
+    fireEvent.change(name, { target: { value: 'Ruiru Express' } });
+    fireEvent.change(description, { target: { value: 'Evening' } });
+    fireEvent.click(add);
+    expect(state.mutate).toHaveBeenCalledWith(
+      { route_name: 'Ruiru Express', description: 'Evening', is_active: true },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('opens the versions dialog for the chosen route', () => {
+    state.routes = { data: [{ id: 'r1', route_name: 'Westlands Loop', is_active: true }], isLoading: false, error: null };
+    renderPage();
+    fireEvent.click(within(screen.getByRole('row', { name: /Westlands Loop/ })).getByRole('button', { name: 'Versions' }));
+    expect(screen.getByTestId('route-versions')).toHaveTextContent('r1:Westlands Loop');
   });
 });

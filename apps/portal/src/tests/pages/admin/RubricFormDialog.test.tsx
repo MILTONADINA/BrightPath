@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -53,20 +53,33 @@ const defaultFormData = {
 
 describe('RubricFormDialog', () => {
   describe('RubricFormDialog component', () => {
-    it('renders without crashing', () => {
-      const { container } = wrap(
+    it('edits fields through setFormData, submits via onSubmit and cancels via onOpenChange(false)', () => {
+      const setFormData = vi.fn();
+      const onSubmit = vi.fn();
+      const onOpenChange = vi.fn();
+      const formData = { name: 'Essay', description: 'Writing', max_points: 50, is_template: false };
+      wrap(
         <RubricFormDialog
-          open={false}
-          onOpenChange={vi.fn()}
-          formData={defaultFormData}
-          setFormData={vi.fn()}
+          open={true}
+          onOpenChange={onOpenChange}
+          formData={formData}
+          setFormData={setFormData}
           editRubricId={null}
-          onSubmit={vi.fn()}
+          onSubmit={onSubmit}
           isPending={false}
           onClose={vi.fn()}
         />
       );
-      expect(container).toBeTruthy();
+      expect(screen.getByLabelText('Rubric Name *')).toHaveValue('Essay');
+      expect(screen.getByLabelText('Maximum Points')).toHaveValue(50);
+      fireEvent.change(screen.getByLabelText('Rubric Name *'), { target: { value: 'Essay v2' } });
+      expect(setFormData).toHaveBeenCalledWith({ ...formData, name: 'Essay v2' });
+      fireEvent.change(screen.getByLabelText('Maximum Points'), { target: { value: '' } });
+      expect(setFormData).toHaveBeenLastCalledWith({ ...formData, max_points: 100 });
+      fireEvent.click(screen.getByRole('button', { name: 'Create Rubric' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
     it('shows Create Rubric title when not editing', () => {
@@ -120,11 +133,16 @@ describe('RubricFormDialog', () => {
   });
 
   describe('DeleteRubricDialog component', () => {
-    it('renders without crashing when deleteRubricId is null', () => {
-      const { container } = wrap(
-        <DeleteRubricDialog deleteRubricId={null} onClose={vi.fn()} onDelete={vi.fn()} />
+    it('calls onDelete only when the Delete action is clicked', () => {
+      const onDelete = vi.fn();
+      wrap(
+        <DeleteRubricDialog deleteRubricId="rubric-1" onClose={vi.fn()} onDelete={onDelete} />
       );
-      expect(container).toBeTruthy();
+      expect(screen.getByText(/permanently delete the rubric/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onDelete).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     it('renders Delete Rubric? title when id is set', () => {

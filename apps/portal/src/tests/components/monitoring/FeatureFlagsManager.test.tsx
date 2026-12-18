@@ -55,9 +55,10 @@ describe('FeatureFlagsManager', () => {
     flagsState.current = { flags: undefined, isLoading: true, error: null, refetch: vi.fn(), toggleFlag: vi.fn(), createFlag: vi.fn() };
   });
 
-  it('renders FeatureFlagsManager without crashing', () => {
-    const { container } = wrap(<FeatureFlagsManager />);
-    expect(container).toBeTruthy();
+  it('shows only a loading status while flags load', () => {
+    wrap(<FeatureFlagsManager />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading feature flags...');
+    expect(screen.queryByText('No feature flags configured')).toBeNull();
   });
 
   // R16-09 regression: `{!flags || flags.length === 0 && (<EmptyState/>)}`

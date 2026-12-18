@@ -1617,614 +1617,530 @@ describe('ActivitiesController', () => {
     });
   });
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any Prisma query) runs: a missing tenant
+  // predicate on a service_role query would cross tenants.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal:
+      | typeof ForbiddenException
+      | typeof UnauthorizedException = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of Object.values(mockActivitiesService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('createActivity — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createActivity({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createActivity({} as any, {} as any),
+    );
   });
 
   it('createActivity — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createActivity(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createActivity(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findAllActivities — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAllActivities({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAllActivities({} as any, {} as any),
+    );
   });
 
   it('findAllActivities — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllActivities(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAllActivities(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('findActivity — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findActivity(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findActivity(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('findActivity — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findActivity('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findActivity('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('updateActivity — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateActivity(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateActivity(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateActivity — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateActivity(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateActivity(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('deleteActivity — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteActivity(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deleteActivity(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('deleteActivity — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteActivity('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deleteActivity('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('enrollStudent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.enrollStudent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.enrollStudent(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('enrollStudent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.enrollStudent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.enrollStudent(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('unenrollStudent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.unenrollStudent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.unenrollStudent(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('unenrollStudent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.unenrollStudent('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.unenrollStudent('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('updateParticipation — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateParticipation(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateParticipation(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateParticipation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateParticipation(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateParticipation(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findParticipation — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findParticipation({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findParticipation({} as any, {} as any),
+    );
   });
 
   it('findParticipation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findParticipation(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findParticipation(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('createSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('createSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findSessions — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findSessions({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSessions({} as any, {} as any),
+    );
   });
 
   it('findSessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSessions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSessions(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('cancelSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.cancelSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.cancelSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('cancelSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.cancelSession(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.cancelSession(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('recordSessionAttendance — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordSessionAttendance(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.recordSessionAttendance(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('recordSessionAttendance — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordSessionAttendance(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.recordSessionAttendance(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findHouses — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findHouses({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findHouses({} as any),
+    );
   });
 
   it('findHouses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findHouses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findHouses({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('createHouse — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createHouse({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createHouse({} as any, {} as any),
+    );
   });
 
   it('createHouse — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createHouse(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createHouse(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('updateHouse — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateHouse(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateHouse(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateHouse — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateHouse(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateHouse(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('assignStudentToHouse — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.assignStudentToHouse({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.assignStudentToHouse({} as any, {} as any),
+    );
   });
 
   it('assignStudentToHouse — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.assignStudentToHouse(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.assignStudentToHouse(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('awardHousePoints — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.awardHousePoints(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.awardHousePoints(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('awardHousePoints — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.awardHousePoints(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.awardHousePoints(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('deductHousePoints — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deductHousePoints(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deductHousePoints(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('deductHousePoints — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deductHousePoints(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deductHousePoints(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('getLeaderboard — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLeaderboard({} as any, undefined as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getLeaderboard({} as any, undefined as any),
+    );
   });
 
   it('getLeaderboard — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLeaderboard(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getLeaderboard(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getPointsHistory — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPointsHistory(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getPointsHistory(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('getPointsHistory — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPointsHistory('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getPointsHistory('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('getStudentActivities — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentActivities(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStudentActivities(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('getStudentActivities — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentActivities(
-          '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStudentActivities('00000000-0000-0000-0000-000000000001', {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStats({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() => controller.getStats({} as any));
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStats({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('getSportsStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getSportsStats({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsStats({} as any),
+    );
   });
 
   it('getSportsStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSportsStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsStats({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('getSportsTeams — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getSportsTeams({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsTeams({} as any),
+    );
   });
 
   it('getSportsTeams — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSportsTeams({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsTeams({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('createSportsTeam — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createSportsTeam({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSportsTeam({} as any, {} as any),
+    );
   });
 
   it('createSportsTeam — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSportsTeam(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSportsTeam(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('getSportsEvents — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getSportsEvents({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsEvents({} as any, {} as any),
+    );
   });
 
   it('getSportsEvents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSportsEvents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getSportsEvents(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('createSportsEvent — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createSportsEvent({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSportsEvent({} as any, {} as any),
+    );
   });
 
   it('createSportsEvent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSportsEvent(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.createSportsEvent(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('updateSportsEvent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateSportsEvent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateSportsEvent(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        {} as any,
+      ),
+    );
   });
 
   it('updateSportsEvent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateSportsEvent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateSportsEvent(
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   // ========== NULL-USER BRANCH COVERAGE ==========
@@ -2232,324 +2148,308 @@ describe('ActivitiesController', () => {
   // Tests with an empty user hit requireActorId/requireTenantId with undefined identity (refused)
   describe('null-user branch coverage — ?. and ?? falsy arms', () => {
     it('createActivity with no user', async () => {
-      try {
-        await controller.createActivity({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createActivity({} as any, {} as any),
+      );
     });
     it('createActivity with user but no tenant_id', async () => {
-      try {
-        await controller.createActivity({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createActivity({} as any, { user: {} } as any),
+      );
     });
     it('findAllActivities with no user', async () => {
-      try {
-        await controller.findAllActivities({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllActivities({} as any, {} as any),
+      );
     });
     it('findAllActivities with user but no tenant_id', async () => {
-      try {
-        await controller.findAllActivities({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllActivities({ user: {} } as any, {} as any),
+      );
     });
     it('findActivity with no user', async () => {
-      try {
-        await controller.findActivity('id', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findActivity('id', {} as any),
+      );
     });
     it('findActivity with user but no tenant_id', async () => {
-      try {
-        await controller.findActivity('id', { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findActivity('id', { user: {} } as any),
+      );
     });
     it('updateActivity with no user', async () => {
-      try {
-        await controller.updateActivity('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateActivity('id', {} as any, {} as any),
+      );
     });
     it('updateActivity with user but no tenant_id', async () => {
-      try {
-        await controller.updateActivity('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateActivity('id', {} as any, { user: {} } as any),
+      );
     });
     it('deleteActivity with no user', async () => {
-      try {
-        await controller.deleteActivity('id', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteActivity('id', {} as any),
+      );
     });
     it('deleteActivity with user but no tenant_id', async () => {
-      try {
-        await controller.deleteActivity('id', { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteActivity('id', { user: {} } as any),
+      );
     });
     it('enrollStudent with no user', async () => {
-      try {
-        await controller.enrollStudent('aid', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.enrollStudent('aid', {} as any, {} as any),
+      );
     });
     it('enrollStudent with user but no tenant_id', async () => {
-      try {
-        await controller.enrollStudent('aid', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.enrollStudent('aid', {} as any, { user: {} } as any),
+      );
     });
     it('unenrollStudent with no user', async () => {
-      try {
-        await controller.unenrollStudent('id', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.unenrollStudent('id', {} as any),
+      );
     });
     it('unenrollStudent with user but no tenant_id', async () => {
-      try {
-        await controller.unenrollStudent('id', { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.unenrollStudent('id', { user: {} } as any),
+      );
     });
     it('updateParticipation with no user', async () => {
-      try {
-        await controller.updateParticipation('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateParticipation('id', {} as any, {} as any),
+      );
     });
     it('updateParticipation with user but no tenant_id', async () => {
-      try {
-        await controller.updateParticipation(
-          'id',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateParticipation('id', {} as any, { user: {} } as any),
+      );
     });
     it('findParticipation with no user', async () => {
-      try {
-        await controller.findParticipation({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findParticipation({} as any, {} as any),
+      );
     });
     it('findParticipation with user but no tenant_id', async () => {
-      try {
-        await controller.findParticipation({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findParticipation({ user: {} } as any, {} as any),
+      );
     });
     it('createSession with no user', async () => {
-      try {
-        await controller.createSession('aid', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSession('aid', {} as any, {} as any),
+      );
     });
     it('createSession with user but no tenant_id', async () => {
-      try {
-        await controller.createSession('aid', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSession('aid', {} as any, { user: {} } as any),
+      );
     });
     it('findSessions with no user', async () => {
-      try {
-        await controller.findSessions({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findSessions({} as any, {} as any),
+      );
     });
     it('findSessions with user but no tenant_id', async () => {
-      try {
-        await controller.findSessions({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findSessions({ user: {} } as any, {} as any),
+      );
     });
     it('updateSession with no user', async () => {
-      try {
-        await controller.updateSession('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateSession('id', {} as any, {} as any),
+      );
     });
     it('updateSession with user but no tenant_id', async () => {
-      try {
-        await controller.updateSession('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateSession('id', {} as any, { user: {} } as any),
+      );
     });
     it('cancelSession with no user', async () => {
-      try {
-        await controller.cancelSession('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.cancelSession('id', {} as any, {} as any),
+      );
     });
     it('cancelSession with user but no tenant_id', async () => {
-      try {
-        await controller.cancelSession('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.cancelSession('id', {} as any, { user: {} } as any),
+      );
     });
     it('recordSessionAttendance with no user', async () => {
-      try {
-        await controller.recordSessionAttendance('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.recordSessionAttendance('id', {} as any, {} as any),
+      );
     });
     it('recordSessionAttendance with user but no tenant_id', async () => {
-      try {
-        await controller.recordSessionAttendance(
+      await expectRefusedWithoutServiceCall(() =>
+        controller.recordSessionAttendance(
           'id',
           {} as any,
           { user: {} } as any,
-        );
-      } catch {}
+        ),
+      );
     });
     it('findHouses with no user', async () => {
-      try {
-        await controller.findHouses({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findHouses({} as any),
+      );
     });
     it('findHouses with user but no tenant_id', async () => {
-      try {
-        await controller.findHouses({ user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findHouses({ user: {} } as any),
+      );
     });
     it('createHouse with no user', async () => {
-      try {
-        await controller.createHouse({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createHouse({} as any, {} as any),
+      );
     });
     it('createHouse with user but no tenant_id', async () => {
-      try {
-        await controller.createHouse({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createHouse({} as any, { user: {} } as any),
+      );
     });
     it('updateHouse with no user', async () => {
-      try {
-        await controller.updateHouse('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateHouse('id', {} as any, {} as any),
+      );
     });
     it('updateHouse with user but no tenant_id', async () => {
-      try {
-        await controller.updateHouse('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateHouse('id', {} as any, { user: {} } as any),
+      );
     });
     it('assignStudentToHouse with no user', async () => {
-      try {
-        await controller.assignStudentToHouse({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.assignStudentToHouse({} as any, {} as any),
+      );
     });
     it('assignStudentToHouse with user but no tenant_id', async () => {
-      try {
-        await controller.assignStudentToHouse({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.assignStudentToHouse({} as any, { user: {} } as any),
+      );
     });
     it('awardHousePoints with no user', async () => {
-      try {
-        await controller.awardHousePoints('hid', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.awardHousePoints('hid', {} as any, {} as any),
+      );
     });
     it('awardHousePoints with user but no tenant_id or sub', async () => {
-      try {
-        await controller.awardHousePoints(
-          'hid',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.awardHousePoints('hid', {} as any, { user: {} } as any),
+      );
     });
     it('deductHousePoints with no user', async () => {
-      try {
-        await controller.deductHousePoints('hid', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deductHousePoints('hid', {} as any, {} as any),
+      );
     });
     it('deductHousePoints with user but no tenant_id or sub', async () => {
-      try {
-        await controller.deductHousePoints(
-          'hid',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deductHousePoints('hid', {} as any, { user: {} } as any),
+      );
     });
     it('getLeaderboard with no user', async () => {
-      try {
-        await controller.getLeaderboard({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getLeaderboard({} as any),
+      );
     });
     it('getLeaderboard with user but no tenant_id', async () => {
-      try {
-        await controller.getLeaderboard({ user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getLeaderboard({ user: {} } as any),
+      );
     });
     it('getPointsHistory with no user', async () => {
-      try {
-        await controller.getPointsHistory('hid', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getPointsHistory('hid', {} as any),
+      );
     });
     it('getPointsHistory with user but no tenant_id', async () => {
-      try {
-        await controller.getPointsHistory('hid', { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getPointsHistory('hid', { user: {} } as any),
+      );
     });
     it('getStudentActivities with no user', async () => {
-      try {
-        await controller.getStudentActivities('sid', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getStudentActivities('sid', {} as any),
+      );
     });
     it('getStudentActivities with user but no tenant_id', async () => {
-      try {
-        await controller.getStudentActivities('sid', { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getStudentActivities('sid', { user: {} } as any),
+      );
     });
     it('getStats with no user', async () => {
-      try {
-        await controller.getStats({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getStats({} as any),
+      );
     });
     it('getStats with user but no tenant_id', async () => {
-      try {
-        await controller.getStats({ user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getStats({ user: {} } as any),
+      );
     });
     it('getSportsStats with no user', async () => {
-      try {
-        await controller.getSportsStats({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsStats({} as any),
+      );
     });
     it('getSportsStats with user but no tenant_id', async () => {
-      try {
-        await controller.getSportsStats({ user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsStats({ user: {} } as any),
+      );
     });
     it('getSportsTeams with no user', async () => {
-      try {
-        await controller.getSportsTeams({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsTeams({} as any),
+      );
     });
     it('getSportsTeams with user but no tenant_id', async () => {
-      try {
-        await controller.getSportsTeams({ user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsTeams({ user: {} } as any),
+      );
     });
     it('createSportsTeam with no user', async () => {
-      try {
-        await controller.createSportsTeam({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSportsTeam({} as any, {} as any),
+      );
     });
     it('createSportsTeam with user but no tenant_id', async () => {
-      try {
-        await controller.createSportsTeam({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSportsTeam({} as any, { user: {} } as any),
+      );
     });
     it('getSportsEvents with no user', async () => {
-      try {
-        await controller.getSportsEvents({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsEvents({} as any, {} as any),
+      );
     });
     it('getSportsEvents with user but no tenant_id', async () => {
-      try {
-        await controller.getSportsEvents({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getSportsEvents({ user: {} } as any, {} as any),
+      );
     });
     it('createSportsEvent with no user', async () => {
-      try {
-        await controller.createSportsEvent({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSportsEvent({} as any, {} as any),
+      );
     });
     it('createSportsEvent with user but no tenant_id', async () => {
-      try {
-        await controller.createSportsEvent({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createSportsEvent({} as any, { user: {} } as any),
+      );
     });
     it('updateSportsEvent with no user', async () => {
-      try {
-        await controller.updateSportsEvent('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateSportsEvent('id', {} as any, {} as any),
+      );
     });
     it('updateSportsEvent with user but no tenant_id', async () => {
-      try {
-        await controller.updateSportsEvent(
-          'id',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateSportsEvent('id', {} as any, { user: {} } as any),
+      );
     });
   });
 });

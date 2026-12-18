@@ -110,7 +110,6 @@
     "TENANCY-001|backend/src/messages/messages-send.service.ts|conversations.update|where:id",
     "TENANCY-001|backend/src/misc/misc-auth-otp-challenge-write.helper.ts|public_users.updateMany|where:id",
     "TENANCY-001|backend/src/misc/misc-auth-otp.service.ts|public_users.findUnique|where:id",
-    "TENANCY-001|backend/src/misc/misc-guardian-verification-create.helper.ts|parent_verifications.update|where:id",
     "TENANCY-001|backend/src/misc/misc-ip-whitelist.service.ts|ip_whitelist.update|where:id",
     "TENANCY-001|backend/src/misc/misc-ip-whitelist.service.ts|ip_whitelist.update|where:id",
     "TENANCY-001|backend/src/misc/misc-sms-templates.service.ts|sms_templates.update|where:id",

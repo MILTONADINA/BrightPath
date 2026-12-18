@@ -36,7 +36,7 @@ export function createOrResetGuardianVerification(
       if (existing) {
         if (existing.status === 'verified') return existing;
         return tx.parent_verifications.update({
-          where: { id: existing.id },
+          where: { id: existing.id, tenant_id: tenantId },
           data: {
             status: 'pending',
             verified_at: null,

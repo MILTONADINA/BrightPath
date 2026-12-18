@@ -142,7 +142,7 @@ describe('MiscGuardianVerifyService', () => {
     });
 
     expect(prisma.parent_verifications.update).toHaveBeenCalledWith({
-      where: { id: 'old' },
+      where: { id: 'old', tenant_id: 't1' },
       data: expect.objectContaining({ status: 'pending', verified_at: null }),
     });
     expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
@@ -161,7 +161,7 @@ describe('MiscGuardianVerifyService', () => {
     });
 
     expect(prisma.parent_verifications.update).toHaveBeenCalledWith({
-      where: { id: 'old' },
+      where: { id: 'old', tenant_id: 't1' },
       data: expect.objectContaining({
         verification_code: null,
         expires_at: null,

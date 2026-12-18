@@ -33,8 +33,6 @@ describe('TransportOfficerStatsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(service).toBeDefined());
-
   describe('officerStats', () => {
     it('takes the tenant from the actor and never reads the profile table', async () => {
       prisma.transport_vehicles.count.mockResolvedValue(0);

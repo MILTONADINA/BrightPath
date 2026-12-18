@@ -45,10 +45,6 @@ describe('TransportRouteStopsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('addRouteStop', () => {
     it('should call service with routeId, tenant_id, and data (tenant from JWT, not body)', () => {
       const data = {

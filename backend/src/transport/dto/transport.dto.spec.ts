@@ -196,15 +196,14 @@ describe('CreateRouteDto', () => {
   });
 
   it('should validate nested', async () => {
-    const { plainToInstance } = require('class-transformer');
-    const { validate } = require('class-validator');
-    const dtos = require('./transport.dto');
-    for (const [, C] of Object.entries(dtos)) {
-      if (typeof C === 'function') {
-        await validate(plainToInstance(C as any, {}));
-        break;
-      }
-    }
+    // @ValidateNested on ReorderStopsDto.stops reaches each StopOrderItemDto.
+    const dto = plainToInstance(ReorderStopsDto, {
+      stops: [{ stopId: 'not-a-uuid', order: 0 }],
+    });
+    const errors = await validate(dto);
+    const stops = errors.find((e) => e.property === 'stops');
+    const item = stops?.children?.[0]?.children ?? [];
+    expect(item.map((e) => e.property).sort()).toEqual(['order', 'stopId']);
   });
 });
 

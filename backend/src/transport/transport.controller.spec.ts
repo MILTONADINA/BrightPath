@@ -60,10 +60,6 @@ describe('TransportController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== VEHICLES ==========
   describe('createVehicle', () => {
     it('should call service with tenant_id merged into data', () => {

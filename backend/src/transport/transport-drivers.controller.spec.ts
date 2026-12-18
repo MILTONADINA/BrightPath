@@ -45,10 +45,6 @@ describe('TransportDriversController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // national_id (PII) is selected by findAllDrivers/findDriverById, so the GET
   // routes must NOT expose drivers to TEACHER — only ADMIN/PRINCIPAL, mirroring
   // the write-path gating.

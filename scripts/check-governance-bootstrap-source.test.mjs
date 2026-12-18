@@ -342,10 +342,15 @@ test('the CLI entrypoint rejects an exemption or macOS route whose workflow file
     const run = () => spawnSync(process.execPath,
       [resolve('scripts/check-governance-bootstrap-source.mjs')], { cwd: tree, encoding: 'utf8' });
     assert.equal(run().status, 0);
+    // HOSTED_EXEMPTIONS is empty (INV-VERIFY-224/225), so deleting a formerly
+    // exempt workflow leaves no stale entry. The stale-file rule for a hosted
+    // exemption is proven on an injected list, through the same `complete` flag
+    // this CLI passes, by scripts/privileged-runner-rule.test.mjs ('routing: an
+    // exemption whose workflow file is gone is stale once the inventory is complete').
     rmSync(join(tree, '.github/workflows/e2e-tests.yml'));
     const result = run();
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /e2e-tests\.yml#e2e-backend is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /HOSTED_EXEMPTIONS/);
     cpSync('.github/workflows/e2e-tests.yml', join(tree, '.github/workflows/e2e-tests.yml'));
     assert.equal(run().status, 0);
     rmSync(join(tree, '.github/workflows/flutter-ci.yml'));

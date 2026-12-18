@@ -10,6 +10,14 @@ import {
 
 const PATH = '.github/workflows/example.yml';
 
+// HOSTED_EXEMPTIONS is empty since INV-VERIFY-224/225 routed its last two jobs.
+// The closed-list rules still guard any future entry, so they are proven on an
+// injected one-entry list (the `exemptions` option defaults to the real list).
+const EXEMPTIONS = new Map([['.github/workflows/exempt.yml#hosted-only',
+  'fixture: a non-privileged pull_request job the linux-arm64 container cannot run']]);
+const routing = (workflows, options = {}) =>
+  localRunnerRoutingProblems(workflows, { exemptions: EXEMPTIONS, ...options });
+
 test('a workflow with no jobs fails the zero-job floor', () => {
   for (const workflow of [{ on: 'push', jobs: {} }, { on: 'push' }]) {
     assert.deepEqual(privilegedRunnerProblems(PATH, workflow), [
@@ -48,14 +56,22 @@ test('routing: a matrix runs-on is not the routed expression', () => {
 });
 
 test('routing: an exemption that is stale or now privileged is rejected', () => {
-  const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+  const [path, id] = [...EXEMPTIONS.keys()][0].split('#');
   const routed = new Map([[path, { on: { pull_request: null }, jobs: { [id]: { 'runs-on': RUNNER_EXPRESSION } } }]]);
-  assert.match(localRunnerRoutingProblems(routed)[0], /not hosted ubuntu-latest; remove the stale exemption/);
+  assert.match(routing(routed)[0], /not hosted ubuntu-latest; remove the stale exemption/);
   const gone = new Map([[path, { on: { pull_request: null }, jobs: { other: { 'runs-on': RUNNER_EXPRESSION } } }]]);
-  assert.match(localRunnerRoutingProblems(gone)[0], /no such job exists/);
+  assert.match(routing(gone)[0], /no such job exists/);
   const privileged = new Map([[path, { on: { pull_request: null },
     jobs: { [id]: { 'runs-on': 'ubuntu-latest', environment: 'x' } } }]]);
-  assert.match(localRunnerRoutingProblems(privileged)[0], /is privileged; remove the stale exemption/);
+  assert.match(routing(privileged)[0], /is privileged; remove the stale exemption/);
+});
+
+test('routing: the real hosted-exemption list is empty and an unlisted hosted pull_request job fails', () => {
+  assert.equal(HOSTED_EXEMPTIONS.size, 0);
+  const [path, id] = [...EXEMPTIONS.keys()][0].split('#');
+  const hosted = new Map([[path, { on: { pull_request: null }, jobs: { [id]: { 'runs-on': 'ubuntu-latest' } } }]]);
+  assert.deepEqual(routing(hosted), []);
+  assert.match(localRunnerRoutingProblems(hosted)[0], /route it through vars\.BP_LINUX_RUNNER/);
 });
 
 test('routing: an if that only starts with the not-pull_request test still runs on PRs and must be routed', () => {
@@ -72,28 +88,28 @@ test('routing: an if that only starts with the not-pull_request test still runs 
   }
 });
 
-const [EXEMPT_PATH, EXEMPT_ID] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+const [EXEMPT_PATH, EXEMPT_ID] = [...EXEMPTIONS.keys()][0].split('#');
 const exemptWorkflow = (job, on = { pull_request: null }) => new Map([[EXEMPT_PATH, { on, jobs: { [EXEMPT_ID]: job } }]]);
 
 test('routing: a listed exemption that is a hosted ubuntu-latest pull_request job passes cleanly', () => {
   const workflows = exemptWorkflow({ 'runs-on': 'ubuntu-latest' });
-  assert.deepEqual(localRunnerRoutingProblems(workflows), []);
-  assert.equal(localRunnerRoutingProblems(workflows, { complete: true }).length,
-    HOSTED_EXEMPTIONS.size - 1 + MACOS_ROUTED_JOBS.size);
+  assert.deepEqual(routing(workflows), []);
+  assert.equal(routing(workflows, { complete: true }).length,
+    EXEMPTIONS.size - 1 + MACOS_ROUTED_JOBS.size);
 });
 
 test('routing: an exemption on a job that is not a pull_request job is stale', () => {
-  const [error] = localRunnerRoutingProblems(exemptWorkflow({ 'runs-on': 'ubuntu-latest' }, { push: null }));
+  const [error] = routing(exemptWorkflow({ 'runs-on': 'ubuntu-latest' }, { push: null }));
   assert.match(error, /is listed in HOSTED_EXEMPTIONS but is not a pull_request job; remove the stale exemption/);
   const guarded = exemptWorkflow({ 'runs-on': 'ubuntu-latest', if: "github.event_name != 'pull_request'" });
-  assert.match(localRunnerRoutingProblems(guarded)[0], /but is not a pull_request job/);
+  assert.match(routing(guarded)[0], /but is not a pull_request job/);
 });
 
 test('routing: an exemption whose workflow file is gone is stale once the inventory is complete', () => {
   const none = new Map([['.github/workflows/other.yml', { on: { pull_request: null }, jobs: { a: { 'runs-on': RUNNER_EXPRESSION } } }]]);
-  assert.deepEqual(localRunnerRoutingProblems(none), []);
-  const errors = localRunnerRoutingProblems(none, { complete: true });
-  assert.equal(errors.length, HOSTED_EXEMPTIONS.size + MACOS_ROUTED_JOBS.size);
+  assert.deepEqual(routing(none), []);
+  const errors = routing(none, { complete: true });
+  assert.equal(errors.length, EXEMPTIONS.size + MACOS_ROUTED_JOBS.size);
   assert.match(errors[0], /its workflow file does not exist; remove the stale exemption/);
 });
 
@@ -151,9 +167,9 @@ test('routing: a null job in a callee is skipped, its siblings are still checked
 
 test('routing: only pull_request is a pull_request job; a pull_request_target job is privileged, not routed', () => {
   assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, { pull_request_target: null })), []);
-  const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+  const [path, id] = [...EXEMPTIONS.keys()][0].split('#');
   const targeted = new Map([[path, { on: { pull_request_target: null }, jobs: { [id]: { 'runs-on': 'ubuntu-latest' } } }]]);
-  assert.match(localRunnerRoutingProblems(targeted)[0], /is privileged; remove the stale exemption/);
+  assert.match(routing(targeted)[0], /is privileged; remove the stale exemption/);
 });
 
 test('routing: callee jobs are not routed as jobs of their own workflow', () => {
@@ -161,11 +177,12 @@ test('routing: callee jobs are not routed as jobs of their own workflow', () => 
   assert.deepEqual(localRunnerRoutingProblems(alone), []);
 });
 
-test('e2e-backend stays secret-free: no secrets context in the workflow, and it is a listed hosted exemption', () => {
+test('e2e-backend stays secret-free: no secrets context in the workflow, and it is routed, not exempt', () => {
   const path = '.github/workflows/e2e-tests.yml';
   const source = readFileSync(path, 'utf8');
   assert.doesNotMatch(source.replace(/^\s*#.*$/gm, ''), /\bsecrets\b/i);
-  assert.ok(HOSTED_EXEMPTIONS.has(`${path}#e2e-backend`));
+  assert.ok(!HOSTED_EXEMPTIONS.has(`${path}#e2e-backend`));
+  assert.ok(source.includes(`runs-on: ${RUNNER_EXPRESSION}`));
 });
 
 // ---- routing depth, trigger and exemption boundaries ----
@@ -204,19 +221,19 @@ test('privileged: callee nesting is followed to depth 8 and refused at depth 9',
 test('routing: only the exact pull_request event routes a job, not events that merely start with it', () => {
   for (const event of ['pull_request_review', 'pull_request_review_comment']) {
     assert.deepEqual(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, { [event]: null })), [], event);
-    const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+    const [path, id] = [...EXEMPTIONS.keys()][0].split('#');
     const listed = new Map([[path, { on: [event], jobs: { [id]: { 'runs-on': 'ubuntu-latest' } } }]]);
-    assert.match(localRunnerRoutingProblems(listed)[0], /but is not a pull_request job/, event);
+    assert.match(routing(listed)[0], /but is not a pull_request job/, event);
   }
   assert.equal(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, ['pull_request'])).length, 1);
   assert.equal(localRunnerRoutingProblems(wf({ a: { 'runs-on': 'ubuntu-latest' } }, 'pull_request')).length, 1);
 });
 
 test('routing: an exemption on a macos-latest or self-hosted job is stale', () => {
-  const [path, id] = [...HOSTED_EXEMPTIONS.keys()][0].split('#');
+  const [path, id] = [...EXEMPTIONS.keys()][0].split('#');
   for (const runsOn of ['macos-latest', 'ubuntu-22.04', ['self-hosted']]) {
     const listed = new Map([[path, { on: { pull_request: null }, jobs: { [id]: { 'runs-on': runsOn } } }]]);
-    assert.match(localRunnerRoutingProblems(listed)[0], /but is not hosted ubuntu-latest; remove the stale exemption/, String(runsOn));
+    assert.match(routing(listed)[0], /but is not hosted ubuntu-latest; remove the stale exemption/, String(runsOn));
   }
 });
 
@@ -591,7 +608,7 @@ test('macOS route: a listed job that no longer exists, or whose file is gone, is
 });
 
 test('macOS route and hosted exemptions are disjoint and every entry carries a reason', () => {
-  for (const [key, reason] of [...HOSTED_EXEMPTIONS, ...MACOS_ROUTED_JOBS]) {
+  for (const [key, reason] of [...HOSTED_EXEMPTIONS, ...EXEMPTIONS, ...MACOS_ROUTED_JOBS]) {
     assert.ok(typeof reason === 'string' && reason.length > 20, key);
   }
   for (const key of MACOS_ROUTED_JOBS.keys()) assert.ok(!HOSTED_EXEMPTIONS.has(key), key);

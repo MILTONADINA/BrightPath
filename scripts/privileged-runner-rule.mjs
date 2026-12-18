@@ -175,14 +175,11 @@ export function privilegedRunnerProblems(path, workflow, workflows = new Map()) 
 // the linux-arm64 container is listed here with its reason; the entry is closed
 // (a stale or now-privileged entry fails) and may only shrink.
 export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
-export const HOSTED_EXEMPTIONS = new Map([
-  ['.github/workflows/e2e-tests.yml#e2e-backend',
-    'secret-free (postgres service container, literal test values) but services: containers and the ' +
-    'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
-  ['.github/workflows/schema-validation.yml#generated-types-freshness',
-    '`supabase db start` and `supabase gen types --local` start the full Supabase container set ' +
-    'on linux-arm64 through the colima bp-ci socket; no bp-local run is recorded, so it stays hosted'],
-]);
+// Empty since INV-VERIFY-224/225: e2e-tests#e2e-backend (dynamic service ports,
+// psql in the image, database from supabase/migrations) and
+// schema-validation#generated-types-freshness (job-private Supabase project id,
+// ports and always() stop) were routed. A new entry needs its reason here.
+export const HOSTED_EXEMPTIONS = new Map([]);
 // Second route (INV-VERIFY-050): a non-privileged pull_request job that the
 // linux-arm64 container cannot run, but a native macOS arm64 runner (labels
 // self-hosted, macos-local) can, declares exactly MACOS_RUNNER_EXPRESSION.
@@ -236,7 +233,7 @@ function calledJobProblems(key, uses, workflows, depth = 0) {
 
 // `complete` means `workflows` is every workflow file, so an exemption whose
 // file is absent (deleted or renamed) is stale and rejected too.
-export function localRunnerRoutingProblems(workflows, { complete = false } = {}) {
+export function localRunnerRoutingProblems(workflows, { complete = false, exemptions = HOSTED_EXEMPTIONS } = {}) {
   const errors = [];
   const seen = new Set();
   const seenMac = new Set();
@@ -247,7 +244,7 @@ export function localRunnerRoutingProblems(workflows, { complete = false } = {})
       const key = `${path}#${id}`;
       const onPullRequest = triggers.includes('pull_request') &&
         !(typeof job.if === 'string' && NOT_ON_PR.test(job.if));
-      const exempt = HOSTED_EXEMPTIONS.has(key);
+      const exempt = exemptions.has(key);
       if (exempt) seen.add(key);
       if (exempt && (privileged || !onPullRequest || job['runs-on'] !== 'ubuntu-latest')) {
         errors.push(`${key} is listed in HOSTED_EXEMPTIONS but is ${privileged ? 'privileged' :
@@ -276,7 +273,7 @@ export function localRunnerRoutingProblems(workflows, { complete = false } = {})
       }
     }
   }
-  for (const key of HOSTED_EXEMPTIONS.keys()) {
+  for (const key of exemptions.keys()) {
     if (seen.has(key)) continue;
     if (workflows.has(key.split('#')[0])) {
       errors.push(`${key} is listed in HOSTED_EXEMPTIONS but no such job exists; remove the stale exemption`);

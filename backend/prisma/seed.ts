@@ -59,19 +59,38 @@ async function main() {
   });
   console.log('  Tenant:', tenant.name);
 
-  // ── 2. Organization ──────────────────────────────────
-  const org = await prisma.organizations.upsert({
-    where: { id: ID.ORGANIZATION },
-    update: {},
-    create: {
-      id: ID.ORGANIZATION,
-      tenant_id: ID.TENANT,
-      name: 'Demo Main Campus',
-      type: 'main_campus',
-      code: 'DEMO',
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
+  // ── 2. Organization (school leaf) + its one school profile ──
+  // organizations.type is 'group' or 'school' (organizations_authorization_type_chk,
+  // ADR-006), and a school leaf must have exactly one schools row
+  // (enforce_organization_school_pair, deferred to COMMIT), so both are
+  // written in one transaction, as supabase/seed.sql does.
+  const org = await prisma.$transaction(async (tx) => {
+    const leaf = await tx.organizations.upsert({
+      where: { id: ID.ORGANIZATION },
+      update: {},
+      create: {
+        id: ID.ORGANIZATION,
+        tenant_id: ID.TENANT,
+        name: 'Demo Main Campus',
+        type: 'school',
+        code: 'DEMO',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    await tx.schools.upsert({
+      where: { organization_id: ID.ORGANIZATION },
+      update: {},
+      create: {
+        tenant_id: ID.TENANT,
+        organization_id: ID.ORGANIZATION,
+        name: 'Demo Main Campus',
+        type: 'primary',
+        country: 'KE',
+        is_active: true,
+      },
+    });
+    return leaf;
   });
   console.log('  Organization:', org.name);
 

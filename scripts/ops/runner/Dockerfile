@@ -9,6 +9,9 @@
 #   build-essential      native npm modules (node-gyp)
 #   procps uuid-runtime  ps and uuidgen, used by scripts/ops/local-actions-runner.sh (spec runs in-job)
 #   curl git             post-deploy-smoke, gate scripts
+#   postgresql-client-16 psql for e2e-tests#e2e-backend, which builds its service database from
+#                        supabase/migrations (scripts/ci/e2e-database-from-migrations.sh); the
+#                        noble package's psql 16 drives the PostgreSQL 17 service
 #   ripgrep rsync openssh-client wget ca-certificates   gate scripts and actions
 #   node 24.21.0 (system, npm 11.19.0)  the workflows' exact setup-node pin. Steps that run before
 #                        setup-node (pnpm/action-setup's @pnpm/exe installer crashes on the base
@@ -19,7 +22,7 @@
 #   typescript 5.9.3     tsc on PATH for gate scripts; the repository's own pin (package.json)
 #   playwright 1.64.0    Chromium OS dependencies installed as root at build time, not in jobs
 #   job-started hook     /opt/bp/job-started.sh refuses a job before its first step when the system
-#                        node/npm differ from the pin or gitleaks/tsc are missing
+#                        node/npm differ from the pin or gitleaks/tsc/psql are missing
 #
 # Jobs run as runner (1001:121), without sudo membership and with RUN_AS_ROOT=false.
 # Root-only helpers prepare and clean VM workdirs; jobs receive the socket's measured GID.
@@ -38,6 +41,7 @@ RUN apt-get update \
         git \
         jq \
         openssh-client \
+        postgresql-client-16 \
         procps \
         python3 \
         python3-pip \

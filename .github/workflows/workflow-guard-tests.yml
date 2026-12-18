@@ -21,6 +21,9 @@ on:
       - 'scripts/check-governance-bootstrap-source.test.mjs'
       - 'scripts/privileged-runner-rule.mjs'
       - 'scripts/privileged-runner-rule.test.mjs'
+      - 'scripts/ci/shared-daemon-ci-jobs.test.mjs'
+      - 'scripts/ci/supabase-job-stack.mjs'
+      - 'scripts/ci/e2e-database-from-migrations.sh'
       - 'scripts/check-portal-coverage-surface.mjs'
       - 'scripts/check-portal-coverage-surface.test.mjs'
       - 'scripts/verify-vercel-deployment.mjs'
@@ -73,6 +76,9 @@ on:
       - 'scripts/check-governance-bootstrap-source.test.mjs'
       - 'scripts/privileged-runner-rule.mjs'
       - 'scripts/privileged-runner-rule.test.mjs'
+      - 'scripts/ci/shared-daemon-ci-jobs.test.mjs'
+      - 'scripts/ci/supabase-job-stack.mjs'
+      - 'scripts/ci/e2e-database-from-migrations.sh'
       - 'scripts/check-portal-coverage-surface.mjs'
       - 'scripts/check-portal-coverage-surface.test.mjs'
       - 'scripts/verify-vercel-deployment.mjs'
@@ -188,7 +194,8 @@ jobs:
           # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
           run_proof scripts/branch-governance-maintenance.test.mjs 25
           run_proof scripts/check-governance-bootstrap-source.test.mjs 29
-          run_proof scripts/privileged-runner-rule.test.mjs 52
+          run_proof scripts/privileged-runner-rule.test.mjs 53
+          run_proof scripts/ci/shared-daemon-ci-jobs.test.mjs 12
           run_proof scripts/check-portal-coverage-surface.test.mjs 3
           run_proof scripts/verify-vercel-deployment.test.mjs 13
           run_proof scripts/owner-pending-migrations-runbook.test.mjs 2

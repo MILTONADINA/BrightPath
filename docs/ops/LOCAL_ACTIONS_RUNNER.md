@@ -16,8 +16,12 @@ jobs use them (for example `spawnSync ruby ENOENT` in Gate integrity). The
 Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `python3-venv`, `jq`, `shellcheck`, `unzip`, `zip`, `xz-utils`,
 `build-essential`, `curl`, `git`, `ripgrep`, `rsync`, `openssh-client`, `wget`,
-`ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
-supervisor spec, which runs in-job). The apt lists are deleted in the same layer.
+`ca-certificates`, `postgresql-client-16`, `procps` and `uuid-runtime` (the last
+two are used by the supervisor spec, which runs in-job). `postgresql-client-16`
+(noble's psql, exact major in the package name) is what
+`scripts/ci/e2e-database-from-migrations.sh` uses to build the `e2e-backend`
+service database; it drives the PostgreSQL 17 service. The apt lists are deleted
+in the same layer.
 
 Chromium's OS dependencies are installed as root during the image build with
 `npx -y playwright@1.64.0 install-deps chromium`, using the lockfile's Playwright
@@ -56,7 +60,7 @@ the upstream release, refused unless its SHA-256 matches that release's checksum
 
 `ACTIONS_RUNNER_HOOK_JOB_STARTED` points at `/opt/bp/job-started.sh`, which runs before a
 job's first step and fails the job when the system `node`/`npm` differ from the pin or
-`gitleaks`/`tsc` are missing. `scripts/workflow-node-pin.test.mjs` fails when the image tag,
+`gitleaks`/`tsc`/`psql` are missing. `scripts/workflow-node-pin.test.mjs` fails when the image tag,
 its build check or the hook stops matching the workflows' `setup-node` pin. To bump Node,
 move every workflow pin, the image tag with its `@sha256:` digest, the build check and the
 hook together; the Dockerfile hash then changes the image tag and `start` rebuilds.
@@ -168,34 +172,12 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `deploy-production`,
   `deploy-staging`, `backup-database`, `branch-protection-check`,
   `pr-spec-contract` and `schema-validation` `advisor-gate` (references
-  `secrets.`). `e2e-tests` `e2e-backend` is NOT here: it is secret-free
-  (service-container Postgres, literal test values); see below.
-- `e2e-tests` `e2e-backend` (a `pull_request` job) stays hosted although it is
-  secret-free (CTO ruling R-CILA-1): `services:` containers and the dynamic
-  service port were never proven on a bp-local runner (colima bp-ci; `act`
-  cannot populate `job.services` ports), and its seed step fails on the
-  `prisma/migrations`-only schema (`subjects.department_id` comes from
-  `supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql`,
-  which the job never applies). That failure is pre-existing and open. Routing
-  it needs a real runner proof first. A test pins it secret-free. A proof must
-  also cover the fixed `5432:5432` service port: runner containers use the VM's
-  host network, so two concurrent slots (or any other 5432 listener in `bp-ci`)
-  collide; a dynamic port (`- 5432` with `job.services.postgres.ports[5432]`)
-  avoids that, and the image would need `postgresql-client` for the `psql` step.
+  `secrets.`).
 - `android-build#build-android` (a `pull_request` job) stays hosted for two
   reasons: it is privileged (it reads three secrets, `secrets.SUPABASE_URL`,
   `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
   fallback, so `privilegedRunnerProblems` forbids the shared runner), and Android
   SDK build-tools (aapt2) have no linux-arm64 build. The workflow comment gives both.
-- `schema-validation#generated-types-freshness` (a `pull_request` job) stays
-  hosted: `supabase db start` and `supabase gen types --local` start the full
-  Supabase container set on linux-arm64 through the colima `bp-ci` socket, and no
-  run of that on a `bp-local` runner is recorded. It is in `HOSTED_EXEMPTIONS`
-  until a runner proof exists, the same standard as `e2e-backend`. Two hazards a
-  proof must cover: `supabase/config.toml` fixes the project id and ports, so two
-  concurrent slots on the one VM daemon collide; and the job has no `supabase stop`
-  step, so on the shared VM daemon a container left by an earlier job could be
-  reused and types generated from a stale database.
 - `flutter-release` Android build: privileged (signing secrets).
 - CodeQL: no linux-arm64 bundle; it runs on main push and dispatch only.
 - `macos-latest` iOS build is privileged (it reads `secrets.SUPABASE_URL`,
@@ -204,12 +186,37 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
 
 Every other non-privileged `pull_request` job MUST use the routed expression.
 `localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
-this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
-`pull_request` jobs above that cannot run on the local runner or whose run there
-is unproven: `e2e-tests#e2e-backend` and
-`schema-validation#generated-types-freshness`. The privileged jobs, `android-build#build-android`, `flutter-release`,
+this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` is empty: it would hold a
+non-privileged `pull_request` job that cannot run on the local runner, with its
+reason, and may only shrink. The privileged jobs, `android-build#build-android`, `flutter-release`,
 CodeQL and `macos-latest` are not in it: they are excused by other rules
 (privileged, not on `pull_request`, or macOS).
+
+Two routed jobs start containers on the shared VM daemon, and each owns them:
+
+- `e2e-tests#e2e-backend` (secret-free: service-container PostgreSQL 17 and
+  Meilisearch, literal test values; a test pins it secret-free). Its service
+  ports are dynamic (`- 5432`, `- 7700`); a step reads
+  `job.services.<name>.ports[...]` into `GITHUB_ENV`, so concurrent slots never
+  collide on a host port. It builds the database from `supabase/migrations` with
+  `scripts/ci/e2e-database-from-migrations.sh` (psql from the image; refuses a
+  non-loopback host, a non-dedicated database name, a server other than
+  PostgreSQL 17 and a non-empty database), not from the frozen four-file
+  `backend/prisma/migrations` ledger, on which `prisma/seed.ts` failed
+  (`subjects.department_id`). Service containers are the runner's own and are
+  removed with the job.
+- `schema-validation#generated-types-freshness` runs `supabase db start`,
+  `supabase gen types --local` and an `always()` `supabase stop --no-backup` on a
+  job-private workdir from `scripts/ci/supabase-job-stack.mjs prepare`: a copy of
+  `supabase/config.toml` (which is generated and never hand-edited) with a fresh
+  random `project_id` and a fresh free host port for every port key. The CLI
+  names containers and volumes after `project_id`, so no other slot's stack can
+  serve this job a database, and two slots never collide on a port. Local
+  targets only: no link, project ref or access token.
+
+Before the first routed run of either job, rebuild the runner image (the
+Dockerfile hash changes the tag, so `start` rebuilds): the job-started hook
+refuses every job on an image without `psql`.
 
 These consume hosted minutes and will not run while minutes are exhausted.
 Required status contexts are unchanged: job names were not edited.
@@ -312,8 +319,7 @@ Three decisions, accepted by the CTO:
    (see the shared-directory note below).
 3. **Jobs run in a dedicated colima VM, never in Docker Desktop.** Runner
    containers get the docker.sock of that VM (for docker steps such as the
-   semgrep container; `services:` containers and `supabase db start` have no
-   recorded run on a bp-local runner, so those jobs stay hosted), which
+   semgrep container, `services:` containers and `supabase db start`), which
    is root-equivalent inside the VM. Docker Desktop is NOT used because it shares
    `/Users` with its VM by default: a job holding its socket could run
    `docker run -v /Users/<you>:/h` and read `~/.config/gh` (an admin token),

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "24c61719cbb662b42435e253f309a0e1b5cfa96a",
+  "sourceCommit": "6a87a28495c123f14c853c1c1805b015a18a3088",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
-      "sha256": "adb7eb2026080beff68ada3d905de70e8ee5e17fa4201ed216895e9251f714c8"
+      "sha256": "bb8d2aaf5b62785b3eebadc51c95a000c9e766d794c72c91855bfbb3dec2208f"
     },
     {
       "path": "scripts/canonical-backend-verification.mjs",
@@ -161,11 +161,11 @@
     },
     {
       "path": "scripts/ops/runner/Dockerfile",
-      "sha256": "314c812c8b3ee09f32c6412adec62a68973baa1b1c02b29b9bfcf5a5610a7402"
+      "sha256": "c1cc6f7098c739c37637cc8f2af151a35a4ed0b458a387fd74905f81463008ec"
     },
     {
       "path": "scripts/ops/runner/job-started.sh",
-      "sha256": "7c288591a0da0a68822a1e3736ad2714ffe270db3fe08593b5c78c3d57aad284"
+      "sha256": "7b732632bbc3857f1d482e64ebbed7bcecdcf44bcde2e8067eb8d5c2d5e619fc"
     },
     {
       "path": "scripts/test-edge-functions.sh",

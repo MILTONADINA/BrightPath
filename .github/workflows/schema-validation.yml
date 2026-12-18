@@ -73,12 +73,15 @@ jobs:
   # configuration this repository does not have.
   generated-types-freshness:
     name: Generated Supabase types match migrations
-    # Stays GitHub-hosted: `supabase db start` and `supabase gen types --local` start
-    # the full Supabase container set on linux-arm64 through the colima bp-ci Docker
-    # socket, and no run of that on a bp-local runner is recorded. Unproven jobs stay
-    # hosted (same standard as e2e-backend, CTO ruling R-CILA-1); see
-    # docs/ops/LOCAL_ACTIONS_RUNNER.md and HOSTED_EXEMPTIONS.
-    runs-on: ubuntu-latest
+    # Routed (INV-VERIFY-050, INV-VERIFY-225). Several bp-local slots share one VM
+    # network and one Docker daemon, and supabase/config.toml (generated; never
+    # hand-edited) fixes project_id and every port. So the job runs the CLI on a
+    # job-private workdir: a fresh random project_id (the CLI names containers and
+    # volumes after it) and fresh free ports, from scripts/ci/supabase-job-stack.mjs.
+    # No other job can serve this job a database, and the always() step removes
+    # this project's containers and volumes. Local targets only: no link, no
+    # project ref, no access token. See docs/ops/LOCAL_ACTIONS_RUNNER.md.
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 30
 
     steps:
@@ -98,11 +101,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Prepare a job-private Supabase workdir
+        run: |
+          set -euo pipefail
+          workdir="${RUNNER_TEMP}/bp-supabase-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          node scripts/ci/supabase-job-stack.mjs prepare "$workdir"
+          echo "BP_SUPABASE_WORKDIR=$workdir" >> "$GITHUB_ENV"
+
       # The CLI starts an isolated Postgres container and applies every local
       # migration. Generating from that database catches column, relationship,
       # enum, and function drift that a source-text reminder can never see.
       - name: Start local database from migrations
-        run: pnpm exec supabase db start
+        run: pnpm exec supabase db start --workdir "$BP_SUPABASE_WORKDIR"
 
       - name: Verify generated types match migrations
         run: |
@@ -113,11 +123,20 @@ jobs:
             echo "::error::apps/portal/src/integrations/supabase/types.ts is not tracked by git - the drift gate has no committed baseline and would pass vacuously"
             exit 1
           fi
-          pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts
+          pnpm exec supabase gen types typescript --local --workdir "$BP_SUPABASE_WORKDIR" > apps/portal/src/integrations/supabase/types.ts
           if ! git diff --ignore-space-at-eol --exit-code --quiet -- apps/portal/src/integrations/supabase/types.ts; then
             echo "::error::Supabase types are stale. Regenerate from repo root with: pnpm exec supabase gen types typescript --local > apps/portal/src/integrations/supabase/types.ts"
             git diff -- apps/portal/src/integrations/supabase/types.ts
             exit 1
+          fi
+
+      # Runs even when a step above failed or the run was cancelled, so this
+      # job's containers and volumes never outlive it on a shared daemon.
+      - name: Stop the job's local Supabase stack
+        if: always()
+        run: |
+          if [ -n "${BP_SUPABASE_WORKDIR:-}" ] && [ -f "$BP_SUPABASE_WORKDIR/supabase/config.toml" ]; then
+            pnpm exec supabase stop --no-backup --workdir "$BP_SUPABASE_WORKDIR"
           fi
 
   advisor-gate:

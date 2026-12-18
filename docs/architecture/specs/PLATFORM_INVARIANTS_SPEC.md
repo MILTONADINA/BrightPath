@@ -19013,6 +19013,79 @@ hid credential copies; several fixture factories had no complete cleanup owner.
 `scripts/pre-principal-response-proof.test.mjs` (normal and exceptional cleanup,
 post-teardown absence assertions, and explicit fixture cleanup ownership).
 
+### INV-VERIFY-224 — A CI database MUST be built from the canonical DDL on a port no other job can hold
+
+**Applies to:** every CI job that builds a PostgreSQL database for backend tests,
+including `e2e-tests#e2e-backend`.
+
+**Normative:** The job MUST build its database by applying the canonical DDL
+(`supabase/migrations`, every file, in filename order, each fail-closed) on the
+PostgreSQL major the replay proof uses, not a secondary ledger that has stopped
+tracking `backend/prisma/schema.prisma`. The builder MUST refuse a non-loopback
+host, a database name that is not dedicated to the job, a different server major
+and a non-empty database before it applies anything. A service container MUST
+publish its container port to a runner-chosen host port, and every step MUST
+read that port from `job.services`; a fixed host port is forbidden on runners
+whose job slots share one network.
+
+**Falsified by:** a seed or test step failing on a column the canonical DDL has;
+a migration error that leaves the step green; a builder that applies anything
+to a remote, shared, other-major or populated database; or a `services:` port
+mapping or step that names a fixed host port.
+
+**Why:** e2e-backend built its schema from the four-file
+`backend/prisma/migrations` ledger (415 of 1303 models), so `prisma/seed.ts`
+failed on `subjects.department_id`; its fixed `5432:5432` mapping collides when
+two self-hosted slots share the VM network.
+
+**Enforced by:** `scripts/ci/e2e-database-from-migrations.sh` (the builder the
+e2e job runs) and `scripts/ci/shared-daemon-ci-jobs.test.mjs` (ordered
+fail-closed replay, refusals, dynamic service ports, step order).
+
+### INV-VERIFY-225 — A CI job's local Supabase stack MUST be its own and MUST be removed whatever the outcome
+
+**Applies to:** every CI job that runs the Supabase CLI's local stack, including
+`schema-validation#generated-types-freshness`.
+
+**Normative:** The job MUST run every Supabase CLI command on a job-private
+workdir whose config carries a fresh random `project_id` (which names the CLI's
+containers and volumes) and a fresh free host port for every port key, derived
+from the committed config without hand-editing it. An `if: always()` step MUST
+stop that project with `--no-backup`. The job MUST address only the local
+stack: no link, project ref, database URL, access token or secret.
+
+**Falsified by:** a CLI call without the job workdir; a prepared config that
+keeps the committed `project_id` or a committed port; a job whose stop step is
+not `always()` or keeps volumes; or a job that names a hosted target.
+
+**Why:** several self-hosted slots share one Docker daemon, so the committed
+`project_id` and ports let one job collide with, or generate types from, a
+database another job started.
+
+**Enforced by:** `scripts/ci/supabase-job-stack.mjs` (the workdir the job
+prepares), `scripts/ci/shared-daemon-ci-jobs.test.mjs`
+and `scripts/test-schema-validation-guards.py` (workdir, always() stop and
+hosted-target hostile fixtures).
+
+### INV-VERIFY-226 — The self-hosted runner image MUST provide every tool a routed job calls and refuse a job when one is missing
+
+**Applies to:** `scripts/ops/runner/Dockerfile` and its job-started hook.
+
+**Normative:** A tool a routed job calls that GitHub's hosted image preinstalls
+MUST be installed at image build time by exact package name, and the job-started
+hook MUST refuse a job before its first step when that tool is absent, so a slot
+on an older image fails with an image-rebuild error instead of mid-job.
+
+**Falsified by:** a routed job step calling `psql` while the image's apt list
+lacks `postgresql-client-16` or the hook's tool list lacks `psql`.
+
+**Why:** routing e2e-backend made its `psql` steps run on images built without a
+PostgreSQL client.
+
+**Enforced by:** `scripts/ci/shared-daemon-ci-jobs.test.mjs` (image package and
+hook tool list) and `scripts/local-actions-runner.test.mjs` (runbook lists
+every image package).
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting

@@ -114,7 +114,9 @@ describe('Auth & Health (e2e)', () => {
   // ── Contact Form (Public) ──────────────────────────────
 
   describe('POST /contact', () => {
-    it('should refuse a valid submission with the 410 paused envelope and store nothing', async () => {
+    // 503, not 410 (FR-017; src/contact/contact-form-paused.ts): the form is
+    // unavailable while paused, not gone. src/app.controller.spec.ts:82 pins it.
+    it('should refuse a valid submission with the 503 paused envelope and store nothing', async () => {
       const sendEmail = jest.spyOn(app.get(EmailService), 'sendEmail');
       const queryRaw = jest.spyOn(app.get(PrismaService), '$queryRaw');
       const executeRaw = jest.spyOn(app.get(PrismaService), '$executeRaw');
@@ -128,7 +130,7 @@ describe('Auth & Health (e2e)', () => {
           country: 'KE',
           message: 'This is an E2E test message.',
         })
-        .expect(410);
+        .expect(503);
 
       expect(res.body).toMatchObject({
         success: false,

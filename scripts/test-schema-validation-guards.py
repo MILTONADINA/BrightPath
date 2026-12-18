@@ -133,7 +133,7 @@ def run_freshness_fixture(
             "#!/bin/sh\n"
             "set -eu\n"
             'case "$*" in\n'
-            '  *"gen types typescript --local"*) printf %s '
+            '  *"gen types typescript --local --workdir $BP_SUPABASE_WORKDIR"*) printf %s '
             f"'{generated}'"
             " > apps/portal/src/integrations/supabase/types.ts ;;\n"
             "  *) exit 0 ;;\n"
@@ -145,17 +145,61 @@ def run_freshness_fixture(
         return subprocess.run(
             ["bash", "-c", script],
             cwd=fixture,
-            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            env=os.environ
+            | {
+                "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                "BP_SUPABASE_WORKDIR": str(fixture / "job-supabase"),
+            },
             capture_output=True,
             text=True,
         )
+
+
+# INV-VERIFY-225: on the self-hosted runners several job slots share one Docker
+# daemon and one network. supabase/config.toml (generated, never hand-edited)
+# fixes project_id - which names the CLI's containers and volumes - and every
+# port, so the job must run the CLI on its own prepared workdir, stop that
+# project whatever happens, and never address a hosted project.
+_WORKDIR = '--workdir "$BP_SUPABASE_WORKDIR"'
+_PREPARE = "node scripts/ci/supabase-job-stack.mjs prepare"
+_STOP = f"pnpm exec supabase stop --no-backup {_WORKDIR}"
+_REMOTE = ("--linked", "--project-ref", "--project-id", "--db-url", "supabase link",
+           "secrets.", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_PASSWORD")
+
+
+def _steps(body: str) -> list[str]:
+    return ["      - " + chunk for chunk in body.split("\n      - ")[1:]]
+
+
+def shared_daemon_failures(job: str, body: str) -> list[str]:
+    failures: list[str] = []
+    if _PREPARE not in body or 'BP_SUPABASE_WORKDIR=' not in body:
+        failures.append(
+            f"job '{job}' does not prepare a job-private Supabase workdir "
+            f"({_PREPARE}) into BP_SUPABASE_WORKDIR"
+        )
+    for line in body.splitlines():
+        command = line.strip().removeprefix("run:").strip()
+        if command.startswith("echo "):
+            continue  # a developer hint, not a CLI call
+        if "exec supabase" in command and "--workdir" not in command:
+            failures.append(f"job '{job}' runs the Supabase CLI without its workdir: {line.strip()}")
+    if not any("if: always()" in step and _STOP in step for step in _steps(body)):
+        failures.append(
+            f"job '{job}' has no if: always() step running {_STOP} - a failed or "
+            "cancelled run leaves its stack on the shared daemon"
+        )
+    for needle in _REMOTE:
+        if needle in body:
+            failures.append(f"job '{job}' addresses a hosted Supabase target ({needle})")
+    return failures
 
 
 def check(workflow: str, validator: str) -> list[str]:
     """Every rule of this gate, applied to one workflow/validator pair."""
     failures: list[str] = []
 
-    if "pnpm exec supabase db start" not in workflow:
+    if f"pnpm exec supabase db start {_WORKDIR}" not in workflow:
         failures.append("schema workflow does not build a database from local migrations")
     for trigger_path in (
         "apps/portal/src/integrations/supabase/types.ts",
@@ -167,7 +211,7 @@ def check(workflow: str, validator: str) -> list[str]:
                 f"schema workflow push/PR filters do not cover {trigger_path}"
             )
     if (
-        "pnpm exec supabase gen types typescript --local > "
+        f"pnpm exec supabase gen types typescript --local {_WORKDIR} > "
         "apps/portal/src/integrations/supabase/types.ts"
         not in workflow
     ):
@@ -216,6 +260,7 @@ def check(workflow: str, validator: str) -> list[str]:
                 f"job '{freshness_job}' declares needs: - the drift gate is "
                 "skipped whenever the job it depends on fails"
             )
+        failures.extend(shared_daemon_failures(freshness_job, freshness_body))
 
     freshness_script = run_block(
         workflow, "Verify generated types match migrations"
@@ -276,7 +321,7 @@ def check(workflow: str, validator: str) -> list[str]:
 # not depend on the current repository files.
 
 _TYPES = "apps/portal/src/integrations/supabase/types.ts"
-_REGEN = f"pnpm exec supabase gen types typescript --local > {_TYPES}"
+_REGEN = f"pnpm exec supabase gen types typescript --local {_WORKDIR} > {_TYPES}"
 _DIFF = f"git diff --ignore-space-at-eol --exit-code --quiet -- {_TYPES}"
 _UNTRACKED_GUARD = (
     f"          if ! git ls-files --error-unmatch {_TYPES} > /dev/null 2>&1; then\n"
@@ -311,10 +356,17 @@ _FRESHNESS_JOB = (
     "  generated-types-freshness:\n"
     "    runs-on: ubuntu-latest\n"
     "    steps:\n"
+    "      - name: Prepare a job-private Supabase workdir\n"
+    "        run: |\n"
+    f"          {_PREPARE} \"$RUNNER_TEMP/sb\"\n"
+    '          echo "BP_SUPABASE_WORKDIR=$RUNNER_TEMP/sb" >> "$GITHUB_ENV"\n'
     "      - name: Start local database from migrations\n"
-    "        run: pnpm exec supabase db start\n"
+    f"        run: pnpm exec supabase db start {_WORKDIR}\n"
     "      - name: Verify generated types match migrations\n"
     + _FRESHNESS_RUN
+    + "      - name: Stop the job's local Supabase stack\n"
+    "        if: always()\n"
+    f"        run: {_STOP}\n"
 )
 CLEAN_WORKFLOW = (
     "name: Schema Validation\n"
@@ -374,7 +426,7 @@ def _drop_filter(path: str) -> str:
 HOSTILE_CASES: list[tuple[str, str, str, str]] = [
     (
         "no database built from migrations",
-        _swap(CLEAN_WORKFLOW, "pnpm exec supabase db start", "echo skip-db"),
+        _swap(CLEAN_WORKFLOW, f"pnpm exec supabase db start {_WORKDIR}", "echo skip-db"),
         CLEAN_VALIDATOR,
         "does not build a database from local migrations",
     ),
@@ -443,8 +495,8 @@ HOSTILE_CASES: list[tuple[str, str, str, str]] = [
         "freshness gate shares the db:validate job",
         _swap(
             _swap(CLEAN_WORKFLOW, _VALIDATE_JOB, ""),
-            "        run: pnpm exec supabase db start\n",
-            "        run: pnpm exec supabase db start\n"
+            f"        run: pnpm exec supabase db start {_WORKDIR}\n",
+            f"        run: pnpm exec supabase db start {_WORKDIR}\n"
             "      - name: Validate schema consistency\n"
             "        run: pnpm --filter @brightpath/portal db:validate\n",
         ),
@@ -483,6 +535,44 @@ HOSTILE_CASES: list[tuple[str, str, str, str]] = [
         _swap(CLEAN_WORKFLOW, _UNTRACKED_GUARD, ""),
         CLEAN_VALIDATOR,
         "passes vacuously when types.ts is untracked",
+    ),
+    (
+        "no job-private workdir is prepared",
+        _swap(CLEAN_WORKFLOW, _PREPARE, "mkdir -p"),
+        CLEAN_VALIDATOR,
+        "does not prepare a job-private Supabase workdir",
+    ),
+    (
+        "database started on the committed project id",
+        _swap(CLEAN_WORKFLOW, f"pnpm exec supabase db start {_WORKDIR}\n",
+              "pnpm exec supabase db start\n"),
+        CLEAN_VALIDATOR,
+        "runs the Supabase CLI without its workdir",
+    ),
+    (
+        "types generated from the committed project id",
+        _swap(CLEAN_WORKFLOW, _REGEN, f"pnpm exec supabase gen types typescript --local > {_TYPES}"),
+        CLEAN_VALIDATOR,
+        "does not regenerate the committed Supabase types",
+    ),
+    (
+        "stack stop is not always()",
+        _swap(CLEAN_WORKFLOW, "        if: always()\n", ""),
+        CLEAN_VALIDATOR,
+        "has no if: always() step",
+    ),
+    (
+        "stack stop keeps volumes",
+        _swap(CLEAN_WORKFLOW, f"        run: {_STOP}\n",
+              f"        run: pnpm exec supabase stop {_WORKDIR}\n"),
+        CLEAN_VALIDATOR,
+        "has no if: always() step",
+    ),
+    (
+        "types generated from a linked hosted project",
+        _swap(CLEAN_WORKFLOW, _REGEN, _REGEN.replace("--local", "--linked")),
+        CLEAN_VALIDATOR,
+        "addresses a hosted Supabase target (--linked)",
     ),
     (
         "untracked types.ts rejected without naming the cause",

@@ -4,14 +4,19 @@ name: E2E Tests
 on:
   push:
     branches: [main]
-    # This pipeline runs the BACKEND e2e/integration tests — scope to backend.
+    # This pipeline runs the BACKEND e2e/integration tests against a database
+    # built from supabase/migrations — scope to those inputs.
     paths:
       - 'backend/**'
+      - 'supabase/migrations/**'
+      - 'scripts/ci/e2e-database-from-migrations.sh'
       - '.github/workflows/e2e-tests.yml'
   pull_request:
     branches: [main, dev]
     paths:
       - 'backend/**'
+      - 'supabase/migrations/**'
+      - 'scripts/ci/e2e-database-from-migrations.sh'
       - '.github/workflows/e2e-tests.yml'
   workflow_dispatch:
 
@@ -30,37 +35,50 @@ permissions:
 jobs:
   e2e-backend:
     name: Backend E2E Tests
-    # Secret-free (no repository secret reaches this job: the database is the
-    # postgres service container and every provider value is a test literal), but
-    # stays GitHub-hosted. `services:` containers and the seed step were never
-    # proven on a bp-local runner (colima bp-ci), and the seed step fails on the
-    # prisma/migrations-only schema (subjects.department_id), so a local run
-    # would only move that failure. CTO ruling R-CILA-1; see
+    # Secret-free (no repository secret reaches this job: the database and the
+    # search engine are service containers and every provider value is a test
+    # literal), so it is routed (INV-VERIFY-050, INV-VERIFY-224). Several bp-local
+    # slots share one VM network: service ports are DYNAMIC (`- 5432`, `- 7700`)
+    # and every step reads the mapped port from job.services, so two slots never
+    # collide. psql comes from the runner image (postgresql-client-16). See
     # docs/ops/LOCAL_ACTIONS_RUNNER.md.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
 
     services:
+      # PostgreSQL 17: the major version of supabase/config.toml and of the
+      # whole-chain replay (scripts/run-migration-replay-postgres.mjs).
       postgres:
-        image: postgres:16
+        image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
         env:
           POSTGRES_USER: brightpath_test
           POSTGRES_PASSWORD: brightpath_test_pw
           POSTGRES_DB: brightpath_test
         ports:
-          - 5432:5432
+          - 5432
         options: >-
           --health-cmd="pg_isready -U brightpath_test"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
+      # SearchService.onModuleInit creates the search indexes when NODE_ENV=test,
+      # so every suite's AppModule boot needs a reachable Meilisearch. Same pinned
+      # image as deploy/selfhost/docker-compose.staging.yml.
+      meilisearch:
+        image: getmeili/meilisearch:v1.15@sha256:fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc
+        env:
+          MEILI_ENV: development
+          MEILI_NO_ANALYTICS: 'true'
+        ports:
+          - 7700
 
     env:
-      DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
       SUPABASE_URL: https://placeholder.supabase.co
       SUPABASE_ANON_KEY: placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
       SUPABASE_JWT_SECRET: super-secret-jwt-token-for-e2e-testing-only-min-32-chars
       ENCRYPTION_KEY: 'e2e-test-encryption-key-32chars!'
+      # Required by src/app-env-validation.ts (FR-005 cursor MAC key); test literal.
+      EVENT_FEED_CURSOR_SECRET: e2e-event-feed-cursor-secret-test-only-min-32-chars
       FRONTEND_URL: http://localhost:8080
 
     steps:
@@ -82,15 +100,41 @@ jobs:
         working-directory: backend
         run: npx prisma generate
 
-      - name: Create database schemas
-        working-directory: backend
+      # The mapped host ports exist only in the job context, which job-level env
+      # cannot read, so they reach later steps through GITHUB_ENV.
+      - name: Point the job at its mapped service ports
+        env:
+          PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          MEILI_PORT: ${{ job.services.meilisearch.ports[7700] }}
         run: |
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS auth;"
-          PGPASSWORD=brightpath_test_pw psql -h localhost -U brightpath_test -d brightpath_test -c "CREATE SCHEMA IF NOT EXISTS public;"
+          set -euo pipefail
+          for port in "$PG_PORT" "$MEILI_PORT"; do
+            [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || { echo "::error::a service port was not mapped ('$port')"; exit 1; }
+          done
+          {
+            echo "PGHOST=127.0.0.1"
+            echo "PGPORT=${PG_PORT}"
+            echo "PGUSER=brightpath_test"
+            echo "PGPASSWORD=brightpath_test_pw"
+            echo "PGDATABASE=brightpath_test"
+            echo "DATABASE_URL=postgresql://brightpath_test:brightpath_test_pw@127.0.0.1:${PG_PORT}/brightpath_test?schema=public"
+            echo "MEILISEARCH_HOST=http://127.0.0.1:${MEILI_PORT}"
+          } >> "$GITHUB_ENV"
 
-      - name: Run Prisma migrations
-        working-directory: backend
-        run: npx prisma migrate deploy
+      - name: Wait for Meilisearch
+        run: |
+          for _ in $(seq 1 30); do
+            curl -fsS "${MEILISEARCH_HOST}/health" && exit 0
+            sleep 2
+          done
+          echo "::error::Meilisearch did not become healthy at ${MEILISEARCH_HOST}"
+          exit 1
+
+      # The canonical DDL is supabase/migrations. backend/prisma/migrations is a
+      # frozen four-file ledger (415 of schema.prisma's 1303 models); building
+      # from it made the seed fail on missing columns (subjects.department_id).
+      - name: Build the database from supabase/migrations
+        run: bash scripts/ci/e2e-database-from-migrations.sh
 
       - name: Seed demo data
         working-directory: backend

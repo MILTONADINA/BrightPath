@@ -1286,403 +1286,403 @@
     },
     {
       "id": "edge:accept-invitation",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:ai-generate-homework",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:ai-suggest-message",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:ai-translate",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:airtel-webhook",
-      "auth_class": "unclassified",
+      "auth_class": "provider-callback",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:bulk-create-users",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:bulk-import-execute",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:bulk-import-validate",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:cleanup-test-users",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:compute-usage-snapshot",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:connect-bank-account-oauth",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:create-bulk-invitations",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:create-invitation",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:create-stripe-payment-intent",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:download-submissions",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:gdpr-delete-data",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:gdpr-export-data",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-pdf-report",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-receipt-pdf",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-report-card",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-student-report",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-subscription-invoice",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:generate-subscription-invoice-pdf",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:get-attendance-report",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:get-class-performance",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:get-integration-credentials",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:get-network-usage",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:get-platform-stripe-settings",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:handle-principal-transfer",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:health",
-      "auth_class": "unclassified",
+      "auth_class": "none-declared",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:initiate-airtel-payment",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:initiate-card-payment",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:initiate-mpesa-payment",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:initiate-mtn-payment",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:mpesa-webhook",
-      "auth_class": "unclassified",
+      "auth_class": "provider-callback",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:mtn-webhook",
-      "auth_class": "unclassified",
+      "auth_class": "provider-callback",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:onboarding-group",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:onboarding-standalone",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:process-bank-transfer",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:process-fee-reminders",
-      "auth_class": "unclassified",
+      "auth_class": "cron-secret",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:process-notifications",
-      "auth_class": "unclassified",
+      "auth_class": "hmac-shared-secret",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:seed-production-test-data",
-      "auth_class": "unclassified",
+      "auth_class": "none-declared",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-email",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-email-otp",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-email-ses",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-invitation-email",
-      "auth_class": "unclassified",
+      "auth_class": "supabase-session-or-service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-invitation-sms",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-invitation-whatsapp",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-payment-reminder",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-resume-email",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-sms",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-verification-email",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:send-whatsapp",
-      "auth_class": "unclassified",
+      "auth_class": "service-role-bearer",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:store-integration-credentials",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:stripe-webhook",
-      "auth_class": "unclassified",
+      "auth_class": "provider-callback",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:sync-bank-account",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:test-email-connection",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:test-mpesa-connection",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:test-sms-connection",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:test-stripe-connection",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:test-whatsapp-connection",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:verify-email-otp",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:webauthn-authenticate",
-      "auth_class": "unclassified",
+      "auth_class": "none-declared",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:webauthn-register",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:webauthn-verify",
-      "auth_class": "unclassified",
+      "auth_class": "edge-supabase-session",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:webauthn-verify-auth",
-      "auth_class": "unclassified",
+      "auth_class": "webauthn-assertion",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },
     {
       "id": "edge:whatsapp-webhook",
-      "auth_class": "unclassified",
+      "auth_class": "provider-callback",
       "public_marker": false,
       "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
     },

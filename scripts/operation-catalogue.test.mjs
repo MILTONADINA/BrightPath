@@ -159,11 +159,11 @@ test('INV-VERIFY-367 fixture: a declared deciding guard that is called classifie
   const catalogue = edgeCatalogue({
     'supabase/functions/guarded/index.ts': GUARDED_FN,
     [EDGE_AUTH_CLASSES_RELATIVE_PATH]: EDGE_DECL({
-      guarded: { auth_class: 'supabase-session', deciding_guard: 'resolveCallerTenant' },
+      guarded: { auth_class: 'edge-supabase-session', deciding_guard: 'resolveCallerTenant' },
     }),
   });
   const op = catalogue.operations.find((o) => o.id === 'edge:guarded');
-  assert.equal(op.auth_class, 'supabase-session');
+  assert.equal(op.auth_class, 'edge-supabase-session');
   assert.deepEqual(op.guards, ['resolveCallerTenant']);
   assert.equal(catalogue.unclassified_count, 0);
 });
@@ -175,7 +175,7 @@ test('INV-VERIFY-367 fixture: a declared guard that is never called fails genera
       edgeCatalogue({
         'supabase/functions/guarded/index.ts': uncalled,
         [EDGE_AUTH_CLASSES_RELATIVE_PATH]: EDGE_DECL({
-          guarded: { auth_class: 'supabase-session', deciding_guard: 'resolveCallerTenant' },
+          guarded: { auth_class: 'edge-supabase-session', deciding_guard: 'resolveCallerTenant' },
         }),
       }),
     /supabase\/functions\/guarded\/index\.ts: declared deciding_guard resolveCallerTenant is never called/,
@@ -199,11 +199,27 @@ test('INV-VERIFY-367 fixture: inert is derived only for an I/O-free entrypoint o
     'supabase/functions/extra/index.ts': `import { x } from "../_shared/supabase-client.ts";\n${INERT_FN}`,
     'supabase/functions/lateThrow/index.ts':
       'import { serve } from "../_shared/release-contained-serve.ts";\nserve(() => fetch("https://x"));\nthrow new Error("late");\n',
+    // Verdict findings 2-4: every way to load a module or reach a global the
+    // closed allowlist does not name.
+    'supabase/functions/reexport/index.ts': `${INERT_FN}export { db } from "../_shared/supabase-client.ts";\n`,
+    'supabase/functions/globalIndex/index.ts': INERT_FN.replace('"gone"', 'globalThis["De" + "no"].env.get("K")'),
+    'supabase/functions/computed/index.ts': INERT_FN.replace('"gone"', 'req["headers"]'),
+    'supabase/functions/ctorEscape/index.ts': INERT_FN.replace('"gone"', 'Response.constructor("return 1")()'),
+    'supabase/functions/unlisted/index.ts': INERT_FN.replace('"gone"', 'Bun.env.K'),
+    'supabase/functions/importThenThrow/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nimport "../_shared/side-effect.ts";\nthrow new Error("disabled");\n',
+    'supabase/functions/throwWithIo/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nthrow new Error(Deno.env.get("K"));\n',
+    'supabase/functions/meta/index.ts': `${INERT_FN.replace('serve(', 'if (import.meta.main) serve(')}`,
   });
   const cls = (name) => catalogue.operations.find((o) => o.id === `edge:${name}`).auth_class;
   assert.equal(cls('gone'), 'inert');
   assert.equal(cls('thrown'), 'inert');
-  for (const name of ['env', 'fetcher', 'dynimport', 'extra', 'lateThrow']) {
+  assert.equal(cls('meta'), 'inert');
+  for (const name of [
+    'env', 'fetcher', 'dynimport', 'extra', 'lateThrow', 'reexport', 'globalIndex',
+    'computed', 'ctorEscape', 'unlisted', 'importThenThrow', 'throwWithIo',
+  ]) {
     assert.equal(cls(name), 'unclassified', name);
   }
 });
@@ -211,8 +227,11 @@ test('INV-VERIFY-367 fixture: inert is derived only for an I/O-free entrypoint o
 test('INV-VERIFY-367 fixture: malformed, stale and shadowing declarations fail generation', () => {
   const cases = [
     [{ guarded: { auth_class: 'tenant-admin', deciding_guard: 'resolveCallerTenant' } }, /guarded: unknown auth_class "tenant-admin"/],
+    // The backend's SupabaseGuard label is not in the Edge vocabulary: the G2.5
+    // census would otherwise drop a call-proven Edge Function (verdict finding 1).
+    [{ guarded: { auth_class: 'supabase-session', deciding_guard: 'resolveCallerTenant' } }, /guarded: unknown auth_class "supabase-session"/],
     [{ guarded: { auth_class: 'none-declared', deciding_guard: 'resolveCallerTenant' } }, /guarded: deciding_guard must be null for none-declared/],
-    [{ guarded: { auth_class: 'supabase-session', deciding_guard: null } }, /guarded: deciding_guard must be an identifier/],
+    [{ guarded: { auth_class: 'edge-supabase-session', deciding_guard: null } }, /guarded: deciding_guard must be an identifier/],
     [{ ghost: { auth_class: 'none-declared', deciding_guard: null } }, /declares missing Edge Functions: ghost/],
     [{ gone: { auth_class: 'none-declared', deciding_guard: null } }, /gone: inert entrypoint must not be declared/],
   ];

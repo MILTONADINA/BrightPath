@@ -385,9 +385,14 @@ function scanBackendRoutes(root, ts) {
 
 export const EDGE_AUTH_CLASSES_RELATIVE_PATH = 'scripts/edge-function-auth-classes.json';
 export const EDGE_AUTH_CLASSES_SCHEMA = 'brightpath.edge-function-auth-classes.v1';
-// Closed vocabulary for a declared Edge Function authentication class.
+// Closed vocabulary for a declared Edge Function authentication class. The
+// session class is `edge-supabase-session`, never the backend's
+// `supabase-session`: that label means SupabaseGuard decides the route, and the
+// G2.5 public-surface census (backend/src/auth/public-surface-census.G25.spec.ts)
+// leaves such routes out of its conservative selection. An Edge Function proven
+// only by a named call is weaker, so it must stay in the census.
 export const EDGE_DECLARED_AUTH_CLASSES = Object.freeze([
-  'supabase-session',
+  'edge-supabase-session',
   'service-role-bearer',
   'supabase-session-or-service-role-bearer',
   'cron-secret',
@@ -396,13 +401,22 @@ export const EDGE_DECLARED_AUTH_CLASSES = Object.freeze([
   'webauthn-assertion',
   'none-declared',
 ]);
-// An inert entrypoint may import only these modules (and nothing else).
+// An inert entrypoint may load only these modules (and nothing else), on either
+// inert path: ES module imports run before the body's first statement.
 const INERT_IMPORTS = new Set([
   '../_shared/release-contained-serve.ts',
   '../_shared/cors.ts',
   '../_shared/retired-edge.ts',
 ]);
-const INERT_FORBIDDEN_IDENTIFIERS = new Set(['Deno', 'fetch', 'createClient', 'eval', 'Function']);
+// The only globals an inert entrypoint may name (response construction; no I/O).
+const INERT_GLOBALS = new Set(['Response', 'JSON', 'Error', 'undefined', 'console']);
+// Refused even when a local of the same name is declared (scope shadowing).
+const INERT_FORBIDDEN_IDENTIFIERS = new Set([
+  'Deno', 'fetch', 'createClient', 'eval', 'Function', 'globalThis', 'self', 'window',
+  'process', 'Reflect', 'Proxy', 'Object', 'WebSocket', 'EventSource', 'Worker',
+]);
+// Property names that reach a constructor (and so `Function`) from any value.
+const INERT_FORBIDDEN_PROPERTIES = new Set(['constructor', 'prototype', '__proto__']);
 
 function loadEdgeAuthDeclarations(root) {
   const path = join(root, EDGE_AUTH_CLASSES_RELATIVE_PATH);
@@ -430,27 +444,94 @@ function loadEdgeAuthDeclarations(root) {
   return out;
 }
 
-// True when the module's evaluation can reach no data, secret or provider:
-// either an unconditional top-level throw precedes every non-import statement,
-// or it imports release-contained-serve plus only the CORS/retired helpers and
-// names none of the I/O identifiers.
-function isInertEntrypoint(ts, sf) {
-  const body = sf.statements.filter((st) => !ts.isImportDeclaration(st));
-  if (body.length > 0 && ts.isThrowStatement(body[0])) return true;
-  const specifiers = sf.statements
-    .filter((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier))
-    .map((st) => st.moduleSpecifier.text);
-  if (!specifiers.includes('../_shared/release-contained-serve.ts')) return false;
-  if (!specifiers.every((spec) => INERT_IMPORTS.has(spec))) return false;
-  let io = false;
+// Every module the entrypoint loads, including `export ... from` re-exports.
+// An `import x = require(...)` cannot be read as a literal list: opaque.
+function loadedModules(ts, sf) {
+  const specifiers = [];
+  let opaque = false;
+  for (const st of sf.statements) {
+    if (ts.isImportEqualsDeclaration(st)) opaque = true;
+    const spec =
+      ts.isImportDeclaration(st) || (ts.isExportDeclaration(st) && st.moduleSpecifier)
+        ? st.moduleSpecifier
+        : null;
+    if (spec) {
+      if (ts.isStringLiteral(spec)) specifiers.push(spec.text);
+      else opaque = true;
+    }
+  }
+  return { specifiers, opaque };
+}
+
+// Names the entrypoint binds itself: imports, variables, functions, classes,
+// parameters (including destructured ones).
+function boundNames(ts, sf) {
+  const names = new Set();
   const visit = (node) => {
-    if (io) return;
-    if (ts.isIdentifier(node) && INERT_FORBIDDEN_IDENTIFIERS.has(node.text)) io = true;
-    else if (node.kind === ts.SyntaxKind.ImportKeyword) io = true; // dynamic import()
-    else ts.forEachChild(node, visit);
+    if (
+      (ts.isImportSpecifier(node) || ts.isNamespaceImport(node) || ts.isImportClause(node) ||
+        ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) ||
+        ts.isClassDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) &&
+      node.name && ts.isIdentifier(node.name)
+    ) {
+      names.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
   };
-  ts.forEachChild(sf, visit);
-  return !io;
+  visit(sf);
+  return names;
+}
+
+// Closed allowlist: every name read in `nodes` is one the entrypoint bound or an
+// INERT_GLOBALS member; no computed member access, constructor-reaching
+// property, `this`, or dynamic import() is allowed (`import.meta` is).
+function namesOnlyClosedSet(ts, sf, nodes) {
+  const allowed = boundNames(ts, sf);
+  for (const name of INERT_GLOBALS) allowed.add(name);
+  let ok = true;
+  const visit = (node) => {
+    if (!ok) return;
+    if (ts.isTypeNode(node) || ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) return;
+    if (ts.isMetaProperty(node)) return; // import.meta: module metadata, no I/O
+    if (
+      ts.isElementAccessExpression(node) ||
+      node.kind === ts.SyntaxKind.ImportKeyword || // dynamic import()
+      node.kind === ts.SyntaxKind.ThisKeyword
+    ) {
+      ok = false;
+      return;
+    }
+    if (ts.isIdentifier(node)) {
+      const parent = node.parent;
+      const isMemberName =
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name === node);
+      if (isMemberName) {
+        if (INERT_FORBIDDEN_PROPERTIES.has(node.text)) ok = false;
+      } else if (INERT_FORBIDDEN_IDENTIFIERS.has(node.text) || !allowed.has(node.text)) {
+        ok = false;
+      }
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const node of nodes) visit(node);
+  return ok;
+}
+
+// True when the module's evaluation can reach no data, secret or provider. It
+// loads only INERT_IMPORTS modules, and either its first non-import statement
+// is a top-level throw whose expression names only the closed set, or it
+// imports release-contained-serve and its whole body names only the closed set.
+function isInertEntrypoint(ts, sf) {
+  const { specifiers, opaque } = loadedModules(ts, sf);
+  if (opaque || !specifiers.every((spec) => INERT_IMPORTS.has(spec))) return false;
+  const body = sf.statements.filter(
+    (st) => !ts.isImportDeclaration(st) && !(ts.isExportDeclaration(st) && st.moduleSpecifier),
+  );
+  if (body.length > 0 && ts.isThrowStatement(body[0])) return namesOnlyClosedSet(ts, sf, [body[0]]);
+  if (!specifiers.includes('../_shared/release-contained-serve.ts')) return false;
+  return namesOnlyClosedSet(ts, sf, body);
 }
 
 function callsGuard(ts, sf, guard) {

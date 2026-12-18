@@ -7,79 +7,79 @@
       "deciding_guard": "timingSafeEqual"
     },
     "bulk-create-users": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveProvisioningPrincipal"
     },
     "bulk-import-execute": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveProvisioningPrincipal"
     },
     "bulk-import-validate": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "cleanup-test-users": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "compute-usage-snapshot": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "connect-bank-account-oauth": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "create-stripe-payment-intent": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "download-submissions": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "generate-pdf-report": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCaller"
     },
     "generate-receipt-pdf": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCaller"
     },
     "generate-report-card": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "generate-student-report": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "generate-subscription-invoice": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "generate-subscription-invoice-pdf": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "authorizeBillingCaller"
     },
     "get-attendance-report": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "get-class-performance": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "get-integration-credentials": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "authorizeCredentialCaller"
     },
     "get-network-usage": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "get-platform-stripe-settings": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "health": {
@@ -87,15 +87,15 @@
       "deciding_guard": null
     },
     "initiate-airtel-payment": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "initiate-mpesa-payment": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "initiate-mtn-payment": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "mpesa-webhook": {
@@ -107,11 +107,11 @@
       "deciding_guard": "queryAuthoritativeMtnStatus"
     },
     "onboarding-group": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "onboarding-standalone": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "getUser"
     },
     "process-fee-reminders": {
@@ -121,6 +121,10 @@
     "process-notifications": {
       "auth_class": "hmac-shared-secret",
       "deciding_guard": "verifyHmacAuth"
+    },
+    "seed-production-test-data": {
+      "auth_class": "none-declared",
+      "deciding_guard": null
     },
     "send-email": {
       "auth_class": "service-role-bearer",
@@ -143,7 +147,7 @@
       "deciding_guard": "authorizeServiceSendCaller"
     },
     "send-payment-reminder": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "authorizeCaller"
     },
     "send-sms": {
@@ -155,7 +159,7 @@
       "deciding_guard": "authorizeServiceSendCaller"
     },
     "store-integration-credentials": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "authorizeCredentialCaller"
     },
     "stripe-webhook": {
@@ -163,27 +167,27 @@
       "deciding_guard": "verifyStripeWebhookEvent"
     },
     "sync-bank-account": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "test-email-connection": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "verifyUser"
     },
     "test-mpesa-connection": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "verifyUser"
     },
     "test-sms-connection": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "verifyUser"
     },
     "test-stripe-connection": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "verifyUser"
     },
     "test-whatsapp-connection": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "verifyUser"
     },
     "webauthn-authenticate": {
@@ -191,11 +195,11 @@
       "deciding_guard": null
     },
     "webauthn-register": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "webauthn-verify": {
-      "auth_class": "supabase-session",
+      "auth_class": "edge-supabase-session",
       "deciding_guard": "resolveCallerTenant"
     },
     "webauthn-verify-auth": {

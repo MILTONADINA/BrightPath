@@ -13033,7 +13033,12 @@ checker, a checker with no mutation suite, and a documentation line naming a
 checker are not findings; its floors (80 gate blocks, 80 invocations, 30 mutation
 proofs) make a reflowed gate script fail instead of scanning nothing. Inline shell
 gates with no self-testable checker, and the human break/restore step for them,
-remain the process obligation of the VERIFY step.
+remain the process obligation of the VERIFY step. Its read-only
+`--list-unproven` inventory (preflight G6.2) also credits a checker whose
+hyphenated `--self-test` runs or whose sibling suite (`<base>.test.mjs`,
+`test_<name>.py`) is executed by a test-runner line of the gate script, and
+never a suite named only in prose; its `--selftest` proves both directions on a
+planted gate fixture.
 
 ### INV-VERIFY-002 — A tree-walking check MUST assert it scanned something
 

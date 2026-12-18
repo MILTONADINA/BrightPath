@@ -169,6 +169,63 @@ class DriverTests(unittest.TestCase):
                 self.assertIn("BP_STAGING_ORIGIN is not set", result.stderr)
                 self.assertFalse(evidence.exists())
 
+    def run_runner_with_recording_stubs(self, script, origin, directory):
+        """Run a runner with flutter/xcrun/adb stubs first on PATH; each stub
+        records its call. python3 stays real: it is the origin validator."""
+        root = Path(directory)
+        stubs = root / "bin"
+        stubs.mkdir()
+        calls = root / "calls.log"
+        for name in ("flutter", "xcrun", "adb"):
+            stub = stubs / name
+            stub.write_text(f'#!/bin/sh\necho "{name} $*" >> "{calls}"\nexit 0\n')
+            stub.chmod(0o700)
+        environment = dict(os.environ, BP_STAGING_ORIGIN=origin)
+        environment["PATH"] = str(stubs) + os.pathsep + os.environ["PATH"]
+        evidence = root / "ev"
+        result = subprocess.run(
+            ["bash", str(Path(__file__).parent / script), "fixture-device", str(evidence), "phase:fixture"],
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        recorded = calls.read_text() if calls.exists() else ""
+        return result, evidence, recorded
+
+    def test_shell_runners_refuse_a_hostile_origin_before_any_side_effect(self):
+        for script in ("adr012_ios_sim_tier.sh", "adr012_device_tier.sh"):
+            for hostile in (
+                "https://evil.example",
+                "http://localhost.evil.example:8080",
+                "http://localhost:8080?",
+                "http://local\nhost:8080",
+                "http://localhost:8080/api",
+            ):
+                with (
+                    self.subTest(script=script, origin=hostile),
+                    tempfile.TemporaryDirectory() as directory,
+                ):
+                    result, evidence, recorded = self.run_runner_with_recording_stubs(
+                        script, hostile, directory
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("BP_STAGING_ORIGIN refused", result.stderr)
+                    self.assertEqual(recorded, "")
+                    self.assertFalse(evidence.exists())
+
+    def test_shell_runners_pass_only_the_normalized_origin_to_flutter(self):
+        for script in ("adr012_ios_sim_tier.sh", "adr012_device_tier.sh"):
+            with self.subTest(script=script), tempfile.TemporaryDirectory() as directory:
+                _result, _evidence, recorded = self.run_runner_with_recording_stubs(
+                    script, "HTTP://127.0.0.1:1234/", directory
+                )
+                flutter = [line for line in recorded.splitlines() if line.startswith("flutter ")]
+                self.assertEqual(len(flutter), 1, recorded)
+                self.assertIn("--dart-define=SUPABASE_URL=http://127.0.0.1:1234 ", flutter[0])
+                self.assertIn("--dart-define=API_BASE_URL=http://127.0.0.1:1234/api/v1", flutter[0])
+                self.assertNotIn("HTTP://", flutter[0])
+
     def test_no_fixed_staging_host_in_native_tools_or_integration_tests(self):
         roots = (FLUTTER_ROOT / "tool", FLUTTER_ROOT / "integration_test")
         self.assertEqual(fixed_staging_hosts(*roots), [])
@@ -352,7 +409,14 @@ class DriverTests(unittest.TestCase):
             root = Path(directory)
             for name, text in [
                 ("adb", "#!/bin/sh\nexit 0\n"),
-                ("python3", "#!/bin/sh\nprintf 'driver failed\\n'\nexit 17\n"),
+                (
+                    "python3",
+                    # The origin check runs the real interpreter; the phase fails.
+                    '#!/bin/sh\nif [ "$2" = validate-origin ]; then exec '
+                    + sys.executable
+                    + ' "$@"; fi\n'
+                    + "printf 'driver failed\\n'\nexit 17\n",
+                ),
             ]:
                 script = root / name
                 script.write_text(text)

@@ -14,7 +14,8 @@
 # BP_STAGING_ORIGIN (required for device phases, no default): the local staging
 # origin the build defines point at, as scheme://host:port, for example
 # BP_STAGING_ORIGIN=https://<staging-host>:<port>. adr012_network_driver.py
-# admits loopback/.localhost origins only.
+# validate-origin admits loopback/.localhost origins only; anything else exits 2
+# before the evidence folder is created or adb is invoked.
 #
 # Root steps (D1 independent file scan, D5) need a rootable build: an emulator
 # "Google APIs" image or a rooted phone. On a stock phone they are skipped and
@@ -31,6 +32,12 @@ esac
 
 if [ -z "${BP_STAGING_ORIGIN:-}" ]; then
   echo "adr012_device_tier: BP_STAGING_ORIGIN is not set; export the local staging origin (scheme://host:port). There is no default host." >&2
+  exit 2
+fi
+# One origin decision for every runner (the driver also re-checks it per
+# phase), before the evidence folder or adb is touched.
+if ! python3 "$HERE/tool/adr012_network_driver.py" validate-origin >/dev/null; then
+  echo "adr012_device_tier: BP_STAGING_ORIGIN refused; only a loopback/.localhost origin is admitted." >&2
   exit 2
 fi
 SERIAL="${1:?adb serial}"

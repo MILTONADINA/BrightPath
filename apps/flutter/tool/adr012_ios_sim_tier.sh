@@ -11,12 +11,15 @@
 # database. Synthetic tokens only: every synthetic refresh token starts with
 # "bpdevrt"; access tokens are JWT-shaped. The scans print counts and paths,
 # never values. No request leaves the simulator (the provider and backend are
-# in-process fakes); every configured origin is the local staging origin.
+# in-process fakes); the configured origin is the local staging origin as
+# admitted and normalized by adr012_network_driver.py validate-origin.
 #
 # BP_STAGING_ORIGIN (required, no default): the local staging origin the build
 # defines point at, as scheme://host:port with no path, for example
-# BP_STAGING_ORIGIN=https://<staging-host>:<port>. The runner refuses to start
-# without it; a hard-coded host went stale when a staging stack was retired.
+# BP_STAGING_ORIGIN=https://<staging-host>:<port>. The runner refuses (exit 2,
+# before creating the evidence folder or invoking any tool) when it is unset
+# or not a loopback/.localhost origin; a hard-coded host went stale when a
+# staging stack was retired.
 #
 # A Simulator is not a phone: no Secure Enclave, no hardware-backed Keychain,
 # no passcode, no locked-device data protection. Every result of this runner
@@ -30,12 +33,17 @@ EV="${2:?evidence dir}"
 WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"
 BUNDLE="school.brightpath.brightpath"
 APP_PROCESS="Runner"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
 if [ -z "${BP_STAGING_ORIGIN:-}" ]; then
   echo "adr012_ios_sim_tier: BP_STAGING_ORIGIN is not set; export the local staging origin (scheme://host:port). There is no default host." >&2
   exit 2
 fi
-ORIGIN="${BP_STAGING_ORIGIN%/}"
-HERE="$(cd "$(dirname "$0")/.." && pwd)"
+# One origin decision for every runner (adr012_network_driver.py), before any
+# side effect; only its normalized output reaches the build defines.
+if ! ORIGIN="$(python3 "$HERE/tool/adr012_network_driver.py" validate-origin)"; then
+  echo "adr012_ios_sim_tier: BP_STAGING_ORIGIN refused; only a loopback/.localhost origin is admitted." >&2
+  exit 2
+fi
 mkdir -p "$EV"
 SUMMARY="$EV/SUMMARY.txt"
 SIMCTL=(xcrun simctl)

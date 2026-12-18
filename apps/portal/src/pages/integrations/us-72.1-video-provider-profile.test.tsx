@@ -128,12 +128,23 @@ describe("US-72.1 Approve each video operation independently", () => {
       response: { status: 404, data: { code: "RELEASE.OPERATION.DISABLED" } },
     });
     const first = renderWithQuery(<VideoProviderProfile />);
-    await screen.findByTestId("video-profile-unavailable");
+    expect(await screen.findByTestId("video-profile-unavailable")).toHaveTextContent(
+      "Video lessons are not available in this release.",
+    );
+    expect(screen.queryByTestId("video-profile-error")).toBeNull();
+    expect(screen.queryByTestId("video-profile-empty")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
     first.unmount();
 
     vi.mocked(backendApi.get).mockRejectedValueOnce(new Error("network"));
     renderWithQuery(<VideoProviderProfile />);
-    await screen.findByTestId("video-profile-error");
+    expect(await screen.findByTestId("video-profile-error")).toHaveTextContent(
+      "We could not load the approval status. Check your connection and try again.",
+    );
+    expect(screen.queryByTestId("video-profile-unavailable")).toBeNull();
+    expect(screen.queryByTestId("video-profile-empty")).toBeNull();
+    expect(backendApi.get).toHaveBeenCalledTimes(2);
+    expect(backendApi.get).toHaveBeenNthCalledWith(2, "/integrations/video/profile");
   });
 
   it("US-72.1: an empty profile shows the empty state", async () => {

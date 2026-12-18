@@ -45,10 +45,6 @@ describe('RealTimeMessagesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('POST sendMessage', () => {
     it('should send a message', async () => {
       service.sendMessage.mockResolvedValue({ id: 'm1' });

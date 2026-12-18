@@ -96,10 +96,6 @@ describe('RealTime MessagesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ========== sendMessage ==========
   describe('sendMessage', () => {
     const dto = {

@@ -103,9 +103,11 @@ describe('AnnouncementsManagement', () => {
     h.isLoading = true;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AnnouncementsManagement />);
-    expect(container).toBeTruthy();
+  it('requests the first bounded page and shows only a progress indicator while it loads', () => {
+    const { getByRole, queryByTestId } = wrap(<AnnouncementsManagement />);
+    expect(h.requested).toEqual({ page: 1, limit: 25 });
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
   });
 
   it('uses persisted publication dates for Active and omits the unsupported Type concept', () => {

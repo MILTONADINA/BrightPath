@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -42,9 +42,18 @@ const rows = [
 ];
 
 describe('ResponsiveTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ResponsiveTable columns={columns} rows={rows} />);
-    expect(container).toBeTruthy();
+  it('renders one body row per data row with cells in column order', () => {
+    wrap(<ResponsiveTable columns={columns} rows={rows} />);
+    const bodyRows = within(screen.getByTestId('table-body')).getAllByTestId('table-row');
+    expect(bodyRows).toHaveLength(2);
+    expect(within(bodyRows[0]).getAllByTestId('table-cell').map((c) => c.textContent)).toEqual(['Alice', '30']);
+    expect(within(bodyRows[1]).getAllByTestId('table-cell').map((c) => c.textContent)).toEqual(['Bob', '25']);
+  });
+
+  it('shows an em dash for a missing field', () => {
+    wrap(<ResponsiveTable columns={columns} rows={[{ name: 'Carol' }]} />);
+    const cells = within(screen.getByTestId('table-body')).getAllByTestId('table-cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['Carol', '\u2014']);
   });
 
   it('renders column headers', () => {
@@ -59,9 +68,10 @@ describe('ResponsiveTable', () => {
     expect(screen.getByText('Bob')).toBeTruthy();
   });
 
-  it('renders with empty rows', () => {
-    const { container } = wrap(<ResponsiveTable columns={columns} rows={[]} />);
-    expect(container).toBeTruthy();
+  it('with no rows keeps the header and renders an empty body', () => {
+    wrap(<ResponsiveTable columns={columns} rows={[]} />);
+    expect(screen.getAllByTestId('table-head').map((h) => h.textContent)).toEqual(['Name', 'Age']);
+    expect(screen.getByTestId('table-body')).toBeEmptyDOMElement();
   });
 
   it('uses custom render function', () => {
@@ -72,11 +82,11 @@ describe('ResponsiveTable', () => {
     expect(screen.getByText('Custom: Alice')).toBeTruthy();
   });
 
-  it('uses getRowKey when provided', () => {
-    const { container } = wrap(
-      <ResponsiveTable columns={columns} rows={rows} getRowKey={(row: any) => row.name} />
-    );
-    expect(container).toBeTruthy();
+  it('calls getRowKey with each row and its index', () => {
+    const getRowKey = vi.fn((row: { name: string }) => row.name);
+    wrap(<ResponsiveTable columns={columns} rows={rows} getRowKey={getRowKey} />);
+    expect(getRowKey).toHaveBeenCalledWith(rows[0], 0);
+    expect(getRowKey).toHaveBeenCalledWith(rows[1], 1);
   });
 
   it('renders caption when provided', () => {

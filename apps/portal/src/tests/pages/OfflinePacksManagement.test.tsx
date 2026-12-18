@@ -89,9 +89,11 @@ describe('OfflinePacksManagement', () => {
     readFailures.departments = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OfflinePacksManagement />);
-    expect(container).toBeTruthy();
+  it('shows the Offline Content Packs heading and a "No offline packs yet" empty state when there are no packs', () => {
+    const { getByRole, queryByTestId } = wrap(<OfflinePacksManagement />);
+    expect(getByRole('heading', { level: 1, name: 'Offline Content Packs' })).toBeInTheDocument();
+    expect(getByRole('heading', { level: 3, name: 'No offline packs yet' })).toBeInTheDocument();
+    expect(queryByTestId('packs-error')).toBeNull();
   });
 
   it('does not advertise an analytics-only call as a content download', () => {

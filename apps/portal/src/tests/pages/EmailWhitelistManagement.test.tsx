@@ -84,9 +84,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('EmailWhitelistManagement', () => {
   beforeEach(() => { vi.clearAllMocks(); whitelist.error = null; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EmailWhitelistManagement />);
-    expect(container).toBeTruthy();
+  it('shows the Email Whitelist Management heading and the empty-whitelist message when nothing is whitelisted', () => {
+    const { getByRole, getByText, queryByRole } = wrap(<EmailWhitelistManagement />);
+    expect(getByRole('heading', { level: 1, name: 'Email Whitelist Management' })).toBeInTheDocument();
+    expect(getByText('No whitelisted emails yet. Add one to get started.')).toBeInTheDocument();
+    expect(queryByRole('button', { name: 'Retry whitelist' })).toBeNull();
   });
 
   it('blocks the empty whitelist and add form on outage and retries the read', () => {

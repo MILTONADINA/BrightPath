@@ -179,11 +179,6 @@ describe('LibrarianDashboard', () => {
     expect(queryByText('No overdue items')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LibrarianDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<LibrarianDashboard />);
     expect(getByText('Librarian Dashboard')).toBeTruthy();

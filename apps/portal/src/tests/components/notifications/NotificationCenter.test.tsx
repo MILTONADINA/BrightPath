@@ -155,11 +155,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('NotificationCenter', () => {
-  it('renders NotificationCenter without crashing', () => {
-    const { container } = wrap(<NotificationCenter />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses the aggregate unread count instead of the capped-page count', () => {
     wrap(<NotificationCenter />);
     expect(screen.getByText('7')).toBeInTheDocument();

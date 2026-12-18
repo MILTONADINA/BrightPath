@@ -30,11 +30,6 @@ const mockSchedule = [
 ];
 
 describe('ECDDailySchedule', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ECDDailySchedule schedule={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<ECDDailySchedule schedule={mockSchedule} />);
     expect(getByText("Today's Schedule")).toBeTruthy();

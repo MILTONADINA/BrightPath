@@ -76,9 +76,19 @@ afterEach(() => {
 });
 
 describe('AttendanceHeatmap', () => {
-  it('renders AttendanceHeatmap without crashing', () => {
-    const { container } = wrap(<AttendanceHeatmap studentId="id1" classId="id1" />);
-    expect(container).toBeTruthy();
+  it('requests exactly the class and the 12-week grid window at the backend page cap', () => {
+    wrap(<AttendanceHeatmap studentId="id1" classId="class-9" />);
+    expect(wire.filters).toEqual({
+      classId: 'class-9',
+      startDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      endDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      limit: 100,
+    });
+    const { startDate, endDate } = wire.filters as { startDate: string; endDate: string };
+    const spanDays = (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000;
+    // Monday of the week 11 weeks back through today: 77..83 days.
+    expect(spanDays).toBeGreaterThanOrEqual(77);
+    expect(spanDays).toBeLessThanOrEqual(83);
   });
 
   it('REGRESSION: plots the records the hook actually returns', () => {

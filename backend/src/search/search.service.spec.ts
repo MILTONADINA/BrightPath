@@ -76,10 +76,6 @@ describe('SearchService', () => {
     } else process.env.VERCEL_ENV = originalRuntimeEnvironment.vercelEnv;
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('INDEXES', () => {
     it('should have predefined index names', () => {
       expect(service.INDEXES.STUDENTS).toBe('students');

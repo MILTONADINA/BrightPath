@@ -6,7 +6,7 @@ Records compared: first record FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json 
 
 ## 0. Inputs and digests
 
-- R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786 (DIFFERS from brief v2)
+- R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e (DIFFERS from brief v2)
 - R2 docs/product/PRODUCT_SPEC.md sha256 a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935 (DIFFERS from brief v2)
 - R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852 (DIFFERS from brief v2)
 - R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 85fab0a260b91a9fa97fcfa6d81e84bc987d9307f771cefb582a5ee876e7d8ad (DIFFERS from brief v2)

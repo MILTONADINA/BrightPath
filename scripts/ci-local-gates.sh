@@ -1993,6 +1993,10 @@ python_test_floor 'V1 preflight totals reporting proofs' 8 docs/release/prefligh
 node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconciliation-freshness.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-211: the FIRST_SCHOOL_PORTAL_V1 / PROFILE-R2 FULL_SCOPE count sentences equal the register-derived counts.
+node_test_floor 'profile register count sentences match the register' scripts/profile-register-counts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+
 # INV-VERIFY-175 (preflight G1.5): no unmarked stale client-access / role-authority example in editable docs.
 node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 4
 [ $? -ne 0 ] && fail=1

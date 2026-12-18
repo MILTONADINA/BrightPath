@@ -18,7 +18,7 @@
     {
       "id": "R1",
       "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
-      "sha256": "13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786",
+      "sha256": "7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e",
       "expected_by_brief_v2": "44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2",
       "match": false
     },

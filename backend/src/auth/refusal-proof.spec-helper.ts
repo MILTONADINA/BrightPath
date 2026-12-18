@@ -9,9 +9,13 @@
  * reaches persistence is a tenancy defect the second assertion catches.
  */
 
-/** Recursive optional view of a parameter type, used to model a deficient request. */
+/**
+ * Recursive optional view of a parameter type, used to model a deficient
+ * request. Function members accept any stub (a jest.fn or a plain arrow):
+ * the fixture models which fields exist, not each method's overloads.
+ */
 export type DeepPartial<T> = T extends (...args: never[]) => unknown
-  ? T
+  ? (...args: never[]) => unknown
   : T extends object
     ? { [K in keyof T]?: DeepPartial<T[K]> }
     : T;

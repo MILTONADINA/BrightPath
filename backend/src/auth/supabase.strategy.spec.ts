@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
 import { generateKeyPairSync } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -585,9 +586,25 @@ describe('SupabaseStrategy', () => {
   // Branch coverage: L67 arm=1 — lockTime is falsy
   describe('validate branch: no lock time', () => {
     it('should handle undefined lockTime in account lock check', async () => {
-      try {
-        await strategy.validate({ sub: 'u1', email: 'test@test.com' } as any);
-      } catch (_) {}
+      // A locked profile with no lock timestamp counts as locked "just now":
+      // access is refused and no auto-unlock write is attempted.
+      mockPrisma.profiles.findUnique.mockResolvedValueOnce({
+        tenant_id: 'tenant-1',
+        status: 'locked',
+        updated_at: null,
+      });
+      await expect(
+        strategy.validate({
+          sub: 'user-123',
+          email: 'test@test.com',
+          role: 'authenticated',
+        }),
+      ).rejects.toThrow(
+        new UnauthorizedException(
+          'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
+        ),
+      );
+      expect(mockPrisma.profiles.updateMany).not.toHaveBeenCalled();
     });
   });
 

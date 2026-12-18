@@ -12305,7 +12305,11 @@ service on all interfaces). `scripts/local-actions-runner.test.mjs` also pins
 the local CI runner's final non-root `USER`, removal of sudo membership,
 explicitly root workdir helpers, runner-owned `0750` job directories and
 per-iteration socket-GID admission with no fallback to root. The runner no
-longer carries a DS-0002 exception.
+longer carries a DS-0002 exception. Gate `[65]` runs
+`scripts/ci/install-playwright-chromium.test.mjs`, which refuses any
+`sudo`, `apt-get`, `--with-deps` or `install-deps` step in a job routed to the
+local runners (label, `vars.BP_LINUX_RUNNER` or matrix) and pins the runner
+image's Chromium OS dependencies to the locked Playwright version.
 The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py

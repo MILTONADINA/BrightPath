@@ -7,6 +7,8 @@
  * provider account and no network are used.
  */
 import { ConfigService } from '@nestjs/config';
+import { NotificationPushAdmission } from './notification-push-admission.helper';
+import { double } from './push-admission.spec-helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
@@ -89,9 +91,11 @@ function fakeStore() {
 
 function pushFor(store: ReturnType<typeof fakeStore>) {
   const tokens = new NotificationDeviceTokensService(store.prisma);
-  const push = new NotificationPushService(new ConfigService({}), tokens, {
+  const admission = double(NotificationPushAdmission, {
     admit: jest.fn().mockResolvedValue(true),
-  } as never);
+  });
+  const config = new ConfigService({});
+  const push = new NotificationPushService(config, tokens, admission);
   push.fcmEnabled = true;
   return { push, tokens };
 }

@@ -1,4 +1,9 @@
 import { Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { QueueService } from '../queues/queue.service';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import { NotificationDeviceTokensService } from './notification-device-tokens.service';
+import { double } from './push-admission.spec-helper';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
@@ -77,15 +82,17 @@ function harness(admitted = false, configured = true) {
   const devices = {
     getDeviceTokens: jest.fn().mockResolvedValue(['test-token-1']),
   };
-  const channels = new CommunicationProviderAdmissionService(prisma as never);
+  const channels = new CommunicationProviderAdmissionService(
+    double(PrismaService, prisma),
+  );
   const grants = { isGranted: jest.fn().mockResolvedValue(true) };
   const providers = {
     assertAdmitted: jest.fn().mockResolvedValue('provider-1'),
   };
   const admission = new NotificationPushAdmission(
-    prisma as never,
+    double(PrismaService, prisma),
     channels,
-    providers as never,
+    double(ProviderDecisionsService, providers),
     grants,
   );
   const config = new ConfigService(
@@ -97,16 +104,20 @@ function harness(admitted = false, configured = true) {
         }
       : {},
   );
-  const push = new NotificationPushService(config, devices as never, admission);
+  const push = new NotificationPushService(
+    config,
+    double(NotificationDeviceTokensService, devices),
+    admission,
+  );
   push.onModuleInit();
   const queue = { sendSMS: jest.fn(), sendEmail: jest.fn() };
   const delivery = new NotificationDeliveryService(
-    prisma as never,
-    queue as never,
+    double(PrismaService, prisma),
+    double(QueueService, queue),
     push,
-    {
+    double(DependentProcessingGate, {
       check: jest.fn().mockResolvedValue({ run: true }),
-    } as never,
+    }),
   );
   return {
     push,
@@ -129,7 +140,7 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
   });
   afterEach(() => jest.restoreAllMocks());
 
-  // INV-VERIFY-024-CLASS: census every production source for push initiation,
+  // INV-VERIFY-024: census every production source for push initiation,
   // so adding a caller outside the shared delivery boundary changes this pin.
   it('all 1 of 1 production push callers route through NotificationDeliveryService', () => {
     function callers(directory: string): string[] {
@@ -257,9 +268,9 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
   it('a missing grant source uses the existing deny-all source', async () => {
     const { prisma, channels, providers } = harness(true);
     const admission = new NotificationPushAdmission(
-      prisma as never,
+      double(PrismaService, prisma),
       channels,
-      providers as never,
+      double(ProviderDecisionsService, providers),
     );
     await expect(admission.admit(note, 'project-1')).resolves.toBe(false);
     expect(providers.assertAdmitted).not.toHaveBeenCalled();
@@ -285,9 +296,9 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
       },
     };
     const admission = new NotificationPushAdmission(
-      prisma as never,
+      double(PrismaService, prisma),
       channels,
-      new ProviderDecisionsService(db as never),
+      new ProviderDecisionsService(double(PrismaService, db)),
       grants,
     );
     await expect(admission.admit(note, 'project-1')).resolves.toBe(false);
@@ -370,7 +381,7 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
   it('missing decision source denies even with a configured transport', async () => {
     const push = new NotificationPushService(
       new ConfigService({}),
-      {} as never,
+      double(NotificationDeviceTokensService, {}),
     );
     push.fcmEnabled = true;
     await expect(push.sendPushNotification(note)).resolves.toBe(

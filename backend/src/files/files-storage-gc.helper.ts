@@ -430,7 +430,9 @@ export async function purgeExpiredFileObjects(args: {
     // owner-gated migration to do a job that removing the row already does.
     // No relation in the schema points AT file_records (entity_type/entity_id
     // are soft references), so this orphans nothing.
-    await prisma.file_records.delete({ where: { id: row.id } });
+    await prisma.file_records.delete({
+      where: { id: row.id, tenant_id: row.tenant_id },
+    });
     purged++;
   }
 

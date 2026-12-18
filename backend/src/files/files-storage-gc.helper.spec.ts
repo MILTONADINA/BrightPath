@@ -267,7 +267,7 @@ describe('files-storage-gc.helper', () => {
     expect(
       (prisma as unknown as { file_records: { delete: jest.Mock } })
         .file_records.delete,
-    ).toHaveBeenCalledWith({ where: { id: 'f1' } });
+    ).toHaveBeenCalledWith({ where: { id: 'f1', tenant_id: 'tenant-1' } });
   });
 
   it('selects only rows past the cutoff, bounded and deterministically ordered', async () => {
@@ -363,6 +363,8 @@ describe('files-storage-gc.helper', () => {
 
     expect(remove).toHaveBeenCalledWith([PATH]);
     expect(res.purged).toBe(1);
-    expect(del).toHaveBeenCalledWith({ where: { id: 'f1' } });
+    expect(del).toHaveBeenCalledWith({
+      where: { id: 'f1', tenant_id: 'tenant-1' },
+    });
   });
 });

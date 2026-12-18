@@ -349,35 +349,52 @@ describe('TransportController', () => {
   });
 
   describe('null/empty user coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of [
+        ...Object.values(mockTransportService),
+        ...Object.values(mockPrisma).flatMap((model) =>
+          typeof model === 'function' ? [model] : Object.values(model),
+        ),
+      ]) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('createVehicle null user', async () => {
-      try {
-        await creation.createVehicle({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        creation.createVehicle({} as any, {} as any),
+      );
     });
     it('createVehicle empty user', async () => {
-      try {
-        await creation.createVehicle({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        creation.createVehicle({} as any, { user: {} } as any),
+      );
     });
     it('findAllVehicles null user', async () => {
-      try {
-        await controller.findAllVehicles({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllVehicles({} as any),
+      );
     });
     it('findVehicle null user', async () => {
-      try {
-        await controller.findVehicle('v1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findVehicle('v1', {} as any),
+      );
     });
     it('updateVehicle null user', async () => {
-      try {
-        await controller.updateVehicle('v1', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateVehicle('v1', {} as any, {} as any),
+      );
     });
     it('deleteVehicle null user', async () => {
-      try {
-        await controller.deleteVehicle('v1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteVehicle('v1', {} as any),
+      );
     });
   });
 });

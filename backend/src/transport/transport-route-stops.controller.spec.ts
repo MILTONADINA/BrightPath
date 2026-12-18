@@ -148,20 +148,32 @@ describe('TransportRouteStopsController', () => {
   });
 
   describe('null/empty user coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of Object.values(mockTransportService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('updateRouteStop null user', async () => {
-      try {
-        await controller.updateRouteStop('rs1', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateRouteStop('rs1', {} as any, {} as any),
+      );
     });
     it('deleteRouteStop null user', async () => {
-      try {
-        await controller.deleteRouteStop('rs1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteRouteStop('rs1', {} as any),
+      );
     });
     it('reorderStops null user', async () => {
-      try {
-        await controller.reorderStops('r1', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.reorderStops('r1', {} as any, {} as any),
+      );
     });
   });
 

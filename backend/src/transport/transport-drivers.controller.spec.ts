@@ -183,35 +183,47 @@ describe('TransportDriversController', () => {
   });
 
   describe('null/empty user coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of Object.values(mockTransportService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('createDriver null user', async () => {
-      try {
-        await controller.createDriver({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createDriver({} as any, {} as any),
+      );
     });
     it('createDriver empty user', async () => {
-      try {
-        await controller.createDriver({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createDriver({} as any, { user: {} } as any),
+      );
     });
     it('findAllDrivers null user', async () => {
-      try {
-        await controller.findAllDrivers({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllDrivers({} as any),
+      );
     });
     it('findDriver null user', async () => {
-      try {
-        await controller.findDriver('d1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findDriver('d1', {} as any),
+      );
     });
     it('updateDriver null user', async () => {
-      try {
-        await controller.updateDriver('d1', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateDriver('d1', {} as any, {} as any),
+      );
     });
     it('deleteDriver null user', async () => {
-      try {
-        await controller.deleteDriver('d1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteDriver('d1', {} as any),
+      );
     });
   });
 });

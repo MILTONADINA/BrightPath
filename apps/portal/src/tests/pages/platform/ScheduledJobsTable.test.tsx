@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -54,9 +54,27 @@ const sampleJobs = [
 ];
 
 describe('ScheduledJobsTable', () => {
-  it('renders ScheduledJobsTable without crashing', () => {
-    const { container } = wrap(<ScheduledJobsTable jobs={undefined as any} onToggle={undefined as any} getCategoryColor={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders a job row (cron, unset next/last run, status) and toggles it by id', () => {
+    const onToggle = vi.fn();
+    const getCategoryColor = vi.fn(() => 'secondary' as const);
+    const { getByText, getByRole, getAllByTestId } = wrap(
+      <ScheduledJobsTable
+        jobs={[{ ...sampleJobs[0], is_enabled: false, last_status: undefined, next_run: null, last_run: null }]}
+        onToggle={onToggle}
+        getCategoryColor={getCategoryColor}
+      />
+    );
+    expect(getByText('Background Jobs')).toBeTruthy();
+    expect(getAllByTestId('tablerow')).toHaveLength(2);
+    expect(getByText('Automated database backup')).toBeTruthy();
+    expect(getByText('0 2 * * *')).toBeTruthy();
+    expect(getByText('—')).toBeTruthy();
+    expect(getByText('Never')).toBeTruthy();
+    expect(getByText('pending')).toBeTruthy();
+    expect(getByText('sync')).toBeTruthy();
+    expect(getCategoryColor).toHaveBeenCalledWith('sync');
+    fireEvent.click(getByRole('button', { name: 'Enable Daily Backup' }));
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('j1');
   });
 
   it('does not expose a "Run Now" action that fabricates job execution', () => {

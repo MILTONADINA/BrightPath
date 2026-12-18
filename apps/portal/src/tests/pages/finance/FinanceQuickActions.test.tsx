@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,8 +33,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinanceQuickActions', () => {
-  it('renders FinanceQuickActions without crashing', () => {
-    const { container } = wrap(<FinanceQuickActions onNavigate={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the Quick Actions card with four shortcuts', () => {
+    const { getByText, getAllByTestId } = wrap(<FinanceQuickActions onNavigate={vi.fn()} />);
+    expect(getByText('Quick Actions')).toBeTruthy();
+    expect(getAllByTestId('button').map((b) => b.textContent)).toEqual([
+      'Create Invoice', 'Record Payment', 'Fee Structure Setup', 'Download Report',
+    ]);
+  });
+
+  it.each([
+    ['Create Invoice', '/finance/invoices?action=create'],
+    ['Record Payment', '/finance/payments?action=record'],
+    ['Fee Structure Setup', '/finance/fee-profiles'],
+    ['Download Report', '/finance/reports'],
+  ])('%s navigates to %s', (label, path) => {
+    const onNavigate = vi.fn();
+    const { getByText } = wrap(<FinanceQuickActions onNavigate={onNavigate} />);
+    fireEvent.click(getByText(label));
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(path);
   });
 });

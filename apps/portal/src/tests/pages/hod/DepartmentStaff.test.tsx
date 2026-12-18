@@ -13,16 +13,24 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const dept = vi.hoisted(() => ({
+  department: null as { id: string; name: string } | null,
+  refetch: vi.fn(),
+  fetchDepartmentStaff: vi.fn(),
+}));
+
 vi.mock('@/hooks/useHODDepartment', () => ({
-  useHODDepartment: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useHODDepartment: () => ({ data: dept.department, isLoading: false, error: null, refetch: dept.refetch })
 }));
 
 vi.mock('@/lib/api/hod', () => ({
-  fetchDepartmentStaffMembers: vi.fn()
+  fetchDepartmentStaff: dept.fetchDepartmentStaff
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ title, description }: { title: string; description?: string }) => (
+    <div data-testid="pageheader"><h1>{title}</h1>{description ? <p>{description}</p> : null}</div>
+  )
 }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
@@ -59,8 +67,34 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentStaff', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentStaff />);
-    expect(container).toBeTruthy();
+  it('tells an HOD with no department that none is assigned and requests no staff', () => {
+    dept.department = null;
+    dept.fetchDepartmentStaff.mockReset();
+    const { getByText, getByRole } = wrap(<DepartmentStaff />);
+    expect(getByRole('heading', { name: 'Department Staff' })).toBeTruthy();
+    expect(getByText('No department assigned')).toBeTruthy();
+    expect(dept.fetchDepartmentStaff).not.toHaveBeenCalled();
+  });
+
+  it('loads the department\'s staff by department id and shows each member with number and email', async () => {
+    dept.department = { id: 'd1', name: 'Science' };
+    dept.fetchDepartmentStaff.mockReset().mockResolvedValue([
+      { id: 'st1', user_id: 'u9', staff_number: 'EMP-7', profiles: { full_name: 'Jane Doe', email: 'jane@school.test' } },
+    ]);
+    const { findByText, getByText, getByRole, getByTestId } = wrap(<DepartmentStaff />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
+    expect(await findByText('Jane Doe')).toBeTruthy();
+    expect(dept.fetchDepartmentStaff).toHaveBeenCalledExactlyOnceWith('d1');
+    expect(getByRole('heading', { name: 'Science Staff' })).toBeTruthy();
+    expect(getByText('1 staff members in this department')).toBeTruthy();
+    expect(getByText('EMP-7')).toBeTruthy();
+    expect(getByText('jane@school.test')).toBeTruthy();
+  });
+
+  it('shows the no-staff message for a department with no members', async () => {
+    dept.department = { id: 'd2', name: 'Arts' };
+    dept.fetchDepartmentStaff.mockReset().mockResolvedValue([]);
+    const { findByText } = wrap(<DepartmentStaff />);
+    expect(await findByText('No staff members assigned to this department yet')).toBeTruthy();
   });
 });

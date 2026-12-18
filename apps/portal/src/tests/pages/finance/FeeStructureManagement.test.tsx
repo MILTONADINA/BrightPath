@@ -73,9 +73,13 @@ describe('FeeStructureManagement', () => {
     expect(queryByText('Add Fee')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeeStructureManagement />);
-    expect(container).toBeTruthy();
+  it('shows the empty fee-items state, a zero count and the Add Fee opener when no structures exist', () => {
+    wrap(<FeeStructureManagement />);
+    expect(screen.getByText('No fee items configured')).toBeTruthy();
+    expect(screen.getByText('0 fee items configured')).toBeTruthy();
+    expect(screen.getAllByText('Add Fee')).not.toHaveLength(0);
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+    expect(mockFeeMutateAsync).not.toHaveBeenCalled();
   });
 
   it('wires the create action to the real useCreateFeeStructure mutation', () => {

@@ -43,10 +43,14 @@ const wrap = (ui: React.ReactElement) => render(
 describe('AttendanceSessionsList', () => {
   const emptyPage = { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } };
 
-  it('renders AttendanceSessionsList without crashing', () => {
+  it('shows five loading skeletons, requests the first page of 20, then the empty state', async () => {
+    fetchAttendanceSessions.mockReset();
     fetchAttendanceSessions.mockResolvedValue(emptyPage);
-    const { container } = wrap(<AttendanceSessionsList />);
-    expect(container).toBeTruthy();
+    wrap(<AttendanceSessionsList />);
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(5);
+    expect(await screen.findByText('No attendance sessions found')).toBeInTheDocument();
+    expect(fetchAttendanceSessions).toHaveBeenCalledExactlyOnceWith(20, undefined);
+    expect(screen.queryByTestId('skeleton')).toBeNull();
   });
 
   it('uses only fields the session response actually supplies', async () => {

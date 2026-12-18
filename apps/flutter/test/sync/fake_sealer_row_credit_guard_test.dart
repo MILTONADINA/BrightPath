@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under test and asserts no requirement-row title is credited after a successful FakeSealer seal.
 // Guard: no test title credits a requirement row while its test reaches a
 // successful `FakeSealer` seal.
 //
@@ -17,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_sealer_credit_scan.dart';
 
-Map<String, String> _testTree() => {
+Map<String, String> collectTestSourceFiles() => {
       for (final file in Directory('test').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart'))
           file.path: file.readAsStringSync(),
@@ -40,7 +41,7 @@ $body
 const _syntheticPath = 'test/sync/synthetic_test.dart';
 
 void main() {
-  final tree = _testTree();
+  final tree = collectTestSourceFiles();
 
   test('no crediting row-proof title reaches a successful FakeSealer seal', () {
     final found = [

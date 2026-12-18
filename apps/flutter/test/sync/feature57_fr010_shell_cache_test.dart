@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts the only SharedPreferences writers are the two reviewed public shell entries.
 // Native evidence for feature 57 FR-010 (BP-OFFLINE-STORAGE-ARCHITECTURE-001):
 // "plus a public shell cache only ... MUST NEVER return a generic
 // authenticated response from cache".
@@ -103,7 +104,8 @@ void main() {
     () async {
       // Inventory: every SharedPreferences write in lib/ is reviewed.
       final writers = <String>{};
-      for (final entity in Directory('lib').listSync(recursive: true)) {
+      final productionSources = Directory('lib').listSync(recursive: true);
+      for (final entity in productionSources) {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         final source = entity.readAsStringSync();
         if (!source.contains('shared_preferences')) continue;

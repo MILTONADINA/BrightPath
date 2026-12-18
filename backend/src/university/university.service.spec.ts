@@ -1885,6 +1885,75 @@ describe('UniversityService', () => {
       expect(result.chair).toEqual({ first_name: '', last_name: '' });
     });
   });
+
+  // =========================================================================
+  // updateDepartment — description and is_active spreads reach the write
+  // (restores the behaviour removed in 53f854bb3 with real assertions)
+  // =========================================================================
+  describe('updateDepartment — description and is_active branches', () => {
+    const existing = {
+      id: ID,
+      tenant_id: TENANT,
+      code: 'CS',
+      faculties: { organization_id: 'org-1' },
+    };
+    const updatedRow = {
+      id: ID,
+      name: 'CS',
+      code: 'CS',
+      description: null,
+      faculty_id: 'f1',
+      chair_id: null,
+      is_active: false,
+      created_at: new Date(),
+      updated_at: new Date(),
+      faculties: { faculty_name: 'Eng' },
+      users_academic_departments_chair_idTousers: null,
+    };
+    const writtenData = (): Record<string, unknown> => {
+      const calls = mockPrismaService.academic_departments.update.mock.calls;
+      expect(calls).toHaveLength(1);
+      return (calls[0][0] as { data: Record<string, unknown> }).data;
+    };
+
+    beforeEach(() => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.academic_departments.update.mockResolvedValue(
+        updatedRow,
+      );
+    });
+
+    it('writes description null for a blank description and writes is_active false', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '   ',
+        is_active: false,
+      });
+
+      const data = writtenData();
+      expect(data).toHaveProperty('description', null);
+      expect(data).toHaveProperty('is_active', false);
+    });
+
+    it('writes the trimmed description when it is non-blank', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '  Updated desc  ',
+      });
+
+      const data = writtenData();
+      expect(data).toHaveProperty('description', 'Updated desc');
+      expect(data).not.toHaveProperty('is_active');
+    });
+
+    it('leaves description and is_active out of the write when they are absent', async () => {
+      await service.updateDepartment(CONTEXT, ID, { name: 'CS' });
+
+      const data = writtenData();
+      expect(data).not.toHaveProperty('description');
+      expect(data).not.toHaveProperty('is_active');
+    });
+  });
 });
 
 // Spec: features/feature-62-institution-model.md FR-015 (BP-BLUEPRINT-0502-001),

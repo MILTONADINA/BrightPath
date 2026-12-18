@@ -1,6 +1,8 @@
 # Owner receipt: three first-school register cells (BP-GLOBAL-AC-005 / -006)
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED.
 Signer (if signed): Milton Adina (accountable owner, OWNER-DOC-001), only through
 `python3 scripts/sign-owner-receipt.py OWNER-CELLS-1218 ACCEPT|REJECT` in the
 owner's own terminal. Drafted 2026-12-18 by a cloud worker session; no agent

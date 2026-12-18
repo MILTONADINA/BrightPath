@@ -17,10 +17,12 @@
 // could break silently (a dependency earlier in the same batch, a merely
 // pending dependency, a dependency that is no longer loadable).
 //
-// The titles carry NOT_PROVEN (see _notProven): the production at-rest
-// sealer is not approved, and the server-issued effect set itself is server
-// authority (backend-proven under the same row). Natively the proof is that the client never mints an
-// effect or request identity, never resends a committed item and never turns
+// Every title carries a literal NOT_PROVEN: the harness seals intents with
+// FakeSealer because production uses RefusingIntentSealer until the at-rest
+// key decision is approved (feature57_native_custody_prerequisite_test.dart),
+// and the server-issued effect set itself is server authority
+// (backend-proven under the same row). Natively the proof is that the client
+// never mints an effect or request identity, never resends a committed item and never turns
 // an indeterminate item into success without the authenticated status read.
 //
 // Real code under test: core/offline/intent/* (author, store, dispatcher,
@@ -44,13 +46,6 @@ import '../core/offline/intent/intent_test_support.dart';
 
 const _req = 'BP-OFFLINE-SEND-001';
 const _hour = 3600000;
-
-/// Why these titles do not credit the row yet. The harness seals intents
-/// with FakeSealer because production uses RefusingIntentSealer until the
-/// at-rest key decision is approved (feature57_native_custody_prerequisite
-/// _test.dart); the server-issued effect set is backend authority.
-const _notProven =
-    'NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority)';
 
 Future<IntentState> _state(Harness h, String id) async =>
     (await h.store.states(partitionA, [id]))[id]!;
@@ -116,7 +111,7 @@ IntentDispatcher _dioDispatcher(Harness h, _Backend backend) =>
 
 void main() {
   test(
-    '$_req FR-011 $_notProven: a crash before any send leaves the authored intent queued; '
+    '$_req FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority): a crash before any send leaves the authored intent queued; '
     'the next process sends that same intent once under its bound key',
     () async {
       final file = tempDbFile();
@@ -143,7 +138,7 @@ void main() {
   );
 
   test(
-    '$_req FR-011 $_notProven: a lost response over the production Dio transport is '
+    '$_req FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority): a lost response over the production Dio transport is '
     'INDETERMINATE, resolved by authenticated status, and the resend after '
     'status NOT_FOUND is the same intent with no client request id',
     () async {
@@ -199,7 +194,7 @@ void main() {
   );
 
   test(
-    '$_req FR-011 $_notProven: an authorization change per item or for the whole batch '
+    '$_req FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority): an authorization change per item or for the whole batch '
     'keeps the intent as attention, never success, never resent, and holds '
     'its dependent',
     () async {
@@ -237,6 +232,17 @@ void main() {
       expect(heldChild.state, IntentState.pending);
       expect(heldChild.lastCode, intentDependencyBlockedCode);
       expect(await h.rowCount(), 2);
+      // The hold is recorded once: later drains do not rewrite the held row.
+      Future<int> childUpdatedAt() async => (await (h.db.select(
+            h.db.offlineIntents,
+          )..where((t) => t.intentId.equals(child.intentId)))
+                  .getSingle())
+              .updatedAt;
+      final heldAt = await childUpdatedAt();
+      h.now += 24 * _hour;
+      await h.dispatcher.drain();
+      expect(await childUpdatedAt(), heldAt);
+      expect(transport.sentBatches, hasLength(1));
 
       // Whole batch: a 403 from the guard over the production Dio transport.
       final h2 = Harness();
@@ -256,7 +262,7 @@ void main() {
   );
 
   test(
-    '$_req FR-011 $_notProven: an indeterminate partial batch never becomes success: the '
+    '$_req FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority): an indeterminate partial batch never becomes success: the '
     'committed item is never resent, the indeterminate one is resolved only '
     'by status and stays the same intent',
     () async {
@@ -305,7 +311,7 @@ void main() {
   );
 
   test(
-    '$_req FR-011 $_notProven: dependency order: a dependency earlier in the same batch '
+    '$_req FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, so the harness fakes the sealer as well as HTTP and clock; server-issued effect set is backend authority): dependency order: a dependency earlier in the same batch '
     'travels with its dependent; a merely pending dependency holds without '
     'attention; a dependency that is no longer loadable blocks',
     () async {
@@ -349,6 +355,32 @@ void main() {
       );
       expect((await _load(p, dependent.intentId)).lastCode, isNull);
       expect(await _state(p, dependent.intentId), IntentState.committed);
+
+      // A dependent held by its dependency still occupies its record: a
+      // later edit of the same record never overtakes it.
+      final q = Harness(transport: FakeTransport());
+      addTearDown(q.db.close);
+      q.transport.onBatch =
+          (intents) => FakeTransport.replyAll(intents, IntentState.pending);
+      final slowParent = await q.attendance(recordId: recordB);
+      await q.dispatcher.drain();
+      final heldEdit = await q.attendance(
+        dependencies: [slowParent.intentId],
+      );
+      final laterEdit = await q.attendance(status: 'absent');
+      final recordPlan = planIntentDispatch(
+        (await q.store.load(partitionA)).intents,
+        now: q.now,
+        admitted: (_) => true,
+      );
+      expect(
+        recordPlan.send.map((i) => i.intentId),
+        isNot(contains(laterEdit.intentId)),
+      );
+      expect(
+        recordPlan.send.map((i) => i.intentId),
+        isNot(contains(heldEdit.intentId)),
+      );
 
       // A dependency missing from the loaded set (for example locked after a
       // custody change) blocks the dependent; it is kept, not sent.

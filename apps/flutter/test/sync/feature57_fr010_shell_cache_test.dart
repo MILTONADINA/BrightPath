@@ -37,8 +37,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/fake_secure_storage.dart';
 
 const _req = 'BP-OFFLINE-STORAGE-ARCHITECTURE-001';
-const _notProven =
-    'NOT_PROVEN (committed-intent clause runs on the intent store whose production at-rest sealer is pending the native custody ADR)';
 
 /// The reviewed public shell entries: file -> why it is public.
 const _reviewedPreferenceWriters = {
@@ -83,7 +81,7 @@ final class _CountingServer implements HttpClientAdapter {
 
 void main() {
   test(
-    '$_req FR-010 $_notProven: the production ApiClient serves no response '
+    '$_req FR-010 NOT_PROVEN (committed-intent clause runs on the intent store whose production at-rest sealer is pending the native custody ADR): the production ApiClient serves no response '
     'from a cache, even one the server marks cacheable',
     () async {
       final client = ApiClient(storage: FakeSecureStorage());
@@ -100,7 +98,7 @@ void main() {
   );
 
   test(
-    '$_req FR-010 $_notProven: the preference store holds only the reviewed '
+    '$_req FR-010 NOT_PROVEN (committed-intent clause runs on the intent store whose production at-rest sealer is pending the native custody ADR): the preference store holds only the reviewed '
     'public shell entries and no credential or business record',
     () async {
       // Inventory: every SharedPreferences write in lib/ is reviewed.

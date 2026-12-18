@@ -11,7 +11,12 @@
 # database. Synthetic tokens only: every synthetic refresh token starts with
 # "bpdevrt"; access tokens are JWT-shaped. The scans print counts and paths,
 # never values. No request leaves the simulator (the provider and backend are
-# in-process fakes); every configured origin is the local staging name.
+# in-process fakes); every configured origin is the local staging origin.
+#
+# BP_STAGING_ORIGIN (required, no default): the local staging origin the build
+# defines point at, as scheme://host:port with no path, for example
+# BP_STAGING_ORIGIN=https://<staging-host>:<port>. The runner refuses to start
+# without it; a hard-coded host went stale when a staging stack was retired.
 #
 # A Simulator is not a phone: no Secure Enclave, no hardware-backed Keychain,
 # no passcode, no locked-device data protection. Every result of this runner
@@ -25,6 +30,11 @@ EV="${2:?evidence dir}"
 WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"
 BUNDLE="school.brightpath.brightpath"
 APP_PROCESS="Runner"
+if [ -z "${BP_STAGING_ORIGIN:-}" ]; then
+  echo "adr012_ios_sim_tier: BP_STAGING_ORIGIN is not set; export the local staging origin (scheme://host:port). There is no default host." >&2
+  exit 2
+fi
+ORIGIN="${BP_STAGING_ORIGIN%/}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$EV"
 SUMMARY="$EV/SUMMARY.txt"
@@ -46,9 +56,9 @@ phase() {
   (cd "$HERE" && FLUTTER_SUPPRESS_ANALYTICS=true flutter test \
     integration_test/adr012_device_custody_test.dart -d "$UDID" --no-uninstall \
     --dart-define=BP_ADR012_PHASE="$name" \
-    --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
+    --dart-define=SUPABASE_URL="$ORIGIN" \
     --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1) >"$log" 2>&1
+    --dart-define=API_BASE_URL="$ORIGIN/api/v1") >"$log" 2>&1
   rc=$?
   note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^.*ADR012-DEVICE/  ADR012-DEVICE/' | tee -a "$SUMMARY"
@@ -66,15 +76,15 @@ kill_app() {
 # inside that window with `simctl terminate`. Only the recorded flutter PID
 # started here is ever waited on or stopped.
 phase_host_kill() {
-  local name="$1" log="$EV/phase-$1.log" rc fpid i killed=no
+  local name="$1" log="$EV/phase-$1.log" rc fpid killed=no
   (cd "$HERE" && exec env FLUTTER_SUPPRESS_ANALYTICS=true flutter test \
     integration_test/adr012_device_custody_test.dart -d "$UDID" --no-uninstall \
     --dart-define=BP_ADR012_PHASE="$name" \
-    --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
+    --dart-define=SUPABASE_URL="$ORIGIN" \
     --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1) >"$log" 2>&1 &
+    --dart-define=API_BASE_URL="$ORIGIN/api/v1") >"$log" 2>&1 &
   fpid=$!
-  for i in $(seq 1 600); do
+  for _ in $(seq 1 600); do
     if grep -q 'host kill before persist' "$log" 2>/dev/null; then
       "${SIMCTL[@]}" terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 && killed=yes
       break
@@ -83,7 +93,7 @@ phase_host_kill() {
     sleep 1
   done
   note "host: simctl terminate $BUNDLE inside the rotate-persist window: $killed"
-  for i in $(seq 1 120); do kill -0 "$fpid" 2>/dev/null || break; sleep 1; done
+  for _ in $(seq 1 120); do kill -0 "$fpid" 2>/dev/null || break; sleep 1; done
   if kill -0 "$fpid" 2>/dev/null; then
     kill "$fpid"; note "host: flutter test (pid $fpid, started here) did not exit 120 s after the kill; stopped"
   fi

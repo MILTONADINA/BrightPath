@@ -7,13 +7,14 @@ type Filters = { action?: string; entity_type?: string };
 const hook = vi.hoisted(() => ({
   logs: [] as AuditLog[] | undefined,
   isLoading: false,
+  error: null as Error | null,
   calls: [] as Filters[],
 }));
 
 vi.mock('@/hooks/useAuditLogs', () => ({
   useAuditLogs: (filters: Filters) => {
     hook.calls.push(filters);
-    return { logs: hook.logs, isLoading: hook.isLoading, error: null };
+    return { logs: hook.logs, isLoading: hook.isLoading, error: hook.error };
   },
 }));
 
@@ -24,6 +25,7 @@ const created_at = new Date().toISOString();
 beforeEach(() => {
   hook.logs = [];
   hook.isLoading = false;
+  hook.error = null;
   hook.calls = [];
 });
 
@@ -64,5 +66,17 @@ describe('AuditLogViewer', () => {
     fireEvent.mouseDown(entityFilter);
     fireEvent.click(await screen.findByRole('option', { name: 'Invoice' }));
     await waitFor(() => expect(hook.calls[hook.calls.length - 1]).toEqual({ action: 'delete', entity_type: 'invoice' }));
+  });
+
+  it('shows the error state, not an empty list, when the audit-log read fails', () => {
+    hook.error = new Error('audit read failed');
+    render(<AuditLogViewer />);
+    expect(screen.getByText('Audit logs unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No audit logs match these filters')).toBeNull();
+  });
+
+  it('says no logs match when the read returns none', () => {
+    render(<AuditLogViewer />);
+    expect(screen.getByText('No audit logs match these filters')).toBeInTheDocument();
   });
 });

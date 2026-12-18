@@ -69,7 +69,11 @@ const COMPILED_BINDINGS = 3239;
 // refuse the cohort route.
 // First-school activation types two existing compiled bindings (platform.tenant.activation_offers_read,
 // platform.tenant.subscription_activate): 148 -> 150, compiled total unchanged (measured 2026-12-17).
-const TYPED_CATALOGUE_BINDINGS = 150;
+// Draft #872 rebuild lists twelve capability-guarded bindings (grade save,
+// decide, publish; enrolment prerequisite authorize and policy draft, publish;
+// attendance policy list, current; configured-session list, read, roster,
+// commit read): 150 -> 162, compiled total unchanged. Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 162;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

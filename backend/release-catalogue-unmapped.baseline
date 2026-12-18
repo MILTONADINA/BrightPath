@@ -323,14 +323,8 @@ GET /api/v1/assignments/parent/:studentId/children
 GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
-GET /api/v1/attendance/configured-sessions
-GET /api/v1/attendance/configured-sessions/:id
-GET /api/v1/attendance/configured-sessions/:id/commit
-GET /api/v1/attendance/configured-sessions/:id/roster
 GET /api/v1/attendance/exports/:id
 GET /api/v1/attendance/markable-classes
-GET /api/v1/attendance/policies
-GET /api/v1/attendance/policies/current
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -1658,9 +1652,7 @@ PATCH /api/v1/users/me/consents
 PATCH /api/v1/users/me/profile
 POST /api/v1/academic-publication/attendance/sessions/:sessionId/bulk-mark
 POST /api/v1/academic-publication/grades/:versionId/appeals
-POST /api/v1/academic-publication/grades/:versionId/decision
 POST /api/v1/academic-publication/grades/:versionId/moderation
-POST /api/v1/academic-publication/grades/:versionId/publication
 POST /api/v1/academic-publication/grades/appeals/:appealId/resolution
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview
@@ -2086,9 +2078,6 @@ POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede
 POST /api/v1/enrollments/bulk
 POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote
-POST /api/v1/enrolment-prerequisite-policies
-POST /api/v1/enrolment-prerequisite-policies/:id/publish
-POST /api/v1/enrolment-prerequisites
 POST /api/v1/entitlements/denial
 POST /api/v1/entitlements/quota/increment
 POST /api/v1/entitlements/subscription
@@ -3038,7 +3027,6 @@ POST /api/v1/users/me/password-changed
 POST /api/v1/users/notification-preferences
 POST /api/v1/workflow-contract/admissions
 POST /api/v1/workflow-contract/admissions/entries
-PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId
 PUT /api/v1/activities/events/:eventId
 PUT /api/v1/alumni/:id/free-text/achievements
 PUT /api/v1/alumni/:id/free-text/biography

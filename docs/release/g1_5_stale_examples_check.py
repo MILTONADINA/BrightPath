@@ -6,10 +6,11 @@ docs must sit within 15 lines below a `SUPERSEDED (preflight G1.5` marker.
 Files under audit/architecture/product/release are excluded (history, bound or
 canonical sources; see docs/release/G1_5_SUPERSEDED_EXAMPLES.md).
 Outside docs/ the agent, app, backend, native and package Markdown (AGENTS.md,
-CLAUDE.md, .claude/agents, apps/**, backend/**, ...) is scanned too; vendored,
-generated and nested-worktree folders (PRUNE) are not.
+CLAUDE.md, .claude/agents, apps/**, backend/**, ...) is scanned too; in a git work
+tree only tracked and untracked non-ignored files count, and vendored, generated
+and nested-worktree folders (PRUNE) never do.
 """
-import os, pathlib, re, sys
+import os, pathlib, re, subprocess, sys
 
 PAT = re.compile(r"supabase\.(from|rpc|channel|storage|functions\.invoke)\(|tenant_id from header"
                  r"|RolesGuard \+ @Roles|hooks \+ `@/lib/api`|\.from\(\"students\"\)")
@@ -22,11 +23,19 @@ PRUNE = {".git", "node_modules", "worktrees", ".dart_tool", "build", "dist",
 
 
 def markdown_files():
-    found = []
-    for top, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if d not in PRUNE]
-        found += [pathlib.Path(top, f) for f in files if f.endswith(".md")]
-    return sorted(pathlib.Path(os.path.relpath(p)) for p in found)
+    """Inside a git work tree: tracked plus untracked, non-ignored files, so local
+    tool clones, caches and other ignored copies never decide the result.
+    Elsewhere (a bare fixture tree): a walk that skips PRUNE folders."""
+    git = subprocess.run(["git", "ls-files", "-z", "-co", "--exclude-standard", "--", "*.md"],
+                         capture_output=True)
+    if git.returncode == 0:
+        found = [pathlib.Path(n) for n in git.stdout.decode("utf-8").split("\0") if n]
+    else:
+        found = []
+        for top, dirs, files in os.walk("."):
+            dirs[:] = [d for d in dirs if d not in PRUNE]
+            found += [pathlib.Path(os.path.relpath(pathlib.Path(top, f))) for f in files if f.endswith(".md")]
+    return sorted(p for p in found if not PRUNE.intersection(p.parts) and p.is_file())
 
 
 for p in markdown_files():

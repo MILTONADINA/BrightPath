@@ -109,3 +109,23 @@ test('vendored and nested-worktree Markdown is not scanned', (t) => {
   assert.equal(out.status, 0, out.stdout);
   assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 0');
 });
+
+test('inside a git work tree, ignored Markdown (tool clones, caches) does not decide the result', (t) => {
+  const dir = docsTree(t, {
+    '.gitignore': 'tool-clones/\n',
+    'tool-clones/vendor/README.md': ['# Vendored', STALE, ''].join('\n'),
+    'notes/tracked.md': ['# Notes', 'nothing stale here', ''].join('\n'),
+  });
+  const git = (...args) => spawnSync('git', args, { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(git('init', '-q').status, 0);
+  assert.equal(git('add', '.gitignore', 'notes/tracked.md').status, 0);
+  const clean = run(dir);
+  assert.equal(clean.status, 0, clean.stdout);
+  assert.equal(lastLine(clean.stdout), 'G1.5 unmarked stale examples: 0');
+  // An untracked, non-ignored file still counts.
+  writeFileSync(join(dir, 'notes/new.md'), ['# New', STALE, ''].join('\n'));
+  const dirty = run(dir);
+  assert.equal(dirty.status, 1, dirty.stdout);
+  assert.match(dirty.stdout, /^notes\/new\.md:2: /m);
+  assert.equal(lastLine(dirty.stdout), 'G1.5 unmarked stale examples: 1');
+});

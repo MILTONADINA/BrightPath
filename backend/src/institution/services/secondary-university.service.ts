@@ -166,7 +166,7 @@ export class SecondaryUniversityService {
     // Mass-assignment guard: parent/student-only callers may edit notes but NOT
     // the admissions decision `status` (only staff/counselors author it).
     return this.prisma.university_applications.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: decisionUpdatePatch(roles, data),
     });
   }

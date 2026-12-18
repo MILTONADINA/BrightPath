@@ -9,7 +9,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { FilesStorageService } from '../files/files-storage.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { PROMOTED_BUCKET } from '../files/file-object-store.port';
-import { ContentType } from './dto/create-message.dto';
+import { ContentType, CreateMessageDto } from './dto/create-message.dto';
 
 describe('MessagesSendService', () => {
   let service: MessagesSendService;
@@ -288,9 +288,13 @@ describe('MessagesSendService', () => {
         { id: 'conv-1', tenant_id: 'tenant-foreign', last_message_at: null },
       ]);
       mockPrismaService.conversations.update.mockImplementation(store.update);
+      const typedDto: CreateMessageDto = {
+        ...dto,
+        contentType: ContentType.TEXT,
+      };
 
       await expect(
-        service.sendMessage(dto as any, senderId, tenantId),
+        service.sendMessage(typedDto, senderId, tenantId),
       ).rejects.toMatchObject({ code: 'P2025' });
       expect(mockPrismaService.conversations.update).toHaveBeenCalledWith(
         expect.objectContaining({

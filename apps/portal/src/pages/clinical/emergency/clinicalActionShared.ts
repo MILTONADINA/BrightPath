@@ -16,6 +16,7 @@
  */
 import { useCallback, useState } from 'react';
 import { backendApi } from '@/lib/api/backendApi';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 /** Codes meaning the active release profile does not admit the operation. */
 export const RELEASE_UNAVAILABLE_CODES: readonly string[] = [
@@ -109,7 +110,8 @@ export function classifyClinicalError(
     case 'TOO_MANY_REQUESTS':
       return { kind: 'rate_limited', code };
     default:
-      return { kind: 'failed', code };
+      // INV-VERIFY-191: a 408 or a 5xx with an unregistered code may have landed.
+      return { kind: isSaveOutcomeUnknown(error) ? 'not_confirmed' : 'failed', code };
   }
 }
 

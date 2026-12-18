@@ -475,7 +475,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/clinical/emergency/clinicalActionShared.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/clinical/g52-emergency-action-receipt.test.tsx"
+      ]
     },
     "pages/communication/dispatch/DispatchComposer.tsx": {
       "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."

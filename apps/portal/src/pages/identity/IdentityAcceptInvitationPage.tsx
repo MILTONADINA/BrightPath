@@ -8,12 +8,10 @@
  *
  * OWNER-INVITE-001 Option A: the emailed link is the ACCOUNT_SETUP ceremony
  * link and carries `purpose=setup`. The invitee types the address the mail was
- * sent to and their password; the page then runs the BFF setup ceremony
- * (GET-less POST /auth/web-session/setup/complete, which creates the invited
- * subject server-side when none exists), signs in through the BFF, accepts the
- * invitation and refreshes the session's roles so the invitee lands on the
- * invited role's home. A link without the setup purpose keeps the accept-only
- * path for an invitee who already holds a session.
+ * sent to and their password; the page runs the BFF setup ceremony (which for
+ * a new subject creates it, consumes the invitation and grants: INV-AUTHZ-170),
+ * signs in fresh and refreshes roles; only an existing tenantless account still
+ * accepts (requiresInvitationAccept). Without the setup purpose: accept-only.
  */
 import { useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -40,6 +38,7 @@ import { ceremonyFailureCopy } from "@/lib/web-session/bff-ceremonies-client";
 import {
   completeInvitationSetup,
   isInvitationSetupFragment,
+  requiresInvitationAccept,
 } from "@/lib/web-session/invitation-setup-client";
 import {
   AcceptInvitationView,
@@ -100,7 +99,7 @@ export default function IdentityAcceptInvitationPage() {
     },
   });
 
-  /** Setup link: ceremony, sign-in, acceptance, refreshed roles, dashboard. */
+  /** Setup link: ceremony (which grants), fresh sign-in, refreshed roles, dashboard. */
   const submitSetup = async (event: FormEvent) => {
     event.preventDefault();
     if (!online || state === "submitting") return;
@@ -155,11 +154,12 @@ export default function IdentityAcceptInvitationPage() {
       );
       return;
     }
+    const next = requiresInvitationAccept(principal) ? acceptAndRebind : finish;
     if (principal.mfaRequired) {
-      setMfaResume(() => () => void acceptAndRebind());
+      setMfaResume(() => () => void next());
       return;
     }
-    await acceptAndRebind();
+    await next();
   };
 
   /** Redeem, then sign in again: the session was minted before the tenant was

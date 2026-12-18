@@ -58,3 +58,18 @@ export function isInvitationSetupFragment(hash: string): boolean {
   const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
   return params.get("purpose") === "setup";
 }
+
+/**
+ * INV-AUTHZ-170: what the invitee still owes after a successful setup and a
+ * fresh BFF sign-in. For a subject setup created, setup/complete already
+ * consumed the invitation, bound the profile's tenant and wrote the grant in
+ * one transaction (backend first-school-invitation-setup.helper.ts), so the
+ * fresh session is tenant-bound and a later invitations/accept is a replay
+ * the server refuses (409). Only an account that already existed is answered
+ * with the same opaque 200 while the invitation stays pending; when that
+ * account has no tenant yet, the server-derived tenantId is null and the
+ * acceptance is still owed. Nothing else in the answer distinguishes the two.
+ */
+export function requiresInvitationAccept(principal: { tenantId: string | null }): boolean {
+  return principal.tenantId === null;
+}

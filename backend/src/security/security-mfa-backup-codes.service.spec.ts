@@ -98,10 +98,6 @@ describe('SecurityMfaBackupCodesService', () => {
     service = moduleRef.get(SecurityMfaBackupCodesService);
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ===== regenerate (persist-on-enable) =====
   describe('regenerate', () => {
     it('invalidates existing codes then persists 10 fresh hashed codes', async () => {

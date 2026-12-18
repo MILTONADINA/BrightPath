@@ -1311,12 +1311,6 @@ describe('SecurityService', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
-    });
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('logSecurityEvent — branch edge cases', async () => {

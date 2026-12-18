@@ -121,10 +121,6 @@ describe('SecurityController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== SESSIONS ==========
 
   describe('getMySessionDetails', () => {

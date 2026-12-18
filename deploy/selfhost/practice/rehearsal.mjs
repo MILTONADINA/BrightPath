@@ -5,7 +5,7 @@ import { request as httpsRequest } from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
 import { practiceFromZero } from './from-zero.mjs';
-import { step14Evidence } from './first-school-smoke.mjs';
+import { step14Evidence } from './step14-evidence.mjs';
 
 const project = 'bp-job-p-c4f1';
 const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';

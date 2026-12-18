@@ -48,9 +48,10 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
     BRIGHTPATH_BOOTSTRAP_DATABASE_HOST: new URL(env.DATABASE_URL).hostname,
     BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET: confirmation, BP_BOOTSTRAP_CONFIRMATION: confirmation };
   let granted = false, binding;
-  const result = await bootstrap(['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
+  const bootstrapArgv = ['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
     '--database-url-env', 'DATABASE_URL', '--secret-env', 'BP_BOOTSTRAP_CONFIRMATION',
-    '--reason', 'fresh practice first operator'], grantEnv, line => {
+    '--reason', 'fresh practice first operator'];
+  const result = await bootstrap([...bootstrapArgv], grantEnv, line => {
     if (/^HOSTED_BOOTSTRAP_GRANTED grant_id=\S+$/.test(line)) granted = true;
     const match = /^HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=(\S+)$/.exec(line);
     if (match) binding = match[1];
@@ -58,11 +59,10 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   if (result !== 0 || !granted || !present(binding)) refuse();
   // Runbook step 10: a repeat of the same protected CLI must refuse (generic
   // HOSTED_BOOTSTRAP_REFUSED, exit 1) and write nothing. Its refusal is atomic,
-  // so the grant/binding/audit counts the lifecycle readback shows stay unchanged.
+  // so the grant/binding/audit counts stay unchanged. The repeat uses the IDENTICAL argv, so its
+  // refusal can only come from the already-bootstrapped state, never from an input the first accepted.
   const repeated = [];
-  const again = await bootstrap(['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
-    '--database-url-env', 'DATABASE_URL', '--secret-env', 'BP_BOOTSTRAP_CONFIRMATION',
-    '--reason', 'fresh practice first operator repeat must refuse'], grantEnv, line => { repeated.push(line); });
+  const again = await bootstrap([...bootstrapArgv], grantEnv, line => { repeated.push(line); });
   if (again !== 1 || repeated.length !== 1 || repeated[0] !== 'HOSTED_BOOTSTRAP_REFUSED') refuse();
   const browser = { Origin: env.BFF_PORTAL_ORIGIN,
     'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };

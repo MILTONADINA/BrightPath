@@ -627,8 +627,11 @@ creation after partial failure. Read-only counts afterwards:
 node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
 ```
 
-Expected `verified_provider_factors` 1 and `active_bff_factor_bindings` 1; one of
-each platform grant and each bootstrap audit remain after the refused repeat.
+Expected `verified_provider_factors` 1, `active_bff_factor_bindings` 1,
+`school_admin_grants` 0 and `schools` 0. `lifecycle-state` does not count the two
+platform grants or the bootstrap audits; their one-each state after the refused
+repeat rests on the CLI's atomic refusal (`scripts/hosted-operator-bootstrap.test.mjs`)
+and the single `PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT` line.
 
 OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
@@ -985,7 +988,7 @@ profile is limited to the exact-three baseline plus
 PUBLICATION operations. The web-session step-up (including the operator's
 PLATFORM_ROLE_GRANT step-up before the invitation) is a v4 bound prerequisite,
 never a PUBLICATION operation (`deploy/selfhost/practice/practice-root-core.cjs`
-`PUBLICATION_OPERATIONS`). The invitee's
+`publicationRequirements`). The invitee's
 session status comes from the SCHOOL cohort its school is assigned to. Recovery
 start, recovery complete and `identity.principal.bind` remain unlisted and
 refused; section 13 does not call the separate accept route. This decision
@@ -1187,8 +1190,13 @@ this run's Compose project name space, so pass its prefix (the default
 `bp-restore-drill-…` is outside the job's authorization):
 
 ```sh
+mkdir -p "$RUN/backup-work"
 BP_DRILL_CONTAINER_PREFIX=bp-job-p-c4f1-restore-drill BP_BACKUP_KEY_FILE="$RUN/backup-key.private" TMPDIR="$RUN/backup-work" bash deploy/selfhost/backup/restore-drill.sh '<verified-archive-path>'
 ```
+
+The drill proves the archive restores into a scratch database; it does not
+serve the application. The step-14 repeat on a restored application is a
+separate, separately authorized stack and no practice action performs it yet.
 
 Expected: backup publishes checked encrypted archive/checksum and a drill prints
 `drill PASS: ... (<elapsed>s, container removed on exit)`. Bind both to exact

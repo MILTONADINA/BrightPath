@@ -24,13 +24,6 @@ const STANDIN_LABEL =
   'PRACTICE STAND-IN for the owner profile-admission and cohort acts (OPEN-8 undecided). ' +
   'Not an owner receipt, not an approval; never satisfies RELEASE-AUTH-AC-012.';
 /** Boot/meta entries the run needs besides the list A rows: the two probes and the BFF session rows 5, 7, 8, 9. */
-/** The generated non-boot PUBLICATION profile enables exactly these operations. Operator step-up is a
- * v4 bound prerequisite, never a PUBLICATION operation. The README and runbook name this list; a docs
- * test (deploy/selfhost/tests/practice-runbook-commands.test.mjs) derives it from here. */
-const PUBLICATION_OPERATIONS = Object.freeze([
-  'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
-  'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
-]);
 const TCB_ALLOWED = [
   'meta.health.liveness',
   'meta.health.readiness',
@@ -301,7 +294,11 @@ function buildPracticeRoot(args, b, output) {
   if (publicationMode && !['v2', 'v3', 'v4'].includes(args['boot-policy']))
     refuse('Refusing: publication-school requires boot-policy v2, v3 or v4');
   let { allow, enabled } = allowlist(b, args.omit);
-  const publicationRequirements = PUBLICATION_OPERATIONS;
+  const publicationRequirements = [
+    'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
+    'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
+    // Operator step-up is a v4 bound prerequisite, never a PUBLICATION operation.
+  ];
   let publicationRows = [];
   if (publicationMode) {
     publicationRows = publicationRequirements.map(id =>
@@ -692,4 +689,4 @@ function buildPracticeRoot(args, b, output) {
   };
 }
 
-module.exports = { Refusal, refuse, buildPracticeRoot, PUBLICATION_OPERATIONS };
+module.exports = { Refusal, refuse, buildPracticeRoot };

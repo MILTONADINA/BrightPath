@@ -5,7 +5,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
 const runbook = readFileSync('docs/deployment/HOSTED_RUNBOOK.md', 'utf8');
 const readme = readFileSync('deploy/selfhost/practice/README.md', 'utf8');
@@ -102,7 +101,16 @@ test('teardown: only the named protected projects decide unchanged; other projec
 });
 
 // ---- D6: the PUBLICATION operation count and list come from the code ----
-const { PUBLICATION_OPERATIONS } = createRequire(import.meta.url)('../practice/practice-root-core.cjs');
+// Derived from the generator's own source (practice-root-core.cjs is vendored verbatim into the backend
+// canonical mount, so it is read here rather than changed to export the list).
+function publicationOperations(source = readFileSync('deploy/selfhost/practice/practice-root-core.cjs', 'utf8')) {
+  const m = /const publicationRequirements = \[([^\]]*)\];/.exec(source);
+  assert.ok(m, 'practice-root-core.cjs builds PUBLICATION from publicationRequirements');
+  const ids = [...m[1].replace(/\/\/.*$/gm, '').matchAll(/'([a-z_.]+)'/g)].map((x) => x[1]);
+  assert.ok(ids.length >= 1);
+  return ids;
+}
+const PUBLICATION_OPERATIONS = publicationOperations();
 const NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
 function publicationClaims(text) {
@@ -114,12 +122,11 @@ function publicationClaims(text) {
 }
 function publicationLists(text) {
   const flat = text.replace(/\s+/g, ' ');
-  return [...flat.matchAll(/(?:exactly five PUBLICATION operations \(|PUBLICATION_OPERATIONS` in `practice-root-core\.cjs`: )((?:`[a-z_.]+`[,;]? ?)+)/g)]
+  return [...flat.matchAll(/(?:exactly \w+ PUBLICATION operations \(|publicationRequirements` in `practice-root-core\.cjs`: )((?:`[a-z_.]+`[,;]? ?)+)/g)]
     .map((m) => [...m[1].matchAll(/`([a-z_.]+)`/g)].map((x) => x[1]));
 }
 
 test('D6: README and runbook state the PUBLICATION count and list the code generates', () => {
-  assert.equal(PUBLICATION_OPERATIONS.length, 5);
   for (const [name, text] of [['README', readme], ['runbook', runbook]]) {
     const claims = publicationClaims(text);
     assert.ok(claims.length >= 1, `${name} states a PUBLICATION count`);
@@ -128,6 +135,8 @@ test('D6: README and runbook state the PUBLICATION count and list the code gener
     assert.ok(lists.length >= 1, `${name} lists the PUBLICATION operations`);
     for (const list of lists) assert.deepEqual(list, [...PUBLICATION_OPERATIONS], name);
   }
+  // The derivation follows the code: a sixth requirement in the generator would change the expected count.
+  assert.equal(publicationOperations("const publicationRequirements = [\n 'a.b', 'c.d', // 'x.y'\n];").length, 2);
   // Planted drift is caught.
   assert.deepEqual(publicationClaims('The generated PUBLICATION stays at six operations.'), [6]);
   assert.deepEqual(publicationClaims('contains all\nsix PUBLICATION operations plus'), [6]);
@@ -276,6 +285,10 @@ test('class check: every documented step 7, 10-14 and README command parses with
     assert.ok(kinds.length >= 1, `runbook step ${n} documents at least one checked command`);
   }
   for (const n of [13]) commandLines(section(n)).forEach((l) => checkCommand(l, superseded));
+  // Every command the runbook tells the operator to run, not only the from-zero steps.
+  const operatorPart = runbook.slice(0, runbook.indexOf('## Appendix A.'));
+  const all = commandLines(operatorPart).map((l) => checkCommand(l, superseded)).filter(Boolean);
+  assert.ok(all.filter((k) => k === 'appendix').length >= 20, `appendix commands checked: ${all.length}`);
   const readmeKinds = commandLines(readme).map((l) => checkCommand(l, superseded)).filter(Boolean);
   for (const kind of ['custodian', 'generator']) assert.ok(readmeKinds.includes(kind), `README ${kind} command checked`);
   assert.equal(readmeKinds.filter((k) => k === 'generator').length, 2, 'README root and school commands');

@@ -1,4 +1,4 @@
-ADMISSION RULING: 23 list-A operations now decided by manifest + cells, 5 non-list-A operations withheld in the catalogue, guard-level locks left 0
+ADMISSION RULING: 23 list-A operations now decided by manifest + cells, 5 non-list-A operations withheld in the catalogue, guard-level locks left 0 in academic/locale scope; 12 outside-scope static lists are named debt (corrected by feature/b80-cloud7-repair-admission-ruling-20261218 per verdict finding 2)
 Caveat: 14 of the 23 list-A routes still have no typed catalogue entry, so ReleaseOperationGuard refuses them as UNMAPPED until mapped (decision 2). No OWNER-ONLY cell, receipt or profile was changed.
 
 DELIVER: feature/b80-cloud9-admission-ruling-20261218. BASE de7e46cb6 (tip of feature/b80-cloud7-repair-manifest-admission-20261218). Code commit a183364eb; this report is the next commit.

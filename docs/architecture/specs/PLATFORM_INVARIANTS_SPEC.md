@@ -19351,8 +19351,13 @@ overrides do not apply. A staging admission list applies only to the staging
 boot-policy schema (`bp.boot-policy.staging.v1`) in an explicit
 development/test runtime. Exactly one separate deny-only term may still refuse
 an operation the manifest enables: a PENDING global-acceptance cell of the
-operation's register row. Exactly one mechanism holds an operation back from
-every release: its catalogue entry marked `deny_only` (withheld). A withheld
+operation's register row. In the academic and locale-policy scope of the
+2026-12-18 CTO ruling, exactly one mechanism holds an operation back from
+every release: its catalogue entry marked `deny_only` (withheld). Outside that
+scope, 12 feature-level static lists (each empty, so each only refuses) remain
+as named debt among the class test's reviewed exceptions; the test pins that
+count at 12 and refuses any exception in the ruling's scope, and converting
+those lists to catalogue withholding is open. A withheld
 operation is refused by `ReleaseOperationGuard` in a restricted runtime, and a
 signed profile manifest that enables it is refused at admission, and so at
 boot, with `OPERATION_WITHHELD` (through

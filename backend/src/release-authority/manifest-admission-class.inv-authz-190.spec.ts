@@ -738,5 +738,18 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       for (const reason of Object.values(CENSUS_EXCEPTIONS))
         expect(reason.length).toBeGreaterThan(20);
     });
+
+    it('(c2) census: no exception lies in the academic/locale scope of the ruling, and the outside-scope debt is pinned at 12 lists', () => {
+      const inRulingScope = Object.keys(CENSUS_EXCEPTIONS).filter((file) =>
+        /^(academic[^/]*|locale-policy|settings)\//.test(file),
+      );
+      expect(inRulingScope).toEqual([]);
+      // Named debt, never a silent growth path: a new outside-scope list must
+      // be converted to catalogue withholding instead of joining this set.
+      const outsideScopeDebt = Object.keys(CENSUS_EXCEPTIONS).filter((file) =>
+        CENSUS_EXCEPTIONS[file].includes(OUTSIDE_RULING),
+      );
+      expect(outsideScopeDebt).toHaveLength(12);
+    });
   });
 });

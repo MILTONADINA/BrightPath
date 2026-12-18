@@ -143,10 +143,6 @@ describe('DisciplinaryController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== COUNSELING PII GATE (R77, feature 10 FR-007) ==========
   // counseling_sessions hold welfare PII. The disciplinary counseling routes
   // guard the SAME table exactly as the counseling module does: the release
@@ -1405,739 +1401,703 @@ describe('DisciplinaryController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== MISSING / FALSY / EMPTY IDENTITY ==========
 
-  it('createIncident — user absent', async () => {
+  /** The named refusal, and nothing read, written or audited before it. */
+  const expectRefusal = async (
+    call: () => unknown,
+    refusal: abstract new (...args: never[]) => Error,
+    message: string,
+  ) => {
+    let thrown: unknown;
     try {
-      await Promise.resolve(controller.createIncident({} as any, {} as any));
-    } catch (_) {}
+      await call();
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(refusal);
+    expect(thrown instanceof Error ? thrown.message : '').toContain(message);
+    for (const [name, fn] of Object.entries(mockDisciplinaryService))
+      expect([name, fn.mock.calls.length]).toEqual([name, 0]);
+    for (const [name, fn] of Object.entries(mockPrisma.staff))
+      expect([name, fn.mock.calls.length]).toEqual([name, 0]);
+    expect(mockAudit.log).not.toHaveBeenCalled();
+  };
+
+  it('createIncident — user absent → DomainException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createIncident({}, {}),
+      DomainException,
+      'Legacy incident intake is retired; record a cond',
+    );
   });
 
-  it('createIncident — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('createIncident — falsy tenant/sub → DomainException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.createIncident(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Legacy incident intake is retired; record a cond',
+    );
   });
 
-  it('findAllIncidents — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAllIncidents({} as any, {} as any));
-    } catch (_) {}
+  it('findAllIncidents — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findAllIncidents({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findAllIncidents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('findAllIncidents — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findAllIncidents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findIncident — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findIncident(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('findIncident — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findIncident('00000000-0000-0000-0000-000000000001', {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findIncident — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('findIncident — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findIncident('00000000-0000-0000-0000-000000000001', {
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+        }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateIncident — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('updateIncident — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateIncident(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateIncident — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('updateIncident — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateIncident(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('deleteIncident — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteIncident(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('createAction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createAction({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('deleteIncident — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteIncident('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createAction — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createAction({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('createAction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('createAction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.createAction(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateAction — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('updateAction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
+        controller.updateAction('00000000-0000-0000-0000-000000000001', {}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
+  });
+
+  it('updateAction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateAction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateAction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateAction(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('completeAction — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('completeAction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeAction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('completeAction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('completeAction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeAction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('scheduleHearing — user absent', async () => {
-    try {
-      await Promise.resolve(controller.scheduleHearing({} as any, {} as any));
-    } catch (_) {}
+  it('scheduleHearing — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.scheduleHearing({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('scheduleHearing — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('scheduleHearing — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.scheduleHearing(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findHearings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findHearings({} as any, {} as any));
-    } catch (_) {}
+  it('findHearings — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findHearings({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findHearings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('findHearings — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findHearings(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateHearing — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('updateHearing — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateHearing(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateHearing — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('updateHearing — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateHearing(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('recordHearingOutcome — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('recordHearingOutcome — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.recordHearingOutcome(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('recordHearingOutcome — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('recordHearingOutcome — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.recordHearingOutcome(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createSanction — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createSanction({} as any, {} as any));
-    } catch (_) {}
+  it('createSanction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createSanction({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createSanction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('createSanction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.createSanction(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findSanctions — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findSanctions({} as any, {} as any));
-    } catch (_) {}
+  it('findSanctions — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findSanctions({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findSanctions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('findSanctions — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findSanctions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateSanction — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('updateSanction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateSanction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('updateSanction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('completeSanction — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('completeSanction — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('completeSanction — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('completeSanction — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createCounselingSession — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.createCounselingSession({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('createCounselingSession — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createCounselingSession({}, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createCounselingSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('createCounselingSession — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.createCounselingSession(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findCounselingSessions — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('findCounselingSessions — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findCounselingSessions(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          {},
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findCounselingSessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('findCounselingSessions — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findCounselingSessions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateCounselingSession — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('updateCounselingSession — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateCounselingSession(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          {},
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateCounselingSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('updateCounselingSession — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateCounselingSession(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStudentBehaviorSummary — user absent', async () => {
-    try {
-      await Promise.resolve(
+  it('getStudentBehaviorSummary — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.getStudentBehaviorSummary(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          {},
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStudentBehaviorSummary — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('getStudentBehaviorSummary — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.getStudentBehaviorSummary(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({} as any, undefined as any, undefined as any),
-      );
-    } catch (_) {}
+  it('getStats — user absent → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.getStats({}, undefined, undefined),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('getStats — falsy tenant/sub → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.getStats(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  // ========== BRANCH COVERAGE — empty-user object ==========
+  // ========== EMPTY USER OBJECT ==========
 
-  it('createIncident — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.createIncident({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+  it('createIncident — empty user object → DomainException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createIncident({}, { user: {} }),
+      DomainException,
+      'Legacy incident intake is retired; record a cond',
+    );
   });
 
-  it('findAllIncidents — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllIncidents({ user: {} } as any, {} as any),
-      );
-    } catch (_) {}
+  it('findAllIncidents — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findAllIncidents({ user: {} }, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findAllIncidents — with fromDate and toDate strings', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllIncidents(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          { fromDate: '2024-01-01', toDate: '2024-12-31' } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findIncident — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('findIncident — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findIncident('00000000-0000-0000-0000-000000000001', {
           user: {},
-        } as any),
-      );
-    } catch (_) {}
+        }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('updateIncident — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('updateIncident — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateIncident(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('deleteIncident — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteIncident('00000000-0000-0000-0000-000000000001', {
-          user: {},
-        } as any),
-      );
-    } catch (_) {}
+  it('createAction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createAction({}, { user: {} }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createAction — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.createAction({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('updateAction — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('updateAction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateAction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('completeAction — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('completeAction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeAction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('scheduleHearing — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.scheduleHearing({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+  it('scheduleHearing — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.scheduleHearing({}, { user: {} }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findHearings — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findHearings({ user: {} } as any, {} as any),
-      );
-    } catch (_) {}
+  it('findHearings — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findHearings({ user: {} }, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findHearings — upcoming truthy string', async () => {
-    try {
-      await Promise.resolve(
-        controller.findHearings({ user: { tenant_id: 'tenant-1' } } as any, {
-          upcoming: true,
-        }),
-      );
-    } catch (_) {}
-  });
-
-  it('updateHearing — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('updateHearing — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateHearing(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('recordHearingOutcome — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('recordHearingOutcome — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.recordHearingOutcome(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createSanction — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSanction({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+  it('createSanction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createSanction({}, { user: {} }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findSanctions — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSanctions({ user: {} } as any, {} as any),
-      );
-    } catch (_) {}
+  it('findSanctions — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.findSanctions({ user: {} }, {}),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findSanctions — active truthy string', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSanctions({ user: { tenant_id: 'tenant-1' } } as any, {
-          active: true,
-        }),
-      );
-    } catch (_) {}
-  });
-
-  it('updateSanction — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('updateSanction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('completeSanction — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('completeSanction — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.completeSanction(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('createCounselingSession — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.createCounselingSession({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+  it('createCounselingSession — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.createCounselingSession({}, { user: {} }),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findCounselingSessions — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('findCounselingSessions — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.findCounselingSessions(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          { user: {} },
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('findCounselingSessions — with fromDate and toDate strings', async () => {
-    try {
-      await Promise.resolve(
-        controller.findCounselingSessions(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          '2024-01-01' as any,
-          '2024-12-31' as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateCounselingSession — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('updateCounselingSession — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.updateCounselingSession(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: {} } as any,
+          {},
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStudentBehaviorSummary — empty user object', async () => {
-    try {
-      await Promise.resolve(
+  it('getStudentBehaviorSummary — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () =>
         controller.getStudentBehaviorSummary(
           '00000000-0000-0000-0000-000000000001',
-          { user: {} } as any,
+          { user: {} },
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
-  it('getStats — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStats — with fromDate and toDate strings', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          '2024-01-01' as any,
-          '2024-12-31' as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStats — with only fromDate string', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          '2024-01-01' as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it('getStats — empty user object → ForbiddenException, nothing reached', async () => {
+    await expectRefusal(
+      () => controller.getStats({ user: {} }, undefined, undefined),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 });

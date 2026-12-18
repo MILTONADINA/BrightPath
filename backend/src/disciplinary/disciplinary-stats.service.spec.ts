@@ -76,10 +76,6 @@ describe('DisciplinaryStatsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getStudentBehaviorSummary', () => {
     it('counts only the sessions assigned to the caller, within the capability schools', async () => {
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);

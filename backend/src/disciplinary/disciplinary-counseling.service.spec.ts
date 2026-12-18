@@ -80,10 +80,6 @@ describe('DisciplinaryCounselingService', () => {
     jest.resetAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createCounselingSession', () => {
     const dto: CreateCounselingSessionDto = {
       student_id: STUDENT_A,

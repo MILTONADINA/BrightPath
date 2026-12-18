@@ -124,10 +124,6 @@ describe('DisciplinaryHearingsService', () => {
 
   afterEach(() => jest.resetAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R8-10/R8-11 + FR-020: scheduleHearing/createSanction validate every
   // client-supplied FK against the caller's tenant AND school leaf BEFORE the
   // create, so no child row attaches to a foreign incident/student.

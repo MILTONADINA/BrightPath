@@ -2,6 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
 
 describe('AdminController', () => {
@@ -142,25 +145,35 @@ describe('AdminController', () => {
   });
 
   it('getImportHistory — custom limit', async () => {
-    try {
-      await Promise.resolve(
-        controller.getImportHistory({ userId: 'u1', tenant_id: 't1' } as any, {
-          page: 1,
-          limit: 50,
-        }),
-      );
-    } catch (_) {}
+    prisma.audit_logs.findMany.mockResolvedValue([]);
+    await expect(
+      controller.getImportHistory(
+        { userId: 'u1', tenant_id: 't1' },
+        { page: 3, limit: 50 },
+      ),
+    ).resolves.toEqual([]);
+    // Page 3 of 50: the tenant-bound read skips 100 rows and takes 50.
+    expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 't1' }),
+        skip: 100,
+        take: 50,
+      }),
+    );
   });
 
   it('getImportHistory — non-numeric limit (validated upstream by the DTO pipe)', async () => {
-    try {
-      await Promise.resolve(
-        controller.getImportHistory(
-          { userId: 'u1', tenant_id: 't1' } as any,
-          { page: 1, limit: 'abc' } as any,
-        ),
-      );
-    } catch (_) {}
+    // The controller trusts the DTO; the DTO is what refuses 'abc' (and an
+    // out-of-range 101) before the handler can run.
+    const errorsFor = async (limit: unknown) =>
+      (
+        await validate(
+          plainToInstance(ImportHistoryQueryDto, { page: 1, limit }),
+        )
+      ).map((e) => e.property);
+    await expect(errorsFor('abc')).resolves.toEqual(['limit']);
+    await expect(errorsFor('101')).resolves.toEqual(['limit']);
+    await expect(errorsFor('50')).resolves.toEqual([]);
   });
 
   // === Branch coverage: 1 uncovered arms ===

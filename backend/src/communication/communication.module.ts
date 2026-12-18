@@ -49,7 +49,10 @@ import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
-import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import {
+  CommCapabilityRouteGuard,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 import { CommunicationsPagesController } from './communications-pages.controller';
 import { CommunicationsPagesService } from './communications-pages.service';
 import { SmsModule } from './sms/sms.module';
@@ -131,6 +134,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
+    CommCapabilityRouteGuard,
     CommOutboxService,
     CommOutboxWorkerService,
     CommPreferenceService,

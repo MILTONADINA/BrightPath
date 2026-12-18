@@ -13,7 +13,10 @@ import { PrincipalService } from '../principal/principal.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../types/express';
-import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import {
+  CommCapabilityRouteGuard,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 describe('CommunicationController', () => {
   let controller: CommunicationController;
@@ -78,6 +81,8 @@ describe('CommunicationController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(CommSendPermissionGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommCapabilityRouteGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

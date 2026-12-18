@@ -52,9 +52,36 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SubscriptionPlans', () => {
   beforeEach(() => { fetchPlans.mockResolvedValue([]); fetchFeatures.mockResolvedValue([]); });
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubscriptionPlans />);
-    expect(container).toBeTruthy();
+  it('shows the loading spinner, then the "No plans yet" empty state for an empty catalog', async () => {
+    wrap(<SubscriptionPlans />);
+    expect(screen.getByTestId('loadingspinner')).toHaveAttribute('text', 'Loading plans...');
+    expect(await screen.findByText('No plans yet')).toBeInTheDocument();
+    expect(screen.getByText('Subscription Plans')).toBeInTheDocument();
+    expect(fetchPlans).toHaveBeenCalledTimes(1);
+    expect(fetchFeatures).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows each plan with its tier, trial, inactive badge and only its enabled features', async () => {
+    fetchPlans.mockResolvedValue([
+      { id: 'p1', display_name: 'Professional', tier_name: 'pro', description: 'For growing schools', monthly_price: 100, annual_price: 1000, trial_days: 14, is_active: false },
+    ]);
+    fetchFeatures.mockResolvedValue([
+      { id: 'f1', plan_id: 'p1', feature_key: 'sms_messaging', is_enabled: true, limit_value: 500 },
+      { id: 'f2', plan_id: 'p1', feature_key: 'hidden_feature', is_enabled: false, limit_value: null },
+      { id: 'f3', plan_id: 'other', feature_key: 'other_plan_feature', is_enabled: true, limit_value: null },
+    ]);
+    wrap(<SubscriptionPlans />);
+    expect(await screen.findByText('Professional')).toBeInTheDocument();
+    expect(screen.getByText('pro')).toBeInTheDocument();
+    expect(screen.getByText('For growing schools')).toBeInTheDocument();
+    expect(screen.getByText('14 days')).toBeInTheDocument();
+    expect(screen.getByText('Inactive')).toBeInTheDocument();
+    expect(screen.getByText('Features (1)')).toBeInTheDocument();
+    expect(screen.getByText('sms_messaging')).toBeInTheDocument();
+    expect(screen.getByText('500')).toBeInTheDocument();
+    expect(screen.queryByText('hidden_feature')).not.toBeInTheDocument();
+    expect(screen.queryByText('other_plan_feature')).not.toBeInTheDocument();
+    expect(screen.queryByText('No plans yet')).not.toBeInTheDocument();
   });
 
   it.each([

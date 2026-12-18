@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const assessmentsState = vi.hoisted(() => ({
+  current: { data: [] as unknown[], isLoading: false, error: null as Error | null },
+}));
 vi.mock('@/hooks/useGrades', () => ({
-  useAssessments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAssessments: () => assessmentsState.current,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -44,8 +47,40 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ExamDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    assessmentsState.current = { data: [], isLoading: false, error: null };
+  });
+
+  it('shows zeroed stat cards and "No assessments created yet." for an empty school', () => {
+    wrap(<ExamDashboard />);
+    expect(screen.getByText('Total Assessments')).toBeInTheDocument();
+    expect(screen.getByText('Pending Verification')).toBeInTheDocument();
+    expect(screen.getByText('No assessments created yet.')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load assessment data. Please try again.')).not.toBeInTheDocument();
+  });
+
+  it('counts pending and verified assessments from the loaded rows', () => {
+    assessmentsState.current = {
+      data: [
+        { id: 'a1', name: 'Maths CAT', status: 'draft', date: '2020-01-01', subjects: { name: 'Maths' } },
+        { id: 'a2', name: 'English CAT', status: 'submitted', date: '2020-01-01', subjects: { name: 'English' } },
+        { id: 'a3', name: 'Physics Exam', status: 'verified', date: '2020-01-01', subjects: { name: 'Physics' } },
+      ],
+      isLoading: false,
+      error: null,
+    };
+    wrap(<ExamDashboard />);
+    const valueOf = (label: string) => screen.getByText(label).closest('[data-testid="card"]')?.textContent ?? '';
+    expect(valueOf('Total Assessments')).toBe('Total Assessments3');
+    expect(valueOf('Pending Verification')).toBe('Pending Verification2');
+    expect(valueOf('Verified')).toBe('Verified1');
+    expect(screen.queryByText('No assessments created yet.')).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure message instead of zeroed stats when assessments fail to load', () => {
+    assessmentsState.current = { data: [], isLoading: false, error: new Error('offline') };
+    wrap(<ExamDashboard />);
+    expect(screen.getByText('Failed to load assessment data. Please try again.')).toBeInTheDocument();
+    expect(screen.queryByText('No assessments created yet.')).not.toBeInTheDocument();
   });
 });

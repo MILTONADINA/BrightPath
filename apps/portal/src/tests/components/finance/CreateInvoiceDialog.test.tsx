@@ -60,11 +60,6 @@ describe('CreateInvoiceDialog', () => {
     mockIsCreating = false;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateInvoiceDialog />);
-    expect(container).toBeTruthy();
-  });
-
   it('opens the dialog and shows the idle Create Invoice submit label', () => {
     wrap(<CreateInvoiceDialog />);
     // Click the trigger Button (mocked as a div carrying the onClick) to open

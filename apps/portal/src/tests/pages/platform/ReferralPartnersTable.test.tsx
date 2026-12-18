@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -65,18 +65,32 @@ const samplePartners = [
 ];
 
 describe('ReferralPartnersTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ReferralPartnersTable partners={samplePartners} onPayout={vi.fn()} />
+  it('shows each partner\'s identity, code, rate and conversions and records a payout for that partner', () => {
+    const onPayout = vi.fn();
+    const { getByText, getAllByRole } = wrap(
+      <ReferralPartnersTable partners={samplePartners} onPayout={onPayout} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Jane Doe')).toBeInTheDocument();
+    expect(getByText('jane@example.com')).toBeInTheDocument();
+    expect(getByText('JANE2026')).toBeInTheDocument();
+    expect(getByText('10%')).toBeInTheDocument();
+    expect(getByText('15/20')).toBeInTheDocument();
+    expect(getByText('USD 10,000')).toBeInTheDocument();
+    const payoutButtons = getAllByRole('button', { name: /record payout/i });
+    expect(payoutButtons).toHaveLength(2);
+    expect(payoutButtons[0]).toBeEnabled();
+    fireEvent.click(payoutButtons[0]);
+    expect(onPayout).toHaveBeenCalledTimes(1);
+    expect(onPayout).toHaveBeenCalledWith('partner-1');
   });
 
-  it('renders with empty partners list', () => {
-    const { container } = wrap(
+  it('renders only the header row and no payout actions for an empty partners list', () => {
+    const { getAllByTestId, getByText, queryByRole } = wrap(
       <ReferralPartnersTable partners={[]} onPayout={vi.fn()} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Partner')).toBeInTheDocument();
+    expect(getAllByTestId('tablerow')).toHaveLength(1);
+    expect(queryByRole('button', { name: /record payout/i })).not.toBeInTheDocument();
   });
 
   it('renders partner rows for each partner', () => {

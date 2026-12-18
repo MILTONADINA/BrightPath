@@ -59,9 +59,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GuardianManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GuardianManagement />);
-    expect(container).toBeTruthy();
+  it('shows the empty guardian state and opens the create dialog from Add Guardian', () => {
+    mutate.mockClear();
+    capturedDialogProps = null;
+    const { getByText } = wrap(<GuardianManagement />);
+    expect(getByText('No guardians registered')).toBeInTheDocument();
+    expect(getByText('0 guardians registered')).toBeInTheDocument();
+    expect(capturedDialogProps.open).toBe(false);
+    act(() => { getByText('Add Guardian').click(); });
+    expect(capturedDialogProps.open).toBe(true);
+    expect(capturedDialogProps.guardian).toEqual(expect.objectContaining({ first_name: '', preferred_contact_method: 'sms' }));
+    expect(mutate).not.toHaveBeenCalled();
   });
 
   it('strips blank optional string fields to undefined before mutating (no email: "" 400)', () => {

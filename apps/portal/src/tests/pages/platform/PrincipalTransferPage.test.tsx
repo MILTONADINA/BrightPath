@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,10 +15,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 let pendingError: Error | null = null;
 let currentError: Error | null = null;
+let currentData: Record<string, unknown> | null = null;
+let pendingData: Array<Record<string, unknown>> = [];
+const cancelMutate = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/usePrincipalTransfer', () => ({
-  useCurrentTransferRequest: () => ({ data: null, isLoading: false, error: currentError, refetch: vi.fn() }),
-  usePendingTransferRequests: () => ({ data: [], isLoading: false, error: pendingError, refetch: vi.fn() }),
-  useCancelTransferRequest: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCurrentTransferRequest: () => ({ data: currentData, isLoading: false, error: currentError, refetch: vi.fn() }),
+  usePendingTransferRequests: () => ({ data: pendingData, isLoading: false, error: pendingError, refetch: vi.fn() }),
+  useCancelTransferRequest: () => ({ mutate: cancelMutate, isPending: false })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -59,10 +62,38 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrincipalTransferPage', () => {
-  beforeEach(() => { pendingError = null; currentError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrincipalTransferPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    pendingError = null;
+    currentError = null;
+    currentData = null;
+    pendingData = [];
+    cancelMutate.mockClear();
+  });
+  it('shows None, zero pending and Ready with no request or pending sections when nothing is in flight', () => {
+    wrap(<PrincipalTransferPage />);
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('Your Request')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending Requests')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
+  });
+
+  it('shows the pending current request and pending rows, and cancels that request by id', () => {
+    currentData = { id: 'req-7', status: 'pending', reason: 'Relocating', to_principal: { email: 'new@school.test' }, created_at: '2026-11-02T08:00:00Z' };
+    pendingData = [{ id: 'req-8', status: 'pending', tenant_name: 'Hillside', from_principal: { full_name: 'Grace Achieng' }, to_principal: { email: 'next@hill.test' }, created_at: '2026-11-03T08:00:00Z' }];
+    wrap(<PrincipalTransferPage />);
+    expect(screen.getByText('Your Request')).toBeInTheDocument();
+    expect(screen.getByText('new@school.test')).toBeInTheDocument();
+    expect(screen.getByText('Relocating')).toBeInTheDocument();
+    expect(screen.getByText('1 awaiting decision')).toBeInTheDocument();
+    expect(screen.getByText('Hillside')).toBeInTheDocument();
+    expect(screen.getByText('Grace Achieng')).toBeInTheDocument();
+    expect(screen.queryByText('None')).not.toBeInTheDocument();
+    expect(cancelMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Cancel Request'));
+    expect(cancelMutate).toHaveBeenCalledTimes(1);
+    expect(cancelMutate).toHaveBeenCalledWith('req-7');
   });
 
   it('surfaces a pending-transfer outage instead of a zero count', () => {

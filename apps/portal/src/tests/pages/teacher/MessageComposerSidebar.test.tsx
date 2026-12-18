@@ -35,17 +35,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MessageComposerSidebar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MessageComposerSidebar
-        channel="email"
-        quotaStatus={null}
-        handleTemplateSelect={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Quick Templates heading', () => {
     const { getByText } = wrap(
       <MessageComposerSidebar

@@ -135,7 +135,7 @@ export class UsersService {
     // INV-TENANCY-026: the sign-in email cannot change through the directory.
     const email = assertUnchangedProfileEmail(current.email, appliedData.email);
     return this.prisma.profiles.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { ...appliedData, email },
       select: PROFILE_DIRECTORY_SELECT,
     });

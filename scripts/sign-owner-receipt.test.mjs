@@ -23,7 +23,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = realpathSync(tmpdir());
 const SCRIPT = 'scripts/sign-owner-receipt.py';
 const A4 = 'scripts/sign-adr007-amendment-4.py';
-const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
+// Hermetic git config: the signing script drops GIT_* variables and reads the global git
+// config through HOME, so an operator's own signing setup (for example a custom
+// gpg.ssh.program) would otherwise decide these tests. Every fixture sets what it needs.
+const hermeticHome = mkdtempSync(join(realpathSync(tmpdir()), 'bp-sign-home-'));
+process.on('exit', () => rmSync(hermeticHome, { recursive: true, force: true }));
+const env = {
+  ...process.env,
+  HOME: hermeticHome,
+  XDG_CONFIG_HOME: join(hermeticHome, '.config'),
+  GIT_CONFIG_NOSYSTEM: '1',
+  PYTHONDONTWRITEBYTECODE: '1',
+  LC_ALL: 'C',
+};
 const DRAFTS = {
   'OWNER-INVITE-002': 'docs/product/owner-decisions/OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md',
   'TRUST-R5': 'docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md',

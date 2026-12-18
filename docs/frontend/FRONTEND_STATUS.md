@@ -52,6 +52,8 @@ Users: `student`, `parent`
 
 ## Architectural Violations Found
 
+> SUPERSEDED (preflight G1.5): historical example, do not copy; clients never query Supabase directly (INV-CONTRACT-012).
+
 ### Direct `supabase.from()` in Pages (14 total - 2 fixed)
 
 | File | Status |
@@ -68,6 +70,8 @@ Users: `student`, `parent`
 | `teacher/Materials.tsx` | ⚠️ Pending |
 | `teacher/TeacherAssessments.tsx` | ⚠️ Pending |
 
+> SUPERSEDED (preflight G1.5): historical example, do not copy; clients never query Supabase directly (INV-CONTRACT-012).
+
 **Approved Pattern**: Use hooks + `@/lib/api` layer, not direct Supabase calls in UI.
 
 ## Quality Gates
@@ -79,6 +83,8 @@ Users: `student`, `parent`
 | Lint | ⚠️ 243 warnings |
 
 ## Next Steps
+
+> SUPERSEDED (preflight G1.5): historical example, do not copy; clients never query Supabase directly (INV-CONTRACT-012).
 
 1. Refactor 14 pages with supabase.from() violations to use hooks/API layer
 2. Create UI_COMPONENT_CATALOG.md

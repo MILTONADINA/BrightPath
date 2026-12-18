@@ -241,7 +241,7 @@ describe('SecondaryPrefectService', () => {
         where: { id: 'prefect-1', tenant_id: tenantId },
       });
       expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({
-        where: { id: 'prefect-1' },
+        where: { id: 'prefect-1', tenant_id: tenantId },
         data: expect.objectContaining({ is_active: false }),
       });
       expect(result.is_active).toBe(false);

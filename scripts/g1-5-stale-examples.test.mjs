@@ -1,7 +1,8 @@
 // Spec clause: INV-VERIFY-175. Exercises docs/release/g1_5_stale_examples_check.py:
 // the real docs tree has no unmarked stale client-access / role-authority example,
 // and in a disposable docs tree a planted unmarked example is refused while a
-// marked one (within 15 lines below the marker) and the documented exclusions pass.
+// marked one (within 15 lines below the marker) and the documented exclusions pass;
+// a passing mention of a banner word (not a blockquote declaration) excludes nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -57,9 +58,45 @@ test('a marker covers only the 15 lines below it', (t) => {
 test('the documented exclusions (bound/canonical folders, historical banner) pass', (t) => {
   const dir = docsTree(t, {
     'docs/architecture/notes.md': ['# Notes', ...lines(20), STALE, ''].join('\n'),
-    'docs/guides/old.md': ['# Historical guide (retired)', ...lines(20), STALE, ''].join('\n'),
+    'docs/guides/old.md': ['# Old guide', '', '> **HISTORICAL — retired guide, do not copy.**', ...lines(20), STALE, ''].join('\n'),
   });
   const out = run(dir);
   assert.equal(out.status, 0, out.stdout);
   assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 0');
+});
+
+test('a passing mention of a banner word is not a declaration and does not exclude a file', (t) => {
+  const mention = [
+    '# Data archiving runbook',
+    '',
+    'Retired rows move to cold storage; superseded and historical copies are archived nightly.',
+    ...lines(20),
+    STALE,
+    '',
+  ].join('\n');
+  const declared = ['# Data runbook', '', '> **ARCHIVED (2026-01-01):** kept as history only.', ...lines(20), STALE, ''].join('\n');
+  const out = run(docsTree(t, { 'docs/runbooks/data.md': mention }));
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /^docs\/runbooks\/data\.md:24: /m);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
+  const ok = run(docsTree(t, { 'docs/runbooks/data.md': declared }));
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.equal(lastLine(ok.stdout), 'G1.5 unmarked stale examples: 0');
+});
+
+test('a G1.5 marker in the first 15 lines is not a file banner: its reach stays 15 lines', (t) => {
+  const fees = "const { data } = await supabase.from('fees').select('*');";
+  const early = ['# Guide', '', MARK, '', STALE, ...lines(41), fees, ''].join('\n');
+  const out = run(docsTree(t, { 'docs/guides/early.md': early }));
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /^docs\/guides\/early\.md:47: /m);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
+});
+
+test('a blockquote that merely starts with a banner word is not a declaration', (t) => {
+  const prose = ['# Records', '', '> Archived records live in cold storage.', ...lines(20), STALE, ''].join('\n');
+  const out = run(docsTree(t, { 'docs/runbooks/records.md': prose }));
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /^docs\/runbooks\/records\.md:24: /m);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
 });

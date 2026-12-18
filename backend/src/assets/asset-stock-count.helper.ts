@@ -148,7 +148,7 @@ export async function approveStockCorrection(
     }
     if (
       await tx.stock_corrections.findFirst({
-        where: { variance_id: variance.id },
+        where: { tenant_id: ctx.tenantId, variance_id: variance.id },
       })
     ) {
       throw new ConflictException('This variance is already corrected');

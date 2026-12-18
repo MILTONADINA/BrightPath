@@ -35,9 +35,20 @@ overrides:
   '@vitest/mocker@>=2.1.0 <4.1.11': '4.1.11'
   '@xhmikosr/decompress@>=11.0.0 <=11.1.3': '11.1.4'
   'axios': '1.22.0'
-  'basic-ftp@<=6.2.0': '6.2.1'
+  'basic-ftp@<=6.2.3': '6.2.4'
   'body-parser@^1.0.0': '1.20.9'
   'body-parser@^2.0.0': '2.4.0'
+  # GHSA-c6wh-w8c3-cv3g (production, via exceljs > archiver): archiver-utils 2/3
+  # load glob 7 at import and call it only from file.expand, which archiver
+  # 5.3.2, zip-stream and exceljs never call. glob 14 keeps the CommonJS
+  # require entry and glob.sync. Its minimatch ^11 is pinned to a release
+  # older than one day.
+  'archiver-utils>glob': '14.0.9'
+  # One-day release cooldown (.npmrc minimum-release-age, unenforceable on
+  # pnpm 9): minimatch 11.0.13 accepts ^1.1.0, whose 1.1.3-1.1.9 were all
+  # published within the day before this lock; 1.1.0 (2026-11-05) is the
+  # newest release older than one day.
+  '@isaacs/nonrecursive-glob-match@^1.0.0': '1.1.0'
   'brace-expansion@^1.0.0': '1.1.21'
   'brace-expansion@^2.0.0': '2.1.7'
   'brace-expansion@^5.0.0': '5.0.12'
@@ -60,6 +71,9 @@ overrides:
   'follow-redirects@^1.0.0': '1.16.2'
   'form-data@2': '2.5.6'
   'form-data@4': '4.0.6'
+  # GHSA-3g3m-2fjr-6pw4: same-major glob 13 fix. GHSA-qxr8-q827-836c and
+  # GHSA-c6wh-w8c3-cv3g are fixed only in glob >= 14.0.6.
+  'glob@^13.0.0': '13.0.7'
   'handlebars': '4.7.10'
   'http-cache-semantics@<4.3.0': '4.3.0'
   'ip-address@<=10.5.0': '10.5.1'
@@ -70,6 +84,7 @@ overrides:
   'js-yaml': '5.4.3'
   'lodash': '4.18.1'
   'minimatch@^10.0.0': '10.2.6'
+  'minimatch@^11.0.0': '11.0.13'
   'minimatch@^3.0.0': '3.1.5'
   'minimatch@^5.0.0': '5.1.9'
   'minimatch@^9.0.0': '9.0.9'
@@ -92,10 +107,21 @@ overrides:
   'proxy-addr@>=1.1.0 <2.0.8': '2.0.8'
   # SNYK-JS-QS-21755395: same-major request parser fix.
   'qs': '6.16.2'
+  # One-day release cooldown: lighthouse 13.8.0 (@lhci/cli 0.17.0) accepts
+  # puppeteer-core ^26.1.0; 26.3.0 was published 2026-12-17T10:33Z, under a
+  # day before this lock. 26.2.0 (2026-12-15) keeps @puppeteer/browsers 3.3.3
+  # (no extract-zip) and chromium-bidi 157 (zod 4).
+  'puppeteer-core@^26.0.0': '26.2.0'
+  # GHSA-rfgr-cjwv-66j6: node-semver range ReDoS, fixed in each active major.
+  'semver@^5.0.0': '5.7.3'
+  'semver@^6.0.0': '6.3.2'
+  'semver@^7.0.0': '7.8.6'
   'serialize-javascript': '7.1.3'
   'smol-toml@<=1.7.0': '1.7.1'
   'smol-toml@<=1.8.0': '1.9.0'
   'source-map-js@>=1.0.0 <1.2.2': '1.2.2'
+  # GHSA-6jpm-p5cq-9q44: same-major terser sourcemap leak fix.
+  'terser@^5.0.0': '5.51.3'
   'tmp': '0.2.7'
   'undici@^8.0.0': '8.12.2'
   'uuid': '11.1.1'

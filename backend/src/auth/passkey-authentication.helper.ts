@@ -293,7 +293,12 @@ async function claimAndIssueExchange(options: {
           throw new UnauthorizedException('Passkey authentication failed');
         }
         await tx.webauthn_ceremonies.update({
-          where: { id: options.ceremonyId },
+          where: {
+            id: options.ceremonyId,
+            kind: 'authentication',
+            user_id: options.userId,
+            tenant_id: options.tenantId,
+          },
           data: {
             state: 'exchange_issuing',
             exchange_owner: owner,

@@ -241,6 +241,8 @@ describe('directory edits cannot change the profile email (INV-TENANCY-026)', ()
 
     expect(prisma.profiles.update).toHaveBeenCalledWith(
       expect.objectContaining({
+        // INV-TENANCY-001: the write carries the tenant it was proven in.
+        where: { id: 'u1', tenant_id: 't1' },
         data: expect.objectContaining({
           email: 'old@x.test',
           full_name: 'Ada',

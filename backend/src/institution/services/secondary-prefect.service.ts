@@ -166,7 +166,7 @@ export class SecondaryPrefectService {
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
     return this.prisma.prefect_board.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { is_active: false, end_date: endDate },
     });
   }

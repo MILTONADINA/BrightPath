@@ -381,7 +381,10 @@ describe('IdempotencyInterceptor', () => {
         // Completion update stores the real response under the namespaced key.
         expect(update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { key: `__none__:${method}:/api/v1/things:key-${method}` },
+            where: {
+              key: `__none__:${method}:/api/v1/things:key-${method}`,
+              tenant_id: null,
+            },
             data: expect.objectContaining({
               response: completed({ created: true }),
             }),
@@ -1049,7 +1052,10 @@ describe('IdempotencyInterceptor', () => {
       // Completion update targets the same namespaced key.
       expect(update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
         }),
       );
     });
@@ -1147,6 +1153,56 @@ describe('IdempotencyInterceptor', () => {
       );
     });
 
+    it('never replays a row under the same storage key that belongs to another tenant', async () => {
+      // The row's tenant_id, not only the key namespace, scopes the lookup: a
+      // row written under this key for a different tenant is invisible to the
+      // caller, so its cached body can never be returned.
+      const rows = [
+        {
+          key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+          tenant_id: 'tenant-b',
+          response: completed({ id: 'B-secret' }, AUTH_USER),
+          expires_at: future(),
+        },
+      ];
+      create.mockRejectedValue(P2002);
+      findFirst.mockImplementation(
+        ({ where }: { where: { key: string; tenant_id?: string | null } }) =>
+          Promise.resolve(
+            rows.find(
+              (row) =>
+                row.key === where.key &&
+                (where.tenant_id === undefined ||
+                  row.tenant_id === where.tenant_id),
+            ) ?? null,
+          ),
+      );
+      const handleSpy = jest.fn().mockReturnValue(of({ id: 'fresh' }));
+      const outcome = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext(
+            'POST',
+            { 'x-idempotency-key': 'invoice-123' },
+            '/api/v1/invoices',
+            'tenant-a',
+          ),
+          { handle: handleSpy },
+        ),
+      ).catch((e: unknown) => e);
+
+      expect(outcome).not.toEqual({ id: 'B-secret' });
+      expect(outcome).toBeInstanceOf(Error);
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
+        }),
+      );
+    });
+
     it('refuses a lapsed tenant-scoped COMPLETED row without rewriting it', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
@@ -1170,7 +1226,10 @@ describe('IdempotencyInterceptor', () => {
       );
       expect(findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
         }),
       );
       expect(updateMany).not.toHaveBeenCalled();
@@ -1193,6 +1252,7 @@ describe('IdempotencyInterceptor', () => {
       expect(updateMany).toHaveBeenCalledWith({
         where: {
           key: '__none__:POST:/api/v1/things:boom',
+          tenant_id: null,
           response: { equals: pending() },
         },
         data: expect.objectContaining({
@@ -1328,7 +1388,7 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       expect(deleteMany).toHaveBeenCalledWith({
-        where: { key: KEY, response: { equals: pending() } },
+        where: { key: KEY, tenant_id: null, response: { equals: pending() } },
       });
       expect(store.has(KEY)).toBe(false);
       expect(updateMany).not.toHaveBeenCalledWith(
@@ -1357,7 +1417,7 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       expect(updateMany).toHaveBeenCalledWith({
-        where: { key: KEY, response: { equals: pending() } },
+        where: { key: KEY, tenant_id: null, response: { equals: pending() } },
         data: expect.objectContaining({
           response: indeterminate(),
           status_code: 409,

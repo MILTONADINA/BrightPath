@@ -43,7 +43,9 @@ export class FinanceIdempotencyService {
       'finance-idempotency',
       [t, dto.key],
       async (tx) => {
-        const row = await tx.idempotency_keys.findUnique({ where: { key } });
+        const row = await tx.idempotency_keys.findUnique({
+          where: { key, tenant_id: t },
+        });
         if (row) {
           // 102 is this service's durable unresolved marker. Historical NULL
           // and any unfamiliar status are also retained conservatively: time

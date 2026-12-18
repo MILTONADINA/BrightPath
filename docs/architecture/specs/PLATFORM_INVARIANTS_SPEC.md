@@ -12129,7 +12129,7 @@ muted outside the register (for example `pnpm.auditConfig.ignoreGhsas` or
 `ignoreCves` in `package.json`) MUST fail unless a live register entry with the
 same finding id covers it. The workspace production dependency audit MUST gate
 at HIGH, and the full workspace audit, development dependencies included, MUST
-gate at CRITICAL locally exactly as CI's security-audit job does. Scanner evidence MUST fail on a missing scanner target, a scanner exit
+gate at HIGH locally, stricter than CI's security-audit job (CRITICAL). Scanner evidence MUST fail on a missing scanner target, a scanner exit
 other than a completed scan, a malformed report, a zero scanned population, an
 unrecognised severity, or a finding at or above the threshold that no live
 exception covers. No scanner step may end in a concealed success.
@@ -12150,14 +12150,15 @@ the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
 the threshold because its case was not normalised; a lockfile that
 resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
-the gate passes; a CRITICAL advisory reachable only through a development
-dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7) while the local gates pass.
+the gate passes; a HIGH or CRITICAL advisory reachable only through a
+development dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7; extract-zip 2.0.1,
+GHSA-7pqw-9j4j-h8q3) while the local gates pass.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold CRITICAL`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold HIGH`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 
@@ -18202,7 +18203,11 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs` and
-`scripts/sign-owner-receipt.test.mjs` (neither signs anything).
+`scripts/sign-owner-receipt.test.mjs` (neither signs anything; the receipt test
+runs with a disposable git HOME so an operator's global signing config cannot
+decide it); `scripts/ci-local-gates-preflight.sh` names the TRUST-R2 commit
+`ad4df21bda` (the show path's ancestry check) and `/usr/bin/ssh-keygen` (the
+tests' disposable keys) as needs when a clone or host lacks them.
 
 ### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 
@@ -19300,8 +19305,13 @@ brief commit `1033ef052` as a need when a shallow clone lacks it.
 
 **Applies to:** every `docs/**/*.md` file except the bound, canonical or
 historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
-`docs/release/` and any `ADR/` folder, and files whose first 15 lines declare
-themselves superseded, historical, retired or archived
+`docs/release/` and any `ADR/` folder, and files whose first 15 lines hold a
+banner declaration: a blockquote line (`>`) whose first word is SUPERSEDED,
+HISTORICAL, RETIRED or ARCHIVED in any case and either opens a bold span
+(`> **HISTORICAL — ...`) or is followed by `:`, `(` or a dash. A passing
+mention of those words (a title such as "Data archiving runbook", a sentence, a
+blockquote such as "> Archived records live in cold storage.") does not exclude
+a file, and a `SUPERSEDED (preflight G1.5` marker line is never a banner
 (`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
 
 **Normative:** A line showing a direct client Supabase business call
@@ -19312,16 +19322,19 @@ lines below a `SUPERSEDED (preflight G1.5` marker. `docs/release/g1_5_stale_exam
 MUST report every unmarked occurrence by file and line and exit non-zero.
 
 **Falsified by:** an unmarked stale example in an editable document while gates
-pass; a marker accepted more than 15 lines above the example; or the checker
-exiting zero with an unmarked occurrence.
+pass; a marker accepted more than 15 lines above the example, including a
+marker in the first 15 lines taken as a whole-file banner; a file excluded by a
+passing mention rather than a banner declaration; or the checker exiting
+zero with an unmarked occurrence.
 
 **Why:** the 2026-11-26 G1.5 sweep marked every stale example, but its checker
 ran in no gate, so a new copy-paste example could reappear unnoticed and teach
 agents the pattern CLAUDE.md rule 3 forbids.
 
 **Enforced by:** gate [41] runs `scripts/g1-5-stale-examples.test.mjs` (the real
-docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
-disposable docs tree prove refusal and the documented exclusions).
+docs tree reports 0; planted unmarked, out-of-window, passing-mention and
+excluded fixtures in a disposable docs tree prove refusal and the documented
+exclusions).
 
 ### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
@@ -19361,6 +19374,68 @@ and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
 run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
 learner onboarding.
+
+### INV-VERIFY-211 — A count of register rows stated in a release profile or its owner receipt MUST equal the count derived from the register
+
+**Applies to:** the `FULL_SCOPE_PROPOSAL_UNAPPROVED` count sentence of
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` section 3 ("The
+register holds N ... the other M stay disabled") and its restatement in section 3
+of `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md`. This clause
+grants no acceptance, settles no register cell and signs nothing.
+
+**Normative:** N MUST equal the number of rows of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` whose `profile_id` is
+`FULL_SCOPE_PROPOSAL_UNAPPROVED`; the enabled count and the list A row numbers
+named MUST equal the list A rows whose register `profile_id` is that value; and
+M MUST equal N minus that enabled count. A register change that moves either
+number MUST update both sentences through the governed profile rebind in the
+same change. A missing sentence, a list A id with no register row or a malformed
+register row MUST fail, never count as zero.
+
+**Falsified by:** a commit at which either sentence differs from the derived
+counts while gates pass; or a missing sentence or unknown list A id read as a
+pass.
+
+**Why:** on 2026-12-13 the register gained `BP-IDENTITY-LOCKOUT-READ-001`
+(`FULL_SCOPE_PROPOSAL_UNAPPROVED`) and the bound profile kept saying 617 and 612
+(true: 618 and 613) until a later rebind noticed it by hand; no check derived
+the numbers.
+
+**Enforced by:** gate [41] runs `scripts/profile-register-counts.test.mjs` (the
+real profile, receipt and register agree; an appended register row, a
+hand-edited number in either document, a renumbered list A row, a missing
+sentence, an unknown list A id and a malformed register row are each refused).
+
+### INV-VERIFY-212 — The PROFILE-R2 per-ID traceability file MUST be generated from the register, the comparison and the loaded release catalogue, and MUST be fresh
+
+**Applies to:** `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`,
+generated by `scripts/profile-r2-per-id-traceability.mjs` from the profile's
+list A, `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`,
+`docs/audit/RECLASS_COMPARISON_20261129.md` and
+`backend/src/release-catalogue/release-catalogue.entries.ts`. This clause grants
+no acceptance, settles no register cell, decides no owner question and signs
+nothing.
+
+**Normative:** At every commit the committed file MUST be byte-identical to what
+the generator derives from those inputs, so `--check` prints `CHECK OK`. A change
+to any input that changes a derived value MUST regenerate the file in the same
+change; a hand edit MUST fail. `--check` MUST NOT write. A list A count that
+differs from its heading, a comparison table that is not rows 1 to 19, a
+malformed register row or a list A id with no register row MUST be refused,
+never rendered as empty.
+
+**Falsified by:** a commit at which `--check` prints `CHECK DRIFT` while gates
+pass; a changed register cell or catalogue `requirement_id` accepted without
+regeneration; a hand-edited cell accepted; or an unreadable input rendered.
+
+**Why:** PROFILE-R2 section 8 item 1 asks for explicit per-ID/profile
+traceability. The 2026-11-30 draft was hand-written, cited line numbers and cell
+values that later edits could silently invalidate, and had no check.
+
+**Enforced by:** gate [41] runs `scripts/profile-r2-per-id-traceability.test.mjs`
+(the real tree reports `CHECK OK` and is unchanged by the check; in a disposable
+copy a changed register cell, a changed catalogue `requirement_id` and a
+hand-edited output are each `CHECK DRIFT`; malformed inputs are refused).
 
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 

@@ -621,7 +621,7 @@
     "packageJson": {
       "dependencies": [
         "npm:@electric-sql/pglite@0.4.3",
-        "npm:@lhci/cli@0.15.1",
+        "npm:@lhci/cli@0.17.0",
         "npm:husky@^9.1.7",
         "npm:knip@^5.88.1",
         "npm:pg@8.23.1",

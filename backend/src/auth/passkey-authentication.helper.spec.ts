@@ -430,4 +430,55 @@ describe('passkey authentication ceremony [PENDING MIGRATION — NOT DEPLOYED: w
     ).rejects.toBeInstanceOf(ConflictException);
     expect(value.generateLink).not.toHaveBeenCalled();
   });
+  it('claims the exchange lease only on the ceremony row of the same user and tenant', async () => {
+    const value = harness();
+    const request = input();
+    const digest = passkeyOperationDigest('authentication', request);
+    value.prisma.webauthn_ceremonies.findFirst.mockResolvedValue({
+      id: CEREMONY_ID,
+      user_id: USER_ID,
+      tenant_id: TENANT_ID,
+      state: 'assertion_verified',
+      operation_digest: digest,
+      credential_id: request.credentialId,
+      expires_at: new Date(Date.now() + 60_000),
+    });
+    value.prisma.profiles.findFirst.mockResolvedValue({
+      id: USER_ID,
+      tenant_id: TENANT_ID,
+      email: 'user@example.com',
+      status: 'active',
+    });
+    value.prisma.tenants.findUnique.mockResolvedValue({
+      status: 'active',
+      is_active: true,
+    });
+    const update = jest.fn().mockRejectedValue(new Error('lease-claim-stop'));
+    value.prisma.$transaction.mockImplementation(async (callback) =>
+      callback({
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            state: 'assertion_verified',
+            operation_digest: digest,
+            credential_id: request.credentialId,
+            exchange_token_ciphertext: null,
+            exchange_lease_until: null,
+            expires_at: new Date(Date.now() + 60_000),
+          },
+        ]),
+        webauthn_ceremonies: { update },
+      }),
+    );
+
+    await expect(
+      finishPasskeyAuthentication(value.dependencies, request),
+    ).rejects.toThrow('lease-claim-stop');
+    expect(update.mock.calls[0][0].where).toEqual({
+      id: CEREMONY_ID,
+      kind: 'authentication',
+      user_id: USER_ID,
+      tenant_id: TENANT_ID,
+    });
+    expect(value.generateLink).not.toHaveBeenCalled();
+  });
 });

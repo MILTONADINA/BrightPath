@@ -107,7 +107,7 @@ export class PrePrimaryMilestonesService {
 
     if (existing) {
       return this.prisma.child_milestone_progress.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: profile.tenant_id },
         data: {
           status: data.status,
           observed_date: observedDate,

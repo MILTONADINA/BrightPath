@@ -22,7 +22,7 @@ BRANCH feature/b80-cloud8-draft-890-896-897-898-20261218 @ af6d269b7; BASE 3cb2c
 - shared-ts-projection.mjs --check: `PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json`
 - check-spec-traceability.mjs: `PASS`; bash -n scripts/ci-local-gates.sh: exit 0
 - God-file caps: largest touched service disciplinary-hearings.service.ts 200 lines (cap 200), controller asj-reports.controller.ts 138 (cap 150), BoardingDashboard.tsx 166 (cap 300)
-- Backend tsc (6656 MB, serial job): `exit=137` on branch and `exit=137` on BASE, OOM-killed under shared memory; typecheck NOT established here.
+- Backend typecheck (coordinator re-run, serial, alone on the host, `NODE_OPTIONS=--max-old-space-size=11000 ./node_modules/.bin/tsc --noEmit -p tsconfig.json`): branch `exit=0`, BASE `exit=0`, 0 `error TS`. At the RULES heap of 6656 MB it is OOM-killed on BASE too.
 
 ## Mutation proofs (mine; restored by cp from a saved copy; git status clean after)
 - M1 witness gate returns rows unchanged: 6 failed/27 → restored 27 passed
@@ -37,7 +37,7 @@ BRANCH feature/b80-cloud8-draft-890-896-897-898-20261218 @ af6d269b7; BASE 3cb2c
 - Range touches no scripts/, spec, gate, baseline or features/ file: no floor, ratchet or clause id to compare; no collisions possible.
 
 ## Not run here
-- Backend tsc (OOM at 6656 MB, also on BASE; worker reports PASS at 12288 MB, unverified); check-openapi-freshness.mjs (needs a 12 GB build, skipped under shared memory); Docker canonical verification; semgrep ratchet; full ci-local-gates.sh.
+- check-openapi-freshness.mjs (needs a 12 GB build, skipped under shared memory); Docker canonical verification; semgrep ratchet; full ci-local-gates.sh.
 
 ## LESSONS
 - backend `npm ci --workspaces=false` fails at BASE: "Missing: chokidar@4.0.3 from lock file" | installed with root `pnpm install --frozen-lockfile` (exit 0, ran prisma generate) | RULES.md install line names npm ci | class check proposed: a gate running `npm ci --dry-run` in backend | not built (verifier makes no gate changes).

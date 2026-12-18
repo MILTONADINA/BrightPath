@@ -259,8 +259,18 @@ exists fails. A privileged job can never use it.
   (`channel: 'chrome'`) need Google Chrome, which has a macOS arm64 build but no
   linux-arm64 build.
 
+The jobs assume what the hosted image preinstalls, so the macOS runner host must
+provide: Google Chrome (lighthouse and `check-preview.mjs`), an Android SDK with
+`ANDROID_HOME` set in the runner service environment (flutter-ci; the job has no
+SDK setup step), Xcode command-line tools, and `curl`. The jobs pin `TZ: UTC` where
+results can depend on the zone (vitest, flutter tests). `lighthouse` serves the
+preview on fixed port 4173, so two lighthouse runs on one Mac at once collide; its
+scores are measured on a shared, loaded host rather than a clean VM. Sixteen
+vitest shards at 7-9 GB each compete with everything else on the Mac for memory.
+
 The macOS runner is not provisioned by this repository and its isolation is not
-proven here. The Linux security model above (no host share, ephemeral container)
+proven here; `docs/security/agent-runner-permissions.json` declares no macOS runner
+and needs an independently reviewed entry. The Linux security model below (no host share, ephemeral container)
 does not apply to a native runner: a job runs as a user on the Mac itself. Before
 setting the variable, the operator must record, for that runner: that a job cannot
 read `~/.ssh`, `~/.config/gh`, `.env` files or other users' checkouts (a read

@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:6fc20e8280822b30fb980301bcd26de5578e1e23b6cfcf790eaa7fd0a4ca5173",
+  "digest": "sha256:c98ad7663652c8bf0c844eb89ee26a53b7d28debbfba8cf63886d6c1c9628e69",
   "count": 3324,
   "unclassified_count": 67,
   "operations": [
@@ -9314,7 +9314,7 @@
       "owning_module": "record-boundaries",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

@@ -30,6 +30,12 @@ describe('FR-002 no built-in 4.0 grading defaults in non-test backend source', (
     /['"]?A-['"]?\s*:\s*3\.7\b|['"]?B-['"]?\s*:\s*2\.7\b/;
   // A standing-scale fallback such as `scaleMax ... : 4.0`.
   const STANDING_DEFAULT = /(scaleMax|scale_max|max)\b[^\n;]*:\s*4\.0\b/;
+  // Shared by the scan and by its self-test, so weakening a detector fails
+  // the self-test instead of silently passing a copy.
+  // "KES 500" but not "KES 500,000" style amounts in comments.
+  const FEE_DEFAULT = /KES\s?500(?![,\d])/;
+  const THRESHOLD_DEFAULT = /(threshold|probation\w*)\W{0,6}[:=]\s*2\.0\b/i;
+  const GPA_35_DEFAULT = /(honou?r\w*|dean\w*)\W{0,12}[:=]\s*3\.5\b/i;
 
   it('FR-002 scans a non-trivial set of non-test backend files', () => {
     expect(files.length).toBeGreaterThan(100);
@@ -50,10 +56,6 @@ describe('FR-002 no built-in 4.0 grading defaults in non-test backend source', (
   });
 
   it('BP-BLUEPRINT-0579-001 FR-002 has no KES 500 fee, 2.0 threshold or GPA 3.5 default in non-test code or the seed', () => {
-    // "KES 500" but not "KES 500,000" style amounts in comments.
-    const FEE_DEFAULT = /KES\s?500(?![,\d])/;
-    const THRESHOLD_DEFAULT = /(threshold|probation\w*)\W{0,6}[:=]\s*2\.0\b/i;
-    const GPA_35_DEFAULT = /(honou?r\w*|dean\w*)\W{0,12}[:=]\s*3\.5\b/i;
     const seed = join(SRC_ROOT, '..', 'prisma', 'seed.ts');
     const scanned = [...files, seed];
     const offenders = scanned
@@ -70,11 +72,10 @@ describe('FR-002 no built-in 4.0 grading defaults in non-test backend source', (
   });
 
   it('BP-BLUEPRINT-0579-001 FR-002 the default-pattern detectors do fire on a planted default', () => {
-    expect('const fee = "KES 500";').toMatch(/KES\s?500(?![,\d])/);
-    expect('printed as "KES 500,000"').not.toMatch(/KES\s?500(?![,\d])/);
-    expect('probationThreshold: 2.0').toMatch(
-      /(threshold|probation\w*)\W{0,6}[:=]\s*2\.0\b/i,
-    );
+    expect('const fee = "KES 500";').toMatch(FEE_DEFAULT);
+    expect('printed as "KES 500,000"').not.toMatch(FEE_DEFAULT);
+    expect('probationThreshold: 2.0').toMatch(THRESHOLD_DEFAULT);
+    expect('honoursCutoff: 3.5').toMatch(GPA_35_DEFAULT);
   });
 
   it('BP-BLUEPRINT-0579-001 FR-002 the seed creates no grading scale, GPA rule or transcript authority row', () => {

@@ -385,8 +385,18 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
         .send({ name: 'Valid Name', email: 'not-an-email', quantity: 5 })
         .expect(400);
 
-      // error.errors should contain field info
-      expect(res.body.error.errors).toBeDefined();
+      // Only the invalid field is reported, with its constraint and code.
+      expect(res.body.error.errors).toEqual({
+        fields: [
+          {
+            field: 'email',
+            constraints: { isEmail: 'email must be an email' },
+          },
+        ],
+      });
+      expect(res.body.error.fields).toEqual([
+        { path: 'email', code: 'VALIDATION.FIELD_INVALID' },
+      ]);
     });
 
     it('completely empty body produces 400 with validation error code', async () => {

@@ -1,3 +1,6 @@
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
+import { requestFixture } from '../../test/request-fixture';
 import { CreateTimetableEntryDto } from './dto/timetable.dto';
 import { TimetableEntriesQueryDto } from './dto/timetable.dto';
 import { UpdateTimetableEntryDto } from './dto/timetable.dto';
@@ -315,69 +318,120 @@ describe('TimetableEntriesCrudController', () => {
     expect(getSvc().deleteEntry).not.toHaveBeenCalled();
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('createEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createEntry(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  const ID = '00000000-0000-0000-0000-000000000001';
+  /** Every service method a route may reach, as a fresh spy. */
+  beforeEach(() => {
+    for (const m of [
+      'bulkCreateEntries',
+      'createEntry',
+      'deleteEntry',
+      'findEntries',
+      'findEntryById',
+      'updateEntry',
+    ]) {
+      Object.assign(controller['entriesService'], { [m]: jest.fn() });
+    }
+  });
+  type IdentityRoute = [
+    name: string,
+    owner: () => object,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'createEntry',
+      () => controller['entriesService'],
+      'createEntry',
+      (r) => controller.createEntry(new CreateTimetableEntryDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'bulkCreateEntries',
+      () => controller['entriesService'],
+      'bulkCreateEntries',
+      (r) => controller.bulkCreateEntries([new CreateTimetableEntryDto()], r),
+      ForbiddenException,
+    ],
+    [
+      'findEntries',
+      () => controller['entriesService'],
+      'findEntries',
+      (r) => controller.findEntries(r, new TimetableEntriesQueryDto()),
+      ForbiddenException,
+    ],
+    [
+      'findEntry',
+      () => controller['entriesService'],
+      'findEntryById',
+      (r) => controller.findEntry(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'updateEntry',
+      () => controller['entriesService'],
+      'updateEntry',
+      (r) => controller.updateEntry(ID, new UpdateTimetableEntryDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'removeEntry',
+      () => controller['entriesService'],
+      'deleteEntry',
+      (r) => controller.removeEntry(ID, r),
+      ForbiddenException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture()],
+    ['user empty', () => requestFixture({ user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+      },
+    );
   });
 
-  it('bulkCreateEntries — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkCreateEntries(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
+  it.each(
+    identityRoutes()
+      .filter((route) =>
+        [
+          'createEntry',
+          'bulkCreateEntries',
+          'findEntries',
+          'findEntry',
+          'updateEntry',
+          'removeEntry',
+        ].includes(route[0]),
+      )
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({ user: { tenant_id: 'tenant-1', sub: '' } });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-
-  it('findEntries — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findEntries(
-          { user: { sub: '', tenant_id: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findEntry('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('updateEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateEntry(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('removeEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.removeEntry('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
+      expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+    },
+  );
 });

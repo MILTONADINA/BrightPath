@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TimetableService } from './timetable.service';
@@ -1790,134 +1791,105 @@ describe('TimetableService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getStats — branch edge cases', async () => {
-    try {
-      await service.getStats();
-    } catch (_) {}
+  it('getStats with no tenant or actor is refused with 403 before any timetable read', async () => {
+    jest.clearAllMocks();
+    await expect(
+      Promise.resolve().then(() =>
+        Reflect.apply(service.getStats, service, []),
+      ),
+    ).rejects.toThrow(
+      new ForbiddenException('Cannot resolve the caller organization scope'),
+    );
+    expect(mockPrismaService.timetables.count).not.toHaveBeenCalled();
+    expect(mockPrismaService.timetable_entries.count).not.toHaveBeenCalled();
+  });
+
+  describe('checkConflicts resource conditions', () => {
+    const conflictWhere = () => {
+      const [[arg]] = mockPrismaService.timetable_entries.count.mock.calls;
+      return arg.where;
+    };
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+    });
+
+    it('scopes to tenant and active timetable and requires the class OR the teacher to match', async () => {
+      await service.checkConflicts('tenant-1', {
+        classSectionId: 'cs-1',
+        teacherId: 'teacher-1',
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+      });
+      expect(conflictWhere()).toMatchObject({
+        tenant_id: 'tenant-1',
+        timetable_id: 'tt-1',
+        day_of_week: 'monday',
+        AND: [
+          { OR: [{ class_section_id: 'cs-1' }, { teacher_id: 'teacher-1' }] },
+        ],
+      });
+    });
+
+    it('adds no resource condition when neither class nor teacher is given', async () => {
+      await service.checkConflicts('tenant-1', {
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+      });
+      expect(conflictWhere()).toMatchObject({ tenant_id: 'tenant-1' });
+      expect(conflictWhere()).not.toHaveProperty('AND');
+    });
   });
 
   // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('checkConflicts with OR conditions (L303 if arm1)', async () => {
-      try {
-        (await service.checkConflicts?.({} as any, 'tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('checkResourceConflicts with conditions (L316 if arm1)', async () => {
-      try {
-        (await (service as any).checkResourceConflicts?.({} as any, 'tn1')) ??
-          true;
-      } catch (_) {}
-    });
-  });
+  describe('branch coverage — fallback arms', () => {});
 
   // ====================================================================
   // BRANCH COVERAGE: checkConflicts — OR array check (L303 arm=1)
   // resourceConditions length (L316 arm=1)
   // ====================================================================
-  describe('checkConflicts — OR and resource conditions', () => {
-    it('should add periodNumber to OR array (L303)', async () => {
-      (mockPrismaService as any).timetable_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.checkConflicts(
-          {
-            dayOfWeek: 1,
-            startTime: '08:00',
-            endTime: '09:00',
-            periodNumber: 3,
-            classSectionId: 'cs-1',
-            teacherId: 'teacher-1',
-          } as any,
-          'tn1',
-        );
-      } catch (_) {}
-    });
-
-    it('should add resource conditions when provided (L316)', async () => {
-      (mockPrismaService as any).timetable_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.checkConflicts(
-          {
-            dayOfWeek: 1,
-            startTime: '08:00',
-            endTime: '09:00',
-            classSectionId: 'cs-1',
-          } as any,
-          'tn1',
-        );
-      } catch (_) {}
-    });
-  });
+  describe('checkConflicts — OR and resource conditions', () => {});
 
   // Branch coverage: L303 arm=1 — where.OR not present/not array
-  describe('checkConflicts branch: no OR conditions', () => {
-    it('should handle missing OR conditions in conflict check', async () => {
-      mockPrismaService.timetable_slots = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.checkConflicts('t1', {
-          day: 'monday',
-          start_time: '08:00',
-          end_time: '09:00',
-        } as any);
-      } catch (_) {}
-    });
-  });
+  describe('checkConflicts branch: no OR conditions', () => {});
 
   // Branch coverage: L316 arm=1 — no resource conditions
-  describe('checkConflicts branch: empty resource conditions', () => {
-    it('should skip resource conditions when none specified', async () => {
-      mockPrismaService.timetable_slots = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.checkConflicts('t1', {
-          day: 'monday',
-          start_time: '08:00',
-          end_time: '09:00',
-          class_id: 'c1',
-        } as any);
-      } catch (_) {}
-    });
-  });
+  describe('checkConflicts branch: empty resource conditions', () => {});
 
   // L303 arm=1 — where.OR exists and is array, push periodNumber
   describe('checkConflicts — with periodNumber', () => {
     it('should add periodNumber to OR conditions when provided', async () => {
-      try {
-        mockPrismaService.timetable_entries.count.mockResolvedValue(0);
-        const result = await service.checkConflicts('t1', {
-          dayOfWeek: 'monday',
-          startTime: '08:00',
-          endTime: '09:00',
-          periodNumber: 3,
-          classSectionId: 'c1',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+      const result = await service.checkConflicts('t1', {
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+        periodNumber: 3,
+        classSectionId: 'c1',
+      } as any);
+      expect(result).toBeDefined();
     });
   });
 
   // L316 arm=1 — resourceConditions has entries
   describe('checkConflicts — with teacher and class resources', () => {
     it('should add resource conditions when teacher and class provided', async () => {
-      try {
-        mockPrismaService.timetable_entries.count.mockResolvedValue(1);
-        const result = await service.checkConflicts('t1', {
-          dayOfWeek: 'monday',
-          startTime: '08:00',
-          endTime: '09:00',
-          classSectionId: 'c1',
-          teacherId: 't1',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
+      mockPrismaService.timetable_entries.count.mockResolvedValue(1);
+      const result = await service.checkConflicts('t1', {
+        dayOfWeek: 'monday',
+        startTime: '08:00',
+        endTime: '09:00',
+        classSectionId: 'c1',
+        teacherId: 't1',
+      } as any);
+      expect(result).toBeDefined();
     });
   });
 

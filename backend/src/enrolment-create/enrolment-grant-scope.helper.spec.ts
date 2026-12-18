@@ -156,11 +156,10 @@ describe(title, () => {
         ENROLMENT_CREATE_CAPABILITY,
       ]);
       for (const method of methods) {
-        const handler = (
-          controller.prototype as unknown as Record<string, unknown>
-        )[method];
+        const handler: unknown = Reflect.get(controller.prototype, method);
         expect(handler).toBeInstanceOf(Function);
-        expect(Reflect.getMetadata('roles', handler as object)).toBeUndefined();
+        if (typeof handler !== 'function') throw new Error(method);
+        expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
       }
     },
   );

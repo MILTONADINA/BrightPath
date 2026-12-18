@@ -239,9 +239,21 @@ export async function firstSchoolSmoke({
           isDeepStrictEqual(d.configuration, configuration)
       )
   );
-  line('attendance-policy-readback', 'GAP no-catalogued-policy-read');
+  await request(
+    'attendance-policy-readback',
+    'GET',
+    '/api/v1/attendance/policies/current',
+    undefined,
+    200,
+    (d) =>
+      ensure(
+        d?.id === policy.id &&
+          d.status === 'published' &&
+          isDeepStrictEqual(d.configuration, configuration)
+      )
+  );
   line('attendance-mark', 'GAP configured-session-and-commit-require-enrolled-class');
-  line('attendance-readback', 'GAP no-catalogued-configured-session-roster-read');
+  line('attendance-readback', 'GAP roster-read-requires-configured-session');
   line('first-school', 'NOT_REACHED product-gaps');
   return { status: 'NOT_REACHED', exitCode: 2 };
 }

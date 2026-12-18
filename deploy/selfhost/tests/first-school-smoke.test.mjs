@@ -113,6 +113,18 @@ async function fixture(
         assert.deepEqual(body, { intent_id: body.intent_id, configuration });
         policy = { id: id(7), status: 'draft', version_no: 1, configuration };
         data = policy;
+      } else if (req.url.endsWith('/policies/current')) {
+        assert.equal(req.method, 'GET');
+        data = {
+          id: policy.id,
+          status: 'published',
+          version_no: 1,
+          configuration: {
+            statuses: ['PRESENT'],
+            sessions: [{ id: 'smoke' }],
+            correction_window_days: 0,
+          },
+        };
       } else if (req.url.endsWith('/publish')) {
         assert.equal(req.url, `/api/v1/attendance/policies/${id(7)}/publish`);
         assert.match(body.intent_id, uuid);
@@ -196,6 +208,7 @@ test('real DTO sequence, rotated cookie/CSRF, readback and honest product gaps',
       `GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`,
       'POST /api/v1/attendance/policies',
       `POST /api/v1/attendance/policies/${id(7)}/publish`,
+      'GET /api/v1/attendance/policies/current',
     ]
   );
   for (const name of [
@@ -209,11 +222,15 @@ test('real DTO sequence, rotated cookie/CSRF, readback and honest product gaps',
   ]) {
     assert.ok(f.lines.some((line) => line.startsWith(`STEP14 ${name} GAP `)));
   }
+  assert.ok(f.lines.includes('STEP14 attendance-policy-readback PASS status=200'));
+  assert.ok(
+    f.lines.includes('STEP14 attendance-readback GAP roster-read-requires-configured-session')
+  );
   assert.equal(f.lines.at(-1), 'STEP14 first-school NOT_REACHED product-gaps');
 });
 
 test('refusal stops immediately with exact status and error code at every request', async (t) => {
-  for (let index = 0; index < 11; index++) {
+  for (let index = 0; index < 12; index++) {
     const f = await fixture(t, { refuseAt: index });
     await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
     assert.deepEqual(f.errors, []);
@@ -295,6 +312,8 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     'POST /api/v1/attendance/policies',
     'POST /api/v1/attendance/configured-sessions',
     'POST /api/v1/attendance/configured-sessions/:id/commits',
+    'GET /api/v1/attendance/policies/current',
+    'GET /api/v1/attendance/configured-sessions/:id/roster',
   ]) {
     assert.ok(catalogue.includes(`binding: '${binding}'`), binding);
   }
@@ -303,8 +322,6 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     'POST /api/v1/classes',
     'POST /api/v1/students',
     'POST /api/v1/attendance/records/bulk',
-    'GET /api/v1/attendance/policies/current',
-    'GET /api/v1/attendance/configured-sessions/:id/roster',
   ]) {
     assert.equal(catalogue.includes(`binding: '${binding}'`), false, binding);
   }

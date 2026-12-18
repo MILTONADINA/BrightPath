@@ -96,9 +96,16 @@ describe('DunningManagementCard', () => {
     saveDunningSettings.mockResolvedValue(SETTINGS);
   });
 
-  it('renders DunningManagementCard without crashing', () => {
+  it('fills each reminder-day input with the fetched persisted settings', async () => {
     const { container } = wrap(<DunningManagementCard />);
-    expect(container).toBeTruthy();
+    await waitFor(() =>
+      expect((container.querySelector('#auto-suspend') as HTMLInputElement | null)?.value).toBe('28'),
+    );
+    expect((container.querySelector('#first-reminder') as HTMLInputElement).value).toBe('5');
+    expect((container.querySelector('#second-reminder') as HTMLInputElement).value).toBe('12');
+    expect((container.querySelector('#final-notice') as HTMLInputElement).value).toBe('18');
+    expect(fetchDunningSettings).toHaveBeenCalledTimes(1);
+    expect(saveDunningSettings).not.toHaveBeenCalled();
   });
 
   it('loads persisted settings on mount', async () => {

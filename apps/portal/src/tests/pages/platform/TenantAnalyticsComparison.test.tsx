@@ -66,9 +66,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TenantAnalyticsComparison', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TenantAnalyticsComparison />);
-    expect(container).toBeTruthy();
+  it('lists each tenant row and shows rounded per-tenant averages for students, staff and engagement', () => {
+    fx.rows = [
+      {
+        id: 'a', name: 'Alpha School', level: 'primary', students: 10, staff: 2,
+        revenue: '100.00', revenueCurrency: 'USD', revenueByCurrency: [],
+        revenueUnconvertedCurrencies: [], engagement: 50,
+      },
+      {
+        id: 'b', name: 'Beta College', level: 'secondary', students: 31, staff: 5,
+        revenue: '300.00', revenueCurrency: 'USD', revenueByCurrency: [],
+        revenueUnconvertedCurrencies: [], engagement: 71,
+      },
+    ];
+    const { getByText, getAllByTestId } = wrap(<TenantAnalyticsComparison />);
+    expect(getByText('Alpha School')).toBeTruthy();
+    expect(getByText('Beta College')).toBeTruthy();
+    const tiles = getAllByTestId('cardcontent').map((c) => c.textContent);
+    expect(tiles).toContain('21per tenant');
+    expect(tiles).toContain('4per tenant');
+    expect(tiles).toContain('61%score');
+    fx.rows = [];
   });
 
   it('labels revenue with the reporting currency instead of hardcoding KES', () => {

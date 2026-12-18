@@ -42,11 +42,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReportCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReportCards onGenerateStatements={vi.fn()} onViewAnalysis={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders two cards', () => {
     wrap(<ReportCards onGenerateStatements={vi.fn()} onViewAnalysis={vi.fn()} />);
     expect(screen.getAllByTestId('card').length).toBe(2);

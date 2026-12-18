@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -61,19 +61,33 @@ const defaultFormData = {
 };
 
 describe('AnnouncementFormDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('passes open=false to the dialog and forwards title edits, Cancel and Save', () => {
+    const onOpenChange = vi.fn();
+    const onFormDataChange = vi.fn();
+    const onSave = vi.fn();
+    const { getByTestId, getByPlaceholderText, getByText } = wrap(
       <AnnouncementFormDialog
         open={false}
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
         formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        onSave={vi.fn()}
+        onFormDataChange={onFormDataChange}
+        onSave={onSave}
         isSaving={false}
         isEditing={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('dialog').hasAttribute('open')).toBe(false);
+    const title = getByPlaceholderText('Enter announcement title') as HTMLInputElement;
+    expect(title.value).toBe('Test Announcement');
+
+    fireEvent.change(title, { target: { value: 'Exam week' } });
+    expect(onFormDataChange).toHaveBeenCalledWith({ ...defaultFormData, title: 'Exam week' });
+
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(getByText('Save'));
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it('shows Create Announcement title when not editing', () => {

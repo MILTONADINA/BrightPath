@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,9 +8,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => nav.navigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/components/ui/card', () => ({
@@ -37,9 +38,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradesCard', () => {
-  it('renders GradesCard without crashing', () => {
-    const { container } = wrap(<GradesCard recentGrades={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the no-grades empty state and links View All to /student/grades', () => {
+    nav.navigate.mockClear();
+    const { getByText } = wrap(<GradesCard recentGrades={undefined} />);
+    expect(getByText('No grades available yet')).toBeTruthy();
+    expect(getByText('Grades will be published when results are released')).toBeTruthy();
+    fireEvent.click(getByText('View All'));
+    expect(nav.navigate).toHaveBeenCalledWith('/student/grades');
   });
 
   it('renders the precomputed percentage and letter_grade from the real grade shape', () => {
@@ -60,13 +65,36 @@ describe('GradesCard', () => {
     expect(getByText('C')).toBeTruthy();
   });
 
-  it('renders AttendanceCard without crashing', () => {
-    const { container } = wrap(<AttendanceCard attendanceSummary={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the attendance rate and present/absent/late counts from the summary', () => {
+    nav.navigate.mockClear();
+    const { getByText } = wrap(<AttendanceCard attendanceSummary={{ present: 41, absent: 3, late: 2, rate: 89 }} />);
+    expect(getByText('89%')).toBeTruthy();
+    expect(getByText('Present').previousElementSibling?.textContent).toBe('41');
+    expect(getByText('Absent').previousElementSibling?.textContent).toBe('3');
+    expect(getByText('Late').previousElementSibling?.textContent).toBe('2');
+    fireEvent.click(getByText(/View Full Attendance History/));
+    expect(nav.navigate).toHaveBeenCalledWith('/student/attendance');
   });
 
-  it('renders AssignmentsAnnouncementsCards without crashing', () => {
-    const { container } = wrap(<AssignmentsAnnouncementsCards assignments={undefined as any} announcements={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows empty assignment and announcement states when there is nothing to show', () => {
+    const { getByText } = wrap(<AssignmentsAnnouncementsCards assignments={{ pending: 0, submitted: 0 }} announcements={undefined} />);
+    expect(getByText('No assignments at this time')).toBeTruthy();
+    expect(getByText('No recent announcements')).toBeTruthy();
+  });
+
+  it('shows pending/submitted counts and at most three announcements', () => {
+    const announcements = [
+      { id: 'a1', subject: 'Sports day', created_at: '2026-03-01T10:00:00' },
+      { id: 'a2', subject: 'Exams', created_at: '2026-03-02T10:00:00' },
+      { id: 'a3', subject: null },
+      { id: 'a4', subject: 'Fourth', created_at: '2026-03-04T10:00:00' },
+    ];
+    const { getByText, queryByText } = wrap(<AssignmentsAnnouncementsCards assignments={{ pending: 4, submitted: 7 }} announcements={announcements} />);
+    expect(getByText('Pending').nextElementSibling?.textContent).toBe('4');
+    expect(getByText('Submitted').nextElementSibling?.textContent).toBe('7');
+    expect(getByText('Sports day')).toBeTruthy();
+    expect(getByText('Mar 1, 2026')).toBeTruthy();
+    expect(getByText('Announcement')).toBeTruthy();
+    expect(queryByText('Fourth')).toBeNull();
   });
 });

@@ -105,11 +105,6 @@ describe('ParentHome', () => {
     scaleFetch.mockResolvedValue(TENANT_BANDS);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentHome />);
-    expect(container).toBeTruthy();
-  });
-
   it('maps the nested backend summary object into the card fee shape (not the flat/undefined fields that showed KES 0)', () => {
     wrap(<ParentHome />);
     expect(capture.stat.feeSummary).toMatchObject({ totalOwed: 5000, totalPaid: 3000, balance: 2000 });

@@ -58,9 +58,14 @@ const wrap = (ui: React.ReactElement) => render(
 describe('RoleBasedAudienceSelector', () => {
   const onAudienceChange = vi.fn();
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<RoleBasedAudienceSelector onAudienceChange={onAudienceChange} />);
-    expect(container).toBeTruthy();
+  it('offers every recipient group, applies the teacher "own students" scope and reports no audience before a choice', () => {
+    onAudienceChange.mockClear();
+    const { getAllByTestId, getByText } = wrap(<RoleBasedAudienceSelector onAudienceChange={onAudienceChange} />);
+    const groups = getAllByTestId('selectitem').map((item) => item.getAttribute('data-value'));
+    expect(groups).toEqual(['admin', 'principal', 'hod', 'teacher', 'parent', 'student', 'finance', 'exam_officer']);
+    expect(getByText('Parents')).toBeTruthy();
+    expect(getByText('Your Students Only')).toBeTruthy();
+    expect(onAudienceChange).not.toHaveBeenCalled();
   });
 
   it('renders Send To label', () => {

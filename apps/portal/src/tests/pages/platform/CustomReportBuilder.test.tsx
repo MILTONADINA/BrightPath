@@ -68,9 +68,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CustomReportBuilder', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CustomReportBuilder />);
-    expect(container).toBeTruthy();
+  it('shows the Custom Reports heading and a Saved Reports table with no report rows when none exist', () => {
+    const { getByRole, getByText, getAllByTestId } = wrap(<CustomReportBuilder />);
+    expect(getByRole('heading', { level: 1, name: 'Custom Reports' })).toBeTruthy();
+    expect(getByText('Saved Reports')).toBeTruthy();
+    expect(getByText('Data Source')).toBeTruthy();
+    // header row only
+    expect(getAllByTestId('tablerow')).toHaveLength(1);
   });
 
   it('guards the unbuilt feature with a Coming soon notice and disables New Report', () => {

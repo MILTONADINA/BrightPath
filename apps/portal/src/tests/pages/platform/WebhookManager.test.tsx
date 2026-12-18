@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,10 +14,15 @@ const webhookRow = {
   created_at: '2026-01-01T00:00:00.000Z',
 };
 
+const hookState = vi.hoisted(() => ({
+  data: [] as unknown[],
+  deleteMutate: vi.fn(),
+}));
+
 vi.mock('@/hooks/usePlatformSettings', () => ({
-  usePlatformSettingsValue: () => ({ data: [webhookRow], isLoading: false, error: null }),
+  usePlatformSettingsValue: () => ({ data: hookState.data, isLoading: false, error: null }),
   useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
-  useDeletePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeletePlatformSettingsArrayItem: () => ({ mutate: hookState.deleteMutate, isPending: false }),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -76,11 +81,29 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('WebhookManager', () => {
   beforeEach(() => {
+    hookState.data = [webhookRow];
+    hookState.deleteMutate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<WebhookManager />);
-    expect(container).toBeTruthy();
+  it('lists the saved Slack target and its delete button removes exactly that id from the webhooks setting', () => {
+    const { getByText, getByRole } = wrap(<WebhookManager />);
+    expect(getByText('Slack')).toBeTruthy();
+    expect(getByText('https://hooks.example.com/abc')).toBeTruthy();
+    expect(hookState.deleteMutate).not.toHaveBeenCalled();
+    fireEvent.click(getByRole('button', { name: 'Delete Slack' }));
+    expect(hookState.deleteMutate).toHaveBeenCalledTimes(1);
+    expect(hookState.deleteMutate).toHaveBeenCalledWith({
+      key: 'webhooks',
+      existingItems: [webhookRow],
+      itemId: 'wh-1',
+    });
+  });
+
+  it('with no saved targets shows the empty message instead of a table', () => {
+    hookState.data = [];
+    const { getByText, queryByText } = wrap(<WebhookManager />);
+    expect(getByText('No webhook probe targets configured')).toBeTruthy();
+    expect(queryByText('Slack')).toBeNull();
   });
 
   it('offers no webhook test action (feature 76 FR-001: the probe is unadmitted)', () => {

@@ -68,9 +68,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InvoicesTable', () => {
-  it('renders without crashing with no invoices', () => {
-    const { container } = wrap(<InvoicesTable isLoading={false} />);
-    expect(container).toBeTruthy();
+  it('with the invoices prop omitted shows the no-invoices message and no table', () => {
+    const { getByText, queryByTestId, queryAllByTestId } = wrap(<InvoicesTable isLoading={false} />);
+    expect(getByText('No invoices found for this student.')).toBeTruthy();
+    expect(queryByTestId('table')).toBeNull();
+    expect(queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
   it('shows skeletons when loading', () => {
@@ -187,9 +189,11 @@ describe('InvoicesTable', () => {
 });
 
 describe('PaymentHistoryTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} />);
-    expect(container).toBeTruthy();
+  it('with the payments prop omitted shows the no-payment-history message and no table', () => {
+    const { getByText, queryByTestId, queryAllByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} />);
+    expect(getByText('No payment history found.')).toBeTruthy();
+    expect(queryByTestId('table')).toBeNull();
+    expect(queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
   it('shows skeletons when loading', () => {

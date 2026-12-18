@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
+  mutate: vi.fn(),
   settings: {
     two_factor_enabled: false,
     two_factor_method: 'sms' as const,
@@ -33,7 +34,7 @@ vi.mock('@/hooks/useSecuritySettings', () => ({
   useSecuritySettings: () => ({
     settings: mocks.settings,
     isLoading: false,
-    updateSettings: { mutate: vi.fn(), isPending: false },
+    updateSettings: { mutate: mocks.mutate, isPending: false },
   })
 }));
 
@@ -84,9 +85,25 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SecuritySettingsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecuritySettingsPage />);
-    expect(container).toBeTruthy();
+  it('shows the stored timeout and visibility, and Save Settings sends exactly the nine stored preferences', () => {
+    mocks.mutate.mockClear();
+    const { getByText } = wrap(<SecuritySettingsPage />);
+    expect(getByText('30 min')).toBeTruthy();
+    expect(getByText('school')).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    fireEvent.click(getByText('Save Settings'));
+    expect(mocks.mutate).toHaveBeenCalledTimes(1);
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      session_timeout_minutes: 30,
+      auto_logout_enabled: true,
+      remember_device_enabled: true,
+      profile_visibility: 'school',
+      data_sharing_enabled: false,
+      analytics_tracking_enabled: true,
+      login_alerts_enabled: true,
+      password_change_alerts_enabled: true,
+      security_alerts_enabled: true,
+    });
   });
 
   it('states the authenticator policy without inventing a verified factor status', () => {

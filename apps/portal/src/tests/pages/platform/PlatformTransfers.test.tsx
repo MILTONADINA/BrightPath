@@ -85,11 +85,6 @@ describe('PlatformTransfers', () => {
     decision.mutate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlatformTransfers />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows vendor transfer requests without review controls', () => {
     auth.role = 'vendor';
     wrap(<PlatformTransfers />);

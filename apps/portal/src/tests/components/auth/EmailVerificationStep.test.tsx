@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,10 +11,11 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const verification = vi.hoisted(() => ({ toast: vi.fn(), generate: vi.fn() }));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: verification.toast }) }));
 
 vi.mock('@/lib/api/verification', () => ({
-  generateVerificationCode: vi.fn().mockResolvedValue({ success: true, challengeId: '22222222-2222-4222-8222-222222222222' }),
+  generateVerificationCode: (...args: unknown[]) => verification.generate(...args),
   verifyEmailCode: vi.fn().mockResolvedValue({ success: true }),
   resendVerificationCode: vi.fn().mockResolvedValue({ success: true }),
 }));
@@ -55,15 +56,39 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EmailVerificationStep', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  beforeEach(() => {
+    verification.toast.mockClear();
+    verification.generate.mockReset();
+    verification.generate.mockResolvedValue({ success: true, challengeId: '22222222-2222-4222-8222-222222222222' });
+  });
+
+  it('requests one verification code for the user and email on mount and confirms it was sent', async () => {
+    wrap(
       <EmailVerificationStep
         email="alice@example.com"
         userId="user-1"
         onVerified={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    await waitFor(() => expect(verification.toast).toHaveBeenCalledWith({
+      title: 'Verification Code Sent',
+      description: 'A 6-digit code has been sent to alice@example.com',
+    }));
+    expect(verification.generate).toHaveBeenCalledTimes(1);
+    expect(verification.generate).toHaveBeenCalledWith('user-1', 'alice@example.com');
+  });
+
+  it('shows the failure message when the verification code cannot be generated', async () => {
+    verification.generate.mockResolvedValue({ success: false, message: 'Mail service unavailable' });
+    const { findByText } = wrap(
+      <EmailVerificationStep
+        email="alice@example.com"
+        userId="user-1"
+        onVerified={vi.fn()}
+      />
+    );
+    expect(await findByText('Mail service unavailable')).toBeTruthy();
+    expect(verification.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error', variant: 'destructive' }));
   });
 
   it('shows Verify Your Email title', () => {

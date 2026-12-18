@@ -80,9 +80,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentGrades', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentGrades />);
-    expect(container).toBeTruthy();
+  it('reads the pending-grade queue for the HOD\'s own department when the grant covers it', async () => {
+    api.fetchDepartmentPendingGrades.mockClear();
+    const fresh = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={fresh}><MemoryRouter><DepartmentGrades /></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText(/No grades pending verification/)).toBeTruthy();
+    expect(api.fetchDepartmentPendingGrades).toHaveBeenCalledWith('dept1');
+    expect(screen.queryByText(/do not hold grade approval/)).toBeNull();
   });
 
   it('renders summary cards', async () => {

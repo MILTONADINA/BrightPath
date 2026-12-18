@@ -109,14 +109,14 @@ const sampleInvoices: React.ComponentProps<typeof BillingAnalyticsCard>['invoice
 describe('BillingAnalyticsCard', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BillingAnalyticsCard invoices={sampleInvoices} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with empty invoices', () => {
-    const { container } = wrap(<BillingAnalyticsCard invoices={[]} />);
-    expect(container).toBeTruthy();
+  // The former "renders without crashing" body for sampleInvoices was deleted as a
+  // duplicate of 'shows total revenue from paid invoices' (same props, real assertions).
+  it('shows zero invoices and zero overdue when there are no invoices', () => {
+    wrap(<BillingAnalyticsCard invoices={[]} />);
+    const totalCard = screen.getByText('Total Invoices').closest('[data-testid="card"]');
+    const overdueCard = screen.getByText('Overdue').closest('[data-testid="card"]');
+    expect(totalCard?.textContent).toContain('0All time');
+    expect(overdueCard?.textContent).toContain('0Requires attention');
   });
 
   it('shows Total Revenue card title', () => {

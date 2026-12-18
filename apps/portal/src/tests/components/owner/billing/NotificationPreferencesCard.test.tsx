@@ -74,11 +74,6 @@ describe('NotificationPreferencesCard', () => {
     saveBillingNotificationPreferences.mockResolvedValue(undefined);
   });
 
-  it('renders NotificationPreferencesCard without crashing', () => {
-    const { container } = wrap(<NotificationPreferencesCard />);
-    expect(container).toBeTruthy();
-  });
-
   it('seeds initial state from the self-read endpoint on mount', async () => {
     wrap(<NotificationPreferencesCard />);
     await waitFor(() => expect(fetchBillingNotificationPreferences).toHaveBeenCalledTimes(1));

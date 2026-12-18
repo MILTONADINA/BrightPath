@@ -96,9 +96,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SetupWizard', () => {
-  it('renders SetupWizard without crashing', () => {
-    const { container } = wrap(<SetupWizard />);
-    expect(container).toBeTruthy();
+  it('opens on step 1 (Country), loads the signed-in profile by user id and posts nothing yet', async () => {
+    vi.mocked(fetchUserProfile).mockClear();
+    vi.mocked(backendApi.post).mockClear();
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
+    const { getByText, getByTestId, queryByTestId } = wrap(<SetupWizard />);
+    expect(getByText('Complete Your Setup')).toBeTruthy();
+    expect(getByText(/Step 1 of 2 -\s*Country/)).toBeTruthy();
+    expect(getByTestId('select-country')).toBeTruthy();
+    expect(queryByTestId('submit-school')).toBeNull();
+    await waitFor(() => expect(fetchUserProfile).toHaveBeenCalledWith('u1'));
+    expect(backendApi.post).not.toHaveBeenCalled();
   });
 
   it('posts grade-scale bands WITHOUT client-supplied tenant_id/school_id (backend derives tenant from JWT)', async () => {

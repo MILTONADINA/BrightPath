@@ -73,9 +73,32 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('WhiteLabelSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<WhiteLabelSettings />);
-    expect(container).toBeTruthy();
+  it('loads the stored whitelabel config into the form and saves it back under the whitelabel key', () => {
+    const stored = {
+      platform_name: 'Acme Schools',
+      platform_tagline: 'Learning first',
+      primary_color: '#112233',
+      secondary_color: '#445566',
+      accent_color: '#778899',
+      enable_custom_domains: true,
+      default_domain: 'acme.example',
+      footer_text: 'Acme footer',
+      support_email: 'help@acme.example',
+      support_phone: '+254700000000',
+    };
+    whiteLabelState.data = stored;
+    saveWhiteLabel.mockClear();
+    wrap(<WhiteLabelSettings />);
+
+    expect(screen.getByText('White-Label Settings')).toBeTruthy();
+    expect(screen.getByTestId('whitelabel-not-applied')).toBeTruthy();
+    const values = screen.getAllByTestId('input').map((input) => input.getAttribute('value'));
+    expect(values).toContain('Acme Schools');
+    expect(values).toContain('acme.example');
+    expect(saveWhiteLabel).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Save Changes'));
+    expect(saveWhiteLabel).toHaveBeenCalledWith({ key: 'whitelabel', value: stored }, expect.any(Object));
   });
 
   it('starts an empty store with neutral blanks and never saves developer identity', () => {

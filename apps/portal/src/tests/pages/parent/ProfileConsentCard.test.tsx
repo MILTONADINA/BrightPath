@@ -56,18 +56,6 @@ const defaultPrefs: ConsentPreferences = {
 };
 
 describe('ProfileConsentCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ProfileConsentCard
-        preferences={defaultPrefs}
-        onChange={vi.fn()}
-        onSave={vi.fn()}
-        isSaving={false}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Consent & Preferences title', () => {
     const { getByText } = wrap(
       <ProfileConsentCard preferences={defaultPrefs} onChange={vi.fn()} onSave={vi.fn()} isSaving={false} />

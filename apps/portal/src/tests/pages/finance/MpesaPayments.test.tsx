@@ -72,9 +72,24 @@ describe('MpesaPayments', () => {
     providerOutcome.checkStatus.mockResolvedValue('CONFIRMED');
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MpesaPayments />);
-    expect(container).toBeTruthy();
+  it('keeps Send disabled until invoice, phone and amount are entered, then initiates with exactly those values', () => {
+    mpesa.statusError = null;
+    mpesa.mutate.mockClear();
+    const view = wrap(<MpesaPayments />);
+    const send = () => view.getByText('Send M-Pesa Request').closest('button');
+    expect(send()).toBeDisabled();
+    fireEvent.change(view.getByPlaceholderText('Enter invoice ID...'), { target: { value: 'inv-7' } });
+    fireEvent.change(view.getByPlaceholderText('+254 ...'), { target: { value: '+254711111111' } });
+    expect(send()).toBeDisabled();
+    fireEvent.change(view.getByPlaceholderText('1000'), { target: { value: '250' } });
+    expect(send()).not.toBeDisabled();
+    expect(mpesa.mutate).not.toHaveBeenCalled();
+    fireEvent.click(view.getByText('Send M-Pesa Request'));
+    expect(mpesa.mutate).toHaveBeenCalledTimes(1);
+    expect(mpesa.mutate).toHaveBeenCalledWith(
+      { invoiceId: 'inv-7', phoneNumber: '+254711111111', amount: 250 },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('surfaces a status outage after initiation instead of offering another charge', async () => {

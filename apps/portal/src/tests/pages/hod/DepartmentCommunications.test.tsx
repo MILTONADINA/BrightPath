@@ -79,11 +79,6 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DepartmentCommunications', () => {
   beforeEach(() => { failedRead = ''; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentCommunications />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels the backend-capped announcement window without inventing a term scope', () => {
     wrap(<DepartmentCommunications />);
     expect(screen.getByText('Announcements loaded (20 maximum)')).toBeInTheDocument();

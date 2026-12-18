@@ -1,58 +1,49 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useSetup', () => ({
-  useInitializeTenant: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const mocks = vi.hoisted(() => ({
+  initializeTenant: vi.fn(),
+  refreshUserData: vi.fn(),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 'u1', email: 'head@hillside.ac.ke', user_metadata: { full_name: 'Grace Head' } },
+    refreshUserData: mocks.refreshUserData,
+  }),
 }));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>,
-  AlertTitle: ({ children, ...props }: any) => <div data-testid="alerttitle" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useSetup', () => ({ useInitializeTenant: () => ({ mutateAsync: mocks.initializeTenant }) }));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import PostSignupSetup from '@/pages/PostSignupSetup';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const comboboxLabelled = (label: string) => {
+  const labelEl = screen.getByText(label);
+  const item = labelEl.closest('.MuiFormControl-root') ?? labelEl.parentElement;
+  if (!(item instanceof HTMLElement)) throw new Error(`no field for ${label}`);
+  return within(item).getByRole('combobox');
+};
 
 describe('PostSignupSetup', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PostSignupSetup />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.initializeTenant.mockReset();
+    mocks.refreshUserData.mockReset();
+  });
+
+  it('greets the signed-in account and defaults to Kenya / KES', () => {
+    render(<PostSignupSetup />);
+    expect(screen.getByText('Complete Your School Setup')).toBeInTheDocument();
+    expect(screen.getByText(/You have successfully signed in with head@hillside\.ac\.ke\./)).toBeInTheDocument();
+    expect(comboboxLabelled('Country')).toHaveTextContent('Kenya');
+    expect(comboboxLabelled('Currency')).toHaveTextContent('Kenyan Shilling (KES)');
+  });
+
+  it('does not initialize a tenant or refresh the profile when the school name and level are missing', async () => {
+    render(<PostSignupSetup />);
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Setup' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Complete Setup' })).toBeEnabled());
+    expect(mocks.initializeTenant).not.toHaveBeenCalled();
+    expect(mocks.refreshUserData).not.toHaveBeenCalled();
   });
 });

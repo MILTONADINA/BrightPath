@@ -1,56 +1,102 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface TransferFixture {
+  id: string;
+  tenant_id: string;
+  tenant_name: string;
+  from_principal: { full_name: string; email: string };
+  to_principal: { email: string };
+  reason: string | null;
+  created_at: string;
+  status: string;
+}
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  isPlatformAdmin: true,
+  requests: [] as TransferFixture[],
+  isLoading: false,
+  error: null as Error | null,
+  mutate: vi.fn(),
+}));
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: (role: string) => role === 'platform_admin' && h.isPlatformAdmin }),
+}));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/EmptyState', () => ({
-  EmptyState: ({ children, ...props }: any) => <div data-testid="emptystate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
+vi.mock('@/hooks/usePrincipalTransfer', () => ({
+  usePendingTransferRequests: () => ({ data: h.requests, isLoading: h.isLoading, error: h.error }),
+  useDecideTransferRequest: () => ({ mutate: h.mutate }),
 }));
 
 import PrincipalTransferRequests from '@/pages/vendor/PrincipalTransferRequests';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const REQUEST: TransferFixture = {
+  id: 'req-1',
+  tenant_id: 'tenant-9',
+  tenant_name: 'Nairobi Academy',
+  from_principal: { full_name: 'Old Head', email: 'old@school.test' },
+  to_principal: { email: 'new@school.test' },
+  reason: 'Retirement',
+  created_at: '2026-01-02T10:00:00Z',
+  status: 'PENDING',
+};
 
 describe('PrincipalTransferRequests', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrincipalTransferRequests />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.isPlatformAdmin = true;
+    h.requests = [];
+    h.isLoading = false;
+    h.error = null;
+    h.mutate.mockReset();
+  });
+
+  it('refuses non-platform-admins with "Transfer review unavailable" and shows no queue', () => {
+    h.isPlatformAdmin = false;
+    h.requests = [REQUEST];
+    render(<PrincipalTransferRequests />);
+    expect(screen.getByText('Transfer review unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Nairobi Academy')).not.toBeInTheDocument();
+  });
+
+  it('shows a progress indicator while requests load', () => {
+    h.isLoading = true;
+    render(<PrincipalTransferRequests />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows "Failed to load" when the pending-requests read fails', () => {
+    h.error = new Error('denied');
+    render(<PrincipalTransferRequests />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('No pending transfer requests')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state when there are no pending requests', () => {
+    render(<PrincipalTransferRequests />);
+    expect(screen.getByText('No pending transfer requests')).toBeInTheDocument();
+  });
+
+  it('lists a request and approves it only after confirmation, with the exact decision payload', () => {
+    h.requests = [REQUEST];
+    render(<PrincipalTransferRequests />);
+    const row = screen.getByText('Nairobi Academy').closest('tr');
+    expect(row).not.toBeNull();
+    expect(row).toHaveTextContent('Old Head');
+    expect(row).toHaveTextContent('new@school.test');
+    expect(row).toHaveTextContent('Retirement');
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: /Approve/ }));
+    expect(h.mutate).not.toHaveBeenCalled();
+    expect(screen.getByText('Approve Transfer Request?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve Transfer' }));
+    expect(h.mutate).toHaveBeenCalledWith({ requestId: 'req-1', tenantId: 'tenant-9', decision: 'APPROVED' });
+  });
+
+  it('rejects a request with decision REJECTED after confirmation', () => {
+    h.requests = [REQUEST];
+    render(<PrincipalTransferRequests />);
+    fireEvent.click(screen.getByRole('button', { name: /^Reject$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject Request' }));
+    expect(h.mutate).toHaveBeenCalledWith({ requestId: 'req-1', tenantId: 'tenant-9', decision: 'REJECTED' });
   });
 });

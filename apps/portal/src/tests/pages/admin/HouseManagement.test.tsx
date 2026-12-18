@@ -90,11 +90,6 @@ describe('HouseManagement', () => {
     houseReads.leaderboard = { data: leaderboardData, isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<HouseManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('surfaces nested house names and computed totalPoints from the leaderboard', () => {
     const { getByText, getAllByText } = wrap(<HouseManagement />);
     // House names come from entry.house.name (not a flat house.name)

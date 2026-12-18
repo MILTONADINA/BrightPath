@@ -1,32 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
 import { IndexTestimonials } from '@/pages/IndexTestimonials';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('IndexTestimonials', () => {
-  it('renders IndexTestimonials without crashing', () => {
-    const { container } = wrap(<IndexTestimonials />);
-    expect(container).toBeTruthy();
+  it('renders the section heading and three quoted testimonials with five stars each', () => {
+    const { container } = render(<IndexTestimonials />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Trusted by schools across Africa' })).toBeInTheDocument();
+    const quotes = Array.from(container.querySelectorAll('p')).filter((p) => /^".+"$/.test(p.textContent ?? ''));
+    expect(quotes).toHaveLength(3);
+    expect(container.querySelectorAll('[data-testid="StarIcon"]')).toHaveLength(15);
   });
 });

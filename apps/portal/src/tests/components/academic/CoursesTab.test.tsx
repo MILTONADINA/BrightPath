@@ -92,11 +92,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CoursesTab', () => {
-  it('renders CoursesTab without crashing', () => {
-    const { container } = wrap(<CoursesTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders course rows using backend field names (course_code/course_name/credit_hours/level)', () => {
     const { getByText } = wrap(<CoursesTab />);
     // The component must read the real DTO/response fields, not the legacy

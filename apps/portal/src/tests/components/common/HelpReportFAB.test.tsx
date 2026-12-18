@@ -76,11 +76,6 @@ describe('HelpReportFAB', () => {
     mockCreateITTicket.mockResolvedValue({ id: 'real-ticket-123' });
   });
 
-  it('renders HelpReportFAB without crashing', () => {
-    const { container } = wrap(<HelpReportFAB />);
-    expect(container).toBeTruthy();
-  });
-
   it('submits a real ticket via createITTicket and shows the returned id', async () => {
     wrap(<HelpReportFAB />);
     fillForm();

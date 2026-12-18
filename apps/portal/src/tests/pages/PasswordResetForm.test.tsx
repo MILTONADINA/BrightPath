@@ -1,33 +1,50 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import type React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { RedirectMessage, PasswordResetForm } from '@/pages/PasswordResetForm';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const props = (over: Partial<React.ComponentProps<typeof PasswordResetForm>> = {}) => ({
+  resetEmail: 'amina@school.edu',
+  setResetEmail: vi.fn(),
+  isResettingPassword: false,
+  handlePasswordReset: vi.fn((e: React.FormEvent) => e.preventDefault()),
+  onBack: vi.fn(),
+  ...over,
+});
 
 describe('RedirectMessage', () => {
-  it('renders RedirectMessage without crashing', () => {
-    const { container } = wrap(<RedirectMessage />);
-    expect(container).toBeTruthy();
+  it('tells an already-signed-in user they are being redirected, with a progress indicator', () => {
+    render(<RedirectMessage />);
+    expect(screen.getByText('Already Logged In')).toBeInTheDocument();
+    expect(screen.getByText('Redirecting you to your dashboard...')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+});
+
+describe('PasswordResetForm', () => {
+  it('shows the email field bound to resetEmail and reports edits through setResetEmail', () => {
+    const p = props();
+    render(<PasswordResetForm {...p} />);
+    expect(screen.getByText('Reset Password')).toBeInTheDocument();
+    const email = screen.getByLabelText(/Email address/);
+    expect(email).toHaveValue('amina@school.edu');
+    fireEvent.change(email, { target: { value: 'b@school.edu' } });
+    expect(p.setResetEmail).toHaveBeenCalledWith('b@school.edu');
   });
 
-  it('renders PasswordResetForm without crashing', () => {
-    const { container } = wrap(<PasswordResetForm resetEmail={undefined as any} setResetEmail={undefined as any} isResettingPassword={undefined as any} handlePasswordReset={undefined as any} onBack={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('submits through handlePasswordReset and goes back through onBack', () => {
+    const p = props();
+    render(<PasswordResetForm {...p} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+    expect(p.handlePasswordReset).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Login' }));
+    expect(p.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the submit button and shows progress while the reset is in flight', () => {
+    render(<PasswordResetForm {...props({ isResettingPassword: true })} />);
+    expect(screen.getByRole('button', { name: 'Send Reset Link' })).toBeDisabled();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 });

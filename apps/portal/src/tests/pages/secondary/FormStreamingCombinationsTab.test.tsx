@@ -41,9 +41,9 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FormStreamingCombinationsTab', () => {
-  it('renders FormStreamingCombinationsTab without crashing', () => {
-    const { container } = wrap(<FormStreamingCombinationsTab combinations={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the no-combinations message for an empty list', () => {
+    const { getByText } = wrap(<FormStreamingCombinationsTab combinations={[]} />);
+    expect(getByText('No subject combinations defined yet.')).toBeTruthy();
   });
 
   it('renders real subjects (uuids resolved to names) and the stream badge', () => {

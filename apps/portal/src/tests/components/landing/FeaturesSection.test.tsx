@@ -1,28 +1,46 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
 
 import { FeaturesSection } from '@/components/landing/FeaturesSection';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
+
+const installObserver = () => {
+  const state: { callback: ObserverCallback | null; observed: Element[]; disconnected: boolean } = {
+    callback: null,
+    observed: [],
+    disconnected: false,
+  };
+  class FakeObserver {
+    constructor(cb: ObserverCallback) { state.callback = cb; }
+    observe(el: Element) { state.observed.push(el); }
+    disconnect() { state.disconnected = true; }
+  }
+  vi.stubGlobal('IntersectionObserver', FakeObserver);
+  return state;
+};
 
 describe('FeaturesSection', () => {
-  it('renders FeaturesSection without crashing', () => {
-    const { container } = wrap(<FeaturesSection />);
-    expect(container).toBeTruthy();
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('renders the #features section heading and six feature cards, hidden until scrolled into view', () => {
+    const io = installObserver();
+    const { container } = render(<FeaturesSection />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Everything you need' })).toBeInTheDocument();
+    const titles = screen.getAllByRole('heading', { level: 3 });
+    expect(titles).toHaveLength(6);
+    const section = container.querySelector('section#features');
+    expect(io.observed).toEqual([section]);
+    const card = titles[0].parentElement;
+    expect(card).toHaveStyle({ opacity: '0' });
+    act(() => { io.callback?.([{ isIntersecting: true }]); });
+    expect(card).toHaveStyle({ opacity: '1' });
+  });
+
+  it('disconnects its observer on unmount', () => {
+    const io = installObserver();
+    const { unmount } = render(<FeaturesSection />);
+    unmount();
+    expect(io.disconnected).toBe(true);
   });
 });

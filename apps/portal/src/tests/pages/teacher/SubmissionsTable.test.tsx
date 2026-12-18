@@ -58,21 +58,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SubmissionsTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <SubmissionsTable
-        submissions={[makeSubmission()]}
-        totalPoints={100}
-        total={30}
-        assignmentId="a1"
-        onNavigate={vi.fn()}
-        onGrade={vi.fn()}
-        onReturn={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Submissions heading', () => {
     const { getByText } = wrap(
       <SubmissionsTable

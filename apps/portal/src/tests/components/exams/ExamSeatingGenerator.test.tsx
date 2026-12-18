@@ -97,11 +97,6 @@ describe('ExamSeatingGenerator', () => {
     mockGenerateSeating.mockResolvedValue({});
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamSeatingGenerator {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders "Exam Seating Arrangement" title', () => {
     const { getByText } = wrap(<ExamSeatingGenerator {...defaultProps} />);
     expect(getByText('Exam Seating Arrangement')).toBeTruthy();

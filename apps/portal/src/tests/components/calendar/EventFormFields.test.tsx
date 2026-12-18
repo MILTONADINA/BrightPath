@@ -51,11 +51,6 @@ describe('EventFormFields', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap();
-    expect(container).toBeTruthy();
-  });
-
   it('renders Event Title label', () => {
     wrap();
     expect(screen.getByText('Event Title')).toBeInTheDocument();

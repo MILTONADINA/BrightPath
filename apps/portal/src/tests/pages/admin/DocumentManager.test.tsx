@@ -174,11 +174,6 @@ describe('DocumentManager', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DocumentManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the honest empty state (not the error screen) for a successful empty page', () => {
     const { queryByTestId, getByText } = wrap(<DocumentManager />);
     // No "Failed to load" ErrorState screen.

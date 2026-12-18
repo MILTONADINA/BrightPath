@@ -1,39 +1,40 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ getHomeRoute: () => '/dashboard', canAccessRoute: () => true, canUseFeature: async () => true, canPerformAction: () => true, capabilities: { routes: [], features: [], actions: [] } }) }));
-
-vi.mock('@/components/ui/tooltip', () => ({
-  Tooltip: ({ children, ...props }: any) => <div data-testid="tooltip" {...props}>{children}</div>,
-  TooltipContent: ({ children, ...props }: any) => <div data-testid="tooltipcontent" {...props}>{children}</div>,
-  TooltipProvider: ({ children, ...props }: any) => <div data-testid="tooltipprovider" {...props}>{children}</div>,
-  TooltipTrigger: ({ children, ...props }: any) => <div data-testid="tooltiptrigger" {...props}>{children}</div>
+const mocks = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  allowed: new Set<string>(),
 }));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ signOut: mocks.signOut }) }));
+vi.mock('@/hooks/useCapabilities', () => ({
+  useCapabilities: () => ({ canAccessRoute: (url: string) => mocks.allowed.has(url) }),
+}));
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 import { IconSidebar } from '@/components/IconSidebar';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderAt = (path: string) =>
+  render(<MemoryRouter initialEntries={[path]}><IconSidebar isExpanded setIsExpanded={vi.fn()} /></MemoryRouter>);
 
 describe('IconSidebar', () => {
-  it('renders IconSidebar without crashing', () => {
-    const { container } = wrap(<IconSidebar isExpanded={false} setIsExpanded={vi.fn()} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.signOut.mockReset().mockResolvedValue(undefined);
+    mocks.allowed = new Set(['/dashboard', '/finance/invoices']);
+  });
+
+  it('shows only the routes the capabilities allow, plus Logout', () => {
+    renderAt('/dashboard');
+    const links = screen.getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')]);
+    expect(links).toEqual([['Dashboard', '/dashboard'], ['Invoices', '/finance/invoices']]);
+    expect(screen.queryByRole('link', { name: 'Students' })).toBeNull();
+    expect(screen.getByLabelText('Logout')).toBeInTheDocument();
+  });
+
+  it('signs out when Logout is clicked', async () => {
+    renderAt('/dashboard');
+    fireEvent.click(screen.getByLabelText('Logout'));
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
   });
 });

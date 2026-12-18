@@ -74,10 +74,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MpesaIntegrationCard', () => {
-  it('renders MpesaIntegrationCard without crashing', () => {
+  it('shows Not Configured when the backend has no M-Pesa settings', async () => {
     mockFetchMpesaSettings.mockResolvedValue(null);
-    const { container } = wrap(<MpesaIntegrationCard />);
-    expect(container).toBeTruthy();
+    wrap(<MpesaIntegrationCard />);
+    expect(await screen.findByText('Not Configured')).toBeInTheDocument();
+    expect(screen.queryByText('Configured')).toBeNull();
+    expect(mockFetchMpesaSettings).toHaveBeenCalledTimes(1);
   });
 
   it('renders the configured state from the backend safe-view is_configured flag', async () => {

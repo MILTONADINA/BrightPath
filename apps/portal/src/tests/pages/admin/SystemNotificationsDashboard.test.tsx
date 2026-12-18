@@ -79,11 +79,33 @@ describe('SystemNotificationsDashboard', () => {
     systemState.current.notifications = [];
     systemState.current.isLoading = false;
     systemState.current.error = null;
+    systemState.current.unreadCount = 0;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SystemNotificationsDashboard />);
-    expect(container).toBeTruthy();
+  it('shows "No notifications" with zero totals when the feed is empty', () => {
+    wrap(<SystemNotificationsDashboard />);
+    expect(screen.getByText('No notifications')).toBeInTheDocument();
+    expect(screen.getByText('0 notifications')).toBeInTheDocument();
+  });
+
+  it('counts urgent/error notifications and marks an unread one as read by id', () => {
+    systemState.current.notifications = [
+      { id: 'n1', title: 'Disk almost full', message: 'Storage at 95%', notification_type: 'error', priority: 'urgent', is_read: false, created_at: '2026-03-04T10:00:00Z' },
+      { id: 'n2', title: 'Backup done', message: 'Nightly backup', notification_type: 'info', priority: 'low', is_read: true, created_at: '2026-03-04T02:00:00Z' },
+    ];
+    systemState.current.unreadCount = 1;
+    wrap(<SystemNotificationsDashboard />);
+    const stat = (t: string) =>
+      screen.getAllByTestId('cardtitle').find((el) => el.textContent === t)?.parentElement?.nextElementSibling?.textContent;
+    expect(stat('Total')).toBe('2');
+    expect(stat('Unread')).toBe('1');
+    expect(stat('Urgent')).toBe('1');
+    expect(stat('Errors')).toBe('1');
+    expect(screen.getByText('Storage at 95%')).toBeInTheDocument();
+    const readButtons = screen.getAllByText('Read');
+    expect(readButtons).toHaveLength(1);
+    fireEvent.click(readButtons[0]);
+    expect(systemState.current.markAsRead).toHaveBeenCalledWith('n1');
   });
 
   it('renders a retryable error before zero notification counts when the read fails', () => {

@@ -102,11 +102,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CourseRegistration', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CourseRegistration />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Course Registration heading', () => {
     const { getByText } = wrap(<CourseRegistration />);
     expect(getByText('Course Registration')).toBeTruthy();

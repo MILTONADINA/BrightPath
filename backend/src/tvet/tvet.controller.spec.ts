@@ -20,6 +20,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Request } from 'express';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { DomainException } from '../common/errors/domain.exception';
 
 const APPROVE_DTO = {
   intent_id: 'intent-approve-01',
@@ -1785,807 +1787,1045 @@ describe('TvetController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('createCompetencyUnit — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.createCompetencyUnit({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.createCompetencyUnit(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createCompetencyUnit — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.createCompetencyUnit(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAllCompetencyUnits — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllCompetencyUnits({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.findAllCompetencyUnits(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAllCompetencyUnits — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.findAllCompetencyUnits(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findCompetencyUnit — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.findCompetencyUnit(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findCompetencyUnit — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findCompetencyUnit('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.findCompetencyUnit(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateCompetencyUnit — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateCompetencyUnit(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    );
   });
 
   it('updateCompetencyUnit — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateCompetencyUnit(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    );
   });
 
   it('deleteCompetencyUnit — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.deleteCompetencyUnit(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    );
   });
 
   it('deleteCompetencyUnit — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.deleteCompetencyUnit(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    );
   });
 
   it('createAssessment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createAssessment({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.createAssessment(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.createAssessment(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAssessments — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAssessments({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.findAssessments(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.findAssessments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateAssessment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateAssessment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    );
   });
 
   it('updateAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateAssessment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    );
   });
 
   it('deleteAssessment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.deleteAssessment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      DomainException,
+      'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    );
   });
 
   it('deleteAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteAssessment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.deleteAssessment(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      DomainException,
+      'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    );
   });
 
   it('createAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createAttachment({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.createAttachment(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.createAttachment(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAttachments — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAttachments({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.findAttachments(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAttachments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.findAttachments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.findAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAttachment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.findAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('approveAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.approveAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          APPROVE_DTO,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('approveAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.approveAttachment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.approveAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          APPROVE_DTO,
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('startAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.startAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          START_DTO,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('startAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.startAttachment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.startAttachment(
+          '00000000-0000-0000-0000-000000000001',
+          START_DTO,
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('completeAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.completeAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('completeAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.completeAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('gradeAttachment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.gradeAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('gradeAttachment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.gradeAttachment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('addLogbookEntry — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.addLogbookEntry(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('addLogbookEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.addLogbookEntry(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateLogbookEntry — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateLogbookEntry(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('updateLogbookEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateLogbookEntry(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('approveLogbookEntry — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.approveLogbookEntry(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('approveLogbookEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.approveLogbookEntry('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.approveLogbookEntry(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('getStudentProgress — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.getStudentProgress(
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          {} as any,
+          undefined,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getStudentProgress — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.getStudentProgress(
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined,
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPrincipalStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPrincipalStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getPrincipalStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPrincipalStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPrincipalStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPrincipalStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getLiaisonStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getLiaisonStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getLiaisonStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getLiaisonStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLiaisonStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getLiaisonStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getHodStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getHodStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getHodStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getHodStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getHodStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getHodStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getWorkshopStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getWorkshopStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getWorkshopStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getWorkshopStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getWorkshopStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getWorkshopStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPassRates — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPassRates({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getPassRates(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPassRates — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPassRates({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPassRates(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getInstructorUnits — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getInstructorUnits({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getInstructorUnits(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getInstructorUnits — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getInstructorUnits({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getInstructorUnits(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPendingAssessmentsCount — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPendingAssessmentsCount({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getPendingAssessmentsCount(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPendingAssessmentsCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPendingAssessmentsCount({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPendingAssessmentsCount(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getInstructorTraineeCount — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getInstructorTraineeCount({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getInstructorTraineeCount(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getInstructorTraineeCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getInstructorTraineeCount({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getInstructorTraineeCount(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPendingLogbooksCount — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPendingLogbooksCount({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getPendingLogbooksCount(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPendingLogbooksCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPendingLogbooksCount({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPendingLogbooksCount(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTrades — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getTrades({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getTrades(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTrades({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getTrades(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTradeById — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.getTradeById(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTradeById — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTradeById('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getTradeById(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createTrade — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createTrade({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.createTrade(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createTrade — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.createTrade(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateTrade — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateTrade(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateTrade — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updateTrade(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deleteTrade — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.deleteTrade(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deleteTrade — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteTrade('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.deleteTrade(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPartners — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPartners({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.getPartners(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPartners — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPartners({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPartners(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPartnerById — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.getPartnerById(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getPartnerById — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPartnerById('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.getPartnerById(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createPartner — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createPartner({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () => controller.createPartner(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createPartner — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.createPartner(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updatePartner — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updatePartner(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updatePartner — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.updatePartner(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deletePartner — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
         controller.deletePartner(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deletePartner — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deletePartner('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockTvetService, mockIndustryFacade, mockPrisma },
+      () =>
+        controller.deletePartner(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   // ========== NULL-USER BRANCH COVERAGE ==========
@@ -2593,431 +2833,697 @@ describe('TvetController', () => {
   // Tests with an empty user hit requireActorId/requireTenantId with undefined identity (refused)
   describe('null-user branch coverage — ?. and ?? falsy arms', () => {
     it('createCompetencyUnit with no user', async () => {
-      try {
-        await controller.createCompetencyUnit({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createCompetencyUnit(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createCompetencyUnit with user but no tenant_id', async () => {
-      try {
-        await controller.createCompetencyUnit({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.createCompetencyUnit(fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAllCompetencyUnits with no user', async () => {
-      try {
-        await controller.findAllCompetencyUnits({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAllCompetencyUnits(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAllCompetencyUnits with user but no tenant_id', async () => {
-      try {
-        await controller.findAllCompetencyUnits({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.findAllCompetencyUnits(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findCompetencyUnit with no user', async () => {
-      try {
-        await controller.findCompetencyUnit('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findCompetencyUnit('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findCompetencyUnit with user but no tenant_id', async () => {
-      try {
-        await controller.findCompetencyUnit('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findCompetencyUnit('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateCompetencyUnit with no user', async () => {
-      try {
-        await controller.updateCompetencyUnit('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateCompetencyUnit('id', fixture({}), fixture({})),
+        DomainException,
+        'Competency units are never edited or deleted in place; create a superseding unit version instead',
+      );
     });
     it('updateCompetencyUnit with user but no tenant_id', async () => {
-      try {
-        await controller.updateCompetencyUnit(
-          'id',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.updateCompetencyUnit(
+            'id',
+            fixture({}),
+            fixture({ user: {} }),
+          ),
+        DomainException,
+        'Competency units are never edited or deleted in place; create a superseding unit version instead',
+      );
     });
     it('deleteCompetencyUnit with no user', async () => {
-      try {
-        await controller.deleteCompetencyUnit('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteCompetencyUnit('id', fixture({})),
+        DomainException,
+        'Competency units are never edited or deleted in place; create a superseding unit version instead',
+      );
     });
     it('deleteCompetencyUnit with user but no tenant_id', async () => {
-      try {
-        await controller.deleteCompetencyUnit('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteCompetencyUnit('id', fixture({ user: {} })),
+        DomainException,
+        'Competency units are never edited or deleted in place; create a superseding unit version instead',
+      );
     });
     it('createAssessment with no user', async () => {
-      try {
-        await controller.createAssessment({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createAssessment(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createAssessment with user but no tenant_id', async () => {
-      try {
-        await controller.createAssessment({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createAssessment(fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAssessments with no user', async () => {
-      try {
-        await controller.findAssessments({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAssessments(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAssessments with user but no tenant_id', async () => {
-      try {
-        await controller.findAssessments({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAssessments(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateAssessment with no user', async () => {
-      try {
-        await controller.updateAssessment('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateAssessment('id', fixture({}), fixture({})),
+        DomainException,
+        'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+      );
     });
     it('updateAssessment with user but no tenant_id', async () => {
-      try {
-        await controller.updateAssessment('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.updateAssessment('id', fixture({}), fixture({ user: {} })),
+        DomainException,
+        'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+      );
     });
     it('deleteAssessment with no user', async () => {
-      try {
-        await controller.deleteAssessment('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteAssessment('id', fixture({})),
+        DomainException,
+        'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+      );
     });
     it('deleteAssessment with user but no tenant_id', async () => {
-      try {
-        await controller.deleteAssessment('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteAssessment('id', fixture({ user: {} })),
+        DomainException,
+        'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+      );
     });
     it('createAttachment with no user', async () => {
-      try {
-        await controller.createAttachment({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createAttachment(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.createAttachment({} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createAttachment(fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAttachments with no user', async () => {
-      try {
-        await controller.findAttachments({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAttachments(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAttachments with user but no tenant_id', async () => {
-      try {
-        await controller.findAttachments({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAttachments(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAttachment with no user', async () => {
-      try {
-        await controller.findAttachment('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAttachment('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.findAttachment('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findAttachment('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateAttachment with no user', async () => {
-      try {
-        await controller.updateAttachment('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateAttachment('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.updateAttachment('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.updateAttachment('id', fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('approveAttachment with no user', async () => {
-      try {
-        await controller.approveAttachment('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.approveAttachment('id', APPROVE_DTO, fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('approveAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.approveAttachment('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.approveAttachment(
+            'id',
+            APPROVE_DTO,
+            fixture({ user: {} }),
+          ),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('startAttachment with no user', async () => {
-      try {
-        await controller.startAttachment('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.startAttachment('id', START_DTO, fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('startAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.startAttachment('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.startAttachment('id', START_DTO, fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('completeAttachment with no user', async () => {
-      try {
-        await controller.completeAttachment('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.completeAttachment('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('completeAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.completeAttachment(
-          'id',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.completeAttachment(
+            'id',
+            fixture({}),
+            fixture({ user: {} }),
+          ),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('gradeAttachment with no user', async () => {
-      try {
-        await controller.gradeAttachment('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.gradeAttachment('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('gradeAttachment with user but no tenant_id', async () => {
-      try {
-        await controller.gradeAttachment('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.gradeAttachment('id', fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('addLogbookEntry with no user', async () => {
-      try {
-        await controller.addLogbookEntry('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.addLogbookEntry('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('addLogbookEntry with user but no tenant_id', async () => {
-      try {
-        await controller.addLogbookEntry('id', {} as any, { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.addLogbookEntry('id', fixture({}), fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('findLogbookEntries with no user', async () => {
-      try {
-        await controller.findLogbookEntries('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.findLogbookEntries('id', fixture({})),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('updateLogbookEntry with no user', async () => {
-      try {
-        await controller.updateLogbookEntry('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateLogbookEntry('id', fixture({}), fixture({})),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('updateLogbookEntry with user but no tenant_id', async () => {
-      try {
-        await controller.updateLogbookEntry(
-          'id',
-          {} as any,
-          { user: {} } as any,
-        );
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.updateLogbookEntry(
+            'id',
+            fixture({}),
+            fixture({ user: {} }),
+          ),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('approveLogbookEntry with no user', async () => {
-      try {
-        await controller.approveLogbookEntry('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.approveLogbookEntry('id', fixture({})),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('approveLogbookEntry with user but no tenant_id or sub', async () => {
-      try {
-        await controller.approveLogbookEntry('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.approveLogbookEntry('id', fixture({ user: {} })),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('getStudentProgress with no user', async () => {
-      try {
-        await controller.getStudentProgress('sid', 'pid', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getStudentProgress('sid', 'pid', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getStudentProgress with user but no tenant_id', async () => {
-      try {
-        await controller.getStudentProgress('sid', 'pid', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.getStudentProgress('sid', 'pid', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getStats with no user', async () => {
-      try {
-        await controller.getStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getStats with user but no tenant_id', async () => {
-      try {
-        await controller.getStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPrincipalStats with no user', async () => {
-      try {
-        await controller.getPrincipalStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPrincipalStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPrincipalStats with user but no tenant_id', async () => {
-      try {
-        await controller.getPrincipalStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPrincipalStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getLiaisonStats with no user', async () => {
-      try {
-        await controller.getLiaisonStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getLiaisonStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getLiaisonStats with user but no tenant_id', async () => {
-      try {
-        await controller.getLiaisonStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getLiaisonStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getHodStats with no user', async () => {
-      try {
-        await controller.getHodStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getHodStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getHodStats with user but no tenant_id', async () => {
-      try {
-        await controller.getHodStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getHodStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getWorkshopStats with no user', async () => {
-      try {
-        await controller.getWorkshopStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getWorkshopStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getWorkshopStats with user but no tenant_id', async () => {
-      try {
-        await controller.getWorkshopStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getWorkshopStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPassRates with no user', async () => {
-      try {
-        await controller.getPassRates({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPassRates(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPassRates with user but no tenant_id', async () => {
-      try {
-        await controller.getPassRates({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPassRates(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getInstructorUnits with no user', async () => {
-      try {
-        await controller.getInstructorUnits({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getInstructorUnits(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getInstructorUnits with user but no tenant_id or sub', async () => {
-      try {
-        await controller.getInstructorUnits({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getInstructorUnits(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPendingAssessmentsCount with no user', async () => {
-      try {
-        await controller.getPendingAssessmentsCount({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPendingAssessmentsCount(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPendingAssessmentsCount with user but no tenant_id or sub', async () => {
-      try {
-        await controller.getPendingAssessmentsCount({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPendingAssessmentsCount(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getInstructorTraineeCount with no user', async () => {
-      try {
-        await controller.getInstructorTraineeCount({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getInstructorTraineeCount(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getInstructorTraineeCount with user but no tenant_id or sub', async () => {
-      try {
-        await controller.getInstructorTraineeCount({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getInstructorTraineeCount(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPendingLogbooksCount with no user', async () => {
-      try {
-        await controller.getPendingLogbooksCount({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPendingLogbooksCount(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPendingLogbooksCount with user but no tenant_id', async () => {
-      try {
-        await controller.getPendingLogbooksCount({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPendingLogbooksCount(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTrades with no user', async () => {
-      try {
-        await controller.getTrades({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getTrades(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTrades with user but no tenant_id', async () => {
-      try {
-        await controller.getTrades({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getTrades(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTradeById with no user', async () => {
-      try {
-        await controller.getTradeById('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getTradeById('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTradeById with user but no tenant_id', async () => {
-      try {
-        await controller.getTradeById('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getTradeById('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createTrade with no user', async () => {
-      try {
-        await controller.createTrade({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createTrade(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createTrade with user but no tenant_id', async () => {
-      try {
-        await controller.createTrade({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createTrade(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateTrade with no user', async () => {
-      try {
-        await controller.updateTrade('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateTrade('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updateTrade with user but no tenant_id', async () => {
-      try {
-        await controller.updateTrade('id', { user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updateTrade('id', fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('deleteTrade with no user', async () => {
-      try {
-        await controller.deleteTrade('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteTrade('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('deleteTrade with user but no tenant_id', async () => {
-      try {
-        await controller.deleteTrade('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deleteTrade('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPartners with no user', async () => {
-      try {
-        await controller.getPartners({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPartners(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPartners with user but no tenant_id', async () => {
-      try {
-        await controller.getPartners({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPartners(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPartnerById with no user', async () => {
-      try {
-        await controller.getPartnerById('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPartnerById('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getPartnerById with user but no tenant_id', async () => {
-      try {
-        await controller.getPartnerById('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.getPartnerById('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createPartner with no user', async () => {
-      try {
-        await controller.createPartner({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createPartner(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createPartner with user but no tenant_id', async () => {
-      try {
-        await controller.createPartner({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.createPartner(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updatePartner with no user', async () => {
-      try {
-        await controller.updatePartner('id', {} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.updatePartner('id', fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('updatePartner with user but no tenant_id', async () => {
-      try {
-        await controller.updatePartner('id', { user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () =>
+          controller.updatePartner('id', fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('deletePartner with no user', async () => {
-      try {
-        await controller.deletePartner('id', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deletePartner('id', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('deletePartner with user but no tenant_id', async () => {
-      try {
-        await controller.deletePartner('id', { user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockTvetService, mockIndustryFacade, mockPrisma },
+        () => controller.deletePartner('id', fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
   });
 });

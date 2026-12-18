@@ -9,7 +9,7 @@ Reviewed: origin/feature/b80-cloud7-repair-draft-890-stack-20261218 @ 88bf141ce;
 4–9. Notes unchanged (stock report stays WITHHELD; witness gate positive; seal predicates; atomicity needs a real DB; restore-check bounds; spec-fake casts).
 
 ## New findings
-1. backend/src/assets/asset-stock-quarantine.http.spec.ts — note. Has no out-of-scope (other school / other tenant item) case for the new route; scoping is in the helper reviewed in the prior verdict (note 7) and was not re-mutated by me in this run (one attempted scope mutant was mis-shaped and is not evidence).
+1. backend/src/assets/asset-stock-quarantine.http.spec.ts — note. Has no out-of-scope (other school / other tenant item) case for the new route; scoping comes from the shared lockStockItem (asset-stock-item.helper.ts:48-54), which the quarantine helper calls first. Mutant MG (drop `${storeWriteScopeSql(scope)}` from that lock) fails 3 existing asset specs: `Tests: 3 failed, 1037 passed, 1040 total`. So the predicate is proven, but only through sibling routes.
 2. Route entry is role-labelled (@Roles ADMIN, STORE_KEEPER) like every sibling route on the controller; authority comes from the capability resolution. Pre-existing pattern, note only.
 3. Census counts raised to match the one new route (COMPILED_BINDINGS 3239→3240, TYPED_CATALOGUE_BINDINGS 150→151, CATALOGUED_TENANT_ROUTES 106→107, preflight G3.4 operations 157→158, tables 307→308 for stock_reservations, handlersWithResponseDto 847→848). Each is an exact count increase for the added binding, not a lowered floor. note.
 

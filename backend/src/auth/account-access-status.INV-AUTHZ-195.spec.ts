@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
+import * as ts from 'typescript';
 import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import { UNAVAILABLE_TARGET_STATUSES } from './impersonation-authority.helper';
+import { snapshotRevokedFromRow } from '../auth-ceremonies/authorization-snapshot.service';
 import {
   ACCOUNT_STATUSES,
   type AccountStatus,
@@ -19,11 +21,45 @@ import {
  * DECISION::BP-ACCOUNT-STATUS-001 and are deliberately not asserted here.
  */
 const DECIDED_BLOCKING: readonly AccountStatus[] = ['suspended', 'compromised'];
+/** Pre-vocabulary row states that already ended access before feature 21. */
+const LEGACY_BLOCKING = ['archived', 'disabled'];
 
 const ACCESS_ROOTS = ['auth', 'auth-ceremonies', 'identity'];
 const SRC = join(__dirname, '..');
 const CANONICAL = 'auth/account-access-status.ts';
-const COPY = /'suspended',\s*'(?:compromised|archived)'/;
+/** States an access-ending path may name beside the one list (lockout, revocation). */
+const BESIDE_LIST = ['locked', 'revoked'];
+
+/**
+ * An array literal (bare, or the argument of `new Set(...)`) is a copy of the
+ * access-ending list when its string literals name a list member together with
+ * another access-ending state, or any one list member other than `suspended`
+ * (which tenant lifecycle lists also name). A list naming `active` is a vocabulary, not an access-ending list.
+ * Order, spacing, quoting and the container do not matter.
+ */
+function statusListCopies(source: string, file = 'x.ts'): string[][] {
+  const ending = new Set([...DISABLED_PROFILE_STATUSES, ...BESIDE_LIST]);
+  const found: string[][] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isArrayLiteralExpression(node)) {
+      const literals = node.elements
+        .filter(ts.isStringLiteralLike)
+        .map((element) => element.text);
+      const named = literals.filter((text) => ending.has(text));
+      const members = named.filter((text) =>
+        DISABLED_PROFILE_STATUSES.includes(text),
+      );
+      const isCopy =
+        !literals.includes('active') &&
+        members.length > 0 &&
+        (named.length >= 2 || members[0] !== 'suspended');
+      if (isCopy) found.push(literals);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
+  return found;
+}
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -39,6 +75,12 @@ describe('INV-AUTHZ-195 account states that end access', () => {
       expect(ACCOUNT_STATUSES).toContain(status);
       expect(DISABLED_PROFILE_STATUSES).toContain(status);
     }
+    expect([...DISABLED_PROFILE_STATUSES].sort()).toEqual(
+      [...DECIDED_BLOCKING, ...LEGACY_BLOCKING].sort(),
+    );
+    for (const legacy of LEGACY_BLOCKING) {
+      expect(ACCOUNT_STATUSES).not.toContain(legacy);
+    }
     expect(DISABLED_PROFILE_STATUSES).not.toContain('active');
     expect(Object.isFrozen(DISABLED_PROFILE_STATUSES)).toBe(true);
   });
@@ -49,11 +91,41 @@ describe('INV-AUTHZ-195 account states that end access', () => {
     }
   });
 
+  it('the public_users snapshot revocation covers every access-ending state', () => {
+    for (const status of [...DISABLED_PROFILE_STATUSES, ...BESIDE_LIST]) {
+      expect(snapshotRevokedFromRow({ status })).toBe(true);
+    }
+    expect(snapshotRevokedFromRow({ status: 'active' })).toBe(false);
+  });
+
   it('no access-ending path under auth, auth-ceremonies or identity keeps its own copy of the list', () => {
     const copies = ACCESS_ROOTS.flatMap((root) => sources(join(SRC, root)))
       .filter((path) => relative(SRC, path) !== CANONICAL)
-      .filter((path) => COPY.test(readFileSync(path, 'utf8')))
+      .filter((path) => statusListCopies(readFileSync(path, 'utf8')).length)
       .map((path) => relative(SRC, path));
     expect(copies).toEqual([]);
+  });
+
+  it('the copy detector finds a copy in any order or container, and passes spreads, tenant lists and the vocabulary', () => {
+    const copies = [
+      "const a = ['suspended', 'compromised', 'archived', 'disabled'];",
+      "const a = ['locked', 'archived', 'suspended', 'disabled'];",
+      'const a = new Set(["disabled", "suspended", "locked", "revoked"]);',
+      "if (['locked', 'suspended'].includes(s)) deny();",
+      'const a = [`archived`];',
+    ];
+    for (const source of copies) {
+      expect(statusListCopies(source)).toHaveLength(1);
+    }
+    const allowed = [
+      "const a = ['locked', ...DISABLED_PROFILE_STATUSES];",
+      "const a = new Set(['locked', 'revoked', ...DISABLED_PROFILE_STATUSES]);",
+      "const a = ['decommissioned', 'suspended', 'cancelled', 'terminated'];",
+      "const a = ['restricted', 'suspended'] as const;",
+      "const a = ['pending', 'active', 'restricted', 'compromised', 'suspended', 'closed'] as const;",
+    ];
+    for (const source of allowed) {
+      expect(statusListCopies(source)).toEqual([]);
+    }
   });
 });

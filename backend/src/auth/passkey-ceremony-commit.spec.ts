@@ -189,6 +189,13 @@ describe('real-signature passkey commit boundary [PENDING MIGRATION — NOT DEPL
       state: 'complete',
       operation_digest: passkeyOperationDigest('registration', h.registration),
     });
+    // The completion write is bound to the locked ceremony's owner and tenant
+    // (the backend bypasses RLS), not to the caller-supplied ceremony id alone.
+    expect(h.prisma.webauthn_ceremonies.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: h.row.id, user_id: USER, tenant_id: TENANT },
+      }),
+    );
     expect(h.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: 'Serializable',
     });

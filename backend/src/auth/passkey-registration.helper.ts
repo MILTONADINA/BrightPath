@@ -297,7 +297,11 @@ export async function finishPasskeyRegistration(options: {
               },
             });
             await tx.webauthn_ceremonies.update({
-              where: { id: options.input.ceremonyId },
+              where: {
+                id: options.input.ceremonyId,
+                user_id: options.actor.userId,
+                tenant_id: sameTenant(options.actor.tenantId),
+              },
               data: {
                 state: 'complete',
                 operation_digest: digest,

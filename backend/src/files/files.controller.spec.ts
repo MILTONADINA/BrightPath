@@ -7,6 +7,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { FilesReadService } from './usage/files-read.service';
 import { FilesUseProfileGuard } from './usage/files-use-profile.guard';
+import type { Request } from 'express';
+import { ConfirmUploadDto, FileCategory, RequestUploadUrlDto } from './dto';
 
 describe('FilesController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -48,118 +50,150 @@ describe('FilesController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('should have upload and list methods defined', () => {
     const methods = Object.getOwnPropertyNames(controller);
     expect(methods.length).toBeGreaterThan(1);
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== TENANT AND ACTOR FAIL CLOSED ==========
+  // Upload, confirm and delete resolve the tenant (403) and then the acting
+  // subject (401) before FilesService (service_role Prisma + storage). The
+  // legacy getFile absent-tenant/subject case is proven below in
+  // 'refuses before any read when the tenant or subject is absent'.
+  describe('tenant and actor fail closed', () => {
+    let filesCtrl: FilesController;
+    let mgmtCtrl: FilesManagementController;
+    let svc: {
+      requestUploadUrl: jest.Mock;
+      confirmUpload: jest.Mock;
+      deleteFile: jest.Mock;
+    };
+    const fileId = '00000000-0000-4000-8000-000000000001';
+    const uploadDto: RequestUploadUrlDto = {
+      filename: 'a.pdf',
+      mimeType: 'application/pdf',
+      fileSize: 10,
+      category: FileCategory.DOCUMENT,
+    };
+    const confirmDto: ConfirmUploadDto = {
+      intentId: '00000000-0000-4000-8000-000000000002',
+      category: FileCategory.DOCUMENT,
+    };
 
-  it('requestUploadUrl — user absent', async () => {
-    try {
-      await Promise.resolve(controller.requestUploadUrl({} as any, {} as any));
-    } catch (_) {}
-  });
+    beforeEach(async () => {
+      svc = {
+        requestUploadUrl: jest.fn(),
+        confirmUpload: jest.fn(),
+        deleteFile: jest.fn(),
+      };
+      const module: TestingModule = await Test.createTestingModule({
+        controllers: [FilesController, FilesManagementController],
+        providers: [
+          { provide: FilesService, useValue: svc },
+          { provide: FilesReadService, useValue: { envelope: jest.fn() } },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FilesUseProfileGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      filesCtrl = module.get(FilesController);
+      mgmtCtrl = module.get(FilesManagementController);
+    });
 
-  it('requestUploadUrl — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.requestUploadUrl(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
+    const routes: Array<[string, (r: Request) => Promise<unknown>]> = [
+      ['requestUploadUrl', (r) => filesCtrl.requestUploadUrl(uploadDto, r)],
+      ['confirmUpload', (r) => filesCtrl.confirmUpload(confirmDto, r)],
+      ['deleteFile', (r) => mgmtCtrl.deleteFile(fileId, r)],
+    ];
+    const noServiceCall = () => {
+      expect(svc.requestUploadUrl).not.toHaveBeenCalled();
+      expect(svc.confirmUpload).not.toHaveBeenCalled();
+      expect(svc.deleteFile).not.toHaveBeenCalled();
+    };
+
+    it.each(routes)(
+      '%s — user absent is 403 Tenant context required',
+      async (_r, call) => {
+        await expect(call({} as Partial<Request> as Request)).rejects.toThrow(
+          new ForbiddenException('Tenant context required'),
+        );
+        noServiceCall();
+      },
+    );
+
+    it.each(routes)(
+      '%s — falsy tenant/sub is 403 Tenant context required',
+      async (_r, call) => {
+        await expect(
+          call({ user: { sub: '', userId: '', tenant_id: '' } } as Request),
+        ).rejects.toThrow(new ForbiddenException('Tenant context required'));
+        noServiceCall();
+      },
+    );
+
+    it.each(routes)(
+      '%s — tenant present but no subject is 401 Authenticated actor required',
+      async (_r, call) => {
+        await expect(
+          call({ user: { sub: '', userId: '', tenant_id: 't1' } } as Request),
+        ).rejects.toThrow(
+          new UnauthorizedException('Authenticated actor required'),
+        );
+        noServiceCall();
+      },
+    );
+
+    it('deleteFile forwards the caller tenant and subject', async () => {
+      await mgmtCtrl.deleteFile(fileId, {
+        user: { sub: 'u1', userId: 'u1', tenant_id: 't1' },
+      } as Request);
+      expect(svc.deleteFile).toHaveBeenCalledWith(fileId, 't1', 'u1');
+    });
+
+    it('confirmUpload without client metadata forwards unknown / octet-stream / 0', async () => {
+      svc.confirmUpload.mockResolvedValue({
+        id: 'f1',
+        lifecycleState: 'QUARANTINED',
+      });
+      await filesCtrl.confirmUpload(confirmDto, {
+        user: { sub: 'u1', userId: 'u1', tenant_id: 't1' },
+      } as Request);
+      expect(svc.confirmUpload).toHaveBeenCalledWith(
+        confirmDto,
+        't1',
+        'u1',
+        'unknown',
+        'application/octet-stream',
+        0,
       );
-    } catch (_) {}
-  });
+    });
 
-  it('confirmUpload — user absent', async () => {
-    try {
-      await Promise.resolve(controller.confirmUpload({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('confirmUpload — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.confirmUpload(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
+    it('confirmUpload forwards the client file name, type and size when sent', async () => {
+      svc.confirmUpload.mockResolvedValue({
+        id: 'f1',
+        lifecycleState: 'QUARANTINED',
+      });
+      const named: ConfirmUploadDto = {
+        ...confirmDto,
+        fileName: 'simple-file.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 42,
+      };
+      await filesCtrl.confirmUpload(named, {
+        user: { sub: 'u1', userId: 'u1', tenant_id: 't1' },
+      } as Request);
+      expect(svc.confirmUpload).toHaveBeenCalledWith(
+        named,
+        't1',
+        'u1',
+        'simple-file.pdf',
+        'application/pdf',
+        42,
       );
-    } catch (_) {}
-  });
-
-  // === Branch: null tenant/user fallback (L127,L174,L201,L202) ===
-  describe('null tenant/user fallback', () => {
-    it('getFile with undefined tenant_id (L174)', async () => {
-      try {
-        await controller.getFile('f1', {
-          user: { sub: 'u1', tenant_id: undefined },
-        } as any);
-      } catch (_) {}
-    });
-    it('deleteFile with undefined tenant_id and userId (L201,L202)', async () => {
-      try {
-        await controller.deleteFile('f1', {
-          user: { sub: undefined, tenant_id: undefined },
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L127 arm=1 — pathParts is empty -> 'unknown'
-  describe('getFile branch: empty path', () => {
-    it('should default filename to unknown when path has no parts', async () => {
-      try {
-        await controller.getFile(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          'f1',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // L127 arm=1 — pathParts[length-1] is undefined, falls back to ?? 'unknown'
-  describe('confirmUpload — empty path in dto', () => {
-    it('should use unknown as filename when path has no segments', async () => {
-      try {
-        const svc = (controller as any).filesService;
-        if (svc) svc.confirmUpload = jest.fn().mockResolvedValue({ id: 'f1' });
-        await controller.confirmUpload(
-          { path: '', category: 'document' } as any,
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L127 arm=1 — pathParts[length-1] ?? 'unknown' when path has no slash
-  describe('confirmUpload — empty path fallback', () => {
-    it('should extract filename from path or fallback to unknown', async () => {
-      try {
-        const mockReq = { user: { sub: 'u1', tenant_id: 't1' } };
-        mockFilesService.confirmUpload = jest
-          .fn()
-          .mockResolvedValue({ id: 'f1' });
-        await controller.confirmUpload(
-          { path: 'simple-file.pdf', category: 'document' } as any,
-          mockReq as any,
-        );
-        expect(mockFilesService.confirmUpload).toHaveBeenCalledWith(
-          expect.anything(),
-          't1',
-          'u1',
-          'simple-file.pdf',
-          expect.anything(),
-          expect.anything(),
-        );
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 

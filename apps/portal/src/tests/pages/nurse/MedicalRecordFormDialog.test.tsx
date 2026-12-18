@@ -249,6 +249,7 @@ describe('MedicalRecordFormDialog', () => {
     );
     const itemValues = Array.from(container.querySelectorAll('[data-testid="select-item"]'))
       .map((el) => el.getAttribute('data-value'));
+    expect(GENOTYPE_OPTIONS.length).toBeGreaterThan(0);
     for (const opt of GENOTYPE_OPTIONS) {
       expect(itemValues).toContain(opt.value);
     }

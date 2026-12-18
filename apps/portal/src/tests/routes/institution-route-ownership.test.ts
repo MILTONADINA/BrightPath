@@ -38,6 +38,7 @@ describe('institution route capability ownership', () => {
   });
 
   it('gives every registered protected route at least one actual capability owner', () => {
+    expect(registeredProtectedPaths().length).toBeGreaterThan(0);
     for (const path of registeredProtectedPaths()) {
       expect(capabilityOwnersForRoute(path), `${path} has no capability owner`).not.toEqual([]);
     }

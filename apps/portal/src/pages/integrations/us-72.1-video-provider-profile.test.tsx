@@ -70,6 +70,7 @@ describe("US-72.1 Approve each video operation independently", () => {
   });
 
   it("US-72.1: each omitted input independently keeps only its own operation disabled", async () => {
+    expect(ALL_INPUTS.length).toBeGreaterThan(0);
     for (const omitted of ALL_INPUTS) {
       vi.mocked(backendApi.get).mockReset();
       mockProfile([

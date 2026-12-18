@@ -148,6 +148,7 @@ describe('currency utilities', () => {
   describe('isValidCurrency', () => {
     it('returns true for all supported currencies', async () => {
       const { isValidCurrency, SUPPORTED_CURRENCIES } = await import('@/lib/payments/currency');
+      expect(Object.keys(SUPPORTED_CURRENCIES).length).toBeGreaterThan(0);
       for (const code of Object.keys(SUPPORTED_CURRENCIES)) {
         expect(isValidCurrency(code)).toBe(true);
       }

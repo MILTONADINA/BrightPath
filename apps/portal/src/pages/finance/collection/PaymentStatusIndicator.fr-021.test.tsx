@@ -63,6 +63,7 @@ describe('FR-021 PaymentStatusIndicator', () => {
       import: 'default',
       eager: true,
     }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
     for (const [file, text] of Object.entries(sources)) {
       expect({ file, scoring: /hardship|risk_score|credit_score|payment_score/i.test(text) }).toEqual({
         file,

@@ -130,9 +130,8 @@ describe('securityScanner.performFullScan', () => {
       query: "1 UNION SELECT * FROM users WHERE 1=1",
     });
     // One critical violation = score at most 75
-    if (!result.passed) {
-      expect(result.score).toBeLessThan(100);
-    }
+    expect(result.passed).toBe(false);
+    expect(result.score).toBeLessThanOrEqual(75);
   });
 
   it('includes XSS violations when script in content', () => {

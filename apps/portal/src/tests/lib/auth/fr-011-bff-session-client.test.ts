@@ -120,6 +120,8 @@ describe('FR-011 portal web-session client', () => {
     await webSessionMfa.challenge('f1', '123456');
     await webSessionMfa.remove('f1');
     await webSessionLogout();
+    // refresh, recovery completion, MFA challenge, MFA removal, logout: five unsafe requests.
+    expect(calls.length).toBe(5);
     for (const call of calls) {
       expect(call.init.method).toBe('POST');
       expect(new Headers(call.init.headers).get('X-BP-CSRF')).toBe(CSRF);

@@ -22,7 +22,11 @@ describe('ADR-005 same-origin routing and generated SDK isolation', () => {
     expect(caddy.slice(api, spa)).not.toMatch(/uri\s+(?:strip_prefix|replace)|rewrite/);
   });
   it('has no production import of the generated persisting browser client', () => {
-    for (const path of sources(src)) {
+    const scanned = sources(src);
+    // The scan must actually reach the portal's production sources (and the generated client itself).
+    expect(scanned.length).toBeGreaterThan(100);
+    expect(scanned.some((path) => path.endsWith('/integrations/supabase/client.ts'))).toBe(true);
+    for (const path of scanned) {
       if (path.endsWith('/integrations/supabase/client.ts')) continue;
       const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
       expect(source, path).not.toMatch(/(?:from\s*|import\s*\()\s*['"][^'"]*integrations\/supabase\/client['"]/);

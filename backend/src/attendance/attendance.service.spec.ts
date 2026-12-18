@@ -1730,9 +1730,6 @@ describe('AttendanceService', () => {
     },
   );
 
-  // ===== BRANCH: bulkUpsertEntries — toCreate empty (if arm=1) =====
-  describe('bulkUpsertEntries — empty toCreate', () => {});
-
   // ===== BRANCH: findAllRecords — no startDate/endDate (ternary false arms) =====
   describe('findAllRecords — no date filters', () => {
     it('calls without startDate or endDate', async () => {
@@ -1795,9 +1792,6 @@ describe('AttendanceService', () => {
       expect(result).toBeDefined();
     });
   });
-
-  // ===== BRANCH COVERAGE: bulkUpsertEntries — empty toCreate array =====
-  describe('bulkUpsertEntries — toCreate empty branch', () => {});
 
   // ===== BRANCH COVERAGE: findAllRecords — startDate/endDate filters =====
   describe('findAllRecords — date range filters', () => {
@@ -1888,6 +1882,16 @@ describe('AttendanceService', () => {
     });
   });
 
+  /** The `where` of the one attendance_entries.groupBy a stats read sent. */
+  const groupByWhere = () => {
+    const groupBy: jest.Mock = Reflect.get(
+      mockPrismaService.attendance_entries,
+      'groupBy',
+    );
+    expect(groupBy).toHaveBeenCalledTimes(1);
+    return groupBy.mock.calls[0][0].where;
+  };
+
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getSchoolStats without date param (L387 arm0 — no date filter)', async () => {
@@ -1897,7 +1901,11 @@ describe('AttendanceService', () => {
       (mockPrismaService.attendance_entries as any).groupBy = jest
         .fn()
         .mockResolvedValue([]);
-      await service.getSchoolStats('u1');
+      const result = await service.getSchoolStats('u1');
+      const where = groupByWhere();
+      expect(where.attendance_records).toHaveProperty('tenant_id');
+      expect(where.attendance_records).not.toHaveProperty('date');
+      expect(result.period).toEqual({ from: null, to: null });
     });
 
     it('getSchoolStats with total=0 reports no rate (null, NO_DENOMINATOR), never 0%', async () => {
@@ -1919,36 +1927,18 @@ describe('AttendanceService', () => {
     it('getStudentStats without dates (L291,L292)', async () => {
       mockPrismaService.attendance_entries.findMany.mockResolvedValueOnce([]);
       await service.getStudentStats('t1', 's1');
+      const where = groupByWhere();
+      expect(where.student_id).toBe('s1');
+      expect(where.attendance_records).not.toHaveProperty('date');
     });
   });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getAttendanceList — startDate filter without exact date
-  // L186 arm=1: startDate ? { gte: startDate } : {} → startDate provided
-  // ====================================================================
-  describe('getAttendanceList — startDate filter', () => {});
 
   // ====================================================================
   // BRANCH COVERAGE: getSummary — date filter and name filter
   // L387 arm=0: date ? { date } : {} → date provided
   // L566 arm=1: if (name) → name is falsy
   // ====================================================================
-  describe('getSummary — date and name filters', () => {
-    it('should skip notification when name is falsy (L566)', async () => {
-      (mockPrismaService as any).students = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: 's1', first_name: '', last_name: '' }]),
-      };
-
-      // This exercises the internal notify loop where name is empty
-      await service.bulkMark?.('tn1', {
-        class_id: 'c1',
-        date: new Date(),
-        entries: [{ student_id: 's1', status: 'absent' }],
-      } as any);
-    });
-  });
+  describe('getSummary — date and name filters', () => {});
 
   // ====================================================================
   // BRANCH COVERAGE: getStudentStats — with date range
@@ -1992,11 +1982,6 @@ describe('AttendanceService', () => {
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: markBulkAttendance — name not found (L566 arm=1)
-  // ====================================================================
-  describe('markBulkAttendance — student not in nameMap (L566 arm=1)', () => {});
-
   // Branch coverage: L186 arm=1 — no startDate, only endDate in date range
   describe('findAllRecords branch: no startDate', () => {
     it('should query without startDate in date range', async () => {
@@ -2020,6 +2005,19 @@ describe('AttendanceService', () => {
         1,
         20,
       );
+      const findMany: jest.Mock = Reflect.get(
+        mockPrismaService.attendance_records,
+        'findMany',
+      );
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            date: { lte: new Date('2024-01-31') },
+          }),
+          take: 20,
+          skip: 0,
+        }),
+      );
     });
   });
 
@@ -2038,6 +2036,9 @@ describe('AttendanceService', () => {
         undefined,
         new Date('2024-12-31'),
       );
+      expect(groupByWhere().attendance_records.date).toEqual({
+        lte: new Date('2024-12-31'),
+      });
     });
   });
 
@@ -2050,15 +2051,9 @@ describe('AttendanceService', () => {
         .fn()
         .mockResolvedValue([]);
       await service.getStudentStats('u1', 's1', new Date('2024-01-01'));
+      expect(groupByWhere().attendance_records.date).toEqual({
+        gte: new Date('2024-01-01'),
+      });
     });
   });
-
-  // Branch coverage: L566 arm=1 — student name not found in map
-  describe('markBulkAttendance branch: name not found for student', () => {});
-
-  // L566 arm=1 — name is falsy (student not found in nameMap)
-  describe('bulkAttendance — absent notification with missing name', () => {});
-
-  // BRANCH: L566 arm=1 — name is truthy → notify absence
-  describe('markBulkAttendance — student name found triggers notification', () => {});
 });

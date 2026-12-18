@@ -1794,43 +1794,51 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([]);
-      await service.getDashboardSchools('tn1');
+      const result = await service.getDashboardSchools('tn1');
+      // The principal lookup stays tenant-scoped; an unresolved principal
+      // reads as null, never as another tenant's profile.
+      expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['p1'] }, tenant_id: 'tn1' },
+        }),
+      );
+      expect(result).toEqual([
+        expect.objectContaining({ id: 's1', principal_name: null }),
+      ]);
     });
 
-    it('getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)', async () => {
-      mockPrisma.invoices.findMany.mockResolvedValue([
-        { amount_paid: 0, total_amount: 0, created_at: null },
-      ]);
+    it('getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate', async () => {
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { amount_paid: 0, total_amount: 0 },
+      });
       (mockPrisma as any).students = { count: jest.fn().mockResolvedValue(10) };
       mockPrisma.attendance_records.findMany.mockResolvedValue([]);
       (mockPrisma as any).staff = { count: jest.fn().mockResolvedValue(5) };
-      await service.getAggregatedReport('tn1');
+      const report = await service.getAggregatedReport('tn1');
+      expect(report).toMatchObject({
+        total_students: 10,
+        total_staff: 5,
+        total_revenue: '0.00',
+        currency: 'KES',
+        avg_collection_rate: 0,
+      });
     });
 
     it('getSchoolsWithPrincipals with null organization_id (L623 ?? arm)', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School1', organization_id: null },
       ]);
-      await service.getSchoolsWithPrincipals('tn1');
+      await expect(service.getSchoolsWithPrincipals('tn1')).resolves.toEqual([
+        {
+          id: 's1',
+          organization_id: null,
+          name: 'School1',
+          principal_name: null,
+          principal_email: null,
+        },
+      ]);
     });
   });
-
-  // === Branch: null invoice dates (L565,L567) ===
-  describe('null invoice date fallback', () => {});
-
-  // ====================================================================
-  // BRANCH COVERAGE: getAnalyticsOverview — invoice with created_at, null amount_paid
-  // L565 arm=1: if (inv.created_at) — truthy
-  // L567 arm=1: (revenueByMonth.get(month) ?? 0) + Number(inv.amount_paid || 0) — null amount_paid
-  // ====================================================================
-  describe('getAnalyticsOverview — revenue by month with null amounts', () => {});
-
-  // Branch coverage: L565/567 arm=1 — null created_at and new month entry
-  describe('getDashboardMetrics: null created_at on invoice (L565/567)', () => {});
-
-  // L565 arm=1 — inv.created_at is truthy (has value)
-  // L567 arm=1 — amount_paid is null, falls to || 0
-  describe('getDashboardMetrics — invoice with null amount_paid', () => {});
 
   // BRANCH: L565 arm=1 — inv.created_at is truthy → group into revenueByMonth
   // BRANCH: L567 arm=1 — revenueByMonth.get(month) ?? 0 fallback for new month

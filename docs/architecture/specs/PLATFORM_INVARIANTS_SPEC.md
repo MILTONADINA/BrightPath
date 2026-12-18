@@ -3159,7 +3159,12 @@ learner with the same 404 as a missing one and reduces only in-scope
 enrolment rows, and
 `backend/src/grades/transcript-fee-school-scope.INV-TENANCY-013.spec.ts` proves
 the transcript fee reads (current obligation, retrieval access, student fee
-total) carry the caller's school predicate. The in-memory-WHERE evaluators in
+total) carry the caller's school predicate.
+`backend/src/common/tenancy/G6.3.grade-writes-sibling-school.spec.ts` proves
+the academic-publication grade submit, moderate, decide, publish, correct and
+withdraw writes read their target version or assessment only under the caller's
+tenant and leaf-school predicate, so a sibling-school or tenant-B id answers
+not-found before any write (preflight G6.3). The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,

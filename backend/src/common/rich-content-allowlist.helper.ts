@@ -75,8 +75,8 @@ const DROPPED_OPEN_TO_END =
 const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
 /**
  * Scheme-based URLs that would execute or embed content when rendered. Not
- * preceded by a letter (a placeholder's digits or a removed tag must not hide
- * one). Removed to a fixed point, before and after tags and brackets are
+ * preceded by a letter: a letter makes a longer, inert word (`xdata:`), while a
+ * digit or underscore must not hide a scheme the way `\b` would (`0javascript:`). Removed to a fixed point, before and after tags and brackets are
  * handled, so text joined by a removed tag or bracket cannot reassemble one.
  */
 const SCHEME_WORDS = ['javascript', 'vbscript', 'data'];

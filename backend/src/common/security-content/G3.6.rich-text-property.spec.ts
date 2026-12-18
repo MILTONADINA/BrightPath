@@ -148,12 +148,17 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
     },
   );
 
-  it('a second pass over the output changes nothing (no hidden reassembly)', () => {
-    const unstable = INPUTS.map((input) => sanitizeRichContent(input, 'in_app'))
-      .filter((once) => sanitizeRichContent(once, 'in_app') !== once)
-      .slice(0, 1);
-    expect(unstable).toEqual([]);
-  });
+  it.each(SURFACES.map((s) => [s]))(
+    '%s: a second pass over the output changes nothing (no hidden reassembly)',
+    (surface) => {
+      const unstable = INPUTS.map((input) =>
+        sanitizeRichContent(input, surface),
+      )
+        .filter((once) => sanitizeRichContent(once, surface) !== once)
+        .slice(0, 1);
+      expect(unstable).toEqual([]);
+    },
+  );
 
   it('stored content obeys the same properties as the in-app surface', () => {
     for (const input of INPUTS.slice(0, 500)) {
@@ -212,6 +217,12 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
         'javascript data: :alert(1)',
         'javascript vbscript data javascript: : : :alert(1)',
         '<b>javas<x>cript:alert(1)</b>',
+        // A digit or underscore is a word character, so a `\b` guard would
+        // keep these; the scheme guard is "not preceded by a letter".
+        '0javascript:alert(1)',
+        '_javascript:alert(1)',
+        '9data:text/html,x',
+        '_vbscript:x',
       ]) {
         expect(sanitizeRichContent(input, surface)).not.toMatch(ACTIVE_SCHEME);
       }

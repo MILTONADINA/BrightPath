@@ -278,7 +278,7 @@ describe('AssetsController', () => {
       () =>
         Reflect.apply(controller.getCategories, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockAssetsService.getCategories', args: [['']] }],
@@ -292,7 +292,7 @@ describe('AssetsController', () => {
         Reflect.apply(controller.findOne, controller, [
           '00000000-0000-0000-0000-000000000001',
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [
@@ -311,7 +311,7 @@ describe('AssetsController', () => {
         Reflect.apply(controller.remove, controller, [
           '00000000-0000-0000-0000-000000000001',
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [
@@ -329,7 +329,7 @@ describe('AssetsController', () => {
       () =>
         Reflect.apply(controller.getStats, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockAssetsService.getStats', args: [['']] }],

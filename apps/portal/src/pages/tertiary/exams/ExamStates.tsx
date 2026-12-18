@@ -17,7 +17,7 @@ import EventBusyIcon from "@mui/icons-material/EventBusy";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import WifiIcon from "@mui/icons-material/Wifi";
 import { classifyExamError } from "@/lib/api/tertiary-exams-core";
-import { ERROR_COPY } from "./ExamStates.helpers";
+import { ERROR_COPY, UNCONFIRMED_SAVE_COPY, isUnconfirmedExamSave } from "./ExamStates.helpers";
 
 export function ExamSkeleton({ rows = 4 }: { rows?: number }) {
   return (
@@ -76,11 +76,11 @@ export function ExamOnlineOnlyNotice() {
   );
 }
 
-/** Typed error banner with the correlation id support can trace. */
-export function ExamError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** Typed error banner with the correlation id support can trace; `save` marks a failed write. */
+export function ExamError({ error, onRetry, save = false }: { error: unknown; onRetry?: () => void; save?: boolean }) {
   const info = classifyExamError(error);
   if (info.kind === "denied") return <ExamDenied />;
-  const copy = ERROR_COPY[info.kind];
+  const copy = save && isUnconfirmedExamSave(error, info.code) ? UNCONFIRMED_SAVE_COPY : ERROR_COPY[info.kind];
   return (
     <Alert
       severity="error"
@@ -130,7 +130,7 @@ export function ExamQueryState({
 export function ExamMutationResult({ error, success }: { error: unknown; success?: string | null }) {
   return (
     <Box aria-live="polite" sx={{ mt: 1 }}>
-      {error ? <ExamError error={error} /> : null}
+      {error ? <ExamError error={error} save /> : null}
       {!error && success ? (
         <Alert severity="success" role="status">
           {success}

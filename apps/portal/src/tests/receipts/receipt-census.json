@@ -316,10 +316,14 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/tertiary-exams-core/hooks.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tertiary/g52-exam-mode-receipt.test.tsx"
+      ]
     },
     "lib/api/tertiary-exams-core/http.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tertiary/g52-exam-mode-receipt.test.tsx"
+      ]
     },
     "lib/api/tertiary-exams-results/request.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

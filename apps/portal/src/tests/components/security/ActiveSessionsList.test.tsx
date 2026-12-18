@@ -1,56 +1,83 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type Session = { id: string; user_agent?: string; ip_address?: string; last_active_at: string };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const hook = vi.hoisted(() => ({
+  sessions: [] as Session[] | undefined,
+  isLoading: false,
+  revokeSession: vi.fn<(id: string) => void>(),
+  revokeAllSessions: vi.fn<() => void>(),
+}));
 
 vi.mock('@/hooks/useUserSessions', () => ({
-  useUserSessions: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert-dialog', () => ({
-  AlertDialog: ({ children, ...props }: any) => <div data-testid="alertdialog" {...props}>{children}</div>,
-  AlertDialogAction: ({ children, ...props }: any) => <div data-testid="alertdialogaction" {...props}>{children}</div>,
-  AlertDialogCancel: ({ children, ...props }: any) => <div data-testid="alertdialogcancel" {...props}>{children}</div>,
-  AlertDialogContent: ({ children, ...props }: any) => <div data-testid="alertdialogcontent" {...props}>{children}</div>,
-  AlertDialogDescription: ({ children, ...props }: any) => <div data-testid="alertdialogdescription" {...props}>{children}</div>,
-  AlertDialogFooter: ({ children, ...props }: any) => <div data-testid="alertdialogfooter" {...props}>{children}</div>,
-  AlertDialogHeader: ({ children, ...props }: any) => <div data-testid="alertdialogheader" {...props}>{children}</div>,
-  AlertDialogTitle: ({ children, ...props }: any) => <div data-testid="alertdialogtitle" {...props}>{children}</div>,
-  AlertDialogTrigger: ({ children, ...props }: any) => <div data-testid="alertdialogtrigger" {...props}>{children}</div>
+  useUserSessions: () => ({
+    sessions: hook.sessions,
+    isLoading: hook.isLoading,
+    revokeSession: hook.revokeSession,
+    revokeAllSessions: hook.revokeAllSessions,
+  }),
 }));
 
 import { ActiveSessionsList } from '@/components/security/ActiveSessionsList';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const now = new Date().toISOString();
+const laptop: Session = { id: 's-laptop', user_agent: 'Firefox/120 (X11; Linux)', ip_address: '197.248.1.10', last_active_at: now };
+const phone: Session = { id: 's-phone', user_agent: 'Chrome/119 Mobile Safari', ip_address: undefined, last_active_at: now };
+
+beforeEach(() => {
+  hook.sessions = [];
+  hook.isLoading = false;
+  hook.revokeSession.mockReset();
+  hook.revokeAllSessions.mockReset();
+});
 
 describe('ActiveSessionsList', () => {
-  it('renders ActiveSessionsList without crashing', () => {
-    const { container } = wrap(<ActiveSessionsList />);
-    expect(container).toBeTruthy();
+  it('shows a loading message and no sessions while sessions load', () => {
+    hook.isLoading = true;
+    hook.sessions = [laptop];
+    render(<ActiveSessionsList />);
+    expect(screen.getByText('Loading sessions...')).toBeInTheDocument();
+    expect(screen.queryByText('197.248.1.10')).toBeNull();
+  });
+
+  it('lists each session with its device, IP (or Unknown IP) and recency', () => {
+    hook.sessions = [laptop, phone];
+    render(<ActiveSessionsList />);
+    expect(screen.getByText('Active Sessions')).toBeInTheDocument();
+    expect(screen.getByText('Firefox/120')).toBeInTheDocument();
+    expect(screen.getByText('197.248.1.10')).toBeInTheDocument();
+    expect(screen.getByText('Chrome/119')).toBeInTheDocument();
+    expect(screen.getByText('Unknown IP')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Last active .* ago$/)).toHaveLength(2);
+  });
+
+  it('revokes exactly the session whose revoke control is pressed', () => {
+    hook.sessions = [laptop, phone];
+    render(<ActiveSessionsList />);
+    const buttons = screen.getAllByRole('button', { name: 'Revoke session' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    expect(hook.revokeSession).toHaveBeenCalledTimes(1);
+    expect(hook.revokeSession).toHaveBeenCalledWith('s-phone');
+    expect(hook.revokeAllSessions).not.toHaveBeenCalled();
+  });
+
+  it('offers no revoke-all control for a single session', () => {
+    hook.sessions = [laptop];
+    render(<ActiveSessionsList />);
+    expect(screen.queryByRole('button', { name: 'Revoke All Sessions' })).toBeNull();
+  });
+
+  it('revokes all sessions only after the confirmation is accepted', async () => {
+    hook.sessions = [laptop, phone];
+    render(<ActiveSessionsList />);
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke All Sessions' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Revoke all sessions?')).toBeInTheDocument();
+    expect(hook.revokeAllSessions).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke All' }));
+    expect(hook.revokeAllSessions).toHaveBeenCalledTimes(1);
+    expect(hook.revokeSession).not.toHaveBeenCalled();
   });
 });

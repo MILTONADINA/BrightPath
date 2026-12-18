@@ -144,8 +144,8 @@ describe('Profile API Service', () => {
 
     it('silently fails on error', async () => {
       mockPost.mockRejectedValueOnce(new Error('Network'));
-      // Should not throw
-      await logFrontendError({ message: 'Test' });
+      await expect(logFrontendError({ message: 'Test' })).resolves.toBeUndefined();
+      expect(mockPost).toHaveBeenCalledWith('/logs/errors', { message: 'Test', stack: undefined, context: undefined });
     });
   });
 });

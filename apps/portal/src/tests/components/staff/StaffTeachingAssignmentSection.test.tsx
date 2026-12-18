@@ -141,7 +141,9 @@ describe('StaffTeachingAssignmentSection', () => {
     );
     fireEvent.change(screen.getByPlaceholderText('Search subjects...'), { target: { value: 'Math' } });
     fireEvent.click(screen.getByText('Mathematics'));
-    expect(setSelectedCourses).toHaveBeenCalled();
+    expect(setSelectedCourses).toHaveBeenCalledTimes(1);
+    const update = setSelectedCourses.mock.calls[0][0] as (prev: string[]) => string[];
+    expect(update([])).toEqual([mockCourses.find((c) => c.name === 'Mathematics')!.id]);
   });
 
   it('does not add duplicate courses', () => {
@@ -158,8 +160,8 @@ describe('StaffTeachingAssignmentSection', () => {
     );
     fireEvent.change(screen.getByPlaceholderText('Search subjects...'), { target: { value: 'Math' } });
     fireEvent.click(screen.getByText('Mathematics'));
-    // The setSelectedCourses should be called but the prev.filter logic prevents duplicate
-    // The function is called, but the callback fn would skip adding duplicate
+    // c1 is already selected: the click must not queue another state update.
+    expect(setSelectedCourses).not.toHaveBeenCalled();
   });
 
   it('displays selected courses as badges', () => {

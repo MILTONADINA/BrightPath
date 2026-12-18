@@ -34,6 +34,7 @@ import {
   refusalMessage,
   scheduleExit,
   toIsoInstant,
+  isUnconfirmedChange,
 } from "./accessCapabilities";
 import { EXIT_ITEM_LABEL, EXIT_STATE_TEXT } from "./exit-checklist-labels";
 
@@ -106,7 +107,7 @@ function ScheduleExitForm({ organizationId }: { organizationId: string }) {
       });
       void navigate(`/principal/access/exits/${result.fence.id}`);
     } catch (error) {
-      const lost = !(error as { response?: unknown })?.response;
+      const lost = isUnconfirmedChange(error);
       if (!lost) setIntentId(crypto.randomUUID());
       const ref = correlationId(error);
       setFailure(

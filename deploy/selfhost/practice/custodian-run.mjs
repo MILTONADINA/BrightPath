@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 
 export const names = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'];
-const actions = ['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'];
+export const actions = ['preflight', 'admit-artifact', 'recover', 'publication', 'cohort', 'provision-onboard', 'sections-12-14'];
 const refused = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
 // Rewrite a frozen source only when the exact target occurs once; otherwise refuse.
 const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());

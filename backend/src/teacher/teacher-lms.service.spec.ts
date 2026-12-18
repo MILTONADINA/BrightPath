@@ -85,10 +85,6 @@ describe('TeacherLmsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getLMSStats', () => {
     it('should return LMS statistics', async () => {
       mockPrismaService.lms_assignments.count.mockResolvedValue(15);

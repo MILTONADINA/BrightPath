@@ -34,10 +34,6 @@ describe('TeacherActivityController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates with tenant + provided limit/offset', async () => {
     const feed = [{ id: 'log-1' }];
     mockService.getFeed.mockResolvedValue(feed);

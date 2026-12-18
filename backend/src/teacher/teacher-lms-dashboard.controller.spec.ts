@@ -32,10 +32,6 @@ describe('TeacherLmsDashboardController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('dashboard delegates with req.user.sub', () => {
     mockService.dashboardStats.mockReturnValue('stats');
     expect(controller.dashboard(req)).toBe('stats');

@@ -218,10 +218,6 @@ describe('TeacherService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getStaffRecord', () => {
     it('should return staff record for user', async () => {
       const mockStaff = {

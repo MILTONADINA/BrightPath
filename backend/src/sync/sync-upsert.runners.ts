@@ -560,7 +560,7 @@ export async function upsertGrade(
         let u: { updated_at: Date };
         try {
           u = await tx.grades.update({
-            where: { id: existing.id },
+            where: { id: existing.id, tenant_id: tenantId },
             // Explicit create/overwrite intent resurrects a soft-deleted tombstone
             // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
             // tombstone replays returned above and never reach this update.

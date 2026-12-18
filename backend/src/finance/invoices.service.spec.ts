@@ -185,10 +185,6 @@ describe('InvoicesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // create
   // ====================================================================

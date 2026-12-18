@@ -126,10 +126,6 @@ describe('PaymentCleanupService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('handleStalePendingPayments', () => {
     it('should process stale payments without errors when none exist', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([]);

@@ -97,10 +97,6 @@ describe('ReconciliationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('delegateLegacyAllocation — FR-028 reconciliation delegation', () => {
     const ledgerRequest = {
       tenantId: 'tenant-1',

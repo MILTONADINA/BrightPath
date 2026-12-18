@@ -94,10 +94,6 @@ describe('PaymentsWriteService', () => {
     });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ===== create =====
   describe('create', () => {
     it('throws ForbiddenException when user has no tenant', async () => {

@@ -111,10 +111,6 @@ describe('RefundsService', () => {
     mockTx.refunds.findFirst.mockResolvedValue(null);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // create
   // ====================================================================

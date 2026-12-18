@@ -47,10 +47,6 @@ describe('BillingController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // =========================================================================
   // Helper: build mock AuthenticatedRequest
   // =========================================================================

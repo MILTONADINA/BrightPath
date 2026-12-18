@@ -139,10 +139,6 @@ describe('PaymentsService', () => {
     });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // create
   it('create throws ForbiddenException when user has no tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });

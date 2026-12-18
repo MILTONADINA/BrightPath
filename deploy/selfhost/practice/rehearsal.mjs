@@ -45,8 +45,11 @@ export function practiceHeaders(origin, cookie, extra = {}) {
  * operator input. Its STEP14 evidence lines are kept; it passes only on exit 0
  * with the PASS verdict line. */
 export function runFirstSchoolSmoke({ origin, caFile, schemaVariantId, provisioned, session, env, spawn = spawnSync, out = console.log }) {
+  // The evidence filter drops any line containing a credential, so a short credential would silently
+  // erase legitimate STEP14 lines (onboarding generates 43-character passwords).
   if (!origin || typeof caFile !== 'string' || !caFile || !provisioned?.tenant_id || provisioned?.organization_ids?.length !== 1 ||
-      !session?.email || !session?.password) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
+      typeof session?.email !== 'string' || typeof session?.password !== 'string' ||
+      session.email.length < 6 || session.password.length < 12) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
   const smokePath = new URL('./first-school-smoke.mjs', import.meta.url);
   const argv = [smokePath.pathname, origin, '--tenant', provisioned.tenant_id, '--school', provisioned.organization_ids[0],
     ...(schemaVariantId ? ['--schema-variant', schemaVariantId] : [])];

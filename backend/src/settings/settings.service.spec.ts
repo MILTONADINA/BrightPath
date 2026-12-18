@@ -111,10 +111,6 @@ describe('SettingsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAISettings', () => {
     it('should return AI settings for a tenant', async () => {
       const mockSettings = [

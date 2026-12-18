@@ -78,10 +78,6 @@ describe('SettingsController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('findAISettings', () => {
     it('should call settingsService.findAISettings with tenant_id and feature', () => {
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;

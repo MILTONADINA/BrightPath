@@ -140,6 +140,57 @@ describe('INV-CONTRACT-023 asset report and scan responses match their published
     },
   );
 
+  it.each([
+    ['a further page', 1],
+    ['the last page', 5],
+  ])(
+    'stock (%s): lots with and without expiry, held, open variance',
+    async (_l, limit) => {
+      const item = uuid(80);
+      const lot = (lotName: string | null, expiry: Date | null) => ({
+        item_id: item,
+        unit: 'box',
+        lot: lotName,
+        expiry,
+        bucket: 'ON_HAND',
+        _sum: { quantity: new Prisma.Decimal('2.5') },
+      });
+      const prisma = {
+        stock_movements: {
+          groupBy: jest
+            .fn()
+            .mockResolvedValueOnce([{ item_id: item }, { item_id: uuid(81) }])
+            .mockResolvedValueOnce([
+              lot('L1', new Date('2026-01-01T00:00:00Z')),
+              lot(null, null),
+            ]),
+        },
+        stock_reservations: {
+          groupBy: jest.fn().mockResolvedValue([
+            {
+              item_id: item,
+              unit: 'box',
+              _sum: { quantity: new Prisma.Decimal('1') },
+            },
+          ]),
+        },
+        stock_variances: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: uuid(82),
+              item_id: item,
+              unit: 'box',
+              variance_quantity: new Prisma.Decimal('-1'),
+            },
+          ]),
+        },
+        stock_corrections: { findMany: jest.fn().mockResolvedValue([]) },
+      };
+      const svc = new AssetJourneyReportsService(prisma as never);
+      check('stock', await svc.stock(ACTOR, query(limit)));
+    },
+  );
+
   it('scan: unsupported, principal mismatch, applied and sequence-reused items', async () => {
     const prisma = fakePrisma();
     const asset = {

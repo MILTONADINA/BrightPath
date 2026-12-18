@@ -24,7 +24,7 @@ function startOfUtcDay(now: Date): number {
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 }
 
-function isExpired(expiry: Date | null, now: Date): boolean {
+export function isExpired(expiry: Date | null, now: Date): boolean {
   return expiry !== null && expiry.getTime() < startOfUtcDay(now);
 }
 

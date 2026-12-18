@@ -25,10 +25,7 @@ import {
   holderAtAsOf,
 } from './asj-reports-custody.service';
 import { assertReportFieldsAuthorized } from './asj-reports-identity.helper';
-import {
-  denyStockReport,
-  STOCK_REPORT_DEPENDENCY,
-} from './asj-reports-stock.helper';
+import { STOCK_REPORT_NOT_CATALOGUED } from './asj-reports-stock.helper';
 import { ASSET_JOURNEY_OPERATIONS } from './asj-admission.guard';
 
 const base = {
@@ -259,22 +256,21 @@ describe('FR-010 reports come from exact cohorts', () => {
     ).not.toThrow();
   });
 
-  it('the stock report is disabled and names the missing Feature 59 dependency', () => {
-    expect(() => denyStockReport()).toThrow(
-      expect.objectContaining({
-        code: ErrorCode.ASSET_REPORT_DEPENDENCY_MISSING,
-      }),
+  it('the stock report reads the Feature 59 ledger and names expiry classes as not catalogued', async () => {
+    (resolveJourneyScope as jest.Mock).mockResolvedValue(SCOPE);
+    const groupBy = jest.fn().mockResolvedValue([]);
+    const out = await new AssetJourneyReportsService({
+      stock_movements: { groupBy },
+    } as unknown as PrismaService).stock(SCOPE.actorId, {
+      organizationId: SCHOOL,
+    });
+    expect(groupBy.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ tenant_id: TENANT, organization_id: SCHOOL }),
     );
-    try {
-      denyStockReport();
-    } catch (error) {
-      expect((error as { getStatus(): number }).getStatus()).toBe(422);
-      expect(
-        (
-          error as { getResponse(): { details: { dependency: string } } }
-        ).getResponse().details.dependency,
-      ).toBe(STOCK_REPORT_DEPENDENCY.feature);
-    }
+    expect(out.data).toEqual([]);
+    expect(out.completeness.notCatalogued).toEqual([
+      ...STOCK_REPORT_NOT_CATALOGUED,
+    ]);
     expect(ASSET_JOURNEY_OPERATIONS).toEqual(
       expect.arrayContaining(['asset.report.custody', 'asset.report.stock']),
     );

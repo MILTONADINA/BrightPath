@@ -44,6 +44,7 @@ export type ConductGateCode =
   | 'PURPOSE_NOT_GRANTED'
   | 'CUSTODY_BROKEN'
   | 'RETENTION_HELD'
+  | 'RETENTION_SEALED'
   | 'RECEIPT_INVALID'
   | 'APPROVER_MISSING';
 

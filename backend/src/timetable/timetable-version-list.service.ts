@@ -80,6 +80,7 @@ export class TimetableVersionListService {
         const page = timetableListPage(rows, limit);
         return {
           data: page.data.map(toTimetableVersionListItem),
+          pagination: 'LIVE_KEYSET' as const,
           meta: page.meta,
         };
       },
@@ -134,6 +135,7 @@ export class TimetableVersionListService {
           data: page.data.map((row) =>
             toTimetableExceptionListItem(row, policy, now),
           ),
+          pagination: 'LIVE_KEYSET' as const,
           meta: page.meta,
         };
       },

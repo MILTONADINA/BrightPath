@@ -1,6 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_PATTERN,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../../common/bound-list-cursor.helper';
 
 export class AssetJourneyAlertsQueryDto {
   @ApiProperty({ format: 'uuid', description: 'School-leaf organization id' })
@@ -15,13 +30,15 @@ export class AssetJourneyAlertsQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 1000, default: 1 })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  page?: number;
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_PATTERN)
+  cursor?: string;
 }
 
 export class AssetJourneyAlertRowDto {
@@ -54,7 +71,12 @@ export class AssetJourneyAlertRowDto {
 }
 
 export class AssetJourneyAlertsMetaDto {
-  @ApiProperty({ type: 'integer' }) page!: number;
+  @ApiProperty({
+    type: 'integer',
+    deprecated: true,
+    description: 'Always 1: pages are reached through next_cursor',
+  })
+  page!: number;
   @ApiProperty({ type: 'integer' }) limit!: number;
   @ApiProperty({ type: 'integer' }) total!: number;
   @ApiProperty({ type: Boolean }) hasMore!: boolean;
@@ -66,8 +88,20 @@ export class AssetJourneyAlertsMetaDto {
 }
 
 export class AssetJourneyAlertsPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [AssetJourneyAlertRowDto] })
   data!: AssetJourneyAlertRowDto[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
+  next_cursor!: string | null;
   @ApiProperty({ type: AssetJourneyAlertsMetaDto })
   meta!: AssetJourneyAlertsMetaDto;
 }

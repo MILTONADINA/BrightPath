@@ -1,15 +1,31 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_PATTERN,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../common/bound-list-cursor.helper';
 
 export class SecurityLockoutsQueryDto {
-  @ApiPropertyOptional({ minimum: 1, maximum: 1000, default: 1 })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(1000)
-  page?: number;
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_PATTERN)
+  cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
   @IsOptional()
@@ -37,11 +53,27 @@ export class SecurityLockoutEventDto {
 }
 
 export class SecurityLockoutsPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [SecurityLockoutEventDto] })
   data!: SecurityLockoutEventDto[];
 
-  @ApiProperty()
+  @ApiProperty({
+    deprecated: true,
+    description: 'Always 1: pages are reached through next_cursor',
+  })
   page!: number;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
+  next_cursor!: string | null;
 
   @ApiProperty()
   limit!: number;

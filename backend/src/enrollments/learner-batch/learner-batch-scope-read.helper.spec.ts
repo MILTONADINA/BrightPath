@@ -251,6 +251,7 @@ describe('learner batch read', () => {
     });
     expect(capped).toEqual({
       data: [],
+      pagination: 'LIVE_KEYSET',
       meta: { limit: 100, hasMore: false, nextAfter: null },
     });
     await findLearnerBatchItemPage(prisma as never, batchRow as never, {});

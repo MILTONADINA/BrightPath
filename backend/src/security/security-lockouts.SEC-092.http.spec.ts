@@ -16,6 +16,10 @@ import {
   SECURITY_AUDIT_CAPABILITY_SOURCE,
 } from '../common/capabilities/security-audit.capabilities';
 import { asPrisma } from '../common/testing/in-memory-where';
+import {
+  prismaKeysetFindMany,
+  type KeysetArgs,
+} from '../common/testing/prisma-keyset-fake.spec-helper';
 import { MemoryThrottlerStorage } from '../common/session-custody/login-chain.spec-helper';
 import { recordLockoutEvent } from '../common/session-custody/budget-lockout-event.helper';
 import { SecurityLockoutsController } from './security-lockouts.controller';
@@ -28,14 +32,12 @@ type Fact = {
   created_at: Date;
   details: Record<string, string | number | null>;
 };
-type ReadArgs = {
+type ReadArgs = KeysetArgs & {
   where?: {
     action?: string;
     resource_type?: string;
     details?: { path?: string[]; equals?: unknown };
   };
-  skip?: number;
-  take?: number;
 };
 const principals = {
   security: { tenant: 'tenant-a', role: 'security', school: null },
@@ -53,7 +55,7 @@ const db = {
     { tenant_id: 'tenant-a' },
   ]),
   control_plane_audit_facts: {
-    findMany: jest.fn(async ({ where, skip = 0, take }: ReadArgs) => {
+    findMany: jest.fn(async ({ where, ...page }: ReadArgs) => {
       // Evaluate the submitted JSON path predicate, not a hard-coded tenant.
       const matched = facts.filter(
         (row) =>
@@ -64,13 +66,8 @@ const db = {
             row.details[where.details.path?.[0] ?? ''] ===
               where.details.equals),
       );
-      return matched
-        .sort(
-          (a, b) =>
-            b.created_at.getTime() - a.created_at.getTime() ||
-            b.id.localeCompare(a.id),
-        )
-        .slice(skip, skip + (take ?? matched.length));
+      // Prisma order and cursor semantics, so the service's tiebreaker counts.
+      return prismaKeysetFindMany(matched, facts, page);
     }),
     create: jest.fn(
       async ({ data }: { data: Omit<Fact, 'id' | 'created_at'> }) => {
@@ -110,8 +107,15 @@ function fact(tenant: string | null, route = 'login', at = 1): Fact {
 
 describe('SEC-092 tenant security lockout read (real role and disclosure guards)', () => {
   let app: INestApplication;
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+  });
 
   beforeAll(async () => {
+    // The LIVE_KEYSET cursor MAC key derives from this root (no new secret).
+    process.env.ENCRYPTION_KEY = 'sec-092-lockouts-test-root-0123456789abcdef';
     const module = await Test.createTestingModule({
       controllers: [SecurityLockoutsController],
       providers: [
@@ -258,11 +262,20 @@ describe('SEC-092 tenant security lockout read (real role and disclosure guards)
     const first = await get('security', '?limit=1').expect(200);
     expect(first.body.data).toHaveLength(1);
     expect(first.body.has_more).toBe(true);
-    const second = await get('security', '?limit=1&page=2').expect(200);
+    expect(first.body.pagination).toBe('LIVE_KEYSET');
+    const second = await get(
+      'security',
+      `?limit=1&cursor=${first.body.next_cursor as string}`,
+    ).expect(200);
     expect(second.body.data[0].occurred_at).toBe(new Date(1000).toISOString());
     expect(second.body.has_more).toBe(false);
+    expect(second.body.next_cursor).toBeNull();
     await get('security', '?limit=101').expect(400);
     await get('security', '?page=0').expect(400);
+    // INV-VERIFY-203: the retired offset page is an unknown parameter now,
+    // refused (400), never honoured.
+    await get('security', '?limit=1&page=2').expect(400);
+    await get('security', '?cursor=not-a-cursor').expect(400);
     await get('security', '?limit=1.5').expect(400);
   });
 

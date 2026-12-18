@@ -19131,6 +19131,65 @@ run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-o
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
 learner onboarding.
 
+### INV-VERIFY-202 — Every catalogued GET list read MUST state its paging mode, bound its page at 100 and take no offset over live rows
+
+**Applies to:** every `GET` binding in the release catalogue
+(`backend/src/release-catalogue/release-catalogue.entries.ts`) whose 200 body
+in `backend/openapi.json` takes a paging parameter (`limit`, `cursor`,
+`after`, `before`, `page`, `offset`, `skip` or a `*_after`/`*_before`/
+`*_cursor` field) or is a bare array (pre-flight row G4.2,
+`API_DESIGN_SPEC.md` §1).
+
+**Normative:** Such a response MUST carry a required `pagination` field whose
+enum names only `LIVE_KEYSET`, `SNAPSHOT` or `STATIC_BOUNDED`, the contract
+the published-grade and grade-history reads ship. Its `limit` maximum and
+every array `maxItems` MUST be at most 100. It MUST NOT take a `page`,
+`offset` or `skip` parameter, and the module source its controller imports
+MUST NOT compute an offset from a page number, unless its only modes are
+`SNAPSHOT` or `STATIC_BOUNDED`, or a reviewed exception in the census names
+the file and why. A bare-array list read is admitted only from the census's
+reviewed list with the reason its set is bounded.
+
+**Falsified by:** a catalogued list read whose response has no `pagination`
+field or an unknown mode; a `limit` maximum or `maxItems` above 100; a
+`LIVE_KEYSET` list that takes `page`; or `(page - 1) * limit` or
+`OFFSET ${...}` in a list's module source with no reviewed reason.
+
+**Why:** a 2026-12-17 audit of the catalogued reads found that only the two
+grade reads stated their mode, and that `GET /security/lockouts` and
+`GET /assets/stores/alerts` paged by offset over live rows, so a row inserted
+or removed between pages made another row repeat or vanish. No check said so.
+
+**Enforced by:** `backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts`,
+run by backend jest.
+
+### INV-VERIFY-203 — A LIVE_KEYSET list MUST seek on a unique order tuple under a scope-bound cursor, never by offset
+
+**Applies to:** every list read that declares `LIVE_KEYSET` under
+INV-VERIFY-202 and was converted from offset paging:
+`GET /security/lockouts` and `GET /assets/stores/alerts`.
+
+**Normative:** The order MUST end in a unique tiebreaker, and the next page
+MUST seek strictly past the last key returned (or read), so a row inserted
+or deleted between pages never makes a remaining row repeat or vanish. The
+cursor MUST be the integrity-bound list cursor
+(`common/bound-list-cursor.helper.ts`), bound to the endpoint, the filters,
+the tenant and the school partition, and every page MUST re-apply the tenant
+and school predicates itself, because backend Prisma bypasses RLS. A retired
+page number other than 1 MUST be refused, never honoured.
+
+**Falsified by:** a traversal with tied sort values that repeats or skips a
+row; a cursor from one tenant or school accepted in another; a page whose
+query omits the tenant or school predicate; or `page=2` answered with rows.
+
+**Why:** both reads computed `(page - 1) * limit` over rows that change while
+a client pages (lockout facts are appended; stock alerts appear and clear).
+
+**Enforced by:** `backend/src/security/security-lockouts.keyset.spec.ts` and
+`backend/src/assets/journeys/asj-alerts.keyset.spec.ts`, run by backend jest;
+`backend/src/security/security-lockouts.SEC-092.http.spec.ts` proves the
+retired page and malformed cursor are refused over HTTP.
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

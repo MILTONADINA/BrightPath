@@ -13,6 +13,10 @@ import {
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { clampJourneyLimit } from './asj-context.helper';
 import {
+  alertsCursorBinding,
+  alertsKeysetPage,
+} from './asj-alerts-page.helper';
+import {
   ALERT_RECIPIENT_ROLES,
   ALERT_SCAN_CAP,
   EXPIRY_WARNING_DAYS,
@@ -54,7 +58,7 @@ export class AssetJourneyAlertsService {
     actorId: string,
     organizationId: string,
     tenantId: string | null | undefined,
-    page = 1,
+    cursor?: string,
     limit?: number,
     now: Date = new Date(),
   ) {
@@ -72,19 +76,13 @@ export class AssetJourneyAlertsService {
       this.lowStock(authorizedTenantId, organizationId),
       this.expiring(authorizedTenantId, organizationId, today),
     ]);
-    const all = [...expiring.rows, ...low.rows];
-    const take = clampJourneyLimit(limit);
-    const start = (Math.max(page, 1) - 1) * take;
-    return {
-      data: all.slice(start, start + take),
-      meta: {
-        page: Math.max(page, 1),
-        limit: take,
-        total: all.length,
-        hasMore: start + take < all.length,
-        truncated: low.truncated || expiring.truncated,
-      },
-    };
+    return alertsKeysetPage(
+      [...expiring.rows, ...low.rows],
+      cursor,
+      clampJourneyLimit(limit),
+      alertsCursorBinding(authorizedTenantId, organizationId),
+      low.truncated || expiring.truncated,
+    );
   }
 
   /** Administrator of this school (or tenant-wide admin); foreign school 404. */

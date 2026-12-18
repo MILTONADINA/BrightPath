@@ -67,6 +67,7 @@ export async function readLearnerBatchOptions(
     }),
   ]);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     academic_years_truncated: years.length > OPTION_LIMIT,
     class_sections_next_cursor:
       sections.length > OPTION_LIMIT ? sections[OPTION_LIMIT - 1].id : null,

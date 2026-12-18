@@ -130,6 +130,7 @@ export class TimetableVersionPublishService {
         const data = more ? rows.slice(0, limit) : rows;
         return {
           data,
+          pagination: 'LIVE_KEYSET' as const,
           meta: {
             limit,
             hasMore: more,

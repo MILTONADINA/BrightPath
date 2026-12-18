@@ -180,3 +180,19 @@ export async function periodDstDates(
     ? dstTransitionDates(timeZone, term.start_date, term.end_date)
     : [];
 }
+
+/** LIVE_KEYSET page fields of the current-timetable read, keyed by slot_no. */
+export function timetableCurrentPage(
+  page: readonly { slot_no: number }[],
+  more: boolean,
+  limit: number,
+) {
+  return {
+    pagination: 'LIVE_KEYSET' as const,
+    meta: {
+      limit,
+      hasMore: more,
+      nextCursor: more ? page[page.length - 1].slot_no : null,
+    },
+  };
+}

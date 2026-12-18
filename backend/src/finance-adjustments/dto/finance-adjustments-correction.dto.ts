@@ -195,6 +195,12 @@ export class FinanceAdjustmentsCorrectionSummaryDto {
 }
 
 export class FinanceAdjustmentsCorrectionListResponseDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [FinanceAdjustmentsCorrectionSummaryDto] })
   items!: FinanceAdjustmentsCorrectionSummaryDto[];
 

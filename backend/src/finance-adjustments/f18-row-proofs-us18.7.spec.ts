@@ -590,7 +590,7 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
       expect(Date.parse(item.applied_at)).not.toBeNaN();
     }
     expect(Object.keys(page).sort()).toEqual(
-      ['completeness', 'items', 'next_cursor'].sort(),
+      ['completeness', 'items', 'next_cursor', 'pagination'].sort(),
     );
     const wire = JSON.stringify(page);
     for (const secret of [...world.SECRETS, L.sponsored, TENANT, SCHOOL]) {
@@ -646,6 +646,7 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
     expect(none).toEqual(empty);
     expect(none).toEqual({
       items: [],
+      pagination: 'LIVE_KEYSET',
       next_cursor: null,
       completeness: 'COMPLETE',
     });

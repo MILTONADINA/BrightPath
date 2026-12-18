@@ -19433,8 +19433,10 @@ failures, and the real exit code MUST be kept. A child `node --test` it starts M
 `# cancelled` summary lines by hand; each remaining copy MUST be a reviewed exception with a reason,
 and a stale exception MUST fail.
 
-**Falsified by:** a planted awk or regex summary parser in a tracked tool passing the census; the
-helper reading a nested or first summary instead of the last; a skipped test counted as a pass; or a
+**Falsified by:** a planted awk or regex summary parser in a tracked tool passing the census
+(including a regex built from a variable such as ``new RegExp(`^# ${name} ...`)``, a substring
+membership test such as `"# tests 105" in stdout`, an `.includes('# fail 0')` or a grep for a
+summary line); the helper reading a nested or first summary instead of the last; a skipped test counted as a pass; or a
 run started from inside a test reporting a missing summary.
 
 **Why:** At least twelve call sites (ci-local-gates.sh, the migration and PostgreSQL regression
@@ -19442,5 +19444,5 @@ runners, the governance bootstrap proof, the P35 and revert-proof fixtures) carr
 each could drift on first-vs-last line, missing-line handling or a lost exit code. A `node --test`
 started inside a running test silently runs no file when it inherits `NODE_TEST_CONTEXT`.
 
-**Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, floor, real-run, CLI and
-census cases with a planted hand parser).
+**Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
+real-run, CLI and census cases with planted hand parsers of every listed shape).

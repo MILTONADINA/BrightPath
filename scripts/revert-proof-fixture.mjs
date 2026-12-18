@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTapCounts } from './lib/node-test-count.mjs';
+import { parseTapCounts, singleTapCounts } from './lib/node-test-count.mjs';
 
 export function fixtureRestoreProof(t, label, violating, clean, check) {
   const root = mkdtempSync(join(tmpdir(), 'brightpath-revert-proof-'));
@@ -70,8 +70,8 @@ export function runGuardRemovalSelftest(testFile, testName) {
     result.signal ||
     result.status !== 0 ||
     !hasRemovalProof ||
-    !['tests 1', 'pass 1', 'fail 0', 'cancelled 0', 'skipped 0', 'todo 0'].every((counter) =>
-      new RegExp(`^# ${counter}$`, 'm').test(output)
+    !Object.entries({ tests: 1, pass: 1, fail: 0, cancelled: 0, skipped: 0, todo: 0 }).every(
+      ([key, expected]) => singleTapCounts(output)[key] === expected
     )
   ) {
     console.error(

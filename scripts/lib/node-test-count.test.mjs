@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { childEnv, floorProblem, parseTapCounts, runNodeTests } from './node-test-count.mjs';
+import { childEnv, floorProblem, parseTapCounts, runNodeTests, singleTapCounts } from './node-test-count.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const HELPER = join(ROOT, 'scripts/lib/node-test-count.mjs');
@@ -69,7 +69,11 @@ test('CLI: --parse, --metric and --floor keep the exit code and refuse malformed
 
 // The class check: a hand-rolled summary parser anywhere in tracked tooling fails here. Tests and docs may
 // quote TAP; the reviewed exceptions say why each remaining copy stays, and a stale exception fails.
-const HAND_PARSER = /\^# (tests|pass|fail|skipped|todo|cancelled)\b|\$1 == "#" && \$2 ==/;
+// Shapes: a literal `^# tests` regex or awk; a summary regex built from a variable (`^# ${name}`, verdict b8
+// finding 2: the first census missed four of these); a substring membership test on a summary line
+// (`"# tests 105" in stdout`, which 1050 tests also satisfies); `.includes('# pass`; grep for a summary.
+const KEY = '(?:tests|pass|fail|skipped|todo|cancelled)';
+const HAND_PARSER = new RegExp(String.raw`\^# ${KEY}\b|\$1 == "#" && \$2 ==|\^# \$\{|["'\x60]# ${KEY} \d+["'\x60]\s*(?:not\s+)?in\b|\.(?:includes|indexOf|startsWith)\(\s*["'\x60]# ${KEY}\b|\bgrep\b[^|\n]*["']# ${KEY}\b`);
 const EXCEPTIONS = new Map([
   ['.github/workflows/code-quality-gates.yml', 'CI step on a runner this task cannot execute; workflow edits are proven by their own workflow guard suites in a CI run'],
   ['.github/workflows/gate-integrity.yml', 'CI step on a runner this task cannot execute; workflow edits are proven by their own workflow guard suites in a CI run'],
@@ -98,5 +102,22 @@ test('census detector: a planted awk or regex summary parser is found; the helpe
   writeFileSync(join(dir, 'b.mjs'), 'const n = out.match(/^# pass (\\d+)$/m)?.[1];\n');
   writeFileSync(join(dir, 'c.sh'), "awk '$1 == \"#\" && $2 == metric { v=$3 }'\n");
   writeFileSync(join(dir, 'd.sh'), "printf '%s\\n' \"$out\" | node scripts/lib/node-test-count.mjs --parse\n");
-  assert.deepEqual(handParsers(dir, ['a.sh', 'b.mjs', 'c.sh', 'd.sh']), ['a.sh', 'b.mjs', 'c.sh']);
+  // Verdict b8 finding 2: the shapes the first census missed.
+  writeFileSync(join(dir, 'e.mjs'), 'const m = [...out.matchAll(new RegExp(`^# ${name} (\\\\d+)$`, "gm"))];\n');
+  writeFileSync(join(dir, 'f.py'), 'if proc.returncode != 0 or "# tests 105" not in proc.stdout:\n    fail()\n');
+  writeFileSync(join(dir, 'g.mjs'), "const ok = out.includes('# fail 0');\n");
+  writeFileSync(join(dir, 'h.sh'), "grep -q '# pass 3' <<<\"$out\"\n");
+  // A TAP fixture literal or a comment that quotes a summary line is not a parser.
+  writeFileSync(join(dir, 'i.sh'), "_good_tap='# tests 2\n# pass 2'\n# A run reports \"# pass 1\" and exits 0\n");
+  assert.deepEqual(handParsers(dir, ['a.sh', 'b.mjs', 'c.sh', 'd.sh', 'e.mjs', 'f.py', 'g.mjs', 'h.sh', 'i.sh']),
+    ['a.sh', 'b.mjs', 'c.sh', 'e.mjs', 'f.py', 'g.mjs', 'h.sh']);
+});
+
+test('singleTapCounts: one suite prints each summary once; a duplicate is null, an absent key undefined', () => {
+  assert.deepEqual(singleTapCounts('# tests 3\n# pass 3\n# fail 0\n'),
+    { tests: 3, pass: 3, fail: 0, skipped: undefined, todo: undefined, cancelled: undefined });
+  const dup = singleTapCounts('# tests 1\n# pass 1\n# tests 1\n# fail 0\n');
+  assert.deepEqual([dup.tests, dup.pass, dup.fail], [null, 1, 0]);
+  assert.equal(singleTapCounts('# tests 1050\n').tests, 1050, 'whole-line match, never a prefix');
+  assert.equal(singleTapCounts('# tests 105x\n').tests, undefined);
 });

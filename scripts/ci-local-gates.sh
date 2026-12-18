@@ -1952,7 +1952,7 @@ node_test_floor 'pinned reconciliation tool refuses an implicit write (INV-VERIF
 [ $? -ne 0 ] && fail=1
 node_test_floor 'CLAUDE.md and AGENTS.md cite only tracked paths (INV-VERIFY-222)' scripts/check-instruction-paths.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'one canonical node TAP count parser and its census (INV-VERIFY-223)' scripts/lib/node-test-count.test.mjs 6
+node_test_floor 'one canonical node TAP count parser and its census (INV-VERIFY-223)' scripts/lib/node-test-count.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-003: totals are derived from row identities, not a handwritten aggregate.

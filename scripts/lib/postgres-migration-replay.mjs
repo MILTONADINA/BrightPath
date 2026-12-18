@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { actualColumns, compare, expectedColumns } from './pglite-whole-chain-replay.mjs';
+import { singleTapCounts } from './node-test-count.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const MIGRATIONS = join(ROOT, 'supabase/migrations');
@@ -53,10 +54,8 @@ export function assertLedger(expected, actual) {
 }
 
 export function assertSuite(status, output, floor = FLOOR) {
-  const metric = (name) => {
-    const matches = [...output.matchAll(new RegExp(`^# ${name} (\\d+)$`, 'gm'))];
-    return matches.length === 1 ? Number(matches[0][1]) : NaN;
-  };
+  const counts = singleTapCounts(output);
+  const metric = (name) => counts[name] ?? NaN;
   assert.ok(
     status === 0 &&
       metric('tests') >= floor &&

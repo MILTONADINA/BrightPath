@@ -34,6 +34,19 @@ export function parseTapCounts(output) {
   return counts;
 }
 
+/**
+ * Like parseTapCounts, for a run of ONE suite that must print each summary exactly once: a key whose summary
+ * line appears more than once is null (duplicate), an absent key undefined.
+ */
+export function singleTapCounts(output) {
+  const counts = {};
+  for (const key of KEYS) {
+    const lines = [...String(output).matchAll(new RegExp(`^# ${key} (\\d+)$`, 'gm'))];
+    counts[key] = lines.length === 1 ? Number(lines[0][1]) : lines.length ? null : undefined;
+  }
+  return counts;
+}
+
 /** null when the run meets the floor, else a one-line reason naming exit, counts and floor. */
 export function floorProblem(counts, status, floor) {
   const missing = REQUIRED.filter((k) => counts[k] === undefined);

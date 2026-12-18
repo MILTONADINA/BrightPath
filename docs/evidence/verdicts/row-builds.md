@@ -25,7 +25,7 @@ Verifier: independent cloud V run, 2026-12-18. I did not change any product, tes
 ## Mutation proofs (I restored each file by copying the saved copy back; the final runs were green, and `git status` was clean)
 - M1: Download calls `download.run` directly (the BASE behaviour) -> EXIT 1, `3 failed | 5 passed`.
 - M2: I removed the checkbox `aria-describedby` -> EXIT 1, `1 failed`.
-- M3: `canAdvance` on the warning step returns true (`audit-export-form.ts:74`) -> EXIT 1, `2 failed`.
+- M3: `exportStepComplete` step 3 (the warning step) returns true (`audit-export-form.ts:74`) -> EXIT 1, `2 failed`.
 - M4: a scope change keeps the acknowledgement (`AuditExportWizard.tsx:67`) -> EXIT 1, `1 failed`.
 - M5: I deleted the Space keyDown/keyUp from the keyboard test -> EXIT 0, `1 passed`. The test survived (finding 1).
 - M6: supersede rewrites `timetable_entries` before appending -> FR-038 spec EXIT 1, `1 failed` (`expect(fn).not.toHaveBeenCalled()`).

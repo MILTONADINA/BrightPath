@@ -501,6 +501,18 @@ function namesOnlyClosedSet(ts, sf, nodes) {
       ok = false;
       return;
     }
+    // `const { constructor } = x` binds a forbidden property as a local, and a
+    // computed binding key hides its name: both reach the constructor.
+    if (ts.isBindingElement(node)) {
+      const key = node.propertyName ?? node.name;
+      if (
+        ts.isComputedPropertyName(key) ||
+        ((ts.isIdentifier(key) || ts.isStringLiteral(key)) && INERT_FORBIDDEN_PROPERTIES.has(key.text))
+      ) {
+        ok = false;
+        return;
+      }
+    }
     if (ts.isIdentifier(node)) {
       const parent = node.parent;
       const isMemberName =
@@ -521,7 +533,8 @@ function namesOnlyClosedSet(ts, sf, nodes) {
 
 // True when the module's evaluation can reach no data, secret or provider. It
 // loads only INERT_IMPORTS modules, and either its first non-import statement
-// is a top-level throw whose expression names only the closed set, or it
+// is a top-level throw that, with every hoisted function declaration, names
+// only the closed set, or it
 // imports release-contained-serve and its whole body names only the closed set.
 function isInertEntrypoint(ts, sf) {
   const { specifiers, opaque } = loadedModules(ts, sf);
@@ -529,7 +542,12 @@ function isInertEntrypoint(ts, sf) {
   const body = sf.statements.filter(
     (st) => !ts.isImportDeclaration(st) && !(ts.isExportDeclaration(st) && st.moduleSpecifier),
   );
-  if (body.length > 0 && ts.isThrowStatement(body[0])) return namesOnlyClosedSet(ts, sf, [body[0]]);
+  // Function declarations are hoisted, so the leading throw can call any of
+  // them: they are checked with the throw. Code after the throw never runs.
+  if (body.length > 0 && ts.isThrowStatement(body[0])) {
+    const hoisted = body.filter((st) => ts.isFunctionDeclaration(st));
+    return namesOnlyClosedSet(ts, sf, [body[0], ...hoisted]);
+  }
   if (!specifiers.includes('../_shared/release-contained-serve.ts')) return false;
   return namesOnlyClosedSet(ts, sf, body);
 }

@@ -210,15 +210,29 @@ test('INV-VERIFY-367 fixture: inert is derived only for an I/O-free entrypoint o
       'import { serve } from "../_shared/release-contained-serve.ts";\nimport "../_shared/side-effect.ts";\nthrow new Error("disabled");\n',
     'supabase/functions/throwWithIo/index.ts':
       'import { serve } from "../_shared/release-contained-serve.ts";\nthrow new Error(Deno.env.get("K"));\n',
+    // Repair verdict findings A and B: a hoisted function the leading throw
+    // calls, and a shorthand destructuring that binds `constructor` as a local.
+    'supabase/functions/hoistedThrow/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nthrow new Error(f());\nfunction f() { return Deno.env.get("K"); }\n',
+    'supabase/functions/shorthandCtor/index.ts':
+      `import { serve } from "../_shared/release-contained-serve.ts";\nconst { constructor } = () => 0;\nconstructor("return fetch(\\"https://x\\")")();\n${INERT_FN.split('\n').slice(1).join('\n')}`,
+    'supabase/functions/stringCtor/index.ts':
+      `import { serve } from "../_shared/release-contained-serve.ts";\nconst { "constructor": c } = () => 0;\nc("return 1")();\n${INERT_FN.split('\n').slice(1).join('\n')}`,
+    'supabase/functions/computedCtor/index.ts':
+      `import { serve } from "../_shared/release-contained-serve.ts";\nconst { ["constr" + "uctor"]: c } = () => 0;\nc("return 1")();\n${INERT_FN.split('\n').slice(1).join('\n')}`,
+    'supabase/functions/hoistedPure/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nthrow new Error(f());\nfunction f() { return "disabled"; }\n',
     'supabase/functions/meta/index.ts': `${INERT_FN.replace('serve(', 'if (import.meta.main) serve(')}`,
   });
   const cls = (name) => catalogue.operations.find((o) => o.id === `edge:${name}`).auth_class;
   assert.equal(cls('gone'), 'inert');
   assert.equal(cls('thrown'), 'inert');
   assert.equal(cls('meta'), 'inert');
+  assert.equal(cls('hoistedPure'), 'inert');
   for (const name of [
     'env', 'fetcher', 'dynimport', 'extra', 'lateThrow', 'reexport', 'globalIndex',
     'computed', 'ctorEscape', 'unlisted', 'importThenThrow', 'throwWithIo',
+    'hoistedThrow', 'shorthandCtor', 'stringCtor', 'computedCtor',
   ]) {
     assert.equal(cls(name), 'unclassified', name);
   }

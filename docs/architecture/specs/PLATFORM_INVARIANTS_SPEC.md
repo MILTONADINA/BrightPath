@@ -18993,6 +18993,61 @@ rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
 proof, restored at teardown. The signed profiles and authentication/store
 doubles are synthetic local test evidence, not activation authority.
 
+### INV-AUTHZ-341 — Every first-release business operation omitted from the signed profile MUST be refused before its handler
+
+**Applies to:** every release-catalogue entry with operation class
+BUSINESS_HTTP whose requirement is in the first-release profile's List A,
+including the five `enrolment.existing_batch.*` operations, in a
+release-restricted (production-mode) runtime.
+
+**Normative:** For each such operation, a signed profile set that omits that
+one operation (and, to stay a valid profile, the operations whose catalogue
+dependency closure reaches it) MUST answer 503
+`RELEASE_AUTHORITY_UNAVAILABLE` with gate reason `NOT_ENABLED` and MUST NOT
+reach the operation's handler; the same profile set with the operation included
+MUST reach that handler; and under the omission profile another first-release
+business operation MUST still reach its handler, so the refusal is the
+operation's own and not a wholesale profile rejection. A response status alone
+is not the proof: the handler-reached observation is.
+
+**Falsified by:** a production gate that admits an omitted operation (for
+example, the selected profile's enabled set, the execution boundary's enabled
+set and the ingress `opensIngress` check all bypassed) without the test failing
+and naming every leaking operation.
+
+**Why:** the census proved omission refusal for one operation
+(`academic.year.create`) and the ADR-007 gate spec for one synthetic route;
+the rest of the class was unproved.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(test "INV-AUTHZ-341/342 every first-release business operation omitted from
+the signed profile is refused before its handler"), discovered by backend Jest.
+The signed profiles and authentication/store doubles are synthetic local test
+evidence, not activation authority.
+
+### INV-AUTHZ-342 — The omission loop's population MUST be derived from the catalogue and proved complete
+
+**Applies to:** the INV-AUTHZ-341 omission loop.
+
+**Normative:** The population MUST be computed from the release catalogue and
+the first-release profile at test time, never a hand-written list, so a new
+catalogued first-release business operation is covered without editing the
+test. The test MUST assert that the population names the five
+`enrolment.existing_batch.*` operations, that it equals the committed
+production-mode census's first-release BUSINESS_HTTP BFF_SESSION rows, and that
+the operations the loop actually verified equal the population.
+
+**Falsified by:** a loop that skips one operation, or a derivation narrowed to
+drop operations, while the test still passes.
+
+**Why:** a class proof that silently covers fewer operations than the class
+reads as complete while proving less.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(the same INV-AUTHZ-341/342 test), discovered by backend Jest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5

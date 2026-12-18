@@ -239,10 +239,11 @@ const fakeStore = {
 };
 function allOperationsProfile(
   scope: TaggedProfileScope,
-  omitted?: string,
+  omitted: string | ReadonlySet<string> = new Set<string>(),
 ): SelectableManifest {
+  const left = typeof omitted === 'string' ? new Set([omitted]) : omitted;
   const enabled = RELEASE_CATALOGUE_ENTRIES.filter(
-    (entry) => entry.catalogue_operation_id !== omitted,
+    (entry) => !left.has(entry.catalogue_operation_id),
   );
   const ids = enabled.map((entry) => executionOperationId(entry.binding));
   const byId = new Map(
@@ -525,6 +526,68 @@ function classify(
     refusal_site: `${REFUSAL_SITE}; ${REGISTRY_SITE}`,
   };
 }
+/** One census request: the entry's literal binding over one channel. */
+function censusRequest(
+  server: INestApplication,
+  entry: CatalogueEntry,
+  channel: Channel,
+): Promise<request.Response> {
+  const [method, pattern] = entry.binding.split(' ');
+  const path = pattern.replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) =>
+    name === 'table' ? 'students' : '10000000-0000-4000-8000-000000000001',
+  );
+  const agent = request(server.getHttpServer());
+  const verb = method.toLowerCase();
+  if (!['get', 'post', 'put', 'patch', 'delete'].includes(verb))
+    throw new Error(`unsupported census verb ${method}`);
+  const send =
+    verb === 'get'
+      ? agent.get(path)
+      : verb === 'post'
+        ? agent.post(path)
+        : verb === 'put'
+          ? agent.put(path)
+          : verb === 'patch'
+            ? agent.patch(path)
+            : agent.delete(path);
+  if (channel === 'BEARER') send.set('Authorization', 'Bearer test-token-1');
+  if (channel === 'BFF_SESSION')
+    send.set('Cookie', 'bp_session=test-session-1');
+  return send.send({});
+}
+/** INV-AUTHZ-341: the first-release business class, derived from the catalogue. */
+function firstReleaseBusiness(): CatalogueEntry[] {
+  return entries.filter(
+    (entry) => firstRelease(entry) && entry.operation_class === 'BUSINESS_HTTP',
+  );
+}
+/** The operation plus every entry whose dependency closure reaches it: a valid
+ * profile that omits one operation must also omit what depends on it. */
+function omissionClosure(operation: string): Set<string> {
+  const closure = new Set([operation]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const entry of RELEASE_CATALOGUE_ENTRIES)
+      if (
+        !closure.has(entry.catalogue_operation_id) &&
+        entry.dependencies.some((id) => closure.has(id))
+      ) {
+        closure.add(entry.catalogue_operation_id);
+        grew = true;
+      }
+  }
+  return closure;
+}
+function profilesWithout(omitted: ReadonlySet<string>): SelectableManifest[] {
+  return [
+    allOperationsProfile(SCHOOL_SCOPE, omitted),
+    allOperationsProfile(TENANT_SCOPE, omitted),
+    allOperationsProfile(
+      { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      omitted,
+    ),
+  ];
+}
 function isProbe(route: CompiledRoute): boolean {
   return (
     reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, [
@@ -786,6 +849,116 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     }
   });
 
+  it('INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused before its handler', async () => {
+    if (!app) throw new Error('Nest application did not initialize');
+    const gate = app.get(ReleaseAuthorityGate);
+    const denies = jest.spyOn(gate, 'deny'); // call-through
+    const population = firstReleaseBusiness();
+    const ids = population.map((entry) => entry.catalogue_operation_id);
+    // INV-AUTHZ-342 completeness: the derived class names the batch row, and
+    // equals the committed census's first-release BUSINESS_HTTP population.
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'enrolment.existing_batch.validate',
+        'enrolment.existing_batch.commit',
+        'enrolment.existing_batch.read',
+        'enrolment.existing_batch.items',
+        'enrolment.existing_batch.cancel',
+      ]),
+    );
+    const committed: { rows: CensusRow[] } = JSON.parse(
+      readFileSync(`${INVENTORY}.json`, 'utf8'),
+    );
+    expect(ids).toEqual(
+      committed.rows
+        .filter(
+          (row) =>
+            row.first_release &&
+            row.operation_class === 'BUSINESS_HTTP' &&
+            row.channel === 'BFF_SESSION',
+        )
+        .map((row) => row.operation),
+    );
+    const saved = manifests;
+    const covered: string[] = [];
+    const leaks: string[] = [];
+    const attempt = async (entry: CatalogueEntry) => {
+      const route = routes[entries.indexOf(entry)];
+      current = {
+        entry,
+        channel: 'BFF_SESSION',
+        principal: principalFor(entry),
+      };
+      reached = false;
+      matched = null;
+      denies.mockClear();
+      const response = await censusRequest(app!, entry, 'BFF_SESSION');
+      expect([entry.catalogue_operation_id, matched]).toEqual([
+        entry.catalogue_operation_id,
+        `${route.controller.name}.${route.handler.name}`,
+      ]);
+      return { response, reached, reason: denies.mock.calls.at(-1)?.[0] };
+    };
+    try {
+      for (const entry of population) {
+        const id = entry.catalogue_operation_id;
+        const dependents = omissionClosure(id);
+        dependents.delete(id);
+        // The two profiles differ in exactly this one operation.
+        manifests = profilesWithout(dependents);
+        const included = await attempt(entry);
+        const status = included.response.status;
+        expect([id, included.reached, status >= 200 && status < 300]).toEqual([
+          id,
+          true,
+          true,
+        ]);
+        manifests = profilesWithout(new Set([...dependents, id]));
+        const omitted = await attempt(entry);
+        const outcome = [
+          omitted.reached,
+          omitted.response.status,
+          omitted.response.body.code,
+          omitted.reason,
+        ];
+        // Collected, not thrown, so one run names every leaking operation.
+        if (
+          JSON.stringify(outcome) !==
+          JSON.stringify([
+            false,
+            503,
+            'RELEASE_AUTHORITY_UNAVAILABLE',
+            'NOT_ENABLED',
+          ])
+        )
+          leaks.push(`${id}=${JSON.stringify(outcome)}`);
+        // The omission profile stays valid: another first-release business
+        // operation it still enables reaches its handler under it.
+        const witness = population.find(
+          (other) =>
+            !dependents.has(other.catalogue_operation_id) &&
+            other.catalogue_operation_id !== id,
+        );
+        if (!witness) throw new Error(`no witness operation for ${id}`);
+        const control = await attempt(witness);
+        expect([id, witness.catalogue_operation_id, control.reached]).toEqual([
+          id,
+          witness.catalogue_operation_id,
+          true,
+        ]);
+        covered.push(id);
+      }
+    } finally {
+      manifests = saved;
+    }
+    console.log(
+      `OMISSION_LOOP operations=${covered.length} refused_when_omitted=${covered.length - leaks.length} leaks=${leaks.join(',') || 'none'}`,
+    );
+    expect(leaks).toEqual([]);
+    expect(covered).toEqual(ids);
+    expect(covered.length).toBeGreaterThan(0);
+  }, 180_000);
+
   it('executes every catalogue entry/channel and matches the classified committed matrix', async () => {
     if (!app) throw new Error('Nest application did not initialize');
     const gate = app.get(ReleaseAuthorityGate);
@@ -804,33 +977,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         seenChannel = null;
         matched = null;
         denies.mockClear();
-        const [method, pattern] = entry.binding.split(' ');
-        const path = pattern.replace(
-          /:([A-Za-z0-9_]+)/g,
-          (_match, name: string) =>
-            name === 'table'
-              ? 'students'
-              : '10000000-0000-4000-8000-000000000001',
-        );
-        const agent = request(app.getHttpServer());
-        const verb = method.toLowerCase();
-        if (!['get', 'post', 'put', 'patch', 'delete'].includes(verb))
-          throw new Error(`unsupported census verb ${method}`);
-        const send =
-          verb === 'get'
-            ? agent.get(path)
-            : verb === 'post'
-              ? agent.post(path)
-              : verb === 'put'
-                ? agent.put(path)
-                : verb === 'patch'
-                  ? agent.patch(path)
-                  : agent.delete(path);
-        if (channel === 'BEARER')
-          send.set('Authorization', 'Bearer test-token-1');
-        if (channel === 'BFF_SESSION')
-          send.set('Cookie', 'bp_session=test-session-1');
-        const response = await send.send({});
+        const response = await censusRequest(app, entry, channel);
         expect([entry.catalogue_operation_id, matched]).toEqual([
           entry.catalogue_operation_id,
           `${route.controller.name}.${route.handler.name}`,

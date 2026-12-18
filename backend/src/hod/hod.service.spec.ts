@@ -474,6 +474,7 @@ describe('HodService', () => {
         mockPrismaService.department_delegations.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'deleg-1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ is_active: false }),
           omit: { permission_key: true },
         }),

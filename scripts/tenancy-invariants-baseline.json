@@ -65,7 +65,6 @@
     "TENANCY-001|backend/src/guardians/guardian-import.helper.ts|guardians.update|where:id",
     "TENANCY-001|backend/src/guardians/guardians-links-concurrency.helper.ts|student_guardians.update|where:id",
     "TENANCY-001|backend/src/guardians/guardians.service.ts|guardians.update|where:id",
-    "TENANCY-001|backend/src/hod/hod.service.ts|department_delegations.update|where:id",
     "TENANCY-001|backend/src/identity/platform-administrator-invitation.helper.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/immunizations/immunizations.service.ts|immunization_records.update|where:id",
     "TENANCY-001|backend/src/institution/services/jss-assessments.service.ts|profiles.findUnique|where:id",

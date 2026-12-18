@@ -39,10 +39,6 @@ function error(msg) {
   console.log(`${colors.red}✗${colors.reset} ${msg}`);
 }
 
-function warning(msg) {
-  console.log(`${colors.yellow}⚠${colors.reset} ${msg}`);
-}
-
 function info(msg) {
   console.log(`${colors.cyan}ℹ${colors.reset} ${msg}`);
 }
@@ -70,7 +66,7 @@ async function validateEmailVerificationTables() {
   section('Validating Email Verification Tables');
   
   // Check email_verification_codes table exists
-  const { data: codes, error: codesError } = await supabase
+  const { error: codesError } = await supabase
     .from('email_verification_codes')
     .select('*')
     .limit(1);
@@ -82,7 +78,7 @@ async function validateEmailVerificationTables() {
   );
   
   // Check profiles.email_verified column
-  const { data: profiles, error: profilesError } = await supabase
+  const { error: profilesError } = await supabase
     .from('profiles')
     .select('email_verified')
     .limit(1);
@@ -184,7 +180,7 @@ async function validateIntegrationsTable() {
   section('Validating Integrations Table');
   
   // Check integrations table exists
-  const { data: integrations, error: integrationsError } = await supabase
+  const { error: integrationsError } = await supabase
     .from('integrations')
     .select('*')
     .limit(1);
@@ -200,7 +196,7 @@ async function validateOnboardingState() {
   section('Validating Onboarding State Table');
   
   // Check onboarding_state table
-  const { data: state, error: stateError } = await supabase
+  const { error: stateError } = await supabase
     .from('onboarding_state')
     .select('*')
     .limit(1);
@@ -216,7 +212,7 @@ async function validateProfiles() {
   section('Validating Profiles Table');
   
   // Check profiles table with consents column
-  const { data: profiles, error: profilesError } = await supabase
+  const { error: profilesError } = await supabase
     .from('profiles')
     .select('id, consents, email_verified')
     .limit(1);
@@ -232,7 +228,7 @@ async function validateTenants() {
   section('Validating Tenants Table');
   
   // Check tenants table
-  const { data: tenants, error: tenantsError } = await supabase
+  const { error: tenantsError } = await supabase
     .from('tenants')
     .select('*')
     .limit(1);

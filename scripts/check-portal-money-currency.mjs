@@ -28,7 +28,7 @@
  *   node scripts/check-portal-money-currency.mjs --update
  *   node scripts/check-portal-money-currency.mjs --selftest
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import {

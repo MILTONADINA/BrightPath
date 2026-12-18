@@ -66,7 +66,7 @@ export function isProductionSource(rel) {
  * keeps text, which can only add hits: the witness fails closed.
  */
 export function stripComments(source) {
-  const opener = /(^|[\s;{}()\[\],=])(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g;
+  const opener = /(^|[\s;{}()[\],=])(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g;
   return source.replace(opener, (_m, lead, comment) => lead + comment.replace(/[^\n]/g, " "));
 }
 

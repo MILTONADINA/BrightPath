@@ -22,7 +22,7 @@
  *   node scripts/check-behavioural-proofs.mjs --selftest
  *   node scripts/check-behavioural-proofs.mjs --update
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
   basename,
   dirname,
@@ -726,7 +726,7 @@ export function sourceReadsIn(testPath, source, options = {}) {
     }));
   }
 
-  function iterableElements(expression, bindings) {
+  function iterableElements(expression) {
     let node = unwrap(expression);
     if (ts.isIdentifier(node)) node = unwrap(initializers.get(node.text));
     if (
@@ -805,7 +805,7 @@ export function sourceReadsIn(testPath, source, options = {}) {
       if (!declaration) continue;
       bindPattern(
         declaration.name,
-        iterableElements(loop.expression, bindings),
+        iterableElements(loop.expression),
         bindings,
       );
     }
@@ -840,7 +840,7 @@ export function sourceReadsIn(testPath, source, options = {}) {
       ) {
         bindPattern(
           parent.parameters[0].name,
-          iterableElements(parent.parent.expression.expression, bindings),
+          iterableElements(parent.parent.expression.expression),
           bindings,
         );
       }

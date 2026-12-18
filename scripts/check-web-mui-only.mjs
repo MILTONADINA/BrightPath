@@ -14,7 +14,6 @@ import {
   existsSync,
   readFileSync,
   readdirSync,
-  writeFileSync,
 } from "node:fs";
 import { join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";

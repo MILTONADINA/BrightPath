@@ -994,6 +994,22 @@ if [ "$PORTAL_LINT_STATUS" -ne 0 ]; then
   fail=1
 else echo "PASS"; fi
 
+echo "     [15c] Repository Node scripts lint (root eslint.config.mjs over scripts/ and deploy/, zero warnings) (INV-STRUCT-012)"
+# The gate checkers, generators and deployment drivers are code too; before this
+# step nothing linted them, so an undefined name in a rarely-taken branch of a
+# gate stayed a latent ReferenceError. Prove the step's own failure mode first.
+node_test_floor 'scripts lint gate fails on a planted undefined name' scripts/lint-node-scripts-gate.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'count-tables.js runs as an ES module (first no-undef the scripts lint found)' scripts/count-tables.test.mjs 1
+[ $? -ne 0 ] && fail=1
+SCRIPTS_LINT_OUT=$(pnpm exec eslint scripts deploy --max-warnings=0 2>&1)
+SCRIPTS_LINT_STATUS=$?
+if [ "$SCRIPTS_LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: scripts/deploy zero-warning lint (exit $SCRIPTS_LINT_STATUS):"
+  printf '%s\n' "$SCRIPTS_LINT_OUT" | tail -120
+  fail=1
+else echo "PASS: scripts/deploy zero-warning lint"; fi
+
 hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
 # 2026-07-27: 20260208001000_seed_all_test_users.sql shipped 56 auth.users all
 # sharing ONE password written in cleartext in its own header, every account

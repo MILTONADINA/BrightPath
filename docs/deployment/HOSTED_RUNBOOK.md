@@ -597,22 +597,38 @@ the installed boot policy and schedules independently of code.
 
 ## 10. Bootstrap exactly one platform operator and release owner
 
-PRACTICE, only after step 8's baseline readback succeeds:
+PRACTICE from zero, only after step 8's baseline readback succeeds. Steps 10-14
+run through ONE memory-only custodian invocation
+([practice README, "Custodian run"](../../deploy/selfhost/practice/README.md#custodian-run));
+do not run the superseded Appendix A operator actions (see the Appendix A
+preface) or the practice driver without the custodian. Terminal A, from the
+source clone:
 
 ```sh
-node "$RUN/rehearsal.mjs" "$RUN" operator
+cd "$RUN/repo"
+node deploy/selfhost/practice/custodian-run.mjs preflight sections-12-14
 ```
 
-This uses the provider's supported administrative account creation API, then its
-password and TOTP enrollment/verification APIs for that one synthetic operator.
-Signup stays off. The provider SDK runs in the owned backend against the private
-gateway, not through a forged public-edge header. Password, factor secret and
-transient provider session stay private; only statuses are printed. The
-repository's protected CLI then creates the two grants. Read-only counts must
-show one of each grant and each bootstrap audit. A second CLI call must refuse
-without changing those counts; temporary bootstrap roots are passed by name to
-the one-shot process only. This is not an administrator invitation or an
-application session seed. Do not rerun account creation after partial failure.
+Expected, in order: `PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed`,
+`PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED`, then
+`PRACTICE_CUSTODIAN_READY production_boot=required type=continue` (leave it
+waiting; step 11 continues it). Inside the backend container the custodian uses
+the provider's supported administrative account creation API, then its password
+and TOTP enrollment/verification APIs for that one synthetic operator. Signup
+stays off. Password, factor secret and transient provider session stay in
+process memory; only statuses are printed. The repository's protected CLI entry
+then creates the two grants, and the custodian calls it a second time with the
+same inputs: that repeat must answer the generic `HOSTED_BOOTSTRAP_REFUSED`
+(exit 1) and write nothing, or the whole preparation refuses. This is not an
+administrator invitation or an application session seed. Do not rerun account
+creation after partial failure. Read-only counts afterwards:
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
+```
+
+Expected `verified_provider_factors` 1 and `active_bff_factor_bindings` 1; one of
+each platform grant and each bootstrap audit remain after the refused repeat.
 
 OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
@@ -690,99 +706,44 @@ the losing connection waiting on the actual advisory lock, not a lock shim.
 
 ## 11. Owner acceptance, signed profiles, release-control session and step-up
 
-PRACTICE authenticated ingress, after step 10:
+PRACTICE authenticated ingress, after step 10, continues the SAME custodian.
+Terminal B, a fresh production-mode boot of the installed root, then the
+in-container health check:
 
 ```sh
-node "$RUN/rehearsal.mjs" "$RUN" configure-policy
-node "$RUN/rehearsal.mjs" "$RUN" operator-login
-node "$RUN/rehearsal.mjs" "$RUN" operator-step-up
+cd "$RUN/repo"
+docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --wait --wait-timeout 120 --no-build --no-deps --force-recreate backend
+docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
 ```
 
-The actual operator password is sent only to the BFF login with same-origin
-Origin/Fetch Metadata. A successful response's opaque cookie and CSRF stay in
-the private directory; only cookie flags and response status are recorded. The
-helper requests status and factor discovery as diagnostics; record their
-refusals separately. Neither is enabled by the exact-three-operation bootstrap
-baseline. Step 10's protected CLI now returns the application `binding_id`, so
-`operator-step-up` uses that reference, not the provider factor id and not
-browser enrollment. It computes the artifact-admission binding through the exact
-image's repository helpers, waits for a fresh TOTP interval, and sends a real
-operation-bound password/TOTP elevation with the private BFF cookie and CSRF.
-The request MUST include `bound_operation`:
-`control-plane:release-authority.admit-artifact`, plus purpose
-`PLATFORM_RELEASE_CONTROL`, the operation's `idempotency_key` and
-`evidence_digest`, and the protected application `factor_ref`. An older
-rehearsal helper that omits the operation label is not a valid driver for this
-step; update its request before use, never weaken admission to accommodate it. On
-any elevation refusal, stop dependent control/provisioning there. Only after
-HTTP 200 does it attempt artifact admission; do not insert an elevation or
-binding, substitute a provider factor id, or exempt enrollment from admission.
+Expected `PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK`, exit 0. Then type the literal
+line `continue` in Terminal A. The custodian's driver signs the operator in
+through the BFF login with same-origin Origin/Fetch Metadata, and for every
+control act requests a fresh `PLATFORM_RELEASE_CONTROL` elevation bound to that
+exact operation (`bound_operation`, the operation's `idempotency_key` and
+`evidence_digest`, the application `factor_ref` = step 10's binding id). It
+then admits the non-boot PUBLICATION, stages it, revokes the boot baseline and
+enables PUBLICATION (below), each followed by an independently elevated intent
+read-back. The ledger shows `PRACTICE_HTTP method=… path=… status=… code=…`
+lines only, including the `GET /api/v1/release-authority/intents/sha256:<hex>`
+read-backs. No admit-artifact runs from zero: the fresh boot already admitted
+the boot artifact (its `ADMIT_ARTIFACT` audit actor is `signed-boot-installation`);
+a later artifact uses the custodian's `admit-artifact` action and must answer
+201 `ADMITTED`. Any refusal stops the custodian with `PRACTICE_CUSTODIAN_REFUSED`;
+reconcile it, never rerun with a new identity.
 
-If login returns `AUTH.CEREMONY.BUDGET_EXHAUSTED` before the first provider
-call, check configuration before calling it actual exhaustion. Appendix A
-requires both layers of login budgets and ceremony lifetimes; these are not
-generated secrets. Apply and measure that policy before the first sign-in; the
-same command also repairs an older initialized rehearsal:
+`init` already writes the practice login budgets and ceremony lifetimes from
+the repository's public template fixture; `configure-policy` only repairs an
+older initialized rehearsal. If login returns `AUTH.CEREMONY.BUDGET_EXHAUSTED`
+before the first provider call, check that configuration before calling it
+actual exhaustion; never raise a budget to mask exhaustion.
 
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" configure-policy
-node "$RUN/rehearsal.mjs" "$RUN" operator-login
-```
-
-The numeric practice values are taken from the repository's public template
-fixture, not an environment file. The helper changes no key or database row,
-does not raise a budget to mask exhaustion, and recreates only its backend.
-
-Expected on a fresh practice target: elevation HTTP 200, then artifact
-admission HTTP 403 `RELEASE_AUTHORITY_ADMISSION_REFUSED` with
-`REHEARSAL_ADMISSION status=403 ... boot_admitted=true` and
-`REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot`.
-Step 8's boot installation already admitted this exact artifact manifest (its
-`ADMIT_ARTIFACT` audit actor is `signed-boot-installation`), so the operator's
-admission of the same bytes is the typed refusal of INV-SEC-263: it writes
-nothing and leaves the bound step-up unspent. Record its finding with
-`step-up-diagnostic`; the expected denial signal is
-`release_authority_admission_refused findings=ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`.
-Any other finding, a 503, or a 201 (boot did not admit the artifact) is
-BLOCKED. A later artifact, such as an upgrade, goes through this same step-up
-and must answer 201 `ADMITTED`.
-
-If elevation succeeds but artifact admission returns 503, repeat the step-up
-with the same identifier-free denial capture as `login-diagnostic` (one attach
-client to this project's backend only, reason tokens only, no raw log):
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" step-up-diagnostic
-```
-
-If the real password login still returns the generic 503 while baseline and
-readiness are up, run the independent provider/JWKS diagnostic:
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" identity-diagnostic
-```
-
-It uses the same operator's supported provider password API privately and the
-repository's real token verifier. It records only password status, algorithm,
-public/private JWKS status and verification status; never a token or key. The
-public request sends no fabricated edge/client-address header. A public JWKS
-refusal is not fixed by selecting `dual`, copying a private JWKS to the browser,
-or weakening the verifier. Record the exact proxy boundary and stop the
-dependent operator journey; continue independent steps and cleanup.
-
-If provider verification succeeds but BFF sign-in still refuses, collect only
-the existing server's identifier-free cause/release-denial tokens while
-repeating that same supported login:
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" login-diagnostic
-```
-
-The helper attaches a live client to ONLY this project's backend, records that
-client's PID, filters stdout/stderr in memory and terminates only that exact
-client. No raw log is printed or retained, no second backend starts, and no
-request header, policy, verifier, session or database row is substituted. A 503
-remains BLOCKED; a denial token narrows diagnosis but is not successful ingress.
+Superseded diagnostics: Appendix A's `operator-login`, `operator-step-up`,
+`step-up-diagnostic`, `identity-diagnostic` and `login-diagnostic` read the
+operator capture `operator.private.json`, which the custodian never writes; they
+apply only to an older initialized rehearsal and cannot run from zero. From
+zero, diagnose a refusal from the custodian ledger's exact route/status/code and
+the identifier-free backend logs of this project only.
 
 Observed on the third rehearsal: provider password issuance, public JWKS and
 backend verifier all succeeded, but the real BFF login returned HTTP 503
@@ -875,13 +836,17 @@ post-provision school signing completes. It reads no external private-key file.
 Generation emits no placeholder SCHOOL profile and no stand-in cohort SQL.
 The non-boot
 `publication-profile.signed.json` follows the boot baseline's sequence and
-digest, enables exactly sign-in/refresh/logout, invitation issue,
-setup-complete and the web-session step-up, and has signed generation-time
-PUBLICATION stage/enable WIDEN receipts with readable intent ids.
+digest, enables exactly five PUBLICATION operations (`auth.bff.web_session_login`,
+`auth.bff.web_session_refresh`, `auth.bff.web_session_logout`,
+`identity.platform_administrator.invitation_issue`, `auth.bff.setup_complete`;
+the web-session step-up is a v4 bound prerequisite, never a PUBLICATION
+operation), and has signed generation-time PUBLICATION stage/enable WIDEN
+receipts with readable intent ids.
 After provisioning, the root `school --tenant <returned-tenant> --school
 <returned-leaf> --out /out/root` subcommand emits `school-profile.signed.json`
 under `root/schools/<returned-leaf>/`. It follows that PUBLICATION manifest and contains all
-six PUBLICATION operations plus its SCHOOL operations. Its only
+five PUBLICATION operations plus its SCHOOL operations, including the
+web-session step-up. Its only
 WIDEN receipt is `school-widen.signed.json`: DISABLED -> STAGED.
 
 Admit the non-boot PUBLICATION manifest DISABLED, STAGE it, terminalize the old
@@ -900,16 +865,18 @@ assertion. Every control act and intent readback needs a fresh one-use
 `PLATFORM_RELEASE_CONTROL` step-up bound to that exact operation and semantic
 input. Provisioning instead uses `PLATFORM_TENANT_LIFECYCLE`.
 
-The bounded P driver is `deploy/selfhost/practice/rehearsal.mjs`; from repo/
-run `node deploy/selfhost/practice/rehearsal.mjs "$RUN" preflight` before any
-rebuild/root replacement. The custodian must inject the existing operator's
+The bounded P driver is `deploy/selfhost/practice/rehearsal.mjs`; it runs only
+as the custodian's child (`custodian-run.mjs preflight …`), never bare: a bare
+invocation refuses with `PRACTICE_OPERATOR_INPUTS_MISSING` before any network
+effect. The custodian injects the operator's
 `BP_PRACTICE_OPERATOR_EMAIL`, `BP_PRACTICE_OPERATOR_PASSWORD`,
 `BP_PRACTICE_OPERATOR_SUBJECT`, `BP_PRACTICE_OPERATOR_FACTOR_REF` and
 `BP_PRACTICE_OPERATOR_TOTP_KEY` in the process environment. Do not put values
 in argv or history. The driver deliberately does not read private captures,
 secrets.json or .env. Missing inputs stop before network effects.
-Subcommands are `admit-artifact` (later artifacts; the boot artifact is already
-admitted), `publication`, `cohort`, `provision-onboard`, and the ordered
+Custodian/driver actions are `admit-artifact` (later artifacts; the boot artifact is already
+admitted), `publication`, `cohort` and `provision-onboard` (an already-published
+stack only; superseded from zero), and the ordered
 `sections-12-14` continuation (preflight -> publication -> provision -> school
 signing -> admit-profile -> change-cohort -> stage -> onboarding -> smoke).
 Use that single continuation, not `cohort` before provisioning. A refused control act stops dependent work;
@@ -954,30 +921,32 @@ POST /api/v1/platform/tenants/provision
 {"owner_contact_email":"<intended-school-owner>","country_code":"<approved-country>","institution_type":"<approved-type>","institution_name":"<school-name>","legal_ack":true,"topology":"STANDALONE","intent_id":"<stable-uuid>"}
 ```
 
-PRACTICE, only after step 11's `step_up=proved`:
+PRACTICE: no separate command. After PUBLICATION is ENABLED the same custodian
+continuation (`sections-12-14`) provisions; afterwards read the counts:
 
 ```sh
-node deploy/selfhost/practice/rehearsal.mjs "$RUN" provision-onboard
 node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
 ```
 
-`operator-provision` posts a synthetic first school (`KE`, `k12`,
+The continuation posts a synthetic first school (`KE`, `k12`,
 `Practice First School`, an `.example` owner contact, `STANDALONE`, a new
-`intent_id` recorded in `provision-intent.public.json`) under a fresh
+`intent_id` recorded in `publication-provision.public.json`) under a fresh
 `PLATFORM_TENANT_LIFECYCLE` step-up bound to that exact input through the
-image's own `provisioningBinding`. It is admitted by the boot policy's
-first-school condition (Amendment 4 point 7): the tenant table must be empty.
-Expected `REHEARSAL_PROVISION status=201`, then `lifecycle-state` with one
-school, one committed provision and one pending invitation; the SCHOOL
-administrator grant appears only after step 13's acceptance.
+image's own `provisioningBinding`, then replays the SAME intent under a fresh
+step-up as its read-back. It is admitted by the boot policy's first-school
+condition (Amendment 4 point 7): the tenant table must be empty. Expected two
+`PRACTICE_HTTP method=POST path=/api/v1/platform/tenants/provision status=201 code=none`
+lines, then `lifecycle-state` with one school, one committed provision and one
+pending invitation; the SCHOOL administrator grant appears only after step 13's
+acceptance.
 
 The operator's authority here is its PLATFORM access grant, read from the
-grant store; no `user_roles` role label is involved (INV-AUTHZ-173). On a
-refusal, `node "$RUN/rehearsal.mjs" "$RUN" provision-diagnostic` reruns this
-step with the same identifier-free log capture as `step-up-diagnostic`: a
-grant-store refusal shows `tenant.provision denied: ACCESS.AUTHORITY.DENIED`,
-and a role-label gate shows an `authz_denied` line with reason
-`ROLE_INSUFFICIENT` and the route template only.
+grant store; no `user_roles` role label is involved (INV-AUTHZ-173). A refusal
+stops the custodian; never rerun it with a new intent. The superseded
+`provision-diagnostic` needs the old operator capture and cannot run from zero.
+In this project's backend logs a grant-store refusal shows
+`tenant.provision denied: ACCESS.AUTHORITY.DENIED`, and a role-label gate shows
+an `authz_denied` line with reason `ROLE_INSUFFICIENT` and the route template only.
 
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
@@ -1012,9 +981,11 @@ subscription tier is granted by this runbook.
 Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST),
 amended by PRACTICE-PUBLICATION-SCOPE-A1 (2026-12-15): the non-boot PUBLICATION
 profile is limited to the exact-three baseline plus
-`identity.platform_administrator.invitation_issue`, setup-complete and the
-web-session step-up (the operator's PLATFORM_ROLE_GRANT step-up before the
-invitation is outside the control-plane prerequisite bindings). The invitee's
+`identity.platform_administrator.invitation_issue` and setup-complete: five
+PUBLICATION operations. The web-session step-up (including the operator's
+PLATFORM_ROLE_GRANT step-up before the invitation) is a v4 bound prerequisite,
+never a PUBLICATION operation (`deploy/selfhost/practice/practice-root-core.cjs`
+`PUBLICATION_OPERATIONS`). The invitee's
 session status comes from the SCHOOL cohort its school is assigned to. Recovery
 start, recovery complete and `identity.principal.bind` remain unlisted and
 refused; section 13 does not call the separate accept route. This decision
@@ -1310,7 +1281,11 @@ final commit report with redacted output.
 From-zero continuation order supersedes the older diagnostic-only actions in
 this materializer: root (`--boot-policy v4`, original signer kept alive) ->
 wait for `PRACTICE_ROOT_SIGNER_READY` -> install-root -> production boot ->
-custodian preflight -> `sections-12-14`. That continuation performs publication,
+custodian preflight -> `sections-12-14`. Superseded actions: `operator`,
+`operator-login`, `operator-step-up`, `operator-provision`, `identity-diagnostic`,
+`login-diagnostic`, `step-up-diagnostic`, `provision-diagnostic` (they read the
+old operator capture that the custodian never writes); keep them only to
+diagnose an older initialized stack. That continuation performs publication,
 provision, exact-scope school signing, admit-profile, change-cohort, stage,
 onboarding and smoke in that order. Never run the old `cohort` before provision,
 apply stand-in SQL, or reinstall boot after a new school. The original signer's

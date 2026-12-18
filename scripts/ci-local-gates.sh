@@ -2504,7 +2504,7 @@ node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP1
 [ $? -ne 0 ] && fail=1
 node_test_floor 'restore drill container prefix stays inside the caller project (INV-VERIFY-086)' deploy/selfhost/tests/restore-drill-prefix.test.mjs 4
 [ $? -ne 0 ] && fail=1
-node_test_floor 'practice runbook and README commands match their code (INV-VERIFY-086)' deploy/selfhost/tests/practice-runbook-commands.test.mjs 4
+node_test_floor 'practice runbook and README commands match their code (INV-VERIFY-086)' deploy/selfhost/tests/practice-runbook-commands.test.mjs 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 15
 [ $? -ne 0 ] && fail=1

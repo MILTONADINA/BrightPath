@@ -138,11 +138,11 @@ Use two terminals. Commands are in order, with no credential values:
    compose.json:
 
        cd /Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217/repo
-       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
+       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --wait --wait-timeout 120 --no-build --no-deps --force-recreate backend
        docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
 
-   Compose must exit 0 with backend started; after boot is healthy the second
-   command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or
+   Compose must exit 0 only once the backend is healthy (`--wait`, at most 120 s),
+   so the health exec never races a starting backend; the second command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or
    health refusal must not be overridden by continuing Terminal A.
 
 3. Terminal A: type the literal line `continue` and press Enter. Each child must
@@ -195,7 +195,11 @@ while it works; every non-HTTP role of that image disables it.
 Order: preflight -> publication -> provision -> root school signing ->
 admit-profile -> change-cohort -> SCHOOL DISABLED -> STAGED -> invitation,
 setup and fresh administrator sign-in -> first-school smoke. The generated
-PUBLICATION stays at six operations. The installed contract pins PUBLICATION
+PUBLICATION has exactly five operations, `PUBLICATION_OPERATIONS` in
+`practice-root-core.cjs`: `auth.bff.web_session_login`, `auth.bff.web_session_refresh`,
+`auth.bff.web_session_logout`, `identity.platform_administrator.invitation_issue`,
+`auth.bff.setup_complete`. Step-up is a v4 bound prerequisite, never a
+PUBLICATION operation. The installed contract pins PUBLICATION
 to its exact publication id and SCHOOL by kind, at most one entry per kind.
 The from-zero root emits neither a placeholder SCHOOL profile nor stand-in SQL.
 

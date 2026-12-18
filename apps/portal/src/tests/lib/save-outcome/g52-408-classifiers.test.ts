@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { classifyTimetableFailure } from '@/hooks/useTimetablePublication/errors';
+import { classifyFinanceAdjustmentsError } from '@/lib/api/financial/finance-adjustments/errors';
 import { toTransferFailure } from '@/lib/api/learner-membership/transfers';
 import { classifyProgressionError, isOutcomeUnknown } from '@/pages/learner-membership/progression-errors';
 
@@ -47,5 +48,17 @@ describe('a 408 after a save is an unknown outcome, a coded 4xx stays definite',
 
   it('timetable publication: a coded 422 is a refusal', () => {
     expect(classifyTimetableFailure(coded(422, 'TIMETABLE.VALIDATION.FAILED')).kind).toBe('refused');
+  });
+
+  it.each([
+    ['a bare 408', answered(408)],
+    ['a coded 408', coded(408, 'REQUEST_TIMEOUT')],
+    ['a 504', answered(504)],
+  ])('finance adjustments: %s to a mutation is indeterminate', (_label, error) => {
+    expect(classifyFinanceAdjustmentsError(error, { effectful: true }).kind).toBe('indeterminate');
+  });
+
+  it('finance adjustments: a coded 409 to a mutation is not indeterminate', () => {
+    expect(classifyFinanceAdjustmentsError(coded(409, 'FINANCE.ADJUSTMENT.CONFLICT'), { effectful: true }).kind).not.toBe('indeterminate');
   });
 });

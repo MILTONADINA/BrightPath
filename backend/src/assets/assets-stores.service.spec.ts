@@ -18,6 +18,11 @@ import {
   AssetStockCountDto,
   AssetStockMovementDto,
 } from './dto/asset-stock-ledger.dto';
+import * as asjCtx from './journeys/asj-context.helper';
+import * as asjFx from './journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import { AssetJourneyAdvisoriesJob } from './journeys/asj-advisories.job';
+import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
 
 const STOCK_INTENT = 'a2222222-2222-4333-8444-555555555555';
 
@@ -647,5 +652,232 @@ it('BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never o
   expect(db.$queryRaw).not.toHaveBeenCalled();
   await expect(ledger.getBalance(KEEPER, ITEM)).resolves.toMatchObject({
     on_hand: '10',
+  });
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) journey cases --------------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+describe('BP-BLUEPRINT-0761-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+  const COMMITMENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  it('BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory', async () => {
+    const prisma = asjFx.makeFakePrisma();
+    const updatedAt = new Date('2026-11-10T07:00:00Z');
+    // Stock projection: one item crossed its approved threshold, one did not.
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'item-low',
+        organization_id: org,
+        current_quantity: new Prisma.Decimal('4'),
+        min_stock_level: new Prisma.Decimal('5'),
+        unit: 'box',
+        updated_at: updatedAt,
+      },
+      {
+        id: 'item-ok',
+        organization_id: org,
+        current_quantity: new Prisma.Decimal('40'),
+        min_stock_level: new Prisma.Decimal('5'),
+        unit: 'box',
+        updated_at: updatedAt,
+      },
+    ]);
+    // stock_advisories is unique on (tenant, item, source version).
+    const advisories: JRow[] = [];
+    prisma.stock_advisories.createMany.mockImplementation(
+      async ({
+        data,
+        skipDuplicates,
+      }: {
+        data: JRow[];
+        skipDuplicates: boolean;
+      }) => {
+        let count = 0;
+        for (const row of data) {
+          const dup = advisories.some(
+            (a) =>
+              a.tenant_id === row.tenant_id &&
+              a.item_id === row.item_id &&
+              a.source_version === row.source_version,
+          );
+          if (dup && !skipDuplicates) throw new Error('unique');
+          if (!dup) {
+            advisories.push(row);
+            count += 1;
+          }
+        }
+        return { count };
+      },
+    );
+    const service = new AssetJourneyAdvisoriesService(asjDb(prisma));
+
+    // With purchasing disabled the scheduled job is not admitted and reads nothing.
+    const job = new AssetJourneyAdvisoriesJob(asjDb(prisma), service);
+    expect(await job.run()).toEqual({
+      admitted: false,
+      scopes: 0,
+      created: 0,
+      truncated: false,
+    });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+    // The crossing emits only the advisory.
+    const first = await service.evaluateThresholds(asjFx.TENANT, org);
+    expect(first).toEqual({ created: 1, nextCursor: null });
+    expect(advisories).toEqual([
+      {
+        tenant_id: asjFx.TENANT,
+        organization_id: org,
+        item_id: 'item-low',
+        threshold: new Prisma.Decimal('5'),
+        observed: new Prisma.Decimal('4'),
+        unit: 'box',
+        source_version: `${updatedAt.toISOString()}|4`,
+      },
+    ]);
+    // No order, commitment, requisition or charge was created.
+    for (const model of [
+      'purchase_orders',
+      'purchase_commitments',
+      'purchase_requisitions',
+      'asset_receipts',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+
+    // A separately authorized purchase may proceed afterwards.
+    prisma.purchase_requisitions.findFirst.mockResolvedValue({
+      status: 'approved',
+      requested_by: asjFx.OTHER_ACTOR,
+      approved_by: 'approver-1',
+    });
+    const commitments = memTable(prisma.purchase_commitments);
+    prisma.purchase_commitments.create.mockImplementation(
+      async ({ data }: { data: JRow }) => {
+        const row = { id: COMMITMENT, ...data };
+        commitments.push(row);
+        return row;
+      },
+    );
+    const acquisition = new AssetJourneyAcquisitionService(asjDb(prisma));
+    await acquisition.recordCommitment(asjFx.ACTOR, 'req-1', {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      lineRef: 'L1',
+      orderRef: 'PO-9',
+      quantity: '10',
+      unit: 'box',
+      amount: '100.00',
+      currency: 'KES',
+    });
+    expect(commitments).toHaveLength(1);
+
+    // A partial receipt, then a duplicate of it for the same source version.
+    const receipts = memTable(prisma.asset_receipts);
+    const lines = memTable(prisma.asset_receipt_lines);
+    prisma.asset_receipt_lines.createMany.mockImplementation(
+      async ({ data }: { data: JRow[] }) => {
+        lines.push(...data);
+        return { count: data.length };
+      },
+    );
+    prisma.asset_receipt_lines.aggregate.mockResolvedValue({
+      _sum: { quantity: null },
+    });
+    const receipt = (n: number) =>
+      acquisition.recordReceipt(asjFx.ACTOR, {
+        organizationId: org,
+        intent_id: asjIntent(n),
+        commitmentId: COMMITMENT,
+        deliveryRef: 'DN-1',
+        deliveredQuantity: '3',
+        unit: 'box',
+        receivedAt: '2026-11-11T08:00:00Z',
+      });
+    const partial = await receipt(2);
+    const duplicate = await receipt(3);
+    expect(duplicate).toMatchObject({
+      replayed: true,
+      receipt: { id: partial.receipt.id },
+    });
+    expect(receipts).toHaveLength(1);
+    expect(lines.map((l) => [l.line_kind, l.quantity.toString()])).toEqual([
+      ['ACCEPTED', '3'],
+    ]);
+    // Re-evaluating the same projection reconciles to the same source version.
+    expect(await service.evaluateThresholds(asjFx.TENANT, org)).toEqual({
+      created: 0,
+      nextCursor: null,
+    });
+    expect(advisories).toHaveLength(1);
+    expect(asjFx.writesTo(prisma, 'purchase_orders')).toBe(0);
   });
 });

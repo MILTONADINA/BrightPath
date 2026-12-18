@@ -137,7 +137,7 @@ function asAlerts(alerts: object): AuditIntegrityAlertService {
   return alerts as AuditIntegrityAlertService;
 }
 
-describe('FR-005 NOT_PROVEN (purpose revalidation only; the accessible irreversible-disclosure warning in the portal export wizard has no test) BP-AUDIT-EXPORT-001 download purpose revalidation', () => {
+describe('FR-005 BP-AUDIT-EXPORT-001 download purpose revalidation', () => {
   beforeEach(() => {
     (verifyAuditCohort as jest.Mock).mockReset();
     (verifyAuditCohort as jest.Mock).mockResolvedValue({

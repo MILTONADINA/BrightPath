@@ -1409,24 +1409,6 @@ describe('SecurityService', () => {
     });
   });
 
-  // L300 arm=1 — profile.updated_at IS truthy, triggers auto-unlock check
-  describe('handleFailedLogin — locked with updated_at', () => {
-    it('should check auto-unlock when profile has updated_at', async () => {
-      try {
-        prisma.profiles = {
-          findUnique: jest.fn().mockResolvedValue({
-            id: 'u1',
-            status: 'locked',
-            updated_at: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
-          }),
-          update: jest.fn().mockResolvedValue({}),
-        };
-        prisma.security_audit_events.create.mockResolvedValue({});
-        await service.handleFailedLogin('t1', 'u1');
-      } catch (_) {}
-    });
-  });
-
   // BRANCH: L300 arm=1 — profile.updated_at is truthy → calculate unlock time
   describe('checkAndLockAccount — locked profile with updated_at (auto-unlock)', () => {
     it('should auto-unlock when lock duration has passed', async () => {

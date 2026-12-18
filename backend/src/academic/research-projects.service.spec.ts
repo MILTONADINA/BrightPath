@@ -277,7 +277,9 @@ describe('ResearchProjectsService', () => {
       submission_date: '2026-06-01',
     } as never);
     const arg = mockPrisma.research_projects.update.mock.calls[0][0];
-    expect(arg.where).toEqual({ id: 'rp-9' });
+    // The write itself carries the principal-derived tenant, so a row that
+    // moved tenant between the scoped read and the write is never updated.
+    expect(arg.where).toEqual({ id: 'rp-9', tenant_id: 't-1' });
     expect(arg.data.proposal_date).toBeInstanceOf(Date);
     expect(arg.data.submission_date).toBeInstanceOf(Date);
   });

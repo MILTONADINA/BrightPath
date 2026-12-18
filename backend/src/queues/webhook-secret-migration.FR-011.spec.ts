@@ -164,7 +164,7 @@ function settingsEntry(overrides: Row = {}): Row {
 }
 
 describe('feature 76 migration step 2 plaintext webhook secret relocation', () => {
-  it('FR-011 BP-BLUEPRINT-0462-001 migration before/after: the stored secret becomes one encrypted CURRENT key with no plaintext left behind', async () => {
+  it('FR-011 NOT_PROVEN (migration SQL contract DDL is exercised only outside the backend jest receipt; see the sibling titles) BP-BLUEPRINT-0462-001 migration before/after: the stored secret becomes one encrypted CURRENT key with no plaintext left behind', async () => {
     const db = new FakeDb();
     db.seed('tenant_admin_settings', [
       {
@@ -231,7 +231,7 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
     );
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001 migration tenant isolation: relocating tenant A never reads or writes tenant B', async () => {
+  it('FR-011 NOT_PROVEN (migration SQL contract DDL is exercised only outside the backend jest receipt; see the sibling titles) BP-BLUEPRINT-0462-001 migration tenant isolation: relocating tenant A never reads or writes tenant B', async () => {
     const db = new FakeDb();
     db.seed('tenant_admin_settings', [
       {
@@ -282,7 +282,7 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
     ['another tenant', ORG_B, 0, 1],
     ['this tenant', ORG_A, 1, 0],
   ])(
-    'FR-011 BP-BLUEPRINT-0462-001 migration organization scope: an entry naming an organization of %s creates %i subscription(s)',
+    'FR-011 NOT_PROVEN (migration SQL contract DDL is exercised only outside the backend jest receipt; see the sibling titles) BP-BLUEPRINT-0462-001 migration organization scope: an entry naming an organization of %s creates %i subscription(s)',
     async (_label, organizationId, created, unresolved) => {
       const db = new FakeDb();
       db.seed('organizations', [
@@ -324,7 +324,7 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
     },
   );
 
-  it('FR-011 BP-BLUEPRINT-0462-001 migration signing path: delivery signs with the decrypted key row and ignores a leftover settings secret', async () => {
+  it('FR-011 NOT_PROVEN (migration SQL contract DDL is exercised only outside the backend jest receipt; see the sibling titles) BP-BLUEPRINT-0462-001 migration signing path: delivery signs with the decrypted key row and ignores a leftover settings secret', async () => {
     const db = new FakeDb();
     const keySecret = 'whsec-test-' + 'key-row';
     const leftover = 'whsec-test-' + 'leftover-settings';

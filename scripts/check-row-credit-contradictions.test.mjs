@@ -1,0 +1,268 @@
+// INV-VERIFY-201 planted fixtures for scripts/check-row-credit-contradictions.mjs:
+// a crediting test title and a NOT_PROVEN title for the same requirement row may
+// not stand together on one surface.
+
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+
+import {
+  DEFAULT_ROOT,
+  applyReviewed,
+  extractTitles,
+  main,
+  scanTree,
+} from './check-row-credit-contradictions.mjs';
+import { guardRemovalProof } from './revert-proof-fixture.mjs';
+
+function fixtureRoot(t, files) {
+  const root = mkdtempSync(join(tmpdir(), 'brightpath-row-credit-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), body);
+  }
+  return root;
+}
+
+const run = (root, reviewed) => {
+  const lines = [];
+  const status = main(
+    ['--root', root, '--unresolved', ...(reviewed ? ['--reviewed', reviewed] : [])],
+    (l) => lines.push(l),
+    (l) => lines.push(l)
+  );
+  return { status, out: lines.join('\n') };
+};
+
+const EMPTY = { 'scripts/row-credit-contradictions.reviewed.json': '{"entries":[]}' };
+
+test('rule (a): a crediting describe enclosing a NOT_PROVEN it for the same row is a contradiction', (t) => {
+  const root = fixtureRoot(t, {
+    ...EMPTY,
+    'backend/src/a/rows.spec.ts': [
+      "describe('feature 03 FR-009 row proof', () => {",
+      "  it('INV-CONC-002 FR-009 NOT_PROVEN (no durable contract): every route declares ZERO_OR_ONE', () => {",
+      '    expect(1).toBe(1);',
+      '  });',
+      '});',
+      '',
+    ].join('\n'),
+  });
+  const { contradictions } = scanTree(root);
+  assert.deepEqual(
+    contradictions.map((c) => [c.rule, c.label, c.crediting.line, c.not_proven.line]),
+    [['a', 'FR-009', 1, 2]]
+  );
+  const { status, out } = run(root);
+  assert.equal(status, 1);
+  assert.match(
+    out,
+    /CONTRADICTION \(a\) backend FR-009 \[feature:3\]: credits backend\/src\/a\/rows\.spec\.ts:1 <-> NOT_PROVEN backend\/src\/a\/rows\.spec\.ts:2/
+  );
+});
+
+test('rule (a): a crediting it enclosed by a NOT_PROVEN describe is a contradiction; the honest pair is quiet', (t) => {
+  const root = fixtureRoot(t, {
+    ...EMPTY,
+    'backend/src/a/enclosed.spec.ts': [
+      "describe('BP-SLOT-001 US-89.3 (row NOT_PROVEN: mock order) reservations', () => {",
+      "  it('BP-SLOT-001 US-89.3 a refused publish returns 409', () => {});",
+      '});',
+      "describe('BP-OTHER-001 FR-002 NOT_PROVEN (no PostgreSQL)', () => {",
+      "  it('BP-OTHER-001 FR-002 NOT_PROVEN (no PostgreSQL): call path only', () => {});",
+      '});',
+    ].join('\n'),
+  });
+  const { contradictions } = scanTree(root);
+  assert.deepEqual(
+    contradictions.map((c) => [c.rule, c.label, c.crediting.line, c.not_proven.line]),
+    [['a', 'US-89.3', 2, 1]]
+  );
+});
+
+test('rule (b): a crediting title and a NOT_PROVEN title in a sibling file share a row key', (t) => {
+  const root = fixtureRoot(t, {
+    ...EMPTY,
+    'backend/src/b/credit.spec.ts':
+      "it('BP-ACCOUNT-STATUS-001 FR-016: every edge is enforced', () => {});\n",
+    'backend/src/b/honest.spec.ts':
+      "it('BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (edges pending owner decision)', () => {});\n",
+    // feature number in the NOT_PROVEN file name joins a feature-numbered credit
+    'apps/flutter/test/sync/feature57_rows_test.dart':
+      "void main() {\n  test('feature 57 FR-007: sealed intent', () {});\n}\n",
+    'apps/flutter/test/sync/feature57_custody_test.dart':
+      "void main() {\n  group('FR-007 NOT_PROVEN '\n      '(custody ADR pending)', () {});\n}\n",
+  });
+  const { contradictions } = scanTree(root);
+  assert.deepEqual(
+    contradictions.map((c) => [
+      c.rule,
+      c.surface,
+      c.label,
+      c.keys.join(','),
+      c.crediting.file,
+      c.not_proven.file,
+    ]),
+    [
+      [
+        'b',
+        'backend',
+        'FR-016',
+        'id:BP-ACCOUNT-STATUS-001',
+        'backend/src/b/credit.spec.ts',
+        'backend/src/b/honest.spec.ts',
+      ],
+      [
+        'b',
+        'flutter',
+        'FR-007',
+        'feature:57',
+        'apps/flutter/test/sync/feature57_rows_test.dart',
+        'apps/flutter/test/sync/feature57_custody_test.dart',
+      ],
+    ]
+  );
+});
+
+test('non-case: the same label in different features, and the same row on another surface, are not contradictions', (t) => {
+  const root = fixtureRoot(t, {
+    ...EMPTY,
+    'backend/src/c/f21.spec.ts': "it('feature 21 FR-012: proved', () => {});\n",
+    'backend/src/c/f31.spec.ts': "it('feature 31 FR-012 NOT_PROVEN (no consumer)', () => {});\n",
+    'backend/src/c/id-a.spec.ts': "it('BP-SHARED-001 feature 73 FR-015: proved', () => {});\n",
+    'backend/src/c/id-b.spec.ts':
+      "it('BP-SHARED-001 feature 75 FR-015 NOT_PROVEN (channel factor)', () => {});\n",
+    'backend/src/c/bare.spec.ts': "it('FR-012 NOT_PROVEN (label alone names no row)', () => {});\n",
+    'apps/portal/src/c/f21.test.ts':
+      "it('feature 21 FR-012 NOT_PROVEN (portal half)', () => {});\n",
+  });
+  const { contradictions, files } = scanTree(root);
+  assert.equal(files, 6);
+  assert.deepEqual(contradictions, []);
+  assert.equal(run(root).status, 0);
+});
+
+test('an unresolved template title is recorded UNRESOLVED and never classified; a const interpolation resolves', (t) => {
+  const src = [
+    "const ROW = 'BP-GRADE-001 FR-008';",
+    'const NP = `NOT_PROVEN (${ROW} replay only)`;',
+    'for (const route of ROUTES) {',
+    '  it(`${route.label} FR-008: admits`, () => {});',
+    '}',
+    'it(`${ROW}: approves`, () => {});',
+    "it(NP + ' tail', () => {});",
+    'it(`${ROW.toUpperCase()} FR-008`, () => {});',
+    "const x = /it\\('/.test('a');",
+  ].join('\n');
+  const titles = extractTitles(src, 'ts');
+  assert.deepEqual(
+    titles.map((x) => [x.line, x.title]),
+    [
+      [4, null],
+      [6, 'BP-GRADE-001 FR-008: approves'],
+      [7, 'NOT_PROVEN (BP-GRADE-001 FR-008 replay only) tail'],
+      [8, null],
+    ]
+  );
+  const dart = extractTitles(
+    "const _row = 'feature 26 FR-010';\nvoid main() {\n  test('$_row: '\n      'revokes', () {});\n  test('${name} x', () {});\n}\n",
+    'dart'
+  );
+  assert.deepEqual(
+    dart.map((x) => [x.line, x.title]),
+    [
+      [3, 'feature 26 FR-010: revokes'],
+      [5, null],
+    ]
+  );
+  const root = fixtureRoot(t, { ...EMPTY, 'backend/src/u/u.spec.ts': src });
+  const { status, out } = run(root);
+  assert.match(out, /UNRESOLVED backend backend\/src\/u\/u\.spec\.ts:4 /);
+  assert.match(out, /2 unresolved titles/);
+  // line 6 credits FR-008 for BP-GRADE-001 and line 7 says NOT_PROVEN for it: one (b) pair.
+  assert.equal(status, 1);
+  assert.match(
+    out,
+    /CONTRADICTION \(b\) backend FR-008 \[id:BP-GRADE-001\]: credits backend\/src\/u\/u\.spec\.ts:6 <-> NOT_PROVEN backend\/src\/u\/u\.spec\.ts:7/
+  );
+});
+
+test('reviewed entries: a matching entry clears its contradiction; a stale entry fails; a reasonless entry fails', (t) => {
+  const files = {
+    'backend/src/b/credit.spec.ts':
+      "it('BP-ACCOUNT-STATUS-001 FR-016: every edge is enforced', () => {});\n",
+    'backend/src/b/honest.spec.ts':
+      "it('BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (stale note)', () => {});\n",
+  };
+  const entry = {
+    crediting_file: 'backend/src/b/credit.spec.ts',
+    not_proven_file: 'backend/src/b/honest.spec.ts',
+    row_label: 'FR-016',
+    row_key: 'id:BP-ACCOUNT-STATUS-001',
+    reason:
+      'the crediting assertions prove every edge of the row; the NOT_PROVEN note predates them',
+  };
+  const ok = fixtureRoot(t, { ...files, 'r.json': JSON.stringify({ entries: [entry] }) });
+  assert.equal(run(ok, join(ok, 'r.json')).status, 0);
+
+  const staleRoot = fixtureRoot(t, {
+    ...files,
+    'r.json': JSON.stringify({ entries: [entry, { ...entry, row_label: 'FR-017' }] }),
+  });
+  const stale = run(staleRoot, join(staleRoot, 'r.json'));
+  assert.equal(stale.status, 1);
+  assert.match(stale.out, /STALE reviewed entry: FR-017 id:BP-ACCOUNT-STATUS-001/);
+
+  const fixed = fixtureRoot(t, {
+    'backend/src/b/credit.spec.ts': files['backend/src/b/credit.spec.ts'].replace(
+      ':',
+      ' NOT_PROVEN (x):'
+    ),
+    'backend/src/b/honest.spec.ts': files['backend/src/b/honest.spec.ts'],
+    'r.json': JSON.stringify({ entries: [entry] }),
+  });
+  const gone = run(fixed, join(fixed, 'r.json'));
+  assert.equal(gone.status, 1, 'an entry whose contradiction was fixed is stale');
+  assert.match(gone.out, /STALE reviewed entry: FR-016/);
+
+  const short = fixtureRoot(t, {
+    ...files,
+    'r.json': JSON.stringify({ entries: [{ ...entry, reason: 'ok' }] }),
+  });
+  assert.equal(run(short, join(short, 'r.json')).status, 1);
+  assert.deepEqual(applyReviewed([], [entry]).stale, [entry]);
+});
+
+test('an empty walk fails closed', (t) => {
+  const root = fixtureRoot(t, EMPTY);
+  const { status, out } = run(root);
+  assert.equal(status, 1);
+  assert.match(out, /no test files scanned/);
+});
+
+test('the repository tree has no unreviewed row-credit contradiction and no stale reviewed entry', () => {
+  const lines = [];
+  assert.equal(
+    main(
+      ['--root', DEFAULT_ROOT],
+      (l) => lines.push(l),
+      (l) => lines.push(l)
+    ),
+    0,
+    lines.filter((l) => !l.startsWith('UNRESOLVED')).join('\n')
+  );
+});
+
+test('G6.2 rule (a) removal fails the enclosing-describe fixture and restores', (t) => {
+  guardRemovalProof(t, {
+    testFile: import.meta.url,
+    checker: 'check-row-credit-contradictions.mjs',
+    testName:
+      'rule (a): a crediting describe enclosing a NOT_PROVEN it for the same row is a contradiction',
+    needle: "rule = 'a';",
+    replacement: 'rule = null;',
+  });
+});

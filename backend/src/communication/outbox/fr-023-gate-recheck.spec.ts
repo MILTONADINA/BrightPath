@@ -160,7 +160,7 @@ const quietNow = (): Row => {
   };
 };
 
-describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
+describe('feature-09 FR-023 NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run; see the test titles) durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
   // The actual reference-based acceptance path now supplies every message id.
   // The database and provider are still doubles; no real-process or live claim.
   it('NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run): BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 acceptance, lease/CAS, authenticated reconciliation and every mutable gate through the real dispatch acceptance service', async () => {

@@ -91,8 +91,8 @@ async function expectActivationRefused(id: string, pending: readonly string[]) {
  * register: per-row applicability, never a wildcard, and PENDING cells that
  * never read as satisfied.
  */
-describe('feature 09 FR-026 register row proof', () => {
-  it('BP-GLOBAL-AC-013 FR-026: all 21 rows carry their exact applicability cells and PENDING blocks real activation and rollback with a durable refusal before any state change', async () => {
+describe('feature 09 FR-026 NOT_PROVEN (register cells and PENDING refusal only; the AC-001 to AC-012 implementation obligations, e.g. AC-011 signals with owner, threshold and runbook, are not exercised here) register row proof', () => {
+  it('BP-GLOBAL-AC-013 FR-026 NOT_PROVEN (register cells and PENDING refusal only; the AC-001 to AC-012 implementation obligations, e.g. AC-011 signals with owner, threshold and runbook, are not exercised here): all 21 rows carry their exact applicability cells and PENDING blocks real activation and rollback with a durable refusal before any state change', async () => {
     const rows = Object.keys(COMMUNICATION_PENDING_CELLS);
     expect(rows).toHaveLength(21);
     const pilot = new Set<string>(COMMUNICATION_PILOT_ROWS);

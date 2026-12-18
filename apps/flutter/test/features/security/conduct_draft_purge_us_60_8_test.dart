@@ -126,7 +126,7 @@ void main() {
   }
 
   group('US-60.8 conduct draft custody purge', () {
-    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: logout or revocation purges every draft and key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): logout or revocation purges every draft and key', () async {
       await seed(_p('teacher-1'), 'a');
       await seed(_p('teacher-2', 'school-2'), 'b');
       await container().read(_wipeProvider)();
@@ -134,14 +134,14 @@ void main() {
       expect(keys.keys, isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 device loss US-60.8: device custody change purges without a keep principal', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test; FR-019 needs the whole due-process matrix) device loss US-60.8: device custody change purges without a keep principal', () async {
       await seed(_p('teacher-1'), 'a');
       await container().read(_purgeProvider)(null);
       expect(await db.select(db.conductDrafts).get(), isEmpty);
       expect(keys.keys, isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: user switch keeps only the incoming principal', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): user switch keeps only the incoming principal', () async {
       await seed(_p('teacher-1'), 'a');
       await seed(_p('teacher-2'), 'b');
       await container().read(_purgeProvider)('teacher-2');
@@ -150,7 +150,7 @@ void main() {
       expect(keys.keys.keys, [_p('teacher-2').key]);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: an involuntary wipe of rows also retires the orphan key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): an involuntary wipe of rows also retires the orphan key', () async {
       await store().saveDraft(
         partition: _p('teacher-1'),
         draftId: 'd1',
@@ -164,7 +164,7 @@ void main() {
       expect(keys.keys, isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: purge failure on one side still purges the other', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): purge failure on one side still purges the other', () async {
       await seed(_p('teacher-1'), 'a');
       final c = ProviderContainer(
         overrides: [
@@ -223,7 +223,7 @@ void main() {
     String status(ConductReportStatus s) => ConductDraftStatusLine.textFor(s);
 
     testWidgets(
-      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: danger save routes manual help, no sync promise',
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): danger save routes manual help, no sync promise',
       (tester) async {
         await pump(tester);
         final banner = tester.getTopLeft(
@@ -251,7 +251,7 @@ void main() {
     );
 
     testWidgets(
-      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: Send stays disabled without the intake operation',
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): Send stays disabled without the intake operation',
       (tester) async {
         await pump(tester);
         await saveInDanger(tester);
@@ -265,7 +265,7 @@ void main() {
     );
 
     testWidgets(
-      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: Received appears only after an acknowledgement',
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): Received appears only after an acknowledgement',
       (tester) async {
         final failing = FakeGateway(fail: true);
         await pump(tester, gateway: failing);
@@ -278,7 +278,7 @@ void main() {
     );
 
     testWidgets(
-      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: an acknowledged send shows Received and clears it',
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): an acknowledged send shows Received and clears it',
       (tester) async {
         final gw = FakeGateway();
         await pump(tester, gateway: gw);
@@ -291,7 +291,7 @@ void main() {
     );
 
     testWidgets(
-      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: user switch and logout leave nothing behind',
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): user switch and logout leave nothing behind',
       (tester) async {
         final fake = await pump(tester);
         await saveInDanger(tester);

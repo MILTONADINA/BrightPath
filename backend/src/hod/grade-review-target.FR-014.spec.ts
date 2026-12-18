@@ -428,7 +428,7 @@ describe.each(ROUTES)(
       }
     });
 
-    it('LB-07-ACADEMIC FR-014: the person who entered a grade may not approve it, whatever they hold', async () => {
+    it('LB-07-ACADEMIC FR-014 NOT_PROVEN (self-approval refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised here): the person who entered a grade may not approve it, whatever they hold', async () => {
       const w = world({ grants: [grant(ADMIN, ORG_A)] });
       await refusedNotPermitted(route.run(w, route.targets.own));
       expect(route.written(w)).toBe(false);

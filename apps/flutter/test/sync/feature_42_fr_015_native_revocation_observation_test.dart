@@ -174,7 +174,9 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test(
-    'Feature 42 FR-015 (BP-SESSION-REVOKE-001): a revocation observed on the '
+    'Feature 42 FR-015 (BP-SESSION-REVOKE-001) NOT_PROVEN (the durable '
+    'backend transition, boundary skew and fault handling are server-owned '
+    'and unproven here): a revocation observed on the '
     'native client ends the session at the next protected call, event poll, '
     'device-token registration and offline replay, and nothing is replayed '
     'for the revoked session',

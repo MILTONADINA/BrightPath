@@ -916,7 +916,7 @@ describe('feature 57 verification and cross-cutting rows FR-027..FR-029', () => 
     expect(upsert.upsert).not.toHaveBeenCalled();
   });
 
-  it(`${ALL_REQUIREMENTS} FR-029: the portal and a PWA are not admitted offline surfaces and the server refuses offline operations the release profile does not list (portal purge and signed-profile halves: FR-029.portal-offline-purge.test.ts, offline-signed-profile-refusal.row-proof-57.spec.ts)`, () => {
+  it(`${ALL_REQUIREMENTS} FR-029 NOT_PROVEN (server half only; the portal purge half is asserted on the portal surface, not here): the portal and a PWA are not admitted offline surfaces and the server refuses offline operations the release profile does not list (portal purge and signed-profile halves: FR-029.portal-offline-purge.test.ts, offline-signed-profile-refusal.row-proof-57.spec.ts)`, () => {
     // The portal and a PWA are not admitted offline surfaces; the native app is.
     for (const surface of ['portal', 'pwa'] as const) {
       expect(

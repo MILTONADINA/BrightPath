@@ -1,0 +1,285 @@
+{
+  "$comment": "INV-VERIFY-201 reviewed row-credit contradictions held for the CTO. Each entry is a real crediting/NOT_PROVEN pair that a NOT_PROVEN insertion cannot honestly resolve (stale NOT_PROVEN, multi-label title or evidence-quoted title). lines is informational (crediting<->NOT_PROVEN at review time); matching uses the files, row label and row key. An entry that matches no live contradiction fails the gate.",
+  "entries": [
+    {
+      "crediting_file": "backend/src/common/graph-canonical-controls-acceptance.spec.ts",
+      "not_proven_file": "backend/src/common/graph-canonical-controls-acceptance.spec.ts",
+      "row_label": "FR-011",
+      "row_key": "feature:97",
+      "lines": "306<->323",
+      "reason": "MULTI-LABEL WRAPPER: the index describe 'feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97.3, US-97.5)' encloses the NOT_PROVEN FR-011 and FR-014 tests and also crediting FR-001/FR-015/FR-016 tests. A NOT_PROVEN token covers every label of a title, so inserting it would de-credit the proven sibling rows. CTO: drop FR-011 and FR-014 from the index title (a label edit, not a NOT_PROVEN insertion)."
+    },
+    {
+      "crediting_file": "backend/src/common/graph-canonical-controls-acceptance.spec.ts",
+      "not_proven_file": "backend/src/common/graph-canonical-controls-acceptance.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:97",
+      "lines": "306<->330",
+      "reason": "MULTI-LABEL WRAPPER: the index describe 'feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97.3, US-97.5)' encloses the NOT_PROVEN FR-011 and FR-014 tests and also crediting FR-001/FR-015/FR-016 tests. A NOT_PROVEN token covers every label of a title, so inserting it would de-credit the proven sibling rows. CTO: drop FR-011 and FR-014 from the index title (a label edit, not a NOT_PROVEN insertion)."
+    },
+    {
+      "crediting_file": "backend/src/communication/fr-016-report-rows.spec.ts",
+      "not_proven_file": "backend/src/communication/message-report.row-proof-w15-feature-09.spec.ts",
+      "row_label": "FR-016",
+      "row_key": "feature:9",
+      "lines": "261<->125 261<->126 358<->125 358<->126 463<->125 463<->126 531<->125 531<->126 612<->125 612<->126 772<->125 772<->126",
+      "reason": "STALE NOT_PROVEN: since commit 0d4abe590 (message-restored-version.helper.ts) this file drives report, restrict, appeal, resolve, restore and the read projection, asserts the restored version (never the live body) is shown and refuses superseded and foreign versions; the six titles together cover BP-COMMS-REPORT-001 and its four ACs. The NOT_PROVEN reason at message-report.row-proof-w15-feature-09.spec.ts:126 (no backend read path for restoration) is outdated, and docs/evidence/rowclose-09-comms-appeal-dispatch-20261128.md records the deliberate removal. CTO: retire the :125/:126 NOT_PROVEN titles and the feature-09 spec line 399 note together."
+    },
+    {
+      "crediting_file": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts",
+      "not_proven_file": "backend/src/disciplinary/conduct/conduct-investigation.route.spec.ts",
+      "row_label": "FR-020",
+      "row_key": "feature:60",
+      "lines": "121<->260",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 60 FR-020 / FR-021 row proofs' encloses the now-NOT_PROVEN FR-020 test at :122 and crediting FR-021 tests at :499, :542 and :589; a NOT_PROVEN token would de-credit FR-021. CTO: drop FR-020 from the describe title, and review the ${c.id} FR-020 template titles at :451 (UNRESOLVED to this checker; they cover 4 of the row's 19 ids)."
+    },
+    {
+      "crediting_file": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts",
+      "not_proven_file": "backend/src/disciplinary/conduct/feature60-fr016-021.proof.spec.ts",
+      "row_label": "FR-020",
+      "row_key": "feature:60",
+      "lines": "121<->137",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 60 FR-020 / FR-021 row proofs' encloses the now-NOT_PROVEN FR-020 test at :122 and crediting FR-021 tests at :499, :542 and :589; a NOT_PROVEN token would de-credit FR-021. CTO: drop FR-020 from the describe title, and review the ${c.id} FR-020 template titles at :451 (UNRESOLVED to this checker; they cover 4 of the row's 19 ids)."
+    },
+    {
+      "crediting_file": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts",
+      "not_proven_file": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts",
+      "row_label": "FR-020",
+      "row_key": "feature:60",
+      "lines": "121<->122",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 60 FR-020 / FR-021 row proofs' encloses the now-NOT_PROVEN FR-020 test at :122 and crediting FR-021 tests at :499, :542 and :589; a NOT_PROVEN token would de-credit FR-021. CTO: drop FR-020 from the describe title, and review the ${c.id} FR-020 template titles at :451 (UNRESOLVED to this checker; they cover 4 of the row's 19 ids)."
+    },
+    {
+      "crediting_file": "backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts",
+      "not_proven_file": "backend/src/finance-adjustments/finance-adjustments.row-proof-w15-feature-18.spec.ts",
+      "row_label": "US-18.6",
+      "row_key": "feature:18",
+      "lines": "376<->240 376<->241 414<->240 414<->241 433<->240 433<->241 462<->240 462<->241 509<->240 509<->241 550<->240 550<->241 573<->240 573<->241 608<->240 608<->241 632<->240 632<->241 673<->240 673<->241",
+      "reason": "MULTI-LABEL CONSTANT: every title interpolates REQ = 'BP-FINANCE-PAYMENT-PLAN-001 BP-FINANCE-PAYMENT-PLAN-AC-001 FR-026 US-18.6'. The referral clauses these tests exercise belong to FR-026, while US-18.6 is NOT_PROVEN elsewhere (debt-action half rests on compiled constants). A NOT_PROVEN token would also withdraw FR-026 with a US-18.6 reason and contradict the FR-026 credits in rows/requirement-proofs-b.spec.ts:489/:800. CTO: drop US-18.6 from REQ or decide the FR-026 credit."
+    },
+    {
+      "crediting_file": "backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts",
+      "not_proven_file": "backend/src/finance-adjustments/rows/US-18.6.spec.ts",
+      "row_label": "US-18.6",
+      "row_key": "feature:18",
+      "lines": "376<->74 376<->137 414<->74 414<->137 433<->74 433<->137 462<->74 462<->137 509<->74 509<->137 550<->74 550<->137 573<->74 573<->137 608<->74 608<->137 632<->74 632<->137 673<->74 673<->137",
+      "reason": "MULTI-LABEL CONSTANT: every title interpolates REQ = 'BP-FINANCE-PAYMENT-PLAN-001 BP-FINANCE-PAYMENT-PLAN-AC-001 FR-026 US-18.6'. The referral clauses these tests exercise belong to FR-026, while US-18.6 is NOT_PROVEN elsewhere (debt-action half rests on compiled constants). A NOT_PROVEN token would also withdraw FR-026 with a US-18.6 reason and contradict the FR-026 credits in rows/requirement-proofs-b.spec.ts:489/:800. CTO: drop US-18.6 from REQ or decide the FR-026 credit."
+    },
+    {
+      "crediting_file": "backend/src/finance-adjustments/rows/referral-recipient-capability.spec.ts",
+      "not_proven_file": "backend/src/finance-adjustments/finance-adjustments.row-proof-w15-feature-18.spec.ts",
+      "row_label": "US-18.6",
+      "row_key": "feature:18",
+      "lines": "72<->240 72<->241 79<->240 79<->241 83<->240 83<->241 87<->240 87<->241 93<->240 93<->241 101<->240 101<->241 107<->240 107<->241 116<->240 116<->241 133<->240 133<->241 139<->240 139<->241 145<->240 145<->241 165<->240 165<->241 182<->240 182<->241",
+      "reason": "MULTI-LABEL CONSTANT: every title interpolates REQ naming both FR-026 and US-18.6. The recipient-capability clauses exercised belong to FR-026, while US-18.6 is NOT_PROVEN elsewhere (debt-action half). A NOT_PROVEN token would withdraw FR-026 with a US-18.6 reason and contradict the FR-026 credits in requirement-proofs-b.spec.ts:489/:800. CTO: drop US-18.6 from REQ or decide the FR-026 credit."
+    },
+    {
+      "crediting_file": "backend/src/finance-adjustments/rows/referral-recipient-capability.spec.ts",
+      "not_proven_file": "backend/src/finance-adjustments/rows/US-18.6.spec.ts",
+      "row_label": "US-18.6",
+      "row_key": "feature:18",
+      "lines": "72<->74 72<->137 79<->74 79<->137 83<->74 83<->137 87<->74 87<->137 93<->74 93<->137 101<->74 101<->137 107<->74 107<->137 116<->74 116<->137 133<->74 133<->137 139<->74 139<->137 145<->74 145<->137 165<->74 165<->137 182<->74 182<->137",
+      "reason": "MULTI-LABEL CONSTANT: every title interpolates REQ naming both FR-026 and US-18.6. The recipient-capability clauses exercised belong to FR-026, while US-18.6 is NOT_PROVEN elsewhere (debt-action half). A NOT_PROVEN token would withdraw FR-026 with a US-18.6 reason and contradict the FR-026 credits in requirement-proofs-b.spec.ts:489/:800. CTO: drop US-18.6 from REQ or decide the FR-026 credit."
+    },
+    {
+      "crediting_file": "backend/src/grades/grades-write-authority.FR-004.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-008.grade-approval.spec.ts",
+      "row_label": "FR-008",
+      "row_key": "feature:1",
+      "lines": "375<->79 375<->99 375<->121",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each 'Feature 01 Write scope / FR-004 / FR-010 / FR-011 / FR-008' proves write-scope admission only, so FR-008 and FR-011 are not proven by it; a NOT_PROVEN token would also de-credit FR-004 and contradict academic-publication/fr-004.grade-draft.spec.ts (tried and reverted). CTO: drop FR-008 and FR-011 from the title."
+    },
+    {
+      "crediting_file": "backend/src/grades/grades-write-authority.FR-004.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-011.grade-withdrawal.spec.ts",
+      "row_label": "FR-011",
+      "row_key": "feature:1",
+      "lines": "375<->71 375<->101",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each 'Feature 01 Write scope / FR-004 / FR-010 / FR-011 / FR-008' proves write-scope admission only, so FR-008 and FR-011 are not proven by it; a NOT_PROVEN token would also de-credit FR-004 and contradict academic-publication/fr-004.grade-draft.spec.ts (tried and reverted). CTO: drop FR-008 and FR-011 from the title."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-008.grade-approval.spec.ts",
+      "row_label": "FR-008",
+      "row_key": "feature:1",
+      "lines": "320<->79 320<->99 320<->121",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.row-proof-20261204.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "320<->116 320<->125 320<->153 320<->223 320<->293 320<->351 320<->396 320<->443",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.summary-row.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "320<->49 320<->58",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/grades/grades-write-authority.FR-004.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "320<->430 320<->437",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "320<->402",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "320<->431",
+      "reason": "MULTI-LABEL WRAPPER: the describe.each title names FR-009, FR-008 and FR-014 together; FR-014 is NOT_PROVEN (legacy revision approval updates the grades row in place) while FR-009 is credited across academic-publication. A NOT_PROVEN token created new FR-009/FR-008 contradictions (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.row-proof-20261204.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "371<->116 371<->125 371<->153 371<->223 371<->293 371<->351 371<->396 371<->443",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.summary-row.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "371<->49 371<->58",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/grades/grades-write-authority.FR-004.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "371<->430 371<->437",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "371<->402",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "371<->431",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "not_proven_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:13",
+      "lines": "371<->523",
+      "reason": "MULTI-LABEL WRAPPER: the describe credits feature 13 FR-002 (capability plus tenant/school predicates, plausibly proven by its route-scope tests) and names FR-014, which is NOT_PROVEN. A NOT_PROVEN token de-credited FR-002 and created contradictions with hod-grade-verify-capability.FR-002 and hod-capabilities specs (tried and reverted). CTO: split the title by row."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.row-proof-20261204.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "316<->116 316<->125 316<->153 316<->223 316<->293 316<->351 316<->396 316<->443",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/academic-publication/fr-014.summary-row.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "316<->49 316<->58",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/grades/grades-write-authority.FR-004.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "316<->430 316<->437",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-release-target.FR-009.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "316<->402",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/hod/grade-review-target.FR-014.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:1",
+      "lines": "316<->431",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "not_proven_file": "backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts",
+      "row_label": "FR-014",
+      "row_key": "feature:13",
+      "lines": "316<->523",
+      "reason": "EVIDENCE-QUOTED TITLE: 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it' is quoted verbatim as proof in docs/evidence/triage-open-findings-a-20261129.md:105 and its JSON twin. The row is NOT_PROVEN (self-verification refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised). CTO: retitle it together with that evidence record."
+    },
+    {
+      "crediting_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "not_proven_file": "backend/src/sync/offline-refusal.row-proof-w15-57.spec.ts",
+      "row_label": "FR-029",
+      "row_key": "feature:57",
+      "lines": "715<->84 715<->85 715<->127 715<->168 715<->207 715<->241 715<->298 715<->343 715<->356 715<->423 715<->448 715<->469 715<->512 715<->578 715<->588",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 57 verification and cross-cutting rows FR-027..FR-029' encloses the crediting FR-027 test at :716 and the now-NOT_PROVEN FR-029 server-half test at :919; FR-029's portal purge half is unproven on this surface. A NOT_PROVEN token would de-credit FR-027. CTO: stop naming FR-029 in the describe, or move the FR-029 test to its own describe."
+    },
+    {
+      "crediting_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "not_proven_file": "backend/src/sync/offline-signed-profile-refusal.row-proof-57.spec.ts",
+      "row_label": "FR-029",
+      "row_key": "feature:57",
+      "lines": "715<->279 715<->312 715<->332",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 57 verification and cross-cutting rows FR-027..FR-029' encloses the crediting FR-027 test at :716 and the now-NOT_PROVEN FR-029 server-half test at :919; FR-029's portal purge half is unproven on this surface. A NOT_PROVEN token would de-credit FR-027. CTO: stop naming FR-029 in the describe, or move the FR-029 test to its own describe."
+    },
+    {
+      "crediting_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "not_proven_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "row_label": "FR-029",
+      "row_key": "feature:57",
+      "lines": "715<->919",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 57 verification and cross-cutting rows FR-027..FR-029' encloses the crediting FR-027 test at :716 and the now-NOT_PROVEN FR-029 server-half test at :919; FR-029's portal purge half is unproven on this surface. A NOT_PROVEN token would de-credit FR-027. CTO: stop naming FR-029 in the describe, or move the FR-029 test to its own describe."
+    },
+    {
+      "crediting_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "not_proven_file": "backend/src/sync/sync-fr029-release-refusal.row-proof.spec.ts",
+      "row_label": "FR-029",
+      "row_key": "feature:57",
+      "lines": "715<->119",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 57 verification and cross-cutting rows FR-027..FR-029' encloses the crediting FR-027 test at :716 and the now-NOT_PROVEN FR-029 server-half test at :919; FR-029's portal purge half is unproven on this surface. A NOT_PROVEN token would de-credit FR-027. CTO: stop naming FR-029 in the describe, or move the FR-029 test to its own describe."
+    },
+    {
+      "crediting_file": "backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts",
+      "not_proven_file": "backend/src/sync/sync-fr029-unlisted-offline-rows.spec.ts",
+      "row_label": "FR-029",
+      "row_key": "feature:57",
+      "lines": "715<->61 715<->62 715<->98 715<->128 715<->164 715<->194 715<->230",
+      "reason": "MULTI-LABEL WRAPPER: the describe 'feature 57 verification and cross-cutting rows FR-027..FR-029' encloses the crediting FR-027 test at :716 and the now-NOT_PROVEN FR-029 server-half test at :919; FR-029's portal purge half is unproven on this surface. A NOT_PROVEN token would de-credit FR-027. CTO: stop naming FR-029 in the describe, or move the FR-029 test to its own describe."
+    }
+  ]
+}

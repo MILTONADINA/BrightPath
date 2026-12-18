@@ -68,7 +68,7 @@ describe('feature-16 employment transition gates', () => {
     });
   });
 
-  describe('FR-005 death closure', () => {
+  describe('FR-005 NOT_PROVEN (only presence and distinctness of the verifier are checked, never that the verifier holds current authority; see feature-16-exit-transition-rows.spec.ts) death closure', () => {
     const DEATH = { ...BASE, transitionType: 'death_closure' as const };
 
     it('refuses an unverified death report', () => {
@@ -105,7 +105,7 @@ describe('feature-16 employment transition gates', () => {
     });
   });
 
-  describe('FR-004 contract end', () => {
+  describe('FR-004 NOT_PROVEN (pending renewal, dispute and required notice are never checked; the gate reads only staff.contract_end_date and the policy row) contract end', () => {
     const CONTRACT = {
       ...BASE,
       transitionType: 'contract_end' as const,

@@ -427,14 +427,14 @@ describe.each(ROUTES)(
     });
 
     if (route.kind === 'grade' && route.approval) {
-      it('LB-07-ACADEMIC FR-014: whoever entered the grade may not approve its revision', async () => {
+      it('LB-07-ACADEMIC FR-014 NOT_PROVEN (self-approval refusal on the legacy revision route only; legacy revision approval still updates the grades row in place): whoever entered the grade may not approve its revision', async () => {
         const w = world({ grants: [grant(route.holder, ORG_A)] });
         await refusedNotPermitted(route.run(w, 'g-own'));
         expect(route.reached(w)).toBe(false);
       });
     }
     if (route.kind === 'grade' && !route.approval) {
-      it('an authoring act admits the grade author (FR-014 governs approval only)', async () => {
+      it('an authoring act admits the grade author (FR-014 NOT_PROVEN (authoring admission only; no FR-014 clause is proven here) governs approval only)', async () => {
         const w = world({ grants: [grant(route.holder, ORG_A)] });
         await expect(route.run(w, 'g-own')).resolves.not.toThrow();
         expect(route.reached(w)).toBe(true);

@@ -60,7 +60,7 @@ describe('feature 21 account operations are server-denied (FR-005)', () => {
     );
   });
 
-  it('US-21.7 / FR-013: authority transition is refused (age rule OPEN)', () => {
+  it('US-21.7 / FR-013 NOT_PROVEN (DECISION::BP-ACCOUNT-AGE-TRANSITION-001 is undecided; only the fail-closed refusal is asserted): authority transition is refused (age rule OPEN)', () => {
     const { svc } = service();
     expectDisabled(() =>
       svc.authorityTransition(req, 'l-1', {
@@ -71,7 +71,7 @@ describe('feature 21 account operations are server-denied (FR-005)', () => {
     );
   });
 
-  it('US-21.5 / FR-016: status transition is refused before any read', async () => {
+  it('US-21.5 / FR-016 NOT_PROVEN (DECISION::BP-ACCOUNT-STATUS-001 edge table and appeal path are undecided; only the fail-closed refusal is asserted): status transition is refused before any read', async () => {
     const { svc, prisma } = service();
     await expect(
       svc.transitionStatus(req, 'p-1', {

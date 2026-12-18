@@ -119,7 +119,7 @@ function transactionalStore(failAudit: boolean) {
 }
 
 describe('feature 60 FR-020 / FR-021 row proofs', () => {
-  it('BP-BLUEPRINT-0734-001 FR-020 (intake, list and denial log only; the other ids are proved in the per-service tests below): validated DTO refuses tenant, status and finding; reads predicate tenant and school leaf; replay is idempotent; the audit row commits atomically; denials log no protected identifier', async () => {
+  it('BP-BLUEPRINT-0734-001 FR-020 NOT_PROVEN (intake, list and denial log only; the mutation services other than 0735, 0736, 0738 and 0739 are not proved in this file) (intake, list and denial log only; the other ids are proved in the per-service tests below): validated DTO refuses tenant, status and finding; reads predicate tenant and school leaf; replay is idempotent; the audit row commits atomically; denials log no protected identifier', async () => {
     // 1. DTO whitelist refuses authority, status and finding fields.
     const pipe = new ValidationPipe({
       whitelist: true,

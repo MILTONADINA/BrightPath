@@ -19328,3 +19328,34 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-VERIFY-201 — A requirement row MUST NOT be both credited and NOT_PROVEN on one surface
+
+**Applies to:** test titles that credit rows of `features/feature-NN-*.md`: backend
+jest specs (`backend/src/**/*.spec.ts`), portal vitest files
+(`apps/portal/src/**/*.test.ts(x)`) and Flutter tests (`apps/flutter/test/**/*_test.dart`).
+
+**Normative:** A title credits a row when it names the row label (FR-, US-, SC-, NFR-)
+together with the feature's requirement id or feature number and does not contain
+`NOT_PROVEN`. On one surface, a crediting title MUST NOT enclose or be enclosed by a
+`NOT_PROVEN` title naming the same label, and MUST NOT coexist with a `NOT_PROVEN`
+title elsewhere (sibling title or other file) naming the same row key: the same
+label with the same requirement id or the same feature number (title or file name).
+A label alone never identifies a row. A title that cannot be resolved statically is
+reported UNRESOLVED and never guessed. A reviewed exception names both files, the
+row key and a written reason, and is an error once it matches no live contradiction.
+
+**Falsified by:** a `describe` naming `feature 03 FR-009` whose inner `it` says
+`FR-009 NOT_PROVEN`; a file crediting `BP-ACCOUNT-STATUS-001 FR-016` while a sibling
+file says `BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN`; a reviewed entry kept after its
+contradiction was fixed; or two features' FR-012 rows reported as one row.
+
+**Why:** an audit found rows credited by one title while another title on the same
+surface said NOT_PROVEN for the same row (15 titles corrected on 2026-12-17), and
+nothing prevented the class from returning.
+
+**Enforced by:** `scripts/check-row-credit-contradictions.mjs` (with
+`scripts/row-credit-contradictions.reviewed.json`) and
+`scripts/check-row-credit-contradictions.test.mjs` (planted rule (a), rule (b),
+different-feature, unresolved-title and stale-entry fixtures, plus the rule (a)
+removal proof), both run by gate [44] of `scripts/ci-local-gates.sh`.

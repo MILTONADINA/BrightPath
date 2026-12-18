@@ -213,7 +213,7 @@ void main() {
       );
 
   group('FR-018 partition', () {
-    test('BP-BLUEPRINT-0747-001 FR-018: a draft is sealed in the Drift partition keyed by principal + tenant + school', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): a draft is sealed in the Drift partition keyed by principal + tenant + school', () async {
       final base = _p('teacher-1');
       final variants = {
         base.key,
@@ -246,7 +246,7 @@ void main() {
       expect(keys.keys.keys, [base.key]);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: a cross-principal read returns nothing', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): a cross-principal read returns nothing', () async {
       await store().saveDraft(
         partition: _p('teacher-1'),
         draftId: 'd1',
@@ -261,7 +261,7 @@ void main() {
     });
   });
 
-  testWidgets('BP-BLUEPRINT-0747-001 FR-018: the emergency-routing prompt shows before a draft is saved', (tester) async {
+  testWidgets('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): the emergency-routing prompt shows before a draft is saved', (tester) async {
     tester.view.physicalSize = const Size(1080, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -295,7 +295,7 @@ void main() {
   });
 
   group('FR-018 purge triggers through AuthNotifier', () {
-    test('BP-BLUEPRINT-0747-001 FR-018 logout: explicit sign-out wipeLocal purges every draft and key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) logout: explicit sign-out wipeLocal purges every draft and key', () async {
       FlutterSecureStorage.setMockInitialValues({});
       await seed(_p('teacher-1'), 'a');
       final dir = await Directory.systemTemp.createTemp('fr018-');
@@ -326,7 +326,7 @@ void main() {
       expect(c.read(authProvider).status, AuthStatus.unauthenticated);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 user switch: hydrating another principal purges the previous principal only', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) user switch: hydrating another principal purges the previous principal only', () async {
       await seed(_p('teacher-1'), 'a');
       await seed(_p('teacher-2'), 'b');
       final c = container(
@@ -338,7 +338,7 @@ void main() {
       expect(keys.keys.keys, [_p('teacher-2').key]);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 revocation: a cold-start rejected refresh purges every draft and key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) revocation: a cold-start rejected refresh purges every draft and key', () async {
       final storage = FakeSecureStorage();
       installRefresh(storage);
       await seed(_p('teacher-1'), 'a');
@@ -349,7 +349,7 @@ void main() {
       expect(c.read(authProvider).status, AuthStatus.unauthenticated);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 revocation: an indeterminate refresh is not revocation and keeps drafts', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) revocation: an indeterminate refresh is not revocation and keeps drafts', () async {
       final storage = FakeSecureStorage();
       installRefresh(storage, unavailable: true);
       await seed(_p('teacher-1'), 'a');
@@ -359,7 +359,7 @@ void main() {
       expect(keys.keys.keys, [_p('teacher-1').key]);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 custody change: a live school change purges every draft and key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) custody change: a live school change purges every draft and key', () async {
       await seed(_p('teacher-1'), 'a');
       final c = container(
         _Auth(_signedIn('teacher-1'), FakeSecureStorage()),
@@ -371,7 +371,7 @@ void main() {
       expect(keys.keys, isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 custody change: the same school on refresh keeps the drafts', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test) custody change: the same school on refresh keeps the drafts', () async {
       await seed(_p('teacher-1'), 'a');
       final c = container(
         _Auth(_signedIn('teacher-1'), FakeSecureStorage()),

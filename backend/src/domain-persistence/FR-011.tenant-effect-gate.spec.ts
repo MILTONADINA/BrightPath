@@ -58,7 +58,7 @@ async function codeOf(p: Promise<unknown>): Promise<string | undefined> {
   }
 }
 
-describe('FR-011 tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
+describe('FR-011 NOT_PROVEN (effect gate only: ARCHIVE_ALLOWED_FROM is empty pending an owner decision, so no tenant can be archived and the archive/restore transition never runs) tenant effect gate (BP-TENANT-ARCHIVE-AC-001)', () => {
   beforeEach(() => resetTenantArchiveBlockedEffects());
   afterEach(() => jest.restoreAllMocks());
 

@@ -76,7 +76,7 @@ describe('FR-008 grade approval', () => {
     });
   });
 
-  it('BP-GRADE-APPROVE-001 FR-008: a preparer holding another reviewing role is still refused self-approval and no decision is written', async () => {
+  it('BP-GRADE-APPROVE-001 FR-008 NOT_PROVEN (stale-moderation and revoked-authority clauses unproven; see the sibling replay title): a preparer holding another reviewing role is still refused self-approval and no decision is written', async () => {
     const ids = await driveLifecycle(db, 'SUBMITTED');
     const multiRole = Object.freeze({
       ...actorFor(TEACHER, OPS.GRADE_DECIDE),
@@ -96,7 +96,7 @@ describe('FR-008 grade approval', () => {
     ).toHaveLength(0);
   });
 
-  it('BP-GRADE-APPROVE-001 FR-008: omitting the configured moderation stage never auto-approves a submitted version', async () => {
+  it('BP-GRADE-APPROVE-001 FR-008 NOT_PROVEN (stale-moderation and revoked-authority clauses unproven; see the sibling replay title): omitting the configured moderation stage never auto-approves a submitted version', async () => {
     db.tables.academic_publication_policies[0].moderation_required = true;
     const ids = await driveLifecycle(db, 'SUBMITTED');
     await expect(decide(REVIEWER, ids[LEARNER_A])).rejects.toMatchObject({

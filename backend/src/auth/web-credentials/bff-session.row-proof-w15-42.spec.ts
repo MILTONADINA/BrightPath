@@ -31,7 +31,7 @@ const SESSION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ORIGIN = 'https://bright-path-ten.vercel.app';
 const NOW_MS = 1_800_000_000_000;
 
-describe('BP-BLUEPRINT-0112-001 FR-002 browser credential custody', () => {
+describe('BP-BLUEPRINT-0112-001 FR-002 NOT_PROVEN (the portal still persists a provider session and calls provider Auth directly; see the inner title) browser credential custody', () => {
   it('BP-BLUEPRINT-0112-001 FR-002 NOT_PROVEN (the portal still persists a provider session and calls provider Auth directly; removing apps/portal/src/integrations/supabase/client.ts and the Google SSO signInWithOAuth is outside the backend mount)', () => {
     const keys = [
       { id: 'k1', handleKey: randomBytes(32), encryptionKey: randomBytes(32) },

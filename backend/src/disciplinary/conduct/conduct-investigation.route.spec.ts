@@ -257,7 +257,7 @@ describe('FR-009 investigator assignment requires a clear conflict check (route 
   });
 });
 
-describe('CONDUCT-SCOPE-assign (FR-020, feature 60 Data Ownership): case school must be the caller school', () => {
+describe('CONDUCT-SCOPE-assign (FR-020 NOT_PROVEN (investigator-assignment school scope only; the other conduct queries, writes, idempotency and audit are not asserted here), feature 60 Data Ownership): case school must be the caller school', () => {
   it('CONDUCT-SCOPE-assign-B: a school-B discipline manager is refused 404 with no write', async () => {
     const prisma = prismaWith({});
     prisma.user_roles.findMany.mockResolvedValue([

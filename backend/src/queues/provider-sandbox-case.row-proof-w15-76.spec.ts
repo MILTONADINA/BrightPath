@@ -57,7 +57,7 @@ const FR_011_FAMILIES: Record<string, string[]> = {
 };
 
 describe('feature 76 provider webhook delivery row proof (W15)', () => {
-  it('BP-BLUEPRINT-0462-001 FR-011 migration (backfill proved in-mount, SQL contract DDL needs a real database): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
+  it('BP-BLUEPRINT-0462-001 FR-011 NOT_PROVEN (migration SQL contract DDL is exercised only outside the backend jest receipt; see the sibling titles in webhooks.FR-011.spec.ts) migration (backfill proved in-mount, SQL contract DDL needs a real database): every other named sandbox case is covered and recorded as its expected denial or reconciliation with zero real effects', async () => {
     const prisma = makeWebhookPrisma();
     const recorder = new ProviderSandboxRecorderService(prisma as never);
 

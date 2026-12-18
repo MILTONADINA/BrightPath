@@ -137,7 +137,7 @@ describe('feature-23 library screen contract', () => {
     expect(await moneyErrors('12.50')).toHaveLength(0);
   });
 
-  it('BP-GLOBAL-AC-008 FR-006 the paged read contracts behind the desk, fines, appeals, loss and custody screens publish money as an exact string beside its own currency and every day or instant as an ISO date or date-time, with no pre-formatted display field', () => {
+  it('BP-GLOBAL-AC-008 FR-006 NOT_PROVEN (WCAG 2.2 AA screen states, keyboard operation, screen-reader names and MUI v7 styling are portal surfaces outside backend/src; see the sibling title): the paged read contracts behind the desk, fines, appeals, loss and custody screens publish money as an exact string beside its own currency and every day or instant as an ISO date or date-time, with no pre-formatted display field', () => {
     // Every exact-money field on a read page: a string with the exact decimal
     // pattern, so no client parses it through a float or a host number format.
     for (const [dto, field] of [

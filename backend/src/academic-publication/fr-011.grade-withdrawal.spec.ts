@@ -68,7 +68,7 @@ describe('FR-011 grade withdrawal', () => {
     });
   });
 
-  it('BP-GRADE-WITHDRAW-001 FR-011: a withdrawal needs a reason and a notice and an unpublished grade cannot be withdrawn', async () => {
+  it('BP-GRADE-WITHDRAW-001 FR-011 NOT_PROVEN (learner, parent, cached/offline projection and reissue cases unproven; see the sibling title): a withdrawal needs a reason and a notice and an unpublished grade cannot be withdrawn', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     await expect(
       service.withdraw(

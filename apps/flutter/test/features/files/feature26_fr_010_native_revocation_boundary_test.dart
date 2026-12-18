@@ -273,7 +273,9 @@ Directory _sandbox() {
 
 void main() {
   test(
-    '$_row: a revoked direct capability is never replayed — the device '
+    '$_row NOT_PROVEN (the NestJS proxy per-boundary revalidation is '
+    'server-owned and not exercised here): '
+    'a revoked direct capability is never replayed — the device '
     'scrubs the stored upload URL and re-requests a fresh capability through '
     'NestJS before this attempt may move a byte',
     () async {
@@ -336,7 +338,9 @@ void main() {
   );
 
   test(
-    '$_row: a denied renewal transfers nothing, confirms nothing and leaves '
+    '$_row NOT_PROVEN (the NestJS proxy per-boundary revalidation is '
+    'server-owned and not exercised here): '
+    'a denied renewal transfers nothing, confirms nothing and leaves '
     'no capability or confirmation in the durable record',
     () async {
       final sandbox = _sandbox();
@@ -380,7 +384,9 @@ void main() {
   );
 
   test(
-    '$_row: an expired cached capability is dropped and the retry reacquires '
+    '$_row NOT_PROVEN (the NestJS proxy per-boundary revalidation is '
+    'server-owned and not exercised here): '
+    'an expired cached capability is dropped and the retry reacquires '
     'from NestJS, so no byte is offered on a bearer past its expiry',
     () async {
       final sandbox = _sandbox();
@@ -425,7 +431,9 @@ void main() {
   );
 
   test(
-    '$_row: a still-valid cached capability is reused for the same '
+    '$_row NOT_PROVEN (the NestJS proxy per-boundary revalidation is '
+    'server-owned and not exercised here): '
+    'a still-valid cached capability is reused for the same '
     'reservation, so expiry — not a blanket re-reserve — is the boundary',
     () async {
       final sandbox = _sandbox();

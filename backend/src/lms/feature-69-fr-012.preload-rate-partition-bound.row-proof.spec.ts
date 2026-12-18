@@ -189,8 +189,8 @@ function preloadHarness(
   return { service, tx, audit, aggWhere };
 }
 
-describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload and renewal are rate-limited per verified principal and per registered device', () => {
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: allows exactly 10 preload requests per principal and per device per hour and answers the eleventh with a neutral 429 and Retry-After', async () => {
+describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): preload and renewal are rate-limited per verified principal and per registered device', () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): allows exactly 10 preload requests per principal and per device per hour and answers the eleventh with a neutral 429 and Retry-After', async () => {
     const t = throttler();
     const first = rateContext('preload', { device_id: 'device-1' });
     for (let i = 0; i < LMS_OFFLINE_RATE_LIMITS.preload.limit; i += 1) {
@@ -223,7 +223,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
     expect(t.calls.filter((c) => c.key.includes(':device:'))).toHaveLength(10);
   });
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: blocks another principal that shares a saturated registered device, while a malformed device id never creates a device bucket', async () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): blocks another principal that shares a saturated registered device, while a malformed device id never creates a device bucket', async () => {
     const t = throttler();
     const first = rateContext('preload', { device_id: 'device-1' });
     for (let i = 0; i < 10; i += 1) await t.guard.canActivate(first.ctx);
@@ -247,7 +247,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
     expect(fresh.calls.some((c) => c.key.includes(':device:'))).toBe(false);
   });
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: draws the separate 30-per-hour renewal bucket and fails closed when the shared counter store is unavailable', async () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): draws the separate 30-per-hour renewal bucket and fails closed when the shared counter store is unavailable', async () => {
     const t = throttler();
     const renew = rateContext('renew', { device_id: 'device-1' });
     for (let i = 0; i < LMS_OFFLINE_RATE_LIMITS.renew.limit; i += 1) {
@@ -284,7 +284,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
     expect(failing.increment).toHaveBeenCalledTimes(1);
   });
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: binds preload authorization, package download and manifest reads to the preload bucket and renewal to its own, all behind the shared guard', () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): binds preload authorization, package download and manifest reads to the preload bucket and renewal to its own, all behind the shared guard', () => {
     const routes: Array<[string, () => unknown, string, unknown]> = [
       [
         'preload authorize',
@@ -329,10 +329,10 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload
   });
 });
 
-describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: authorized bytes per principal and device stay inside the partition bound', () => {
+describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): authorized bytes per principal and device stay inside the partition bound', () => {
   const actor = { tenantId: TENANT, actorId: ACTOR };
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: refuses the request that would exceed the bound and scopes the active-byte sum to the exact principal, device, school and live lease', async () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): refuses the request that would exceed the bound and scopes the active-byte sum to the exact principal, device, school and live lease', async () => {
     const full = preloadHarness({ partitionBytes: { 'device-1': 9_001 } });
     const refused = await refusal(full.service.authorize(actor, preloadDto()));
     expect(refused).toMatchObject({
@@ -357,7 +357,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: authori
     expect(exact.tx.lms_offline_leases.create).toHaveBeenCalledTimes(1);
   });
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: counts only the requesting device, so bytes authorized on another device neither block nor are charged to this one', async () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): counts only the requesting device, so bytes authorized on another device neither block nor are charged to this one', async () => {
     const h = preloadHarness({
       partitionBytes: { 'device-1': 9_000, 'device-2': 9_999 },
     });
@@ -378,7 +378,7 @@ describe('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: authori
     ]);
   });
 
-  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: refuses by default when the active profile declares no partition bound', async () => {
+  it('feature 69 BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): refuses by default when the active profile declares no partition bound', async () => {
     const h = preloadHarness({ bound: null });
     const refused = await refusal(h.service.authorize(actor, preloadDto()));
     expect(refused).toMatchObject({

@@ -202,8 +202,8 @@ function fixedProfile(
 
 const teacher = { tenantId: TENANT_A, userId: TEACHER };
 
-describe('feature 26 FR-011 / US-26.6 row proofs through the production proxy', () => {
-  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011: the proxy refuses to stream without a valid declared boundary, bounds each revalidation interval by the declared bytes and records the cutoff without claiming recall', async () => {
+describe('feature 26 FR-011 / US-26.6 NOT_PROVEN (see the inner titles: FR-011 has no approved boundary declaration; US-26.6 lacks Storage-listing, two-instance and audit/UI/incident evidence) row proofs through the production proxy', () => {
+  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (no approved release profile declares the per-boundary exposure, and the product-copy, audit, rights and incident statements are not asserted; see feature-26-us-26-6-fr-011.row-proof.spec.ts): the proxy refuses to stream without a valid declared boundary, bounds each revalidation interval by the declared bytes and records the cutoff without claiming recall', async () => {
     // 1. No declaration, or a malformed one, means no byte is read at all.
     const invalid: Array<FileProxyProfileSource> = [
       disabledFileProxyProfileSource,
@@ -337,7 +337,7 @@ describe('feature 26 FR-011 / US-26.6 row proofs through the production proxy', 
     expect(res.send).not.toHaveBeenCalled();
   });
 
-  it('BP-FILE-TRANSFER-001 US-26.6: object/caller/scope swaps never widen access, a restart persists only a non-authorizing checkpoint, an expired capability replay is refused and a proxy revoked mid-way stops at its next boundary without claiming recall', async () => {
+  it('BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN (Storage listing with an issued byte URL, the two-instance deployment and truthful audit/UI/incident state are not exercised; server-side evidence only, see credit.bp-file-transfer-001.spec.ts): object/caller/scope swaps never widen access, a restart persists only a non-authorizing checkpoint, an expired capability replay is refused and a proxy revoked mid-way stops at its next boundary without claiming recall', async () => {
     const profiles = fixedProfile(4);
     const fetchObject = jest.fn(async () => BYTES);
 

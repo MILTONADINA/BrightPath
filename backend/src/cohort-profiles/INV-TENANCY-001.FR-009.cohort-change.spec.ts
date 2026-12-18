@@ -159,8 +159,8 @@ function controlTx() {
   return { db, tx };
 }
 
-describe('feature 08 FR-009 cohort scope and membership change', () => {
-  it('INV-TENANCY-001 FR-009: profile and cohort reads predicate the verified tenant and school leaf; a cohort membership change is a signed control-plane transition with a receipt on the server-derived target, never caller-selected scope', async () => {
+describe('feature 08 FR-009 NOT_PROVEN (the feature 08 cohort_members table has no membership write path; the signed transition proven here writes only ADR-007 release_authority_cohort_assignments rows; see INV-TENANCY-001.FR-009.proof.spec.ts) cohort scope and membership change', () => {
+  it('INV-TENANCY-001 FR-009 NOT_PROVEN (the feature 08 cohort_members table has no membership write path; the signed transition proven here writes only ADR-007 release_authority_cohort_assignments rows; see INV-TENANCY-001.FR-009.proof.spec.ts): profile and cohort reads predicate the verified tenant and school leaf; a cohort membership change is a signed control-plane transition with a receipt on the server-derived target, never caller-selected scope', async () => {
     // Reads: explicit tenant predicates (feature 08 tables) and tenant + leaf
     // predicates (ADR-007 assignment rows).
     const prisma = cohortProfilesPrismaDouble();

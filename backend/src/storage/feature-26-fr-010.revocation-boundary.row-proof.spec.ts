@@ -121,8 +121,8 @@ function harness(rolesByCall: RoleRow[][] = [STAFF]) {
 
 const caller = { tenantId: TENANT, userId: TEACHER };
 
-describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidates every bound dimension and stops before the next boundary', () => {
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: rechecks principal, relationship, scope, purpose, object and profile generation before the first byte and stops on any single change', async () => {
+describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): the proxy revalidates every bound dimension and stops before the next boundary', () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): rechecks principal, relationship, scope, purpose, object and profile generation before the first byte and stops on any single change', async () => {
     const changes: Array<[keyof FileAuthorityBinding, unknown, string]> = [
       ['principalId', 'another-principal', 'PRINCIPAL'],
       ['relationshipId', 'guardian:student-2', 'RELATIONSHIP'],
@@ -168,7 +168,7 @@ describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidat
     });
   });
 
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: refuses a revoked caller before the first byte and never asks the provider for the object', async () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): refuses a revoked caller before the first byte and never asks the provider for the object', async () => {
     const h = harness([[], []]);
     await expect(
       serveFileThroughProxy(
@@ -188,7 +188,7 @@ describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidat
     expect(h.sink.ended).toBe(false);
   });
 
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: treats a range request as its own boundary and aborts before any byte when authority is revoked between the first byte and the range', async () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): treats a range request as its own boundary and aborts before any byte when authority is revoked between the first byte and the range', async () => {
     const h = harness([STAFF, STAFF, []]);
     const outcome = await serveFileThroughProxy(
       {
@@ -211,7 +211,7 @@ describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidat
     expect(h.sink.aborted).toBe(false);
   });
 
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: stops a stream before the next chunk boundary on revocation, aborts the response and never claims recall of delivered bytes', async () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): stops a stream before the next chunk boundary on revocation, aborts the response and never claims recall of delivered bytes', async () => {
     const h = harness([STAFF, STAFF, []]);
     const outcome = await serveFileThroughProxy(
       {
@@ -240,7 +240,7 @@ describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidat
     expect(h.sink.ended).toBe(false);
   });
 
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: stops at the next chunk boundary when the release-profile generation changes, and a stopped stream never resumes', async () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): stops at the next chunk boundary when the release-profile generation changes, and a stopped stream never resumes', async () => {
     const h = harness();
     const outcome = await serveFileThroughProxy(
       {
@@ -287,7 +287,7 @@ describe('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy revalidat
     });
   });
 
-  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010: bounds a direct bearer capability by expiry and supported provider invalidation, never rechecks it and never claims recall', async () => {
+  it('feature 26 BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (proxy proven only under an injected test profile; no approved release profile declares the per-boundary exposure, so the live GET /files/:id/content route stays disabled): bounds a direct bearer capability by expiry and supported provider invalidation, never rechecks it and never claims recall', async () => {
     const capability = {
       kind: 'DIRECT_BEARER' as const,
       binding: BOUND,

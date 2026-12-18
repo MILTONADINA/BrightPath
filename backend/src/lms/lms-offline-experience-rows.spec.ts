@@ -824,7 +824,7 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
     expect(activationBlockers(decided)).toEqual([]);
   });
 
-  it('BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: preload and renewal are rate-limited per principal and device and partition bytes cannot exceed the bound', async () => {
+  it('BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (transfer reservation has no device-bound route yet, so its per-device bucket is unexercised; see the NOT_PROVEN title in feature-69-fr-012.preload-rate-partition-bound.row-proof.spec.ts): preload and renewal are rate-limited per principal and device and partition bytes cannot exceed the bound', async () => {
     const t = throttler();
     const first = rateContext('preload', { device_id: 'device-1' });
     for (let i = 0; i < 10; i += 1) {

@@ -1,6 +1,6 @@
 import { reviewMigrationSql } from './rls-policy-review.helper';
 
-describe('BP-BLUEPRINT-0080-001 FR-005 the RLS review gate', () => {
+describe('BP-BLUEPRINT-0080-001 FR-005 NOT_PROVEN (USING and WITH CHECK under the actual client and maintenance roles needs the live Postgres migration-replay runner; policy text only) the RLS review gate', () => {
   it('BP-BLUEPRINT-0080-001 FR-005 NOT_PROVEN (USING and WITH CHECK exercised under the actual client and maintenance roles needs the live Postgres migration-replay runner; this deterministic gate reviews the policy text only)', () => {
     // Each defect class the row names fails the real reviewer.
     expect(

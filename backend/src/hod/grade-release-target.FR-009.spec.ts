@@ -399,7 +399,7 @@ describe.each(ROUTES)(
       }
     });
 
-    it('LB-07-ACADEMIC FR-014: whoever entered a grade of the assessment may not release it; a colleague holding the grant may', async () => {
+    it('LB-07-ACADEMIC FR-014 NOT_PROVEN (self-release refusal only; append-only correction/withdrawal and learner/guardian refusal are not exercised here): whoever entered a grade of the assessment may not release it; a colleague holding the grant may', async () => {
       const w = world({ grants: [grant(RELEASER, ORG_A)] });
       await refusedNotPermitted(route.run(w, 'as-ownV'));
       expect(written(w)).toBe(false);

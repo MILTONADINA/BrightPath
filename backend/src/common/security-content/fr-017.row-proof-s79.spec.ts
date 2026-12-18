@@ -109,10 +109,10 @@ function registerCells(): Record<string, string> {
   return Object.fromEntries(GLOBAL_AC_CELLS.map((cell) => [cell, 'PENDING']));
 }
 
-describe('feature 79 FR-017 row proof (S79)', () => {
+describe('feature 79 FR-017 NOT_PROVEN (LB-06 has not replaced the PENDING BP_GLOBAL_AC_001..012 cells, and AC-008 WCAG 2.2 AA is not exercised) row proof (S79)', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('BP-GLOBAL-AC-013 a PENDING cell blocks activation of every FR-017 row until each cell carries a reviewed N/A decision receipt; bare or missing cells never read as satisfied', () => {
+  it('BP-GLOBAL-AC-013 a PENDING cell blocks activation of every FR-017 NOT_PROVEN (this proves the gate only; LB-06 has not replaced the PENDING BP_GLOBAL_AC_001..012 cells) row until each cell carries a reviewed N/A decision receipt; bare or missing cells never read as satisfied', () => {
     const verdict = evaluateActivationApplicability(registerCells());
     expect(verdict.activatable).toBe(false);
     expect(verdict.blockers.map((b) => [b.cell, b.reason])).toEqual(
@@ -157,7 +157,7 @@ describe('feature 79 FR-017 row proof (S79)', () => {
     ).toEqual({ activatable: true, blockers: [] });
   });
 
-  it('BP-BLUEPRINT-0422-001 FR-017 AC-002/AC-003/AC-007/AC-012: a body naming another tenant, school or role is refused before the handler, the refusal and log never echo the value, and removing the field rule lets the attack through', () => {
+  it('BP-BLUEPRINT-0422-001 FR-017 NOT_PROVEN (LB-06 has not replaced the PENDING BP_GLOBAL_AC_001..012 cells; AC-008 and AC-011 not exercised here) AC-002/AC-003/AC-007/AC-012: a body naming another tenant, school or role is refused before the handler, the refusal and log never echo the value, and removing the field rule lets the attack through', () => {
     const reflector = new Reflector();
     const attacks: unknown[] = [
       { displayName: 'Ama', tenant_id: OTHER_TENANT },
@@ -223,7 +223,7 @@ describe('feature 79 FR-017 row proof (S79)', () => {
     expect(mutantDomain).toHaveBeenCalledWith(attacks[0]);
   });
 
-  it('BP-BLUEPRINT-0423-001 FR-017 AC-002/AC-007/AC-011: hostile redirects are refused before any effect with a payload-free owned signal, and javascript URLs, formula cells and CR/LF header values fail safely', async () => {
+  it('BP-BLUEPRINT-0423-001 FR-017 NOT_PROVEN (LB-06 has not replaced the PENDING BP_GLOBAL_AC_001..012 cells; AC-003 and AC-008 not exercised here) AC-002/AC-007/AC-011: hostile redirects are refused before any effect with a payload-free owned signal, and javascript URLs, formula cells and CR/LF header values fail safely', async () => {
     const findMany = jest.fn().mockResolvedValue([
       {
         surface: 'portal',
@@ -293,7 +293,7 @@ describe('feature 79 FR-017 row proof (S79)', () => {
     expect(cell.ok && cell.value.startsWith('"=')).toBe(false);
   });
 
-  it('BP-BLUEPRINT-0424-001 FR-017 AC-002/AC-012: a sensitive response without no-store or with a broad provider origin fails the header policy, and removing the evaluator rule lets it pass', () => {
+  it('BP-BLUEPRINT-0424-001 FR-017 NOT_PROVEN (LB-06 has not replaced the PENDING BP_GLOBAL_AC_001..012 cells; AC-003, AC-007, AC-008 and AC-011 not exercised here) AC-002/AC-012: a sensitive response without no-store or with a broad provider origin fails the header policy, and removing the evaluator rule lets it pass', () => {
     const API = 'https://api.example.org';
     const policy: HeaderPolicy = {
       surface: 'portal',

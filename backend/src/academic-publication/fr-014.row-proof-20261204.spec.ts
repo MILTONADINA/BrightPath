@@ -113,7 +113,7 @@ function guardContext(roles: string[]) {
   return new ExecutionContextHost([{ authorizedRoles: roles }]);
 }
 
-describe('feature 01 FR-014 row proof (2026-12-04)', () => {
+describe('feature 01 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title) row proof (2026-12-04)', () => {
   let db: FakeAcademicDb;
   beforeEach(() => {
     db = new FakeAcademicDb();
@@ -122,7 +122,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('BP-GRADE-APPROVE-001 FR-014: a submitter cannot approve their own grade', async () => {
+  it('BP-GRADE-APPROVE-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): a submitter cannot approve their own grade', async () => {
     const review = new GradeReviewService(db.asPrisma());
     const submitted = await driveLifecycle(db, 'SUBMITTED');
     const versionsBefore = db.rows('grade_versions').length;
@@ -150,7 +150,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     ]);
   });
 
-  it('BP-GRADE-PUBLISH-001 FR-014: publication is an explicit per-grade act by staff holding BP-GRADE-PUBLISH-001, to AUTHORIZED_STAFF only', async () => {
+  it('BP-GRADE-PUBLISH-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): publication is an explicit per-grade act by staff holding BP-GRADE-PUBLISH-001, to AUTHORIZED_STAFF only', async () => {
     // Admission: a teacher grant (draft/submit only) is refused the publish
     // operation; a school_administrator grant (holds BP-GRADE-PUBLISH-001) is
     // admitted at its school.
@@ -220,7 +220,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     ]);
   });
 
-  it('BP-GRADE-PUBLISH-001 FR-014: no learner or guardian sees a grade through BrightPath in the first profile', async () => {
+  it('BP-GRADE-PUBLISH-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): no learner or guardian sees a grade through BrightPath in the first profile', async () => {
     const guard = new LearnerGradeChannelClosedGuard();
     for (const roles of [['student'], ['parent'], ['student', 'parent']]) {
       expect(() => guard.canActivate(guardContext(roles))).toThrow(
@@ -290,7 +290,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     expect(loadCovered).not.toHaveBeenCalled();
   });
 
-  it('BP-GRADE-CORRECT-001 FR-014: a published grade is corrected only by appending a reasoned linked version', async () => {
+  it('BP-GRADE-CORRECT-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): a published grade is corrected only by appending a reasoned linked version', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const corrections = new GradeCorrectionService(db.asPrisma());
     const correct = (versionId: string, reason: string) =>
@@ -348,7 +348,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     });
   });
 
-  it('BP-GRADE-WITHDRAW-001 FR-014: a published grade is withdrawn only by appending a reasoned version that keeps its history', async () => {
+  it('BP-GRADE-WITHDRAW-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): a published grade is withdrawn only by appending a reasoned version that keeps its history', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const publication = new GradePublicationService(db.asPrisma());
     const withdraw = (versionId: string, reason: string) =>
@@ -393,7 +393,7 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     expect(page.items.map((i) => i.learner_id)).toEqual([LEARNER_A]);
   });
 
-  it('BP-GRADE-DRAFT-001 FR-014: drafts stay invisible and no scale, rounding or default score is invented', async () => {
+  it('BP-GRADE-DRAFT-001 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the sibling it.each title): drafts stay invisible and no scale, rounding or default score is invented', async () => {
     const drafts = await driveLifecycle(db, 'DRAFT');
     const read = new GradePublishedReadService(db.asPrisma());
     const published = () =>

@@ -191,7 +191,7 @@ describe('OfflineController (feature 69 legacy routes)', () => {
       );
     });
 
-    it('draws download from the FR-012 preload bucket with idempotency', () => {
+    it('draws download from the FR-012 NOT_PROVEN (route binding only; transfer reservation has no device-bound route yet) preload bucket with idempotency', () => {
       expect(meta(LMS_OFFLINE_RATE_BUCKET_KEY, 'download')).toBe('preload');
       expect(handlerGuards('download')).toEqual(
         expect.arrayContaining([

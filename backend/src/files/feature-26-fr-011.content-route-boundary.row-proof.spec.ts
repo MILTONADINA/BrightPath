@@ -108,8 +108,8 @@ async function codeOf(
   return undefined;
 }
 
-describe('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route streams only through the revalidation gate', () => {
-  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route stops further bytes when authority is revoked between chunks and never claims recall', async () => {
+describe('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (no approved release profile declares the per-boundary exposure, and the product-copy, audit, rights and incident statements are not asserted; see feature-26-us-26-6-fr-011.row-proof.spec.ts) content route streams only through the revalidation gate', () => {
+  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (no approved release profile declares the per-boundary exposure, and the product-copy, audit, rights and incident statements are not asserted; see feature-26-us-26-6-fr-011.row-proof.spec.ts) content route stops further bytes when authority is revoked between chunks and never claims recall', async () => {
     const h = harness(ENABLED);
     h.state.revokeAfterWrites = 1;
     await h.run();
@@ -123,7 +123,7 @@ describe('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route streams only thro
     expect(h.res.set).not.toHaveBeenCalled();
   });
 
-  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route delivers every chunk of the verified bytes through the gate while authority holds', async () => {
+  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (no approved release profile declares the per-boundary exposure, and the product-copy, audit, rights and incident statements are not asserted; see feature-26-us-26-6-fr-011.row-proof.spec.ts) content route delivers every chunk of the verified bytes through the gate while authority holds', async () => {
     const h = harness(ENABLED);
     await h.run();
     expect(h.reader.readContent).toHaveBeenCalledTimes(1);
@@ -153,7 +153,7 @@ describe('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route streams only thro
       },
     ],
   ])(
-    'BP-FILE-REVOCATION-BOUNDARY-001 FR-011 content route with proxy reads disabled (%s) is unchanged: 503 before any read or byte',
+    'BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (no approved release profile declares the per-boundary exposure, and the product-copy, audit, rights and incident statements are not asserted; see feature-26-us-26-6-fr-011.row-proof.spec.ts) content route with proxy reads disabled (%s) is unchanged: 503 before any read or byte',
     async (_label, source) => {
       const h = harness(source as FileProxyProfileSource);
       expect(await codeOf(h.run)).toBe(

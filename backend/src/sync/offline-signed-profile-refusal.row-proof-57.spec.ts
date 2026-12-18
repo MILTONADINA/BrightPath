@@ -276,7 +276,7 @@ const RECORD = {
   record_id: '11111111-1111-4111-8111-111111111111',
 };
 
-describe('feature 57 FR-029 the signed profile decides which offline operation the server accepts', () => {
+describe('feature 57 FR-029 NOT_PROVEN (signed-profile refusal facet only, with disposable test keys; the apps/portal queue and service-worker purge half is not asserted here) the signed profile decides which offline operation the server accepts', () => {
   const original = { ...process.env };
   let withKeys: INestApplication;
   let withoutKeys: INestApplication;
@@ -309,7 +309,7 @@ describe('feature 57 FR-029 the signed profile decides which offline operation t
     return [single, many].map((res) => [res.status, res.body.code]);
   }
 
-  it('BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-INTENT-001 FR-029 an offline write the signed profile does not list is refused before the handler runs; the listed read is served', async () => {
+  it('BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-INTENT-001 FR-029 NOT_PROVEN (signed-profile refusal facet only, with disposable test keys; the apps/portal queue and service-worker purge half is not asserted here): an offline write the signed profile does not list is refused before the handler runs; the listed read is served', async () => {
     // The offline intake routes are operations of the deployed catalogue.
     expect(OFFLINE_IDS).toEqual([SUBMIT, BATCH, STATUS]);
     state.manifests = [signedProfile([STATUS])];
@@ -329,7 +329,7 @@ describe('feature 57 FR-029 the signed profile decides which offline operation t
     });
   });
 
-  it('BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-SEND-001 FR-029 a listing the trusted signature does not cover enables no offline write, and only the signed listing does', async () => {
+  it('BP-OFFLINE-JOURNEY-ADMISSION-001 BP-OFFLINE-SEND-001 FR-029 NOT_PROVEN (signed-profile refusal facet only, with disposable test keys; the apps/portal queue and service-worker purge half is not asserted here): a listing the trusted signature does not cover enables no offline write, and only the signed listing does', async () => {
     const results: unknown[] = [];
     // Production today: no owner key is installed, so even a signed listing
     // of every offline route is refused.

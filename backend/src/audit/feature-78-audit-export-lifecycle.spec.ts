@@ -134,7 +134,7 @@ const dto = {
   irreversible_disclosure_acknowledged: true,
 };
 
-describe('feature 78 FR-005 audit export lifecycle (unproven row, see the test title)', () => {
+describe('feature 78 FR-005 NOT_PROVEN (the accessible irreversible-disclosure warning is a portal surface outside this backend lane) audit export lifecycle (unproven row, see the test title)', () => {
   it('feature 78 BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 NOT_PROVEN (the accessible irreversible-disclosure warning is a portal surface outside this backend lane; purpose revalidation is proven in security-audit-fr-005.row-proof.spec.ts): acknowledgement, recipient, destination, expiry and limits are enforced, retrieval revalidates requester, scope, expiry and artifact identity, and the receipt precedes every byte', async () => {
     // No acknowledgement: refused before anything is written.
     const refused = {

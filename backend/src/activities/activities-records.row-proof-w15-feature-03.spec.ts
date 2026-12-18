@@ -45,7 +45,7 @@ async function build(prisma: ReturnType<typeof mockPrisma>) {
  * the real controllers' declared cardinality, the committed catalogue and the
  * real withdrawal write. Only Prisma is faked.
  */
-describe('feature 03 FR-009 row proof', () => {
+describe('feature 03 FR-009 NOT_PROVEN (no activity handler binds the idempotency key to a catalogue_operation_id; see the inner title) row proof', () => {
   it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (no activity handler declares the catalogue_operation_id contract: the shared IdempotencyInterceptor binds the key to tenant, method+path, actor/scope and the body digest but the catalogue operation id facet is added only by @DurableMutation, which no activity handler uses, and no activity operation is admitted by the release catalogue or profile, so the required catalogue_operation_id binding is a release-catalogue/profile decision): every mutating activity route declares ZERO_OR_ONE, and the withdrawal intent is bound to the actor, scope and guarded single-winner write', async () => {
     for (const controller of [
       ActivitiesRecordsController,
@@ -171,7 +171,7 @@ function durableContracts(target: object): Record<string, unknown> {
   return out;
 }
 
-describe('features/feature-03 FR-009 behaviour: no activity write handler binds a durable catalogue contract', () => {
+describe('features/feature-03 FR-009 NOT_PROVEN (pins the missing @DurableMutation catalogue_operation_id binding the row requires) behaviour: no activity write handler binds a durable catalogue contract', () => {
   const req = { user: { sub: ACTOR, tenant_id: SCOPE.tenantId } } as never;
   const scope = { resolve: jest.fn().mockResolvedValue(SCOPE) };
 

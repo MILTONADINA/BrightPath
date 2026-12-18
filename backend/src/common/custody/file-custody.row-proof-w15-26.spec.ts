@@ -52,7 +52,7 @@ const request: TransferRequest = {
   length: 32,
 };
 
-it('BP-FILE-REVOCATION-BOUNDARY-001 FR-010: rechecks every authority dimension at first byte and request/range/chunk boundaries', async () => {
+it('BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN (policy-class evidence only: the wired NestJS proxy stream and real provider-side invalidation are not exercised): rechecks every authority dimension at first byte and request/range/chunk boundaries', async () => {
   const changes: Partial<FileAuthorityBinding>[] = [
     { principalId: 'other' },
     { relationshipId: 'other' },
@@ -169,7 +169,7 @@ it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (audit and incident obliga
   expect(REVOCATION_BOUNDARY_STATEMENT.claimsImmediateRevocation).toBe(false);
 });
 
-it('BP-FILE-TRANSFER-001 FR-012: server selects exact object and rejects authority URLs in metadata and queues', () => {
+it('BP-FILE-TRANSFER-001 FR-012 NOT_PROVEN (server-side evidence only; client path and client-queue custody unproven): server selects exact object and rejects authority URLs in metadata and queues', () => {
   const reservation = { objectPath: 'server/object' };
   expect(selectServerObjectPath(reservation)).toBe(reservation.objectPath);
   for (const path of ['other/object', '', 'SERVER/object'])
@@ -199,7 +199,7 @@ it('BP-FILE-TRANSFER-001 FR-012: server selects exact object and rejects authori
   expect(toPersistableCheckpoint(input)).toEqual({ ok: true, checkpoint });
 });
 
-it('BP-FILE-TRANSFER-001 FR-013: swaps, anomalies and restart never authorize confirmation or widen access', async () => {
+it('BP-FILE-TRANSFER-001 FR-013 NOT_PROVEN (server-side policy evidence only; client interruption, restart and reacquisition custody unproven): swaps, anomalies and restart never authorize confirmation or widen access', async () => {
   expect(checkTransferRequest(binding, checkpoint, request)).toEqual([]);
   const swaps: [Partial<TransferRequest>, TransferAnomaly][] = [
     [{ objectKey: 'other' }, 'OBJECT_SWAPPED'],

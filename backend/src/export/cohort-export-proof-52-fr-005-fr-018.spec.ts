@@ -27,8 +27,8 @@ const base: CohortGenerationOutcome = {
   requiresVerification: false,
 };
 
-describe('BP-EXPORT-001 FR-005 cancellation, timeout, partial source and purposes', () => {
-  it('BP-EXPORT-001 FR-005: cancellation, timeout and a partial source never become READY', () => {
+describe('BP-EXPORT-001 FR-005 NOT_PROVEN (no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts) cancellation, timeout, partial source and purposes', () => {
+  it('BP-EXPORT-001 FR-005 NOT_PROVEN (covers one clause only; no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts): cancellation, timeout and a partial source never become READY', () => {
     const cancelled = decideGenerationOutcome({ ...base, cancelled: true });
     const timedOut = decideGenerationOutcome({ ...base, timedOut: true });
     const capped = decideGenerationOutcome({
@@ -64,7 +64,7 @@ describe('BP-EXPORT-001 FR-005 cancellation, timeout, partial source and purpose
     expect(cancelDecision('READY', null)).toBe('NOT_CANCELLABLE');
   });
 
-  it('BP-EXPORT-001 FR-005: each export purpose has a separate catalogue operation id', () => {
+  it('BP-EXPORT-001 FR-005 NOT_PROVEN (covers one clause only; no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts): each export purpose has a separate catalogue operation id', () => {
     expect(COHORT_EXPORT_PURPOSE_KEYS.sort()).toEqual([
       'ADMINISTRATIVE_REPORT',
       'DATA_SUBJECT_PORTABILITY',
@@ -75,7 +75,7 @@ describe('BP-EXPORT-001 FR-005 cancellation, timeout, partial source and purpose
     expect(new Set(ids).size).toBe(4);
   });
 
-  it('BP-EXPORT-001 FR-005: a generated export acquires no quarantine, scan or upload semantics', () => {
+  it('BP-EXPORT-001 FR-005 NOT_PROVEN (covers one clause only; no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts): a generated export acquires no quarantine, scan or upload semantics', () => {
     for (const f of [
       'quarantine_state',
       'scan_state',

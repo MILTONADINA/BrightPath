@@ -46,7 +46,7 @@ const _req =
 const NOT_PROVEN =
   'NOT_PROVEN (learner and guardian refusal of the legacy grade reads that admit STUDENT and PARENT, e.g. GET /api/v1/grades/student/:studentId in backend/src/grades/grades-read.controller.ts and /card in backend/src/grades/grades-student-report.controller.ts, is not proven under FIRST_SCHOOL_PORTAL_V1)';
 
-describe('feature 01 FR-014 academic product-safety summary', () => {
+describe('feature 01 FR-014 NOT_PROVEN (the legacy revision approval still updates or soft-deletes the grades row in place instead of appending a reasoned version; see the inner title and fr-014.row-proof-20261204.spec.ts) academic product-safety summary', () => {
   let db: FakeAcademicDb;
   beforeEach(() => {
     db = new FakeAcademicDb();

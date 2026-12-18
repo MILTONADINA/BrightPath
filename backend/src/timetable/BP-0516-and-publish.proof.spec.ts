@@ -293,7 +293,7 @@ describe('BP-BLUEPRINT-0516-001 US-89.3 (row NOT_PROVEN: winner fixed by mock or
     expect(prisma.timetable_versions.findFirstOrThrow).toHaveBeenCalledTimes(1);
     expect(prisma.timetable_versions.create).not.toHaveBeenCalled();
   });
-  it('BP-BLUEPRINT-0516-001 US-89.3 a publish refused only because another published version holds the resource returns 409 TIMETABLE.RESOURCE_CONFLICT naming it, while a draft with any other error stays 422 with every error', async () => {
+  it('BP-BLUEPRINT-0516-001 US-89.3 NOT_PROVEN (409 mapping only; simultaneous double-booking rests on the SQL exclusion constraint and two concurrent sessions, see the enclosing title) a publish refused only because another published version holds the resource returns 409 TIMETABLE.RESOURCE_CONFLICT naming it, while a draft with any other error stays 422 with every error', async () => {
     const held = [
       {
         type: 'published_collision',

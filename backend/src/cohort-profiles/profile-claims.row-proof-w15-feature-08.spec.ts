@@ -8,7 +8,7 @@ import { cohortProfilesPrismaDouble } from './testing/cohort-profiles-prisma.fix
  * features/feature-08 FR-009 (INV-TENANCY-001, ADR-006) over the real profile
  * claims, cohort-key and access services. Only Prisma is doubled.
  */
-describe('feature 08 FR-009 row proof', () => {
+describe('feature 08 FR-009 NOT_PROVEN (cohort-membership write transition absent; see the inner title) row proof', () => {
   it('INV-TENANCY-001 FR-009 NOT_PROVEN (cohort-membership change has no control-plane write transition or receipt: its grant source is undecided, OWNER-GRANT-001): every tenant-scoped cohort read carries the explicit tenant predicate, the cohort key is server-derived, no write path exists, and control-plane capability cannot be held by a tenant', async () => {
     const prisma = cohortProfilesPrismaDouble();
     prisma.cohort_members.findFirst.mockResolvedValue({ cohort_key: 'coh-1' });

@@ -37,7 +37,7 @@ const input = { intent_id: INTENT, base_version: 1 };
  * timetable-versions-db.repo-contract.test.ts, which applies the checked-in
  * feature-89 migrations to PGlite (gate [84], INV-VERIFY-097). */
 describe('feature 89 publication and withdrawal backend boundary', () => {
-  it('BP-TIMETABLE-WITHDRAW-001 FR-017: withdrawal cannot promote a draft and supersession exposes validation refusals', async () => {
+  it('BP-TIMETABLE-WITHDRAW-001 FR-017 NOT_PROVEN (mocked Prisma call path only; the SQL no-bypass and the independence of the four operation ids are not asserted here): withdrawal cannot promote a draft and supersession exposes validation refusals', async () => {
     const { prisma, publish, withdraw } = await build();
     prisma.$queryRaw.mockResolvedValueOnce([{ id: 'withdrawal-fact' }]);
     prisma.timetable_withdrawals.findFirst.mockResolvedValue({

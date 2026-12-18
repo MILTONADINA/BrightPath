@@ -81,8 +81,8 @@ const ATTENDANCE_JOURNEY = SYNC_OPERATION_JOURNEYS['attendance_records.upsert'];
  * was mutation-checked against the policy, validation and service code it
  * names (docs/evidence/rowclose-57-offline-portal-20261128.md).
  */
-describe('feature 57 FR-029 the portal is online-only', () => {
-  it('BP-OFFLINE-APPROVAL-DRAFT-001 FR-029: an offline approval is never admitted on the portal and only ever a draft', () => {
+describe('feature 57 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts) the portal is online-only', () => {
+  it('BP-OFFLINE-APPROVAL-DRAFT-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): an offline approval is never admitted on the portal and only ever a draft', () => {
     expect(policy.admitOfflineOperation('approvals.approve', 'portal')).toEqual(
       {
         admitted: false,
@@ -124,7 +124,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ]);
   });
 
-  it('BP-OFFLINE-CONFLICT-001 FR-029: a portal conflict never queues, and the unlisted operation is refused before any read', async () => {
+  it('BP-OFFLINE-CONFLICT-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a portal conflict never queues, and the unlisted operation is refused before any read', async () => {
     expect(policy.evaluateQueueRequest(queued(), 'portal')).toMatchObject({
       outcome: 'REFUSED',
       saved: false,
@@ -165,7 +165,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     expect(calls).toEqual([]);
   });
 
-  it('BP-OFFLINE-DOCUMENT-CUSTODY-001 FR-029: the legacy preload bundle is unlisted and a retained report never renews authority', () => {
+  it('BP-OFFLINE-DOCUMENT-CUSTODY-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): the legacy preload bundle is unlisted and a retained report never renews authority', () => {
     expect(() => assertOfflinePreloadBundleListed()).toThrow(
       expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
@@ -204,7 +204,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toBe('PURGE');
   });
 
-  it('BP-OFFLINE-FOREGROUND-RECOVERY-001 FR-029: a foreground resume of a now-unlisted intent is refused, not replayed', () => {
+  it('BP-OFFLINE-FOREGROUND-RECOVERY-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a foreground resume of a now-unlisted intent is refused, not replayed', () => {
     expect(policy.shouldReconcile('foreground_resume', false)).toBe(true);
     expect(policy.shouldReconcile('background_task', false)).toBe(false);
     expect(
@@ -238,7 +238,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toBe('OFFLINE.JOURNEY_NOT_ADMITTED');
   });
 
-  it('BP-OFFLINE-INTENT-001 FR-029: a portal intent is never saved and a generic table envelope is refused', () => {
+  it('BP-OFFLINE-INTENT-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a portal intent is never saved and a generic table envelope is refused', () => {
     expect(policy.evaluateQueueRequest(queued(), 'portal')).toMatchObject({
       outcome: 'REFUSED',
       saved: false,
@@ -295,7 +295,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toBe(ErrorCode.SYNC_OPERATION_DIGEST_MISMATCH);
   });
 
-  it('BP-OFFLINE-JOURNEY-ADMISSION-001 FR-029: only the native surface is admitted and an unlisted operation enables nothing', () => {
+  it('BP-OFFLINE-JOURNEY-ADMISSION-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): only the native surface is admitted and an unlisted operation enables nothing', () => {
     expect(
       policy.admitOfflineOperation('attendance_records.upsert', 'portal'),
     ).toMatchObject({ admitted: false, reason: 'SURFACE_NOT_ADMITTED' });
@@ -340,7 +340,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ]);
   });
 
-  it('BP-OFFLINE-PRELOAD-001 FR-029: a dataset absent from the release profile is refused before any read', () => {
+  it('BP-OFFLINE-PRELOAD-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a dataset absent from the release profile is refused before any read', () => {
     expect(
       policy.evaluateQueueRequest(queued(), 'portal', { profile: NO_DATASETS }),
     ).toMatchObject({ outcome: 'REFUSED', reason: 'SURFACE_NOT_ADMITTED' });
@@ -353,7 +353,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toMatchObject({ admitted: false, reason: 'SURFACE_NOT_ADMITTED' });
   });
 
-  it('BP-OFFLINE-PULL-001 FR-029: a portal pull page is never applied across a school partition', () => {
+  it('BP-OFFLINE-PULL-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a portal pull page is never applied across a school partition', () => {
     const binding = {
       principal: 'p1',
       tenant: TENANT,
@@ -420,7 +420,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ]);
   });
 
-  it('BP-OFFLINE-REPAIR-001 FR-029: repair of a foreign partition only locks, never purges or sends', () => {
+  it('BP-OFFLINE-REPAIR-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): repair of a foreign partition only locks, never purges or sends', () => {
     const owner = {
       principalId: 'p1',
       tenantId: TENANT,
@@ -445,7 +445,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     });
   });
 
-  it('BP-OFFLINE-SEND-001 FR-029: a portal send never claims a server commit and a lost response is indeterminate', () => {
+  it('BP-OFFLINE-SEND-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a portal send never claims a server commit and a lost response is indeterminate', () => {
     const saved = policy.intentView('QUEUED');
     expect(saved).toMatchObject({ serverCommitClaimed: false, retained: true });
     expect(
@@ -466,7 +466,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     });
   });
 
-  it('BP-OFFLINE-STATUS-UX-001 FR-029: a portal is not synchronized without a reachable backend', () => {
+  it('BP-OFFLINE-STATUS-UX-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): a portal is not synchronized without a reachable backend', () => {
     expect(
       policy.deriveSyncStatus({
         networkInterfaceUp: false,
@@ -509,7 +509,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ]);
   });
 
-  it('BP-OFFLINE-STORAGE-ARCHITECTURE-001 FR-029: the portal store and its queue do not exist', () => {
+  it('BP-OFFLINE-STORAGE-ARCHITECTURE-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): the portal store and its queue do not exist', () => {
     expect(
       policy.evaluateOfflineStore({
         engine: 'indexeddb',
@@ -575,7 +575,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toEqual(['SIGNED_PRIVATE_URL', 'GENERIC_MUTATION']);
   });
 
-  it('BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 FR-029: an unproven transport is never exposed or promised', () => {
+  it('BP-OFFLINE-UNSUPPORTED-TRANSPORT-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): an unproven transport is never exposed or promised', () => {
     expect(policy.requestTransport('peer_to_peer_sync')).toEqual({
       exposed: false,
       promised: false,
@@ -585,7 +585,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     ).toEqual(['guaranteed_background_delivery']);
   });
 
-  it('BP-OFFLINE-VERIFICATION-001 FR-029: offline evidence is incomplete until every dimension and mutant is exercised', () => {
+  it('BP-OFFLINE-VERIFICATION-001 FR-029 NOT_PROVEN (backend facet only: the apps/portal queue and service-worker purge half is not asserted here; see sync-fr029-unlisted-offline-rows.spec.ts): offline evidence is incomplete until every dimension and mutant is exercised', () => {
     expect(
       policy.evaluateEvidenceMatrix({
         dimensions: {},

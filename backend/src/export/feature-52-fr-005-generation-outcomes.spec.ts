@@ -22,8 +22,8 @@ const complete: CohortGenerationOutcome = {
   requiresVerification: false,
 };
 
-describe('feature 52 BP-EXPORT-001 FR-005 generation outcomes', () => {
-  it('feature 52 BP-EXPORT-001 FR-005: cancellation, timeout and a partial source never become READY, a stale GENERATING job is STALE, purposes keep separate operation ids and no upload semantics', () => {
+describe('feature 52 BP-EXPORT-001 FR-005 NOT_PROVEN (no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts) generation outcomes', () => {
+  it('feature 52 BP-EXPORT-001 FR-005 NOT_PROVEN (no-upload-semantics rests on field names and the READY write path is not exercised; see feature-52-export-lifecycle-rows.spec.ts): cancellation, timeout and a partial source never become READY, a stale GENERATING job is STALE, purposes keep separate operation ids and no upload semantics', () => {
     const cancelled = decideGenerationOutcome({ ...complete, cancelled: true });
     const timedOut = decideGenerationOutcome({ ...complete, timedOut: true });
     const partial = decideGenerationOutcome({

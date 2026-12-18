@@ -2014,6 +2014,14 @@ node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behav
 [ $? -ne 0 ] && fail=1
 node scripts/check-cross-surface-source-proofs.mjs --selftest && node scripts/check-cross-surface-source-proofs.mjs
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-201: a requirement row is never both credited and NOT_PROVEN on one"
+echo "     surface. A crediting test title (row label plus requirement id or feature number)"
+echo "     may not enclose, sit inside, or coexist with a NOT_PROVEN title for the same row"
+echo "     key; reviewed exceptions must still match a live contradiction."
+node_test_floor 'row-credit contradiction fixtures and rule (a) removal proof' scripts/check-row-credit-contradictions.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node scripts/check-row-credit-contradictions.mjs
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[45] Supabase edge writes must inspect the resolved error result."
 echo "     INV-CONC-003: supabase-js resolves failed writes as { error }; it"

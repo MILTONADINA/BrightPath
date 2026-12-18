@@ -26,7 +26,7 @@ ConductReportDraftVault _vault() =>
 
 void main() {
   group('FR-018 encrypted offline conduct drafts', () {
-    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 offline drafting: a saved draft is stored sealed and opens only for its partition', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test; FR-019 needs the whole due-process matrix) offline drafting: a saved draft is stored sealed and opens only for its partition', () {
       final vault = _vault();
       final result = vault.saveDraft(
         partition: _mine,
@@ -44,7 +44,7 @@ void main() {
       expect(vault.readDrafts(_otherPrincipal), isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: sealed bytes do not contain the plaintext narrative', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): sealed bytes do not contain the plaintext narrative', () {
       final cipher = ConductDraftCipher(random: Random(3));
       final key = cipher.newKey();
       final sealed = cipher.seal(
@@ -70,7 +70,7 @@ void main() {
       expect(cipher.open(key: key, aad: 'aad', sealed: tampered), isNull);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: immediate danger routes to manual response and never promises sync', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): immediate danger routes to manual response and never promises sync', () {
       final vault = _vault();
       final result = vault.saveDraft(
         partition: _mine,
@@ -84,7 +84,7 @@ void main() {
       expect(result.promisesBackgroundSync, isFalse);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: a replayed intent returns the existing draft, not a second one', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): a replayed intent returns the existing draft, not a second one', () {
       final vault = _vault();
       final first = vault.saveDraft(
         partition: _mine,
@@ -106,7 +106,7 @@ void main() {
       expect(vault.readDrafts(_mine), hasLength(1));
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: storage quota is bounded and refuses truthfully', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): storage quota is bounded and refuses truthfully', () {
       final vault = ConductReportDraftVault(
         cipher: ConductDraftCipher(random: Random(9)),
         maxDraftsPerPartition: 2,
@@ -132,7 +132,7 @@ void main() {
       expect(vault.readDrafts(_mine), hasLength(2));
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: logout or user switch purges only that principal, on every school', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): logout or user switch purges only that principal, on every school', () {
       final vault = _vault();
       for (final partition in [_mine, _otherSchool, _otherPrincipal]) {
         vault.saveDraft(
@@ -151,7 +151,7 @@ void main() {
       expect(vault.readDrafts(_otherPrincipal), hasLength(1));
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 device loss: custody change purges everything', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test; FR-019 needs the whole due-process matrix) device loss: custody change purges everything', () {
       final vault = _vault();
       vault.saveDraft(
         partition: _mine,
@@ -166,7 +166,7 @@ void main() {
       expect(vault.readDrafts(_mine), isEmpty);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: a lost partition key leaves drafts unrecoverable, never shown', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): a lost partition key leaves drafts unrecoverable, never shown', () {
       final vault = _vault();
       vault.saveDraft(
         partition: _mine,
@@ -183,7 +183,7 @@ void main() {
       expect(views.single.narrative, isNull);
     });
 
-    test('BP-BLUEPRINT-0747-001 FR-018: a schema change keeps drafts listed but unreadable', () {
+    test('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge has no native lost-device signal; see conduct_draft_triggers_fr018_test): a schema change keeps drafts listed but unreadable', () {
       final vault = _vault();
       vault.saveDraft(
         partition: _mine,

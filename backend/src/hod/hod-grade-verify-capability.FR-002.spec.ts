@@ -520,7 +520,7 @@ describe('Feature 13 FR-002/FR-004 the HOD capability read and pending queue fol
     }
   });
 
-  it('LB-07-ACADEMIC FR-014: the queue omits grades the caller entered and lists the rest', async () => {
+  it('LB-07-ACADEMIC FR-014 NOT_PROVEN (verification-queue self-exclusion only; append-only correction/withdrawal and learner/guardian refusal are not exercised here): the queue omits grades the caller entered and lists the rest', async () => {
     const { db, service } = world({ grants: [grant('hod-user', ORG_A)] });
     db.grades.rows.push({
       id: 'g-A-own',

@@ -58,7 +58,7 @@ function codeOf(fn: () => unknown): unknown {
   throw new Error('expected a refusal');
 }
 
-describe('feature 57 FR-029 unlisted offline operations are refused', () => {
+describe('feature 57 FR-029 NOT_PROVEN (see the inner titles; the apps/portal purge half is not provable from the backend mount) unlisted offline operations are refused', () => {
   it('BP-OFFLINE-JOURNEY-ADMISSION-001 FR-029 NOT_PROVEN (fixer reported unproven): a route or operation absent from the profile, or without a journey descriptor, enables no offline behaviour', () => {
     const dto = record(
       'attendance_records.upsert',

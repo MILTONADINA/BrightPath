@@ -129,7 +129,10 @@ AppDatabase _memoryDb() {
 
 void main() {
   test(
-    '$_req FR-004: the requirement stays in the full-scope proposal register '
+    '$_req FR-004 NOT_PROVEN (the control-plane half reads a snapshot of '
+    'one register row; no profile removal is exercised against the graph or '
+    'register gates): '
+    'the requirement stays in the full-scope proposal register '
     'with visibly unmet evidence cells and bound graph tasks, and the device '
     'never hides or narrows an unadmitted record kind',
     () async {

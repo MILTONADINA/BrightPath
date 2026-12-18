@@ -61,7 +61,7 @@ describe('FR-018 offline draft bounded intent, guard and user switch', () => {
     jest.restoreAllMocks();
   });
 
-  it('BP-BLUEPRINT-0747-001 FR-018 (server half; device half proven in apps/flutter conduct_draft_*_test.dart) refuses byte and item exhaustion without echoing the report, guards the route and leaks nothing across a user switch', async () => {
+  it('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge is itself NOT_PROVEN in apps/flutter conduct_draft_triggers_fr018_test.dart) (server half; device half proven in apps/flutter conduct_draft_*_test.dart) refuses byte and item exhaustion without echoing the report, guards the route and leaks nothing across a user switch', async () => {
     const oversized = `DANGER-${'x'.repeat(CONDUCT_OFFLINE_DRAFT_NARRATIVE_MAX)}`;
     const tooLong = await rejection({
       items: [draft({ narrative: oversized })],

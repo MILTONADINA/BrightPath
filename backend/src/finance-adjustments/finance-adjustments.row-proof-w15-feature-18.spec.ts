@@ -177,7 +177,7 @@ function planWorld() {
 const planPrincipal = (overrides: Parameters<typeof principal>[0] = {}) =>
   principal({ operationId: 'finance.plan.propose', ...overrides });
 
-describe('BP-FINANCE-VERIFICATION-001 FR-027 the finance matrix cannot claim an unproven boundary', () => {
+describe('BP-FINANCE-VERIFICATION-001 FR-027 NOT_PROVEN (mutation receipts for every named finance boundary are unrecorded; see the inner title) the finance matrix cannot claim an unproven boundary', () => {
   it('BP-FINANCE-VERIFICATION-001 FR-027 NOT_PROVEN (mutation receipts for every named finance boundary are unrecorded, so no boundary completion can be claimed): the matrix names each required boundary, every in-feature boundary points at a real spec with real cases, and one missing receipt blocks completion', () => {
     const named = FINANCE_ACCEPTANCE_MATRIX.map((b) => b.boundary).join(' | ');
     // FR-027 sentence one: the six defects the matrix must detect.
@@ -237,7 +237,7 @@ describe('BP-FINANCE-VERIFICATION-001 FR-027 the finance matrix cannot claim an 
   });
 });
 
-describe('BP-FINANCE-DEBT-ACTION-001 / BP-FINANCE-PAYMENT-PLAN-001 US-18.6 governed debt actions and explicit plan agreement', () => {
+describe('BP-FINANCE-DEBT-ACTION-001 / BP-FINANCE-PAYMENT-PLAN-001 US-18.6 NOT_PROVEN (debt-action half rests on compiled constants; see the inner title) governed debt actions and explicit plan agreement', () => {
   it('BP-FINANCE-DEBT-ACTION-001 BP-FINANCE-PAYMENT-PLAN-001 US-18.6 NOT_PROVEN (debt-action half rests on compiled constants; referral minimisation and revocation history unproven): no debt action can act, no payment state can deny access, silence never agrees, and a missed instalment opens review while renegotiation preserves the prior terms', async () => {
     // --- debt actions are separate governed operations (BLUEPRINT 9.8) ---
     expect([...FINANCE_DEFAULT_DISABLED_ACTIONS]).toEqual([
@@ -399,7 +399,7 @@ describe('BP-FINANCE-DEBT-ACTION-001 / BP-FINANCE-PAYMENT-PLAN-001 US-18.6 gover
   });
 });
 
-describe('BP-FINANCE-VERIFICATION-001 US-18.8 competing effects are named but not proven', () => {
+describe('BP-FINANCE-VERIFICATION-001 US-18.8 NOT_PROVEN (mutation receipts for every competing-effect family are unrecorded; see the inner title) competing effects are named but not proven', () => {
   it('BP-FINANCE-VERIFICATION-001 US-18.8 NOT_PROVEN (mutation receipts for every competing-effect family are unrecorded, and no live/sandbox result may stand in for them): each competing-effect family is named by id and an unproven family blocks completion', () => {
     const byId = (id: string): AcceptanceBoundary => {
       const found = FINANCE_ACCEPTANCE_MATRIX.find((b) => b.id === id);

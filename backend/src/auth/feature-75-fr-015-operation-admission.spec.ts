@@ -60,8 +60,8 @@ function factorInput(factor: string): AuthFactorAdmissionInput {
   };
 }
 
-describe('feature 75 BP-INT-PROVIDER-001 FR-015 operation admission', () => {
-  it('feature 75 BP-INT-PROVIDER-001 FR-015: an approved SMS channel or sms_otp factor admits only its own exact operation for the same provider, never a sibling channel or factor', () => {
+describe('feature 75 BP-INT-PROVIDER-001 FR-015 NOT_PROVEN (helper-level admission only; messaging email dispatch in communication/email never asks the exact-operation channel admission) operation admission', () => {
+  it('feature 75 BP-INT-PROVIDER-001 FR-015 NOT_PROVEN (helper-level admission only; messaging email dispatch in communication/email never asks the exact-operation channel admission): an approved SMS channel or sms_otp factor admits only its own exact operation for the same provider, never a sibling channel or factor', () => {
     const decisions = [
       decision('MESSAGING', 'SMS'),
       decision('IDENTITY', 'sms_otp'),

@@ -109,7 +109,7 @@ const call = (
 
 const STALE = { response: { code: 'STOCK.RESERVATION.STALE' } };
 
-describe('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 reservation compare-and-set in the real helper', () => {
+describe('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 NOT_PROVEN (the append-only BEFORE UPDATE OR DELETE triggers, no-UPDATE/DELETE grants and state CHECK live in supabase/ migrations and are not exercised) reservation compare-and-set in the real helper', () => {
   beforeEach(() => {
     (stockBalance as jest.Mock).mockResolvedValue({
       on_hand: new Prisma.Decimal('10'),

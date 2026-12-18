@@ -55,7 +55,7 @@ describe('FR-018 offline draft partition and truthful state (global pipe)', () =
     jest.restoreAllMocks();
   });
 
-  it('BP-BLUEPRINT-0747-001 FR-018 (server half; device half proven in apps/flutter conduct_draft_*_test.dart) refuses client-claimed partition or outcome fields through the global pipe, answers submitted=false and never echoes protected report content', async () => {
+  it('BP-BLUEPRINT-0747-001 FR-018 NOT_PROVEN (device-loss purge is itself NOT_PROVEN in apps/flutter conduct_draft_triggers_fr018_test.dart) (server half; device half proven in apps/flutter conduct_draft_*_test.dart) refuses client-claimed partition or outcome fields through the global pipe, answers submitted=false and never echoes protected report content', async () => {
     for (const field of [
       'tenant_id',
       'school_id',

@@ -122,7 +122,7 @@ const dto = (overrides: Record<string, unknown> = {}) =>
  * duplicate-collapsing, intent-bound, and never a finding or a message change.
  * Only Prisma and the capability source are faked.
  */
-describe('feature 09 FR-016 row proof', () => {
+describe('feature 09 FR-016 NOT_PROVEN (this file drives report filing only; decision, appeal and restoration are not exercised here) row proof', () => {
   it('BP-COMMS-REPORT-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001: the appeal restoration of the version an upheld outcome names has no backend read path, so a message_version remedy is refused): a participant reports one message for an approved purpose with a content digest and no content copy; a non-participant, the sender of that message and a foreign tenant are refused, a duplicate collapses, a reused intent with a different body conflicts, reads are reporter-only and the message priority is never touched', async () => {
     expect([...MESSAGE_REPORT_PURPOSES]).toEqual(['abuse', 'safeguarding']);
     expect(MESSAGE_REPORT_REASONS).toContain('safeguarding_concern');

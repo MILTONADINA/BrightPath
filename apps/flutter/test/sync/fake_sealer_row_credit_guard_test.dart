@@ -56,8 +56,10 @@ void main() {
     );
   });
 
-  test('the scan flags the pre-correction feature-57 FR-007 and FR-012 titles',
-      () {
+  test(
+      'the scan flags the pre-correction feature-57 FR-007 and FR-012 '
+      'NOT_PROVEN (guard self-test over .txt fixtures; proves neither row) '
+      'titles', () {
     List<int> flaggedLines(String fixture, String originalPath) =>
         scanFakeSealerCredits(
           originalPath,

@@ -123,8 +123,8 @@ beforeEach(() =>
 );
 afterEach(() => jest.useRealTimers());
 
-describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
-  it('FR-015 an SMS decision admits SMS and leaves WhatsApp, email and push for the same provider denied', async () => {
+describe('FR-015 (BP-INT-PROVIDER-001) NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) messaging channel admission', () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) an SMS decision admits SMS and leaves WhatsApp, email and push for the same provider denied', async () => {
     const { prisma, audit } = fakePrisma([decisionRow('SMS')]);
     const service = new CommunicationProviderAdmissionService(prisma);
     for (const channel of MESSAGING_CHANNELS) {
@@ -150,7 +150,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
     ]);
   });
 
-  it('FR-015 the decision read carries tenant and school predicates and the exact channel', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) the decision read carries tenant and school predicates and the exact channel', async () => {
     const { prisma, raw } = fakePrisma([decisionRow('SMS')]);
     await new CommunicationProviderAdmissionService(prisma).admit(
       {
@@ -177,7 +177,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
     );
   });
 
-  it('FR-015 another school, a missing school and a sandbox decision for a live account all deny', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) another school, a missing school and a sandbox decision for a live account all deny', async () => {
     const { prisma, audit } = fakePrisma([
       decisionRow('SMS'),
       decisionRow('EMAIL', { environment: 'SANDBOX', id: 'dec-email-sandbox' }),
@@ -225,7 +225,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
     });
   });
 
-  it('FR-015 an unavailable decision store denies without throwing', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) an unavailable decision store denies without throwing', async () => {
     const { prisma, audit } = fakePrisma([], { failDecisions: true });
     const outcome = await new CommunicationProviderAdmissionService(
       prisma,
@@ -247,7 +247,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
   });
 });
 
-describe('FR-015 (BP-INT-PROVIDER-001) SMS provider dispatch is admitted per channel before the provider call', () => {
+describe('FR-015 (BP-INT-PROVIDER-001) NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) SMS provider dispatch is admitted per channel before the provider call', () => {
   const ORIGINAL_USERNAME = process.env.AFRICASTALKING_USERNAME;
   beforeEach(() => {
     process.env.AFRICASTALKING_USERNAME = 'brightpath-app';
@@ -286,7 +286,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) SMS provider dispatch is admitted per cha
     return { service, send, ...fake };
   }
 
-  it('FR-015 a WhatsApp decision for the same provider never admits an SMS send', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) a WhatsApp decision for the same provider never admits an SMS send', async () => {
     const { service, send, audit } = sender([decisionRow('WHATSAPP')]);
     const results = await service.sendSms(
       [{ phone: PHONE } as never],
@@ -305,7 +305,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) SMS provider dispatch is admitted per cha
     expect(serialized).not.toContain(BODY);
   });
 
-  it('FR-015 a send with no school scope stays undelivered with a denial status', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) a send with no school scope stays undelivered with a denial status', async () => {
     const { service, send } = sender([decisionRow('SMS')]);
     const results = await service.sendSms(
       [{ phone: PHONE } as never],
@@ -320,7 +320,7 @@ describe('FR-015 (BP-INT-PROVIDER-001) SMS provider dispatch is admitted per cha
     });
   });
 
-  it('FR-015 the exact SMS decision admits the SMS send', async () => {
+  it('FR-015 NOT_PROVEN (SMS path only; messaging email dispatch never asks the channel admission, see feature-75-fr-015-channel-factor-admission.spec.ts) the exact SMS decision admits the SMS send', async () => {
     const { service, send } = sender([decisionRow('SMS')]);
     const results = await service.sendSms(
       [{ phone: PHONE } as never],

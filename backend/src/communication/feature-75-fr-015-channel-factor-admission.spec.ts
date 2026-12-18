@@ -125,7 +125,7 @@ function filesUnder(dir: string): string[] {
   );
 }
 
-describe('feature 75 FR-015 channel and factor admission (unproven row, see the test title)', () => {
+describe('feature 75 FR-015 NOT_PROVEN (messaging email dispatch never asks the channel admission) channel and factor admission (unproven row, see the test title)', () => {
   it('feature 75 BP-INT-PROVIDER-001 FR-015 NOT_PROVEN (messaging email dispatch in communication/email never asks the exact-operation channel admission; gating it would stop school email until an owner records provider decisions): one approved channel or factor admits only itself and a messaging decision never admits a factor', async () => {
     for (const channel of MESSAGING_CHANNELS)
       expect(await channelsAdmitted(channel)).toEqual([channel]);

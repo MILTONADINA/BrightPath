@@ -116,7 +116,7 @@ function allSyncRoutes(): Array<[Type<unknown>, string]> {
   );
 }
 
-describe('feature 57 FR-029 the server refuses every unlisted offline operation', () => {
+describe('feature 57 FR-029 NOT_PROVEN (no signed release profile installed; see the inner titles) the server refuses every unlisted offline operation', () => {
   afterEach(() => {
     process.env = { ...original };
   });

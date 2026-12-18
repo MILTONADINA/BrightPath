@@ -248,6 +248,38 @@ test('the former orphans and this guard are registered with run_proof in workflo
   ]) assert.match(wf, new RegExp(`^\\s*run_proof scripts/${f}\\.test\\.mjs \\d+\\s*$`, 'm'), f);
 });
 
+// INV-VERIFY-062 (2026-12-17): a node_test_floor call whose exit status is not recorded into `fail` by
+// the very next line is a fail-open gate (a floor line inserted between another call and its status check
+// silently disarmed seed-bound-invitation in d1571783b9). Continued (backslash) calls end at their last line.
+const STATUS_LINE = /^\s*\[ \$\? -ne 0 \] && fail=1\s*$/;
+function unrecordedFloorCalls(text) {
+  const lines = text.split('\n');
+  const bad = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*node_test_floor\s/.test(lines[i])) continue;
+    let end = i;
+    while (/\\\s*$/.test(lines[end]) && end + 1 < lines.length) end++;
+    if (!/\|\|\s*fail=1\s*$/.test(lines[end]) && !STATUS_LINE.test(lines[end + 1] ?? '')) bad.push(i + 1);
+    i = end;
+  }
+  return bad;
+}
+
+test('fixture: a node_test_floor call not followed by its own status check is reported', () => {
+  const ok = "node_test_floor() {\n  x\n}\nnode_test_floor 'a' t/a.test.mjs 1\n[ $? -ne 0 ] && fail=1\nnode_test_floor 'b' \\\n  t/b.test.mjs 2\n[ $? -ne 0 ] && fail=1\nnode_test_floor 'c' t/c.test.mjs 3 || fail=1\n";
+  assert.deepEqual(unrecordedFloorCalls(ok), []);
+  const inserted = "node_test_floor 'a' t/a.test.mjs 1\nnode_test_floor 'b' t/b.test.mjs 2\n[ $? -ne 0 ] && fail=1\n";
+  assert.deepEqual(unrecordedFloorCalls(inserted), [1]);
+  assert.deepEqual(unrecordedFloorCalls("node_test_floor 'b' \\\n  t/b.test.mjs 2\necho done\n"), [1]);
+  assert.deepEqual(unrecordedFloorCalls("node_test_floor 'z' t/z.test.mjs 1\n"), [1]);
+});
+
+test('every node_test_floor call in ci-local-gates.sh records its own exit status on the next line', () => {
+  const gates = readFileSync(join(root, 'scripts/ci-local-gates.sh'), 'utf8');
+  assert.ok([...gates.matchAll(/^\s*node_test_floor\s/gm)].length >= 100, 'suspiciously few node_test_floor calls');
+  assert.deepEqual(unrecordedFloorCalls(gates), []);
+});
+
 // The floor registered in workflow-guard-tests.yml must equal the real test count, so deleting a
 // test cannot pass under a looser floor. Every test is a top-level test( call in this file.
 test('registered floor equals the real test count', () => {

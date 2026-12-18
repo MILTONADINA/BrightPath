@@ -1,3 +1,5 @@
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
 import { requestFixture } from '../../test/request-fixture';
 import { CreateReservationDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -8,7 +10,10 @@ import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { LibraryBorrowingListQueryDto } from './dto/library-list-query.dto';
+import {
+  LibraryBorrowingListQueryDto,
+  LibraryStudentListQueryDto,
+} from './dto/library-list-query.dto';
 import { DECORATORS } from '@nestjs/swagger';
 import {
   LibraryBorrowerType,
@@ -313,104 +318,99 @@ describe('LibraryCirculationController', () => {
     expect(getSvc().findReservations).toHaveBeenCalledWith('t1', 'u1', 'stu1');
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('returnBook — user absent', async () => {
-    try {
-      await returnController.returnBook(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  const ID = '00000000-0000-0000-0000-000000000001';
+  type IdentityRoute = [
+    name: string,
+    owner: Record<string, unknown>,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'returnBook',
+      mockService,
+      'returnBook',
+      (r) => returnController.returnBook(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'findBorrowings',
+      mockService,
+      'findBorrowings',
+      (r) => controller.findBorrowings(r, new LibraryBorrowingListQueryDto()),
+      ForbiddenException,
+    ],
+    [
+      'createReservation',
+      mockCirculation,
+      'createReservation',
+      (r) => controller.createReservation(new CreateReservationDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'cancelReservation',
+      mockCirculation,
+      'cancelReservation',
+      (r) => controller.cancelReservation(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'findReservations',
+      mockService,
+      'findReservations',
+      (r) => controller.findReservations(r, new LibraryStudentListQueryDto()),
+      ForbiddenException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture()],
+    ['user empty', () => requestFixture({ user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(owner[method]).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  it.each(
+    identityRoutes()
+      .filter((route) =>
+        [
+          'returnBook',
+          'findBorrowings',
+          'createReservation',
+          'cancelReservation',
+          'findReservations',
+        ].includes(route[0]),
+      )
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({ user: { tenant_id: 'tenant-1', sub: '' } });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-  it('returnBook — falsy tenant/sub', async () => {
-    try {
-      await returnController.returnBook(
-        '00000000-0000-0000-0000-000000000001',
-        {
-          user: { sub: '', tenant_id: '' },
-        } as any,
-      );
-    } catch (_) {}
-  });
-  it('findBorrowings — user absent', async () => {
-    try {
-      await controller.findBorrowings({} as any, {});
-    } catch (_) {}
-  });
-  it('findBorrowings — falsy tenant/sub', async () => {
-    try {
-      await controller.findBorrowings(
-        {
-          user: { sub: '', tenant_id: '' },
-        } as any,
-        {},
-      );
-    } catch (_) {}
-  });
-  it('createReservation — user absent', async () => {
-    try {
-      await controller.createReservation({} as any, {} as any);
-    } catch (_) {}
-  });
-  it('createReservation — falsy tenant/sub', async () => {
-    try {
-      await controller.createReservation(
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-    } catch (_) {}
-  });
-  it('cancelReservation — user absent', async () => {
-    try {
-      await controller.cancelReservation(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('cancelReservation — falsy tenant/sub', async () => {
-    try {
-      await controller.cancelReservation(
-        '00000000-0000-0000-0000-000000000001',
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-    } catch (_) {}
-  });
-  it('findReservations — user absent', async () => {
-    try {
-      await controller.findReservations({} as any);
-    } catch (_) {}
-  });
-  it('findReservations — falsy tenant/sub', async () => {
-    try {
-      await controller.findReservations({
-        user: { sub: '', tenant_id: '' },
-      } as any);
-    } catch (_) {}
-  });
-  it('returnBook null', async () => {
-    try {
-      await returnController.returnBook('id1', {} as any);
-    } catch {}
-  });
-  it('findBorrowings null', async () => {
-    try {
-      await controller.findBorrowings({} as any, {});
-    } catch {}
-  });
-  it('createReservation null', async () => {
-    try {
-      await controller.createReservation({} as any, {} as any);
-    } catch {}
-  });
-  it('cancelReservation null', async () => {
-    try {
-      await controller.cancelReservation('id1', {} as any);
-    } catch {}
-  });
-  it('findReservations null', async () => {
-    try {
-      await controller.findReservations({} as any);
-    } catch {}
-  });
+      expect(owner[method]).not.toHaveBeenCalled();
+    },
+  );
 });

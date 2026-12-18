@@ -1,3 +1,6 @@
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
@@ -110,20 +113,62 @@ describe('LibraryFinesController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('findFines — user absent', async () => {
-    try {
-      await controller.findFines({} as any);
-    } catch (_) {}
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  type IdentityRoute = [
+    name: string,
+    owner: Record<string, unknown>,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'findFines',
+      mockService,
+      'findFines',
+      (r) => controller.findFines(r, new LibraryFineListQueryDto()),
+      ForbiddenException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture()],
+    ['user empty', () => requestFixture({ user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(owner[method]).not.toHaveBeenCalled();
+      },
+    );
   });
-  it('findFines — falsy tenant/sub', async () => {
-    try {
-      await controller.findFines({ user: { sub: '', tenant_id: '' } } as any);
-    } catch (_) {}
-  });
-  it('findFines null', async () => {
-    try {
-      await controller.findFines({} as any);
-    } catch {}
-  });
+
+  it.each(
+    identityRoutes()
+      .filter((route) => ['findFines'].includes(route[0]))
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({ user: { tenant_id: 'tenant-1', sub: '' } });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(owner[method]).not.toHaveBeenCalled();
+    },
+  );
 });

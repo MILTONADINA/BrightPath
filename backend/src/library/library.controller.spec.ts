@@ -1,3 +1,7 @@
+import { CreateBookDto } from './dto/library.dto';
+import { LibraryBookListQueryDto } from './dto/library-list-query.dto';
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
 import { requestFixture } from '../../test/request-fixture';
 import { UpdateBookDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -355,151 +359,107 @@ describe('LibraryController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('createBook — user absent', async () => {
-    try {
-      await controller.createBook({} as any, {} as any);
-    } catch (_) {}
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  const ID = '00000000-0000-0000-0000-000000000001';
+  type IdentityRoute = [
+    name: string,
+    owner: Record<string, unknown>,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'createBook',
+      mockService,
+      'createBook',
+      (r) => controller.createBook(new CreateBookDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'findAllBooks',
+      mockService,
+      'findAllBooks',
+      (r) => controller.findAllBooks(r, new LibraryBookListQueryDto()),
+      ForbiddenException,
+    ],
+    [
+      'findBook',
+      mockService,
+      'findBookById',
+      (r) => controller.findBook(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'updateBook',
+      mockService,
+      'updateBook',
+      (r) => controller.updateBook(ID, new UpdateBookDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'deleteBook',
+      mockService,
+      'deleteBook',
+      (r) => controller.deleteBook(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'getStats',
+      mockService,
+      'getLibraryStats',
+      (r) => controller.getStats(r),
+      ForbiddenException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture()],
+    ['user empty', () => requestFixture({ user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(owner[method]).not.toHaveBeenCalled();
+      },
+    );
   });
-  it('createBook — falsy tenant/sub', async () => {
-    try {
-      await controller.createBook(
-        {} as any,
-        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+
+  it.each(
+    identityRoutes()
+      .filter((route) =>
+        [
+          'createBook',
+          'findAllBooks',
+          'findBook',
+          'updateBook',
+          'deleteBook',
+          'getStats',
+        ].includes(route[0]),
+      )
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({ user: { tenant_id: 'tenant-1', sub: '' } });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-  it('findAllBooks — user absent', async () => {
-    try {
-      await controller.findAllBooks({} as any, {});
-    } catch (_) {}
-  });
-  it('findAllBooks — falsy tenant/sub', async () => {
-    try {
-      await controller.findAllBooks(
-        {
-          user: { sub: '', tenant_id: '' },
-        } as any,
-        {},
-      );
-    } catch (_) {}
-  });
-  it('findBook — user absent', async () => {
-    try {
-      await controller.findBook(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('findBook — falsy tenant/sub', async () => {
-    try {
-      await controller.findBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-    } catch (_) {}
-  });
-  it('updateBook — user absent', async () => {
-    try {
-      await controller.updateBook(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('updateBook — falsy tenant/sub', async () => {
-    try {
-      await controller.updateBook(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-    } catch (_) {}
-  });
-  it('deleteBook — user absent', async () => {
-    try {
-      await controller.deleteBook(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('deleteBook — falsy tenant/sub', async () => {
-    try {
-      await controller.deleteBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-    } catch (_) {}
-  });
-  it('getStats — user absent', async () => {
-    try {
-      await controller.getStats({} as any);
-    } catch (_) {}
-  });
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await controller.getStats({ user: { sub: '', tenant_id: '' } } as any);
-    } catch (_) {}
-  });
-  it('createBook null', async () => {
-    try {
-      await controller.createBook({} as any, {} as any);
-    } catch {}
-  });
-  it('createBook user-empty', async () => {
-    try {
-      await controller.createBook({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAllBooks null', async () => {
-    try {
-      await controller.findAllBooks({} as any, {});
-    } catch {}
-  });
-  it('findAllBooks user-empty', async () => {
-    try {
-      await controller.findAllBooks({ user: {} } as any, {});
-    } catch {}
-  });
-  it('findBook null', async () => {
-    try {
-      await controller.findBook('id1', {} as any);
-    } catch {}
-  });
-  it('findBook user-empty', async () => {
-    try {
-      await controller.findBook('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('updateBook null', async () => {
-    try {
-      await controller.updateBook('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateBook user-empty', async () => {
-    try {
-      await controller.updateBook('id1', {} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('deleteBook null', async () => {
-    try {
-      await controller.deleteBook('id1', {} as any);
-    } catch {}
-  });
-  it('deleteBook user-empty', async () => {
-    try {
-      await controller.deleteBook('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('getStats null', async () => {
-    try {
-      await controller.getStats({} as any);
-    } catch {}
-  });
-  it('getStats user-empty', async () => {
-    try {
-      await controller.getStats({ user: {} } as any);
-    } catch {}
-  });
+      expect(owner[method]).not.toHaveBeenCalled();
+    },
+  );
 });

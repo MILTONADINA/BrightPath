@@ -79,4 +79,19 @@ describe("boundedFetch bounds the response body as well as the headers", () => {
     const response = await boundedFetch(slow, () => BOUND_MS * 10)("/x", { method: "GET" });
     await expect(response.json()).resolves.toEqual({ ok: true });
   });
+
+  it("bounding an already bounded fetch returns it unchanged, so one request never carries two timers", async () => {
+    const signals: Array<AbortSignal | null | undefined> = [];
+    const inner: FetchLike = async (_input, init) => {
+      signals.push(init.signal);
+      return new Response("{}", { status: 200 });
+    };
+    const once = boundedFetch(inner, () => BOUND_MS);
+    const twice = boundedFetch(once, () => BOUND_MS);
+    expect(twice).toBe(once);
+    await twice("/x", { method: "GET" });
+    // One wrapper: the inner fetch sees exactly one abort signal, the one this bound owns.
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+  });
 });

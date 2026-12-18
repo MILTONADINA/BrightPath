@@ -1,11 +1,14 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
+  manifestAdmitsRoute,
   releaseRequestAdmits,
   releaseTermAdmits,
   stagingListNames,
   type AdmissionRequest,
+  type RouteAdmissionRequest,
 } from '../release-authority/runtime-operation-admission.helper';
+import { catalogueOperationIdForRoute } from '../release-authority/release-authority-gate.helper';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
 import {
   assertRequirementAdmitted,
@@ -68,19 +71,54 @@ function assertNamedRequirement(
 }
 
 /**
+ * The identity requirement rows each compiled route serves on its own, keyed
+ * by catalogue operation id. A release-restricted runtime names a row for a
+ * late-resolved gate (a relationship purpose, a guardian-invitation re-check)
+ * only when the ADR-007 decision names this request's route AND that route
+ * declares the row here: a decision for one route never names another route's
+ * rows. A purpose-multiplexed route (relationships establish/transition/
+ * revoke/list, my learners, identity invitations issue/accept/reissue) carries
+ * several rows behind one operation id, and the manifest decision cannot say
+ * which purpose it admits; such a route declares NO row and stays refused in a
+ * release-restricted runtime until the owner rules how a manifest admits one
+ * purpose of a multiplexed route (deny by default; INV-AUTHZ-190).
+ */
+export const IDENTITY_ROUTE_ROWS: Readonly<
+  Record<string, readonly IdentityRequirementId[]>
+> = Object.freeze({
+  'backend:GET /api/v1/relationships/me/obligations': Object.freeze([
+    'BP-PAYER-LINK-001',
+  ] as const),
+});
+
+/** The rows the request's own compiled route declares (empty when none). */
+export function routeDeclaredRows(
+  request: AdmissionRequest | undefined,
+): readonly IdentityRequirementId[] {
+  if (!request) return [];
+  const { method, route } = request as RouteAdmissionRequest;
+  const id = catalogueOperationIdForRoute(method, route?.path);
+  return (id !== null && IDENTITY_ROUTE_ROWS[id]) || [];
+}
+
+/**
  * The requirement rows a request may use, for gates that resolve the row late
- * (a relationship purpose): in a release-restricted runtime every row when the
- * ADR-007 decision names this route, else none; elsewhere the staging list.
- * The register cells are still applied by the caller (deny-only).
+ * (a relationship purpose): in a release-restricted runtime only the rows the
+ * request's own route declares (IDENTITY_ROUTE_ROWS), and only when the
+ * ADR-007 decision names that route; elsewhere the staging list. The register
+ * cells are still applied by the caller (deny-only).
  */
 export function requestNamedRequirements(
   release: IdentityReleaseList,
   request: AdmissionRequest | undefined,
 ): ReadonlySet<IdentityRequirementId> {
+  if (isReleaseRestrictedRuntime(process.env)) {
+    return immutableSet<IdentityRequirementId>(
+      manifestAdmitsRoute(request) ? routeDeclaredRows(request) : [],
+    );
+  }
   return immutableSet<IdentityRequirementId>(
-    IDENTITY_REQUIREMENT_IDS.filter((id) =>
-      releaseRequestAdmits(request, () => stagingListNames(release, id)),
-    ),
+    IDENTITY_REQUIREMENT_IDS.filter((id) => stagingListNames(release, id)),
   );
 }
 

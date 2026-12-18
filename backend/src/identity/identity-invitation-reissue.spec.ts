@@ -235,7 +235,7 @@ describe('INV-SEC-221 invitation reissue', () => {
       const s = store();
       const service = new IdentityInvitationsService(s.prisma, ports());
       await expect(
-        service.reissue(ctx(), OLD, body, []),
+        service.reissue(ctx(), OLD, body, [], undefined),
       ).resolves.toMatchObject({
         link_shown: true,
         state: 'pending',

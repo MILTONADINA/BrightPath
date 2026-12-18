@@ -19358,8 +19358,15 @@ no request it refuses in a release-restricted runtime. Only the admission
 helper reads the staging admission list (`stagingListNames` /
 `stagingListEntries`, which answer nothing in a release-restricted runtime),
 and a static admitted set is read only as the development/test legacy term of
-the single admission term; a remaining reader is a written, reviewed exception
-that fails when stale.
+the single admission term; a remaining reader is a written debt entry that
+fails when stale, and that debt list is shrink-only (its size equals a pinned
+ceiling that may only fall). A gate that resolves its row late (a
+relationship purpose, a guardian-invitation re-check) names, in a
+release-restricted runtime, only the identity rows that the request's own
+compiled route declares (`IDENTITY_ROUTE_ROWS`); a decision for one route
+never names another route's rows, and a purpose-multiplexed route declares
+none and stays refused until the owner rules how a manifest admits one
+purpose of it.
 
 **Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
 profile enables being refused with `RELEASE.OPERATION.DISABLED` or
@@ -19372,7 +19379,9 @@ handler or service check answering differently from its legacy response in
 production mode without the decision, or, with the decision for its own
 route, admitting past a PENDING (or unregistered) row; or a file other than
 the admission helper reading the staging admission list, or a static admitted
-set read outside the legacy term without an unexpired exception.
+set read outside the legacy term without an unexpired exception; the debt
+list growing; or a decision for one identity route naming a requirement row
+that route does not declare.
 
 **Why:** A production-mode rehearsal at c3de3d9e88 (2026-12-17) took the signed
 PUBLICATION profile to ENABLED and the platform administrator invitation still

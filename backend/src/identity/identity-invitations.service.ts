@@ -128,7 +128,7 @@ export class IdentityInvitationsService {
     invitationId: string,
     body: IdentityInvitationReissueDto,
     roles: readonly string[],
-    request?: AdmissionRequest,
+    request: AdmissionRequest | undefined,
   ) {
     return withInvitationDenialAudit(this.prisma, ctx, 'reissue', () =>
       reissueIdentityInvitation(

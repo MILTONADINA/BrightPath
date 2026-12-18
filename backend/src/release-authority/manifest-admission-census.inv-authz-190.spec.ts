@@ -32,8 +32,10 @@ const STATIC_SET_SUBJECT = /(OPERATION|ROWS|REQUIREMENT)/;
 const TERM_CALLS = new Set(['releaseTermAdmits', 'releaseRequestAdmits']);
 
 /**
- * Reviewed static admitted sets that are read outside the single admission
- * term. Each entry: `file::NAME` -> reason. Stale entries fail.
+ * Static admitted sets still read outside the single admission term. These are
+ * UNCONVERTED INV-AUTHZ-190 debt, not reviewed exceptions: the list is
+ * shrink-only (STATIC_SET_DEBT_CEILING) and every entry is marked as debt.
+ * Each entry: `file::NAME` -> reason. Stale entries fail.
  */
 export const STATIC_SET_EXCEPTIONS: Readonly<Record<string, string>> = {
   'activities/activities-operations.ts::ENABLED_ACTIVITY_OPERATIONS':
@@ -73,6 +75,13 @@ export const STATIC_SET_EXCEPTIONS: Readonly<Record<string, string>> = {
   'sync/native-offline-journeys.helper.ts::NATIVE_OFFLINE_ADMITTED_OPERATIONS':
     'UNCONVERTED INV-AUTHZ-190 debt (T2 2026-12-18): native offline intent operation list (offline envelope, not a route gate); needs a design decision.',
 };
+
+/**
+ * Shrink-only ceiling of the debt list above: equal to its size. Converting an
+ * entry removes it and lowers this number in the same change; raising it is a
+ * weakened ratchet (RULES) and needs the CTO's recorded acceptance.
+ */
+export const STATIC_SET_DEBT_CEILING = 18;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -133,7 +142,6 @@ function receiverName(expr: ts.Expression): string | null {
     ts.isPropertyAccessExpression(e) &&
     e.expression.kind === ts.SyntaxKind.ThisKeyword
   )
-    // prettier-ignore
     return e.name.text;
   return null;
 }
@@ -227,7 +235,7 @@ export function staticSetReads(): Map<string, string[]> {
         p.initializer === n &&
         ts.isIdentifier(p.name)
       ) {
-        viaProperty.set(p.name.text, key); // prettier-ignore
+        viaProperty.set(p.name.text, key);
         return;
       }
       if (!insideLegacyTerm(n)) add(key, `${rel}:${line(sf, n)}`);
@@ -240,7 +248,10 @@ export function staticSetReads(): Map<string, string[]> {
         viaProperty.has(n.name.text) &&
         !insideLegacyTerm(n)
       )
-        add(viaProperty.get(n.name.text)!, `${rel}:${line(sf, n)} this.${n.name.text}`); // prettier-ignore
+        add(
+          viaProperty.get(n.name.text)!,
+          `${rel}:${line(sf, n)} this.${n.name.text}`,
+        );
     });
   }
   return out;
@@ -277,6 +288,17 @@ describe('INV-AUTHZ-190 census: one admission term at every level', () => {
         stillRead: true,
       });
     }
+  });
+
+  it('4. the debt list is shrink-only: its size equals the ceiling and every entry is marked debt', () => {
+    const entries = Object.entries(STATIC_SET_EXCEPTIONS);
+    expect(entries.length).toBe(STATIC_SET_DEBT_CEILING);
+    const unmarked = entries
+      .filter(
+        ([, reason]) => !reason.startsWith('UNCONVERTED INV-AUTHZ-190 debt'),
+      )
+      .map(([key]) => key);
+    expect(unmarked).toEqual([]);
   });
 
   it('the census sees the converted sets inside the term (not vacuous)', () => {

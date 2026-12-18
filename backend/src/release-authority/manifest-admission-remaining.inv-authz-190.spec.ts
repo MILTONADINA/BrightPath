@@ -13,6 +13,12 @@
  * C. the decision names this request's own route -> the admission term names
  *    the row, and the register-cell term itself (called through, not
  *    replaced) refuses it: no list vetoes, and the deny-only cell term stays.
+ *    A late-resolved purpose gate names only the rows its own compiled route
+ *    declares (IDENTITY_ROUTE_ROWS); a purpose-multiplexed route declares
+ *    none and is refused with no row named (deny by default).
+ *
+ * Every service case is bound to the compiled route whose handler calls it
+ * (controller class + handler name), never to a typed-in path.
  */
 import { HttpException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -36,6 +42,10 @@ import {
   guardianInvitationAdmitted,
 } from '../identity/identity-guardian-invitation-gate.helper';
 import { RELATIONSHIP_PURPOSES } from '../identity/learner-relationship.rules';
+import {
+  IDENTITY_ROUTE_ROWS,
+  requestNamedRequirements,
+} from '../identity/identity-route-admission.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RELEASE_ADMISSION_SET } from './release-admission-set.provider';
 import { RELEASE_AUTHORITY_ADMISSION } from './release-authority-gate.helper';
@@ -69,35 +79,36 @@ type Outcome = { refused: string | null; named: boolean };
 /** Set by the call-through cell spies: the admission term named the row. */
 let named = false;
 
-function decide(req: Record<string, unknown>, binding: string, d: Decision) {
+function decide<T extends object>(req: T, binding: string, d: Decision): T {
   if (d === 'none') return req;
-  req[RELEASE_AUTHORITY_ADMISSION] = {
-    target_key: 'inv-authz-190-remaining',
-    manifest_digest: null,
-    generation: 1n,
-    operation_id:
-      d === 'own' ? `backend:${binding}` : 'backend:GET /api/v1/health',
-    stream_bound: null,
-  };
-  return req;
+  return Object.assign(req, {
+    [RELEASE_AUTHORITY_ADMISSION]: {
+      target_key: 'inv-authz-190-remaining',
+      manifest_digest: null,
+      generation: 1n,
+      operation_id:
+        d === 'own' ? `backend:${binding}` : 'backend:GET /api/v1/health',
+      stream_bound: null,
+    },
+  });
 }
 
-function requestFor(binding: string, d: Decision): RoleScopedRequest {
-  const [method, path] = binding.split(' ');
-  return decide(
-    {
-      method,
-      route: { path },
-      user: { sub: 'subject-1', tenant_id: 'tenant-1' },
-      authorizedRoles: [],
-      organizationScope: { tenantWide: true, organizationIds: [] },
-      headers: {},
-      body: {},
-      params: {},
-    },
-    binding,
-    d,
-  ) as unknown as RoleScopedRequest;
+/** The principal-bindings route: the decision a routeless entry point is offered. */
+const ROUTELESS_DECISION = 'POST /api/v1/identity/principal-bindings';
+
+function requestFor(binding: string | null, d: Decision): RoleScopedRequest {
+  const [method, path] = (binding ?? 'POST').split(' ');
+  const req: Partial<RoleScopedRequest> = {
+    method,
+    route: path === undefined ? undefined : { path },
+    user: { sub: 'subject-1', tenant_id: 'tenant-1' },
+    authorizedRoles: [],
+    organizationScope: { tenantWide: true, organizationIds: [] },
+    headers: {},
+    body: {},
+    params: {},
+  };
+  return decide(req, binding ?? ROUTELESS_DECISION, d) as RoleScopedRequest;
 }
 
 function code(error: unknown): string {
@@ -148,6 +159,8 @@ const name = (g: unknown) =>
 interface Case {
   id: string;
   run: (d: Decision) => unknown;
+  /** Under its own route's decision the admission term names a row. */
+  namedUnderOwn: boolean;
 }
 
 function routeCases(routes: CompiledRoute[]): Case[] {
@@ -157,16 +170,33 @@ function routeCases(routes: CompiledRoute[]): Case[] {
       if (!CONVERTED_ROUTE_GATES.includes(name(guard))) continue;
       out.push({
         id: `${name(guard)} ${route.binding}`,
-        run: (d) =>
-          construct(guard).canActivate(
-            routeContext(route, decide({ method: route.binding.split(' ')[0], headers: {}, params: {}, body: {} }, route.binding, d)), // prettier-ignore
-          ),
+        namedUnderOwn: true,
+        run: (d) => {
+          const req = {
+            method: route.binding.split(' ')[0],
+            headers: {},
+            params: {},
+            body: {},
+          };
+          return construct(guard).canActivate(
+            routeContext(route, decide(req, route.binding, d)),
+          );
+        },
       });
     }
   return out;
 }
 
-function serviceCases(): Case[] {
+/** A service check and the handler that calls it (null: no route reaches it). */
+type ServiceEntry = [
+  key: string,
+  via: [controller: string, handler: string] | null,
+  run: (q: RoleScopedRequest) => unknown,
+];
+
+const id = '00000000-0000-4000-8000-000000000001';
+
+function serviceEntries(): ServiceEntry[] {
   const account = new IdentityAccountService(
     UNUSED as never,
     EMPTY_RELEASE_ADMISSION,
@@ -177,42 +207,153 @@ function serviceCases(): Case[] {
     EMPTY_RELEASE_ADMISSION,
   );
   const gate = new RelationshipReleaseGate(EMPTY_RELEASE_ADMISSION);
-  const r = (binding: string) => (d: Decision) => requestFor(binding, d);
-  const id = '00000000-0000-4000-8000-000000000001';
-  const cases: Array<[string, string, (q: RoleScopedRequest) => unknown]> = [
-    ['accept', 'POST /api/v1/identity/invitations/accept', (q) => invitationAcceptSession(q, EMPTY_RELEASE_ADMISSION)], // prettier-ignore
-    ['account.bind', 'POST /api/v1/identity/principal-bindings', (q) => account.bind(q, {} as never)], // prettier-ignore
-    ['account.changeContact', 'POST /api/v1/identity/principal-bindings', (q) => account.changeContact(q, {} as never)], // prettier-ignore
-    ['account.authorityTransition', `POST /api/v1/identity/learners/:id/authority-transition`, (q) => account.authorityTransition(q, id, {} as never)], // prettier-ignore
-    ['account.transitionStatus', 'POST /api/v1/identity/accounts/:id/status', (q) => account.transitionStatus(q, id, {} as never)], // prettier-ignore
-    ['account.listContexts', 'GET /api/v1/identity/contexts', (q) => account.listContexts(q, {})], // prettier-ignore
-    ['account.selectContext', 'POST /api/v1/identity/contexts/select', (q) => account.selectContext(q, {} as never)], // prettier-ignore
-    ['contact.start', 'POST /api/v1/identity/contact-changes', (q) => contact.start(q, {} as never)], // prettier-ignore
-    ['contact.current', 'GET /api/v1/identity/contact-changes/current', (q) => contact.current(q)], // prettier-ignore
-    ['contact.proveOld', 'POST /api/v1/identity/contact-changes/:id/prove-old', (q) => contact.proveOld(q, id, {} as never)], // prettier-ignore
-    ['contact.proveNew', 'POST /api/v1/identity/contact-changes/:id/prove-new', (q) => contact.proveNew(q, id, {} as never)], // prettier-ignore
-    ['contact.cancel', 'POST /api/v1/identity/contact-changes/:id/cancel', (q) => contact.cancel(q, id)], // prettier-ignore
-    ['contact.recordOperatorEvidence', 'POST /api/v1/identity/contact-changes/:id/operator-evidence', (q) => contact.recordOperatorEvidence(q, id, {} as never)], // prettier-ignore
-    ['contact.confirmOperatorEvidence', 'POST /api/v1/identity/contact-changes/:id/operator-evidence/confirm', (q) => contact.confirmOperatorEvidence(q, id)], // prettier-ignore
-    ['relationships.any', 'GET /api/v1/learners/:learnerId/relationships', (q) => gate.any(q)], // prettier-ignore
-    ['guardian.issue', 'POST /api/v1/identity/invitations', (q) => authorizeGuardianInvitationIssue(gate, [], q)], // prettier-ignore
-    ['guardian.accept', 'POST /api/v1/identity/invitations/accept', (q) => { if (!guardianInvitationAdmitted(gate, q)) throw identityGate.operationDisabled(); }], // prettier-ignore
-    ['relationships.admittedPurposes', 'GET /api/v1/relationships/me/learners', (q) => { if (gate.admittedPurposes(q).length === 0) throw identityGate.operationDisabled(); }], // prettier-ignore
-    ...RELATIONSHIP_PURPOSES.map((p): [string, string, (q: RoleScopedRequest) => unknown] => [`relationships.purpose:${p}`, 'POST /api/v1/relationships', (q) => gate.purpose(p, q)]), // prettier-ignore
+  const disabledWhen = (refused: boolean) => {
+    if (refused) throw identityGate.operationDisabled();
+  };
+  const purposes = RELATIONSHIP_PURPOSES.map((p): ServiceEntry => [
+    `relationships.purpose:${p}`,
+    ['LearnerRelationshipsController', 'establish'],
+    (q) => gate.purpose(p, q),
+  ]);
+  return [
+    [
+      'accept',
+      ['IdentityInvitationsController', 'accept'],
+      (q) => invitationAcceptSession(q, EMPTY_RELEASE_ADMISSION),
+    ],
+    [
+      'account.bind',
+      ['IdentityAccountController', 'bind'],
+      (q) => account.bind(q, {} as never),
+    ],
+    [
+      'account.changeContact',
+      null,
+      (q) => account.changeContact(q, {} as never),
+    ],
+    [
+      'account.authorityTransition',
+      ['IdentityAccountController', 'authorityTransition'],
+      (q) => account.authorityTransition(q, id, {} as never),
+    ],
+    [
+      'account.transitionStatus',
+      ['IdentityAccountController', 'transitionStatus'],
+      (q) => account.transitionStatus(q, id, {} as never),
+    ],
+    [
+      'account.listContexts',
+      ['IdentityAccountController', 'listContexts'],
+      (q) => account.listContexts(q, {}),
+    ],
+    [
+      'account.selectContext',
+      ['IdentityAccountController', 'selectContext'],
+      (q) => account.selectContext(q, {} as never),
+    ],
+    [
+      'contact.start',
+      ['IdentityContactChangeController', 'start'],
+      (q) => contact.start(q, {} as never),
+    ],
+    [
+      'contact.current',
+      ['IdentityContactChangeController', 'current'],
+      (q) => contact.current(q),
+    ],
+    [
+      'contact.proveOld',
+      ['IdentityContactChangeController', 'proveOld'],
+      (q) => contact.proveOld(q, id, {} as never),
+    ],
+    [
+      'contact.proveNew',
+      ['IdentityContactChangeController', 'proveNew'],
+      (q) => contact.proveNew(q, id, {} as never),
+    ],
+    [
+      'contact.cancel',
+      ['IdentityContactChangeController', 'cancel'],
+      (q) => contact.cancel(q, id),
+    ],
+    [
+      'contact.recordOperatorEvidence',
+      ['IdentityContactChangeOperatorController', 'recordEvidence'],
+      (q) => contact.recordOperatorEvidence(q, id, {} as never),
+    ],
+    [
+      'contact.confirmOperatorEvidence',
+      ['IdentityContactChangeOperatorController', 'confirmEvidence'],
+      (q) => contact.confirmOperatorEvidence(q, id),
+    ],
+    [
+      'relationships.any',
+      ['LearnerRelationshipsController', 'list'],
+      (q) => gate.any(q),
+    ],
+    [
+      'guardian.issue',
+      ['IdentityInvitationsController', 'issue'],
+      (q) => authorizeGuardianInvitationIssue(gate, [], q),
+    ],
+    [
+      'guardian.accept',
+      ['IdentityInvitationsController', 'accept'],
+      (q) => disabledWhen(!guardianInvitationAdmitted(gate, q)),
+    ],
+    [
+      'relationships.admittedPurposes',
+      ['LearnerRelationshipsSelfController', 'myLearners'],
+      (q) => disabledWhen(gate.admittedPurposes(q).length === 0),
+    ],
+    [
+      'relationships.obligations',
+      ['LearnerRelationshipsSelfController', 'myObligations'],
+      (q) => gate.purpose('payer', q),
+    ],
+    ...purposes,
   ];
-  return cases.map(([key, binding, run]) => ({
-    id: `service ${key}`,
-    run: (d: Decision) => run(r(binding)(d)),
-  }));
+}
+
+/** The compiled route binding whose handler is `via` (throws when absent). */
+function bindingOf(routes: CompiledRoute[], via: [string, string]): string {
+  const hit = routes.filter(
+    (r) => r.controller.name === via[0] && r.handler.name === via[1],
+  );
+  if (hit.length !== 1)
+    throw new Error(`no single compiled route for ${via.join('.')}`);
+  return hit[0].binding;
+}
+
+/** Service cases that name no row under their own route's decision. */
+const ROWLESS_UNDER_OWN = new Set([
+  'account.changeContact',
+  'relationships.any',
+  'guardian.issue',
+  'guardian.accept',
+  'relationships.admittedPurposes',
+  ...RELATIONSHIP_PURPOSES.map((p) => `relationships.purpose:${p}`),
+]);
+
+function serviceCases(routes: CompiledRoute[]): Case[] {
+  return serviceEntries().map(([key, via, run]) => {
+    const binding = via === null ? null : bindingOf(routes, via);
+    return {
+      id: `service ${key}`,
+      run: (d: Decision) => run(requestFor(binding, d)),
+      namedUnderOwn: !ROWLESS_UNDER_OWN.has(key),
+    };
+  });
 }
 
 describe('INV-AUTHZ-190 remaining admission checks: production reachability unchanged', () => {
   const saved = process.env;
   let cases: Case[];
+  let routes: CompiledRoute[];
 
   beforeAll(() => {
-    const routes = compiledRoutesOf(loadAppModule({ fullSurface: true }));
-    cases = [...routeCases(routes), ...serviceCases()];
+    routes = compiledRoutesOf(loadAppModule({ fullSurface: true }));
+    cases = [...routeCases(routes), ...serviceCases(routes)];
   });
 
   beforeEach(() => {
@@ -274,8 +415,47 @@ describe('INV-AUTHZ-190 remaining admission checks: production reachability unch
     const gates = new Set(cases.map((c) => c.id.split(' ')[0]));
     for (const gate of CONVERTED_ROUTE_GATES) expect(gates).toContain(gate);
     expect(cases.filter((c) => c.id.startsWith('service ')).length).toBe(
-      18 + RELATIONSHIP_PURPOSES.length,
+      19 + RELATIONSHIP_PURPOSES.length,
     );
+  });
+
+  it('binds every routed service case to a compiled route; changeContact alone has none', () => {
+    const routeless = serviceEntries().filter(([, via]) => via === null);
+    expect(routeless.map(([key]) => key)).toEqual(['account.changeContact']);
+    for (const [, via] of serviceEntries())
+      if (via !== null)
+        expect(bindingOf(routes, via)).toMatch(/^[A-Z]+ \/api\/v1\//);
+    expect(routes.some((r) => r.handler.name === 'changeContact')).toBe(false);
+  });
+
+  it('a decision names only the rows its own route declares, never every identity row', () => {
+    const bindings = new Set(routes.map((r) => `backend:${r.binding}`));
+    for (const key of Object.keys(IDENTITY_ROUTE_ROWS))
+      expect(bindings).toContain(key);
+    const namedFor = (binding: string) =>
+      [
+        ...requestNamedRequirements(
+          EMPTY_RELEASE_ADMISSION,
+          requestFor(binding, 'own'),
+        ),
+      ].sort();
+    const identityBindings = routes
+      .map((r) => r.binding)
+      .filter((b) =>
+        /\/(identity|relationships|learners\/:learnerId\/relationships)/.test(
+          b,
+        ),
+      );
+    expect(identityBindings.length).toBeGreaterThan(10);
+    for (const binding of identityBindings)
+      expect(namedFor(binding)).toEqual(
+        [...(IDENTITY_ROUTE_ROWS[`backend:${binding}`] ?? [])].sort(),
+      );
+    expect(namedFor('GET /api/v1/relationships/me/obligations')).toEqual([
+      'BP-PAYER-LINK-001',
+    ]);
+    expect(namedFor('POST /api/v1/relationships')).toEqual([]);
+    expect(namedFor('POST /api/v1/identity/invitations')).toEqual([]);
   });
 
   it('A/B. no decision, or a decision for another route: refused exactly as before, row never named', async () => {
@@ -290,18 +470,24 @@ describe('INV-AUTHZ-190 remaining admission checks: production reachability unch
           now.named ||
           now.refused === 'REACHED_DEPENDENCY'
         )
-          diffs.push(`${c.id} [${d}] before=${JSON.stringify(was)} after=${JSON.stringify(now)}`); // prettier-ignore
+          diffs.push(
+            `${c.id} [${d}] before=${JSON.stringify(was)} after=${JSON.stringify(now)}`,
+          );
       }
     }
     expect(diffs).toEqual([]);
   });
 
-  it('C. a decision for the own route names the row; the deny-only register-cell term still refuses', async () => {
+  it('C. a decision for the own route names the row (only a row that route declares); the deny-only register-cell term still refuses', async () => {
     const diffs: string[] = [];
     for (const c of cases) {
       const now = await outcome(() => c.run('own'));
-      if (!now.named || now.refused === null || now.refused === 'REACHED_DEPENDENCY')
-        diffs.push(`${c.id} ${JSON.stringify(now)}`); // prettier-ignore
+      if (
+        now.named !== c.namedUnderOwn ||
+        now.refused === null ||
+        now.refused === 'REACHED_DEPENDENCY'
+      )
+        diffs.push(`${c.id} ${JSON.stringify(now)}`);
     }
     expect(diffs).toEqual([]);
   });

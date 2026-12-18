@@ -94,7 +94,7 @@ describe('UpcomingEventsCard', () => {
     try {
       vi.setSystemTime(new Date(2030, 2, 9, 18, 0, 0));
       h.state = {
-        data: [event({}), event({ id: 'e3', title: 'Sports day', event_type: 'event', start_date: '2030-03-11' })],
+        data: [event({}), event({ id: 'e3', title: 'Sports day', event_type: 'sports', start_date: '2030-03-11' })],
         isLoading: false,
         error: null,
       };

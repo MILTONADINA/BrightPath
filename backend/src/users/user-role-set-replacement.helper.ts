@@ -86,7 +86,11 @@ async function replaceInsideTransaction(
     // could lose the role that permits the change, or the target could keep a
     // privileged role the replacement was meant to revoke. Truncation is the
     // security bug, not the protection.
-    where: { user_id: userId, tenant_id: tenantId, ...writeScope },
+    where: {
+      user_id: userId,
+      tenant_id: tenantId,
+      organization_id: writeOrganizationId,
+    },
     select: { role: true },
   });
   const current = new Set(

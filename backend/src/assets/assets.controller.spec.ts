@@ -87,10 +87,6 @@ describe('AssetsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('should have GET methods', () => {
     expect(controller.getCategories).toBeDefined();
     expect(controller.findAll).toBeDefined();

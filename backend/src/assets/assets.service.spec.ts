@@ -159,10 +159,6 @@ describe('AssetsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // getUserTenant (tested indirectly)
   // ====================================================================

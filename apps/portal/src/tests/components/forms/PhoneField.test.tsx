@@ -55,4 +55,9 @@ describe('PhoneField', () => {
     expect(input).toHaveAttribute('aria-invalid', 'false');
     expect(input).toHaveAccessibleDescription('Mobile only');
   });
+
+  it('exposes required to assistive technology, not only as a visual asterisk', () => {
+    render(<PhoneField id="phone" label="Phone" required />);
+    expect(screen.getByLabelText(/Phone/)).toHaveAttribute('aria-required', 'true');
+  });
 });

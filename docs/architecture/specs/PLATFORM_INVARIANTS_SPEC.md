@@ -19153,6 +19153,34 @@ and no HTML parser is a backend dependency for a parser-differential test.
 properties; reassembly anchors, including one that needs four removals) and the
 fixed battery `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts`.
 
+### INV-VERIFY-183 — Every school-scoped business operation in the release catalogue MUST be in the derived G3.3 scope census
+
+**Applies to:** every `BUSINESS_HTTP` entry of `RELEASE_CATALOGUE_ENTRIES` whose
+`scope_kind` is `TENANT_SCHOOL_RESOURCE` or `TENANT_SCHOOL` (preflight row G3.3).
+Publication, control-plane, tenant-wide and non-business classes are proven by
+their own suites; resource predicates inside services are proven by G6.3.
+
+**Normative:** The census MUST select these entries from the catalogue at run
+time, never from a hand list, and resolve each to exactly one compiled handler
+in the real AppModule. Each MUST authenticate the session, MUST NOT be public or
+a release probe, and MUST be decided by a pinned current-grant guard. Each one
+decided by `SchoolCapabilityGuard` MUST admit a live grant at school A1 with
+scope exactly [A1] and refuse no grant, a role lacking the capability, a named
+sibling school, a same-id grant in another tenant, a supplied foreign tenant, an
+impersonated subject, and the next request after a committed revocation or
+expiry. A new school-scoped entry joins the census without an edit to it.
+
+**Falsified by:** a school-scoped business entry outside the census; such an
+entry whose handler loses its capability guard while gates pass; or a pinned
+count that no longer matches the derived partition.
+
+**Why:** on 2026-12-17 the census selected `TENANT_SCHOOL_RESOURCE` only, so the
+two `TENANT_SCHOOL` business routes added since (`academic.year.create`,
+`learner.onboard.create`) had no catalogue-derived scope, sibling-school or
+revocation proof, and dropping one's `SchoolCapabilityGuard` failed nothing here.
+
+**Enforced by:** `backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts`.
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

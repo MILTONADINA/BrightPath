@@ -4,8 +4,9 @@
  * authorization"; docs/release/V1_PREFLIGHT_GAPS.md: "a census spec over
  * RELEASE_CATALOGUE_ENTRIES asserting the scope predicates per handler").
  *
- * Derived, not hand-picked: every BUSINESS_HTTP catalogue entry of scope
- * TENANT_SCHOOL_RESOURCE is resolved to its one compiled handler in the real
+ * Derived, not hand-picked (INV-VERIFY-183): every BUSINESS_HTTP catalogue
+ * entry of scope TENANT_SCHOOL_RESOURCE or TENANT_SCHOOL is resolved to its one
+ * compiled handler in the real
  * AppModule graph, and its own decorator metadata is read with the real Nest
  * Reflector. Per handler:
  *  - it authenticates the session (SupabaseGuard) and is neither @Public nor a
@@ -97,12 +98,18 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 30,
+  SchoolCapabilityGuard: 32,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
-const CATALOGUED_TENANT_ROUTES = 106;
+// TENANT_SCHOOL business routes (academic.year.create, learner.onboard.create;
+// preflight-A 2026-12-17) are school-scoped too and join the same census.
+const CATALOGUED_TENANT_ROUTES = 108;
+const SCHOOL_SCOPED_KINDS: readonly string[] = [
+  'TENANT_SCHOOL_RESOURCE',
+  'TENANT_SCHOOL',
+];
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -287,7 +294,7 @@ beforeAll(() => {
   routes = RELEASE_CATALOGUE_ENTRIES.filter(
     (e) =>
       e.operation_class === 'BUSINESS_HTTP' &&
-      e.scope_kind === 'TENANT_SCHOOL_RESOURCE',
+      SCHOOL_SCOPED_KINDS.includes(e.scope_kind),
   ).map((e) => {
     const hits = compiled.filter((r) => r.binding === e.binding);
     if (hits.length !== 1)

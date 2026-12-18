@@ -143,9 +143,20 @@ class DriverTests(unittest.TestCase):
                     self.assertIn("BP_STAGING_ORIGIN is not set", error.getvalue())
 
     def test_shell_runners_refuse_to_start_without_staging_origin(self):
-        environment = {k: v for k, v in os.environ.items() if k != "BP_STAGING_ORIGIN"}
         for script in ("adr012_ios_sim_tier.sh", "adr012_device_tier.sh"):
             with self.subTest(script=script), tempfile.TemporaryDirectory() as directory:
+                # Stubs first on PATH: if the refusal were missing, the runner
+                # must not reach a real flutter, simulator or device.
+                stubs = Path(directory) / "bin"
+                stubs.mkdir()
+                for name in ("flutter", "xcrun", "adb", "python3"):
+                    stub = stubs / name
+                    stub.write_text("#!/bin/sh\nexit 1\n")
+                    stub.chmod(0o700)
+                environment = {
+                    k: v for k, v in os.environ.items() if k != "BP_STAGING_ORIGIN"
+                }
+                environment["PATH"] = str(stubs) + os.pathsep + os.environ["PATH"]
                 evidence = Path(directory) / "ev"
                 result = subprocess.run(
                     ["bash", str(Path(__file__).parent / script), "fixture-device", str(evidence), "all"],

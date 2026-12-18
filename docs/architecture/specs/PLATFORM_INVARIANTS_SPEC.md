@@ -19126,6 +19126,40 @@ agents the pattern CLAUDE.md rule 3 forbids.
 docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
 disposable docs tree prove refusal and the documented exclusions).
 
+### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer, 408 or 5xx as an unknown outcome retried under the same intent
+
+**Applies to:** every enabled first-school portal screen that sends an
+effectful write under an intent id or `Idempotency-Key` (attendance, grade
+entry and review, learner onboarding, manual settlement, payments,
+corrections, fee policy, allocation; preflight row G5.2), and the client
+classifier each screen uses to turn an HTTP failure into a screen state.
+
+**Normative:** The screen MUST NOT show a saved, created or recorded state
+before the server's 2xx for that write. When no response arrives, or the
+response is 408 or any 5xx, the screen MUST show that the outcome is unknown
+(it may have been saved), MUST NOT show a definitive refusal, and a retry MUST
+reuse the same intent id and `Idempotency-Key`. Only a definitive 4xx answer
+or changed details may rotate the intent. A tab loss or remount while a save
+is pending MUST NOT come back as saved.
+
+**Falsified by:** a screen that shows saved while its write is pending; a 5xx
+or 408 after a save shown as "Something went wrong" or another refusal; a
+retry after such an answer sent under a new intent id; or a remounted screen
+that shows the earlier save as done.
+
+**Why:** the learner onboarding screen (`useLearnerOnboard.ts`) treated only a
+missing response as unknown. A 502, 503 or 504 after the save was shown as a
+refusal and rotated the intent, although the learner record may already have
+been created, while the attendance, grade and finance clients already treated
+any 5xx as unknown. No clause stated the rule, so each screen chose its own
+classifier.
+
+**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
+suites and `apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
+run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
+proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
+learner onboarding.
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

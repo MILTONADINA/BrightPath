@@ -1,3 +1,4 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -95,6 +96,21 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
 }
 
 describe('BPB-LMS-OFFLINE-EXPERIENCE rows FR-001, FR-011 and US-69.1 (leases)', () => {
+  it('INV-TENANCY-001: renewal never supersedes another tenant lease with the same id', async () => {
+    const foreign = leaseRow({ tenant_id: 'tenant-b' });
+    const h = harness({ lease: foreign });
+    const store = scopedRowStore('lms_offline_leases', [foreign]);
+    h.tx.lms_offline_leases.update.mockImplementation(store.update);
+    await expect(
+      h.service.renew(actor, LEASE, {
+        intent_id: INTENT,
+        device_id: 'device-1',
+      }),
+    ).rejects.toMatchObject({ code: 'P2025' });
+    expect(store.rows[0].superseded_at).toBeNull();
+    expect(h.tx.lms_offline_leases.create).not.toHaveBeenCalled();
+  });
+
   it('FR-001: renewal supersedes the active lease and runs at most the profile maximum from server now', async () => {
     const h = harness();
     // renew looks up the intent first (null), then the lease.
@@ -111,7 +127,7 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE rows FR-001, FR-011 and US-69.1 (leases)', 
       before + 3600_000,
     );
     expect(h.tx.lms_offline_leases.update).toHaveBeenCalledWith({
-      where: { id: LEASE },
+      where: { id: LEASE, tenant_id: TENANT },
       data: { superseded_at: expect.any(Date) },
     });
     expect(h.tx.lms_offline_leases.findFirst).toHaveBeenNthCalledWith(2, {

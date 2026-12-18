@@ -1,3 +1,4 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -81,7 +82,7 @@ describe('TvetUnitInstructorService', () => {
 
     expect(prisma.tvet_unit_instructor_assignments.update).toHaveBeenCalledWith(
       {
-        where: { id: 'a1' },
+        where: { id: 'a1', tenant_id: 't1' },
         data: expect.objectContaining({ is_active: true }),
       },
     );
@@ -110,6 +111,37 @@ describe('TvetUnitInstructorService', () => {
       prisma.tvet_unit_instructor_assignments.update,
     ).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['reactivates', false],
+    ['returns', true],
+  ])(
+    'never %s another tenant assignment with the same id (INV-TENANCY-001)',
+    async (_verb, isActive) => {
+      const store = scopedRowStore('tvet_unit_instructor_assignments', [
+        { id: 'a1', tenant_id: 't2', is_active: isActive },
+      ]);
+      prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        is_active: isActive,
+      });
+      prisma.tvet_unit_instructor_assignments.update.mockImplementation(
+        store.update,
+      );
+      prisma.tvet_unit_instructor_assignments.findUniqueOrThrow.mockImplementation(
+        store.findUniqueOrThrow,
+      );
+
+      await expect(service.assign(dto, 'u1')).rejects.toMatchObject({
+        code: 'P2025',
+      });
+      expect(store.rows[0]).toEqual({
+        id: 'a1',
+        tenant_id: 't2',
+        is_active: isActive,
+      });
+    },
+  );
 
   it('maps a P2002 race on create to the existing row (owner-gated index)', async () => {
     // The findFirst inside the transaction sees no row, but a concurrent assign

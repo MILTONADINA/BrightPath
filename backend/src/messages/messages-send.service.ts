@@ -115,7 +115,7 @@ export class MessagesSendService {
         // BP-FILE-ATTACH-001: one object links to this one message, or nothing commits.
         await linkMessageAttachment(tx, link, msg.id);
         await tx.conversations.update({
-          where: { id: dto.conversationId },
+          where: { id: dto.conversationId, tenant_id: tenantId },
           data: { last_message_at: new Date(), updated_at: new Date() },
         });
 

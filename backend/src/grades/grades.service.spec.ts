@@ -1,3 +1,4 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
@@ -860,7 +861,7 @@ describe('GradesService', () => {
       );
       expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'tomb-1' },
+          where: { id: 'tomb-1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({
             deleted_at: null,
             verified_at: null,
@@ -868,6 +869,24 @@ describe('GradesService', () => {
           }),
         }),
       );
+    });
+    it('never restores another tenant tombstone with the same id (INV-TENANCY-001)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'tomb-1' });
+      const store = scopedRowStore('grades', [
+        { id: 'tomb-1', tenant_id: 'tenant-2', deleted_at: new Date(0) },
+      ]);
+      mockPrismaService.grades.update.mockImplementation(store.update);
+
+      await expect(service.create(createDto, 'user-1')).rejects.toMatchObject({
+        code: 'P2025',
+      });
+      expect(store.rows[0]).toMatchObject({
+        tenant_id: 'tenant-2',
+        deleted_at: new Date(0),
+      });
     });
   });
 

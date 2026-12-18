@@ -91,7 +91,7 @@ export class LmsOfflineLeaseService {
       const expiresAt = renewedLeaseExpiry(now, this.profile);
       if (!expiresAt) throw preloadRefused('expiry_out_of_policy');
       await tx.lms_offline_leases.update({
-        where: { id: lease.id },
+        where: { id: lease.id, tenant_id: actor.tenantId },
         data: { superseded_at: now },
       });
       const next = await tx.lms_offline_leases.create({

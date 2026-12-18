@@ -1,5 +1,7 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  ConflictException,
   ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
@@ -326,10 +328,39 @@ describe('FinanceGatewaySettingsService', () => {
       expect.objectContaining({
         where: {
           id: 's-9',
+          tenant_id: 'tenant-1',
           updated_at: new Date('2026-08-17T00:00:00Z'),
         },
       }),
     );
+  });
+
+  it('upsert never overwrites another tenant row with the same id (INV-TENANCY-001)', async () => {
+    const version = new Date('2026-08-17T00:00:00Z');
+    const store = scopedRowStore('payment_gateway_settings', [
+      {
+        id: 's-9',
+        tenant_id: 'tenant-2',
+        updated_at: version,
+        is_active: true,
+      },
+    ]);
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-9',
+      updated_at: version,
+    });
+    prisma.payment_gateway_settings.updateMany.mockImplementationOnce(
+      store.updateMany,
+    );
+    await expect(
+      service.upsert(U, 'stripe', { secret_key: 'sk', is_enabled: false }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(store.rows[0]).toEqual({
+      id: 's-9',
+      tenant_id: 'tenant-2',
+      updated_at: version,
+      is_active: true,
+    });
   });
 
   it('upsert PRESERVES stored secrets when omitted (toggle-enable does not wipe)', async () => {
@@ -377,7 +408,7 @@ describe('FinanceGatewaySettingsService', () => {
 
     expect(prisma.payment_gateway_settings.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 's-sandbox', updated_at: version },
+        where: { id: 's-sandbox', tenant_id: 'tenant-1', updated_at: version },
         data: expect.objectContaining({ is_active: false, test_mode: true }),
       }),
     );

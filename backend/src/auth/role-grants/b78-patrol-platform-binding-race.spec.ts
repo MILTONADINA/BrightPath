@@ -37,7 +37,9 @@ function bindAfterInitialCheck(db: GrantStoreFake) {
   if (!read) throw new Error('grant-store profile reader missing');
   db.profiles.findUnique.mockImplementation(async (args) => {
     const result = await read(args);
-    if (args.where?.id === TARGET && args.select?.tenant_id === true) {
+    // The eligibility read (issuance and bootstrap) selects `status`; the
+    // mirror's tenant-less re-read selects only `email`.
+    if (args.where?.id === TARGET && args.select?.status === true) {
       row.tenant_id = TENANT_A;
     }
     return result;

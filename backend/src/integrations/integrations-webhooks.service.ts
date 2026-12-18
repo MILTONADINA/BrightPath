@@ -103,7 +103,7 @@ export class IntegrationsWebhooksService {
         },
       });
       const updated = await tx.webhook_subscriptions.update({
-        where: { id: sub.id },
+        where: { id: sub.id, tenant_id: tenantId },
         data: { current_key_id: key.id },
       });
       await auditWebhook(tx, {

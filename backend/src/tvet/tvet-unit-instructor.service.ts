@@ -110,12 +110,12 @@ export class TvetUnitInstructorService {
         if (existing) {
           if (!existing.is_active) {
             return tx.tvet_unit_instructor_assignments.update({
-              where: { id: existing.id },
+              where: { id: existing.id, tenant_id: tenantId },
               data: { is_active: true, updated_at: new Date() },
             });
           }
           return tx.tvet_unit_instructor_assignments.findUniqueOrThrow({
-            where: { id: existing.id },
+            where: { id: existing.id, tenant_id: tenantId },
           });
         }
 

@@ -84,7 +84,7 @@ export class GradesUpsertService {
           );
         }
         const grade = await tx.grades.update({
-          where: { id: tombstone.id },
+          where: { id: tombstone.id, tenant_id: data.tenant_id },
           data: {
             ...lockedData,
             deleted_at: null,

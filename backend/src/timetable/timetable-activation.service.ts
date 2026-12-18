@@ -61,7 +61,7 @@ export class TimetableActivationService {
       rest.effective_to = new Date(rest.effective_to);
     }
     const updated = await this.prisma.timetables.update({
-      where: { id },
+      where: { id, tenant_id: tenantId, organization_id: organizationId },
       data: {
         ...rest,
         ...(is_active === false ? { is_active: false } : {}),

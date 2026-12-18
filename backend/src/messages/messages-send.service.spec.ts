@@ -1,3 +1,4 @@
+import { scopedRowStore } from '../common/testing/scoped-row-store.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { MessagesSendService } from './messages-send.service';
@@ -274,6 +275,29 @@ describe('MessagesSendService', () => {
         senderId,
         tenantId,
       );
+    });
+
+    it('INV-TENANCY-001: never bumps another tenant conversation with the same id', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
+      const store = scopedRowStore('conversations', [
+        { id: 'conv-1', tenant_id: 'tenant-foreign', last_message_at: null },
+      ]);
+      mockPrismaService.conversations.update.mockImplementation(store.update);
+
+      await expect(
+        service.sendMessage(dto as any, senderId, tenantId),
+      ).rejects.toMatchObject({ code: 'P2025' });
+      expect(mockPrismaService.conversations.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'conv-1', tenant_id: tenantId },
+        }),
+      );
+      expect(store.rows[0].last_message_at).toBeNull();
     });
 
     it('FR-001 US-09.1: a group send still stores and notifies, but records and honours a per-recipient block suppression', async () => {

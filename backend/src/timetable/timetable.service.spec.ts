@@ -609,7 +609,7 @@ describe('TimetableService', () => {
 
       expect(result.name).toBe('Term 1 Updated');
       expect(mockPrismaService.timetables.update).toHaveBeenCalledWith({
-        where: { id: 'tt-1' },
+        where: { id: 'tt-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           name: 'Term 1 Updated',
           updated_at: expect.any(Date),
@@ -718,7 +718,7 @@ describe('TimetableService', () => {
 
       expect(mockPrismaService.timetables.updateMany).not.toHaveBeenCalled();
       expect(mockPrismaService.timetables.update).toHaveBeenCalledWith({
-        where: { id: 'tt-1' },
+        where: { id: 'tt-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           is_active: false,
           updated_at: expect.any(Date),

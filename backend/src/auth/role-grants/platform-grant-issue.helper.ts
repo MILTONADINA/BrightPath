@@ -136,18 +136,15 @@ export async function issuePlatformGrant(
     if (prior) return prior;
     if (!(await lockPlatformProfile(raw, dto.principal_id)))
       refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+    // INV-AUTHZ-174: a PLATFORM grant goes only to a tenant-less profile. The
+    // read itself carries `tenant_id: null` (INV-TENANCY-001), so a
+    // tenant-bound account (a school user) is never read and is refused like an
+    // unknown one: a tenant session can never hold platform grantor authority.
     const target = await tx.profiles.findUnique({
-      where: { id: dto.principal_id },
-      select: { id: true, status: true, archived_at: true, tenant_id: true },
+      where: { id: dto.principal_id, tenant_id: null },
+      select: { id: true, status: true, archived_at: true },
     });
-    // INV-AUTHZ-174: a PLATFORM grant goes only to a tenant-less profile. A
-    // tenant-bound account (a school user) is refused like an unknown one, so a
-    // tenant session can never hold platform grantor authority.
-    if (
-      !target ||
-      target.tenant_id !== null ||
-      !isLiveOperatorProfile(target)
-    ) {
+    if (!target || !isLiveOperatorProfile(target)) {
       refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     }
     const held = await livePlatformRoleGrantRead(tx, {

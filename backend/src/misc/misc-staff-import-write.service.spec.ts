@@ -720,7 +720,7 @@ describe('MiscStaffImportWriteService', () => {
         select: { id: true },
       });
       expect(prisma.class_sections.update).toHaveBeenCalledWith({
-        where: { id: 'sec9' },
+        where: { id: 'sec9', tenant_id: 't1' },
         data: { class_teacher_id: 'staff9' },
       });
     });

@@ -53,7 +53,7 @@ export async function assignExactClassTeacher(
   });
   if (!section) return null;
   await prisma.class_sections.update({
-    where: { id: section.id },
+    where: { id: section.id, tenant_id: tenantId },
     data: { class_teacher_id: teacher.id },
   });
   return { id: section.id };

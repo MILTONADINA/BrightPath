@@ -24,9 +24,14 @@ const fixedLines = new Set([
   'PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified',
 ]);
 const codeField = code => (code.length <= 64 && errorCode.test(code) ? code : 'withheld');
+// Step-14 smoke evidence as the driver re-prints it: step name plus PASS status, REFUSED status and code
+// (code withheld unless an error-code shape), GAP reason slug, or the closing verdict.
+const step14 = /^STEP14 (?:([a-z0-9-]{1,40}) (?:(PASS status=\d{3})|REFUSED (status=\d{1,3}) code=(\S+)|(GAP [a-z0-9-]{1,80}))|verdict (PASS scope=[a-z0-9-]{1,80} gaps=\d{1,3}|FAIL at=[a-z0-9-]{1,40}))$/;
 function evidenceShape(line) {
   const m = served.exec(line);
   if (m) return `PRACTICE_HTTP method=${m[1]} path=${m[2]} status=${m[3]} code=${codeField(m[4])}`;
+  const s = step14.exec(line);
+  if (s) return s[6] ? `STEP14 verdict ${s[6]}` : `STEP14 ${s[1]} ${s[2] ?? s[5] ?? `REFUSED ${s[3]} code=${codeField(s[4])}`}`;
   return fixedLines.has(line) ? line : null;
 }
 export function evidenceLines(stdout, values) {

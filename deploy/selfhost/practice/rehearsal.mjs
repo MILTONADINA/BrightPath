@@ -5,6 +5,7 @@ import { request as httpsRequest } from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
 import { practiceFromZero } from './from-zero.mjs';
+import { step14Evidence } from './first-school-smoke.mjs';
 
 const project = 'bp-job-p-c4f1';
 const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';
@@ -37,15 +38,26 @@ export function practiceHeaders(origin, cookie, extra = {}) {
     ...(cookie ? { Cookie: cookie } : {}), ...extra };
 }
 
-/** Credentials stay in memory and are supplied only on the smoke CLI's stdin. */
-export function runFirstSchoolSmoke({ origin, schemaVariantId, provisioned, session, env, spawn = spawnSync }) {
-  if (!origin || !schemaVariantId || provisioned?.organization_ids?.length !== 1 ||
+/** Step 14. Credentials stay in memory and are supplied only on the smoke CLI's
+ * stdin. Its public inputs are the provisioning result's own tenant and leaf
+ * school (an independently admitted schema variant only when one was observed).
+ * The child trusts exactly the stack's own CA (never TLS-off) and inherits no
+ * operator input. Its STEP14 evidence lines are kept; it passes only on exit 0
+ * with the PASS verdict line. */
+export function runFirstSchoolSmoke({ origin, caFile, schemaVariantId, provisioned, session, env, spawn = spawnSync, out = console.log }) {
+  if (!origin || typeof caFile !== 'string' || !caFile || !provisioned?.tenant_id || provisioned?.organization_ids?.length !== 1 ||
       !session?.email || !session?.password) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
   const smokePath = new URL('./first-school-smoke.mjs', import.meta.url);
-  const result = spawn(process.execPath, [smokePath.pathname, origin, provisioned.organization_ids[0], schemaVariantId], {
-    input: JSON.stringify({ email: session.email, password: session.password }), env, encoding: 'utf8', timeout: 120000,
+  const argv = [smokePath.pathname, origin, '--tenant', provisioned.tenant_id, '--school', provisioned.organization_ids[0],
+    ...(schemaVariantId ? ['--schema-variant', schemaVariantId] : [])];
+  const smokeEnv = { ...Object.fromEntries(['PATH', 'HOME'].filter(n => env?.[n]).map(n => [n, env[n]])), NODE_EXTRA_CA_CERTS: caFile };
+  const result = spawn(process.execPath, argv, {
+    input: JSON.stringify({ email: session.email, password: session.password }), env: smokeEnv, encoding: 'utf8', timeout: 240000,
   });
-  if (result.status !== 0) throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
+  const evidence = step14Evidence(result.stdout, [session.email, session.password]);
+  for (const line of evidence) out(line);
+  if (result.status !== 0 || !evidence.some(line => line.startsWith('STEP14 verdict PASS ')))
+    throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
 }
 
 export async function main(run, action, env = process.env) {
@@ -159,7 +171,7 @@ process.stdout.write(JSON.stringify(out));});`;
         return { ...result, email, password };
       },
       smoke: existsSync(smokePath) ? async ({ provisioned, session }) => runFirstSchoolSmoke({
-        origin: origin.origin, schemaVariantId: env.BP_PRACTICE_SCHEMA_VARIANT_ID,
+        origin: origin.origin, caFile: join(run, 'certs/leaf.crt'), schemaVariantId: env.BP_PRACTICE_SCHEMA_VARIANT_ID,
         provisioned, session, env,
       }) : undefined,
     });

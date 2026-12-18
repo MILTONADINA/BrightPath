@@ -84,33 +84,63 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
 const safe = (text, f) => !f.sensitive.some(value => value && text.includes(value));
 const run = f => custodianRun(['preflight'], f.transport, { PATH: '/usr/bin', BP_PRACTICE_OPERATOR_EXTRA: 'test-token-1', CLOUD_SECRET: 'test-key-1' });
 
-test('public observed schema variant survives custodian rehearsal smoke handoff without credential inheritance', async () => {
+test('smoke handoff: provisioned tenant/leaf, optional observed variant, stack CA, no credential inheritance (D2-D4)', async () => {
   const f = fixture();
   const inner = f.transport.spawn;
-  const smokeCalls = [];
+  const smokeCalls = [], forwarded = [];
+  const tenant = '00000000-0000-4000-8000-000000000001', school = '00000000-0000-4000-8000-000000000004';
   f.transport.spawn = async (cmd, argv, options) => {
     if (cmd === 'docker') return inner(cmd, argv, options);
     assert.equal(options.env.BP_PRACTICE_SCHEMA_VARIANT_ID, 'variant-1');
     assert.equal(options.env.CLOUD_SECRET, undefined);
     assert.equal(options.env.BP_PRACTICE_OPERATOR_EXTRA, undefined);
-    runFirstSchoolSmoke({ origin: 'https://practice.example',
+    const printed = [];
+    runFirstSchoolSmoke({ origin: 'https://practice.example', caFile: '/run/certs/leaf.crt',
       schemaVariantId: options.env.BP_PRACTICE_SCHEMA_VARIANT_ID,
-      provisioned: { organization_ids: ['school-1'] },
+      provisioned: { tenant_id: tenant, organization_ids: [school] },
       session: { email: 'administrator@example.test', password: 'test-password-1' }, env: options.env,
-      spawn: (...args) => { smokeCalls.push(args); return { status: 0 }; },
+      spawn: (...args) => { smokeCalls.push(args); return { status: 0, stdout: [
+        'STEP14 login PASS status=200', 'noise test-password-1',
+        'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8'].join('\n') }; },
+      out: line => printed.push(line),
     });
-    return { status: 0 };
+    forwarded.push(...printed);
+    // As rehearsal.mjs prints them on its stdout, so the custodian sees them.
+    return { status: 0, stdout: printed.join('\n') };
   };
   assert.equal(await custodianRun(['provision-onboard'], f.transport, {
     PATH: '/usr/bin', BP_PRACTICE_SCHEMA_VARIANT_ID: 'variant-1',
     CLOUD_SECRET: 'test-key-1', BP_PRACTICE_OPERATOR_EXTRA: 'test-token-1',
   }), 0);
   assert.equal(smokeCalls.length, 1);
-  assert.deepEqual(smokeCalls[0][1].slice(1), ['https://practice.example', 'school-1', 'variant-1']);
+  assert.deepEqual(smokeCalls[0][1].slice(1), ['https://practice.example', '--tenant', tenant, '--school', school,
+    '--schema-variant', 'variant-1']);
   assert.deepEqual(JSON.parse(smokeCalls[0][2].input), {
     email: 'administrator@example.test', password: 'test-password-1',
   });
+  // The smoke child gets only PATH/HOME and the stack's own CA: no operator input, no TLS-off switch.
+  assert.deepEqual(smokeCalls[0][2].env, { PATH: '/usr/bin', NODE_EXTRA_CA_CERTS: '/run/certs/leaf.crt' });
   assert.ok(!JSON.stringify(smokeCalls[0][1]).includes('test-password-1'));
+  // STEP14 evidence reaches the custodian ledger; nothing else from the smoke does.
+  assert.deepEqual(forwarded, ['STEP14 login PASS status=200',
+    'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8']);
+  assert.deepEqual(f.outputs.filter(line => line.startsWith('STEP14')), forwarded);
+});
+
+test('smoke handoff refuses without the CA or provisioning result, and a FAIL or verdict-less exit 0 is refused (D2-D4)', () => {
+  const base = { origin: 'https://practice.example', caFile: '/run/certs/leaf.crt', env: { PATH: '/usr/bin' },
+    provisioned: { tenant_id: 't', organization_ids: ['s'] }, session: { email: 'a@example.test', password: 'test-password-2' }, out: () => {} };
+  const never = () => assert.fail('no spawn before inputs are complete');
+  for (const missing of [{ caFile: undefined }, { caFile: '' }, { provisioned: { organization_ids: ['s'] } },
+    { provisioned: { tenant_id: 't', organization_ids: [] } }, { session: { email: 'a@example.test' } }])
+    assert.throws(() => runFirstSchoolSmoke({ ...base, ...missing, spawn: never }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
+  // No variant observed: none is supplied or invented.
+  let argv;
+  runFirstSchoolSmoke({ ...base, spawn: (_, a) => { argv = a; return { status: 0, stdout: 'STEP14 verdict PASS scope=x gaps=9' }; } });
+  assert.deepEqual(argv.slice(1), ['https://practice.example', '--tenant', 't', '--school', 's']);
+  for (const result of [{ status: 1, stdout: 'STEP14 verdict FAIL at=login' }, { status: 0, stdout: '' },
+    { status: 2, stdout: 'STEP14 verdict PASS scope=x gaps=1' }, { status: null, stdout: '' }])
+    assert.throws(() => runFirstSchoolSmoke({ ...base, spawn: () => result }), /FIRST_SCHOOL_SMOKE_REFUSED/);
 });
 
 test('INV-SEC-266 argv excludes generated inputs and stack secrets at every spawn', async () => {

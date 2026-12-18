@@ -649,10 +649,12 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/principal/GrantIssueDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent through isUnconfirmedChange (INV-VERIFY-191 fix in accessCapabilities.ts), the same helper the narrow/revoke suite proves, but no receipt suite drives this dialog yet."
     },
     "pages/principal/GrantNarrowRevokeDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/principal/g52-grant-change-receipt.test.tsx"
+      ]
     },
     "pages/principal/RoleCompositionScope.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

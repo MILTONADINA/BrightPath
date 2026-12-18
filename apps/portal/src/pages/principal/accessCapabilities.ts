@@ -4,6 +4,7 @@
  * rank is never consulted here (CLAUDE.md rule 10).
  */
 import { backendApi } from "@/lib/api/backendApi";
+import { isSaveOutcomeUnknown } from "@/lib/domain-persistence/save-outcome";
 
 export interface AccessDecision {
   allowed: boolean;
@@ -165,6 +166,17 @@ export function refusalMessage(error: unknown): string {
   const code = refusalCode(error);
   if (code === REAUTH_REQUIRED) return REAUTH_MESSAGE;
   return (code && GRANT_REFUSAL_MESSAGES[code]) ?? "The change was not made. Nothing was changed.";
+}
+
+/**
+ * INV-VERIFY-191: no answer, a 408 or a 5xx that carries no registered refusal
+ * code leaves a grant change unconfirmed (it may have been applied), so the
+ * dialog keeps its intent for the resend instead of showing a refusal.
+ */
+export function isUnconfirmedChange(error: unknown): boolean {
+  const code = refusalCode(error);
+  if (code && (code === REAUTH_REQUIRED || GRANT_REFUSAL_MESSAGES[code])) return false;
+  return isSaveOutcomeUnknown(error);
 }
 
 /** The X-Request-Id of a failed response, shown so support can find the request. */

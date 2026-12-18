@@ -150,11 +150,14 @@ Stream<bool> connectivityStatusStream({
 /// that routes queued writes comes from the bounded AUTHENTICATED probe
 /// through the NestJS transport, never from the unauthenticated /health.
 ///
-/// It is rebuilt (one fresh probe) when a principal signs in or out: a verdict
-/// taken while signed out came from no probe at all, so it must not stand as
-/// the new principal's reachability until the backoff's next re-probe.
+/// It is rebuilt (one fresh probe) only when the principal (user, tenant)
+/// changes: signing in, signing out or switching principal. A verdict taken
+/// for no principal or another one must not stand as this principal's
+/// reachability until the backoff's next re-probe. Other auth changes (roles,
+/// school, time zone) keep the running stream; the old stream's loop stops on
+/// cancel.
 final connectivityProvider = StreamProvider<bool>((ref) {
-  ref.watch(syncPrincipalPresentProvider);
+  ref.watch(syncPrincipalKeyProvider);
   final probe = apiClientAuthenticatedProbe(ref.read(apiClientProvider));
   return connectivityStatusStream(ping: authenticatedPing(probe));
 });

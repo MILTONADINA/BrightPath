@@ -121,6 +121,15 @@ describe('registerConfirmedFile', () => {
         consumed_at: null,
       }),
     });
+    // The consuming claim is itself tenant- and caller-bound (no RLS backstop).
+    expect(tx.file_upload_intents.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        tenant_id: freshInput.tenantId,
+        requested_by: freshInput.requestedBy,
+        consumed_at: null,
+      }),
+      data: { consumed_at: expect.any(Date) },
+    });
     expect(tx.file_records.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         file_name: 'server-issued-name.pdf',

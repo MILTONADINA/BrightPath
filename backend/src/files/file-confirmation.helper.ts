@@ -125,7 +125,13 @@ export async function registerConfirmedFile(
     }
 
     const claim = await tx.file_upload_intents.updateMany({
-      where: { id: intent.id, consumed_at: null, expires_at: { gt: now } },
+      where: {
+        id: intent.id,
+        tenant_id: input.tenantId,
+        requested_by: input.requestedBy,
+        consumed_at: null,
+        expires_at: { gt: now },
+      },
       data: { consumed_at: now },
     });
     if (claim.count !== 1) {

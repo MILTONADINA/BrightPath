@@ -245,7 +245,8 @@ describe('api/activities', () => {
   // ---- Activity Feed ----
 
   it('accepts absent audit actors without inventing an identity', () => {
-    expectTypeOf<ActivityFeedItem['user_id']>().toEqualTypeOf<string | null>();
+    const systemEvent: Pick<ActivityFeedItem, 'user_id'> = { user_id: null };
+    expectTypeOf(systemEvent.user_id).toEqualTypeOf<string | null>();
   });
 
   it.each([false, true])('preserves null actors through feed filtering (envelope: %s)', async (enveloped) => {

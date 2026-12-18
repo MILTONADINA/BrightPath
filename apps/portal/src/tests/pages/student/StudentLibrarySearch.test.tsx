@@ -33,8 +33,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PhysicalBooksSearch', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('selects the "all" filter and lists All Categories first, then each supplied category', () => {
+    const { getByTestId, getAllByTestId } = wrap(
       <PhysicalBooksSearch
         searchQuery=""
         onSearchChange={vi.fn()}
@@ -43,7 +43,8 @@ describe('PhysicalBooksSearch', () => {
         categories={['Mathematics', 'Science']}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('select')).toHaveAttribute('data-value', 'all');
+    expect(getAllByTestId(/^select-item-/).map((i) => i.textContent)).toEqual(['All Categories', 'Mathematics', 'Science']);
   });
 
   it('renders search input with placeholder', () => {
@@ -103,8 +104,8 @@ describe('PhysicalBooksSearch', () => {
 });
 
 describe('DigitalResourcesSearch', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('selects the "all" type filter and offers All Types, PDF Documents, E-Books and Videos', () => {
+    const { getByTestId, getAllByTestId } = wrap(
       <DigitalResourcesSearch
         searchQuery=""
         onSearchChange={vi.fn()}
@@ -112,7 +113,8 @@ describe('DigitalResourcesSearch', () => {
         onResourceTypeChange={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('select')).toHaveAttribute('data-value', 'all');
+    expect(getAllByTestId(/^select-item-/).map((i) => i.textContent)).toEqual(['All Types', 'PDF Documents', 'E-Books', 'Videos']);
   });
 
   it('renders search input with placeholder', () => {

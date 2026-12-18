@@ -202,9 +202,25 @@ describe('SecuritySettings', () => {
     };
   });
 
-  it('renders SecuritySettings without crashing', () => {
-    const { container } = wrap(<SecuritySettings />);
-    expect(container).toBeTruthy();
+  it('shows only a spinner while preferences load, then the password, privacy and alert sections with Save', () => {
+    securityFx.state.value = { ...securityFx.state.value, isLoading: true };
+    const { rerender } = wrap(<SecuritySettings />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('PasswordSettings')).toBeNull();
+    expect(screen.queryByText('Save Security Settings')).toBeNull();
+
+    securityFx.state.value = { ...securityFx.state.value, isLoading: false };
+    rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter><SecuritySettings /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByTestId('PasswordSettings')).toBeInTheDocument();
+    expect(screen.getByTestId('PrivacySettings')).toBeInTheDocument();
+    expect(screen.getByTestId('SecurityAlertSettings')).toBeInTheDocument();
+    expect(screen.getByText('Save Security Settings')).toBeInTheDocument();
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
   });
 
   it('states the authenticator policy without inventing a verified factor status', () => {

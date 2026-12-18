@@ -30,8 +30,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeEntryProgressCard', () => {
-  it('renders GradeEntryProgressCard without crashing', () => {
-    const { container } = wrap(<GradeEntryProgressCard totalStudents={undefined as any} enteredCount={undefined as any} assessmentType={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows partial progress as entered/total and the assessment type', () => {
+    const { getByText, getAllByTestId, queryByText } = wrap(
+      <GradeEntryProgressCard totalStudents={30} enteredCount={12} assessmentType="CAT 1" />
+    );
+    expect(getByText('30 students')).toBeInTheDocument();
+    expect(getAllByTestId('badge').map((b) => b.textContent)).toEqual(['12/30 entered', 'CAT 1']);
+    expect(queryByText('Complete')).toBeNull();
+  });
+
+  it('shows Complete instead of a count once every student has a grade', () => {
+    const { getAllByTestId, queryByText } = wrap(
+      <GradeEntryProgressCard totalStudents={30} enteredCount={30} assessmentType="Final Exam" />
+    );
+    expect(getAllByTestId('badge')[0]).toHaveTextContent(/^Complete$/);
+    expect(queryByText('30/30 entered')).toBeNull();
   });
 });

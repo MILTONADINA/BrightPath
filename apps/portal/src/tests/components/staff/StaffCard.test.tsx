@@ -66,9 +66,10 @@ describe('StaffCard', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StaffCard member={baseMember} />);
-    expect(container).toBeTruthy();
+  it('links the email with mailto: and the phone with tel:', () => {
+    wrap(<StaffCard member={baseMember} />);
+    expect(screen.getByText('jane@school.com').closest('a')).toHaveAttribute('href', 'mailto:jane@school.com');
+    expect(screen.getByText('+254712345678').closest('a')).toHaveAttribute('href', 'tel:+254712345678');
   });
 
   it('renders the staff member full name', () => {
@@ -170,13 +171,17 @@ describe('StaffCard', () => {
     expect(screen.queryByText('TempPass@123')).toBeNull();
   });
 
-  it('renders without email gracefully', () => {
+  it('omits the mailto link but keeps name and phone when email is null', () => {
     const { container } = wrap(<StaffCard member={{ ...baseMember, email: null }} />);
-    expect(container).toBeTruthy();
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+    expect(screen.getByText('+254712345678')).toBeInTheDocument();
   });
 
-  it('renders without phone gracefully', () => {
+  it('omits the tel link but keeps name and email when phone is null', () => {
     const { container } = wrap(<StaffCard member={{ ...baseMember, phone: null }} />);
-    expect(container).toBeTruthy();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+    expect(screen.getByText('jane@school.com')).toBeInTheDocument();
   });
 });

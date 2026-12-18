@@ -96,11 +96,6 @@ describe('FeeInvoicesTable', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing with empty invoices', () => {
-    const { container } = wrap(<FeeInvoicesTable invoices={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state message when no invoices', () => {
     wrap(<FeeInvoicesTable invoices={[]} />);
     expect(screen.getByText('No invoices found for this student')).toBeInTheDocument();

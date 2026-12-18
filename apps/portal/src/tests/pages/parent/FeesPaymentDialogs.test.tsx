@@ -70,9 +70,33 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeesPaymentDialogs', () => {
-  it('renders FeesPaymentDialogs without crashing', () => {
-    const { container } = wrap(<FeesPaymentDialogs selectedInvoice={undefined as any} paymentMethod={undefined as any} paymentMethodDialogOpen={undefined as any} setPaymentMethodDialogOpen={undefined as any} handlePaymentMethodSelect={undefined as any} mpesaDialogOpen={undefined as any} setMpesaDialogOpen={undefined as any} airtelDialogOpen={undefined as any} setAirtelDialogOpen={undefined as any} mtnDialogOpen={undefined as any} setMtnDialogOpen={undefined as any} manualPaymentDialogOpen={undefined as any} setManualPaymentDialogOpen={undefined as any} bankTransferDialogOpen={undefined as any} setBankTransferDialogOpen={undefined as any} stripeDialogOpen={undefined as any} setStripeDialogOpen={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('with no selected invoice shows no amount to pay and mounts none of the provider payment dialogs', () => {
+    const noop = vi.fn();
+    wrap(<FeesPaymentDialogs
+      selectedInvoice={null}
+      paymentMethod=""
+      paymentMethodDialogOpen
+      setPaymentMethodDialogOpen={noop}
+      handlePaymentMethodSelect={noop}
+      mpesaDialogOpen={false}
+      setMpesaDialogOpen={noop}
+      airtelDialogOpen={false}
+      setAirtelDialogOpen={noop}
+      mtnDialogOpen={false}
+      setMtnDialogOpen={noop}
+      manualPaymentDialogOpen={false}
+      setManualPaymentDialogOpen={noop}
+      bankTransferDialogOpen={false}
+      setBankTransferDialogOpen={noop}
+      stripeDialogOpen={false}
+      setStripeDialogOpen={noop}
+    />);
+    expect(screen.queryByText('Amount to pay:')).toBeNull();
+    for (const id of ['mpesapaymentdialog', 'airtelmoneypaymentdialog', 'mtnmobilemoneypaymentdialog',
+      'stripepaymentdialog', 'manualpaymentdialog', 'banktransferdialog']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(noop).not.toHaveBeenCalled();
   });
 
   // INV-MONEY-001 regression: every child payment surface must receive the

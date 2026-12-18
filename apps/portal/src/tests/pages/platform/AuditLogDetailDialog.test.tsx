@@ -54,13 +54,6 @@ const sampleLog = {
 };
 
 describe('AuditLogDetailDialog', () => {
-  it('renders without crashing when selectedLog is null', () => {
-    const { container } = wrap(
-      <AuditLogDetailDialog selectedLog={null} onClose={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders dialog element', () => {
     const { getByTestId } = wrap(
       <AuditLogDetailDialog selectedLog={null} onClose={vi.fn()} />

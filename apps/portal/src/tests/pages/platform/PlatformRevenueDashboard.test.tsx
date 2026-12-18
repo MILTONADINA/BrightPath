@@ -136,9 +136,11 @@ describe('PlatformRevenueDashboard', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlatformRevenueDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the Revenue Dashboard heading and 20.0% month-over-month growth (100k -> 120k) with no error', () => {
+    const { getByRole, getByText, queryByTestId } = wrap(<PlatformRevenueDashboard />);
+    expect(getByRole('heading', { level: 1, name: 'Revenue Dashboard' })).toBeInTheDocument();
+    expect(getByText('20.0%')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders the dashboard layout', () => {

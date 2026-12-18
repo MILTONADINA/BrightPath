@@ -104,8 +104,8 @@ const defaultFormData: FeeStructureForm = {
 };
 
 describe('FeeStructureTable', () => {
-  it('renders loading spinner when loading', () => {
-    const { container } = wrap(
+  it('shows only a progress spinner, not the fee table, while loading', () => {
+    const { getByRole, queryByTestId } = wrap(
       <FeeStructureTable
         isLoading={true}
         filteredStructures={[]}
@@ -116,7 +116,8 @@ describe('FeeStructureTable', () => {
         onDelete={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('table')).toBeNull();
   });
 
   it('renders empty row when no structures', () => {
@@ -149,8 +150,8 @@ describe('FeeStructureTable', () => {
     expect(getByText('NGN 15000.00')).toBeInTheDocument();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('with structures not yet supplied shows the column headers, no spinner and no fee rows', () => {
+    const { getAllByTestId, getByTestId, queryByRole, queryByText } = wrap(
       <FeeStructureTable
         isLoading={false}
         filteredStructures={undefined}
@@ -161,7 +162,10 @@ describe('FeeStructureTable', () => {
         onDelete={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByRole('progressbar')).toBeNull();
+    expect(getByTestId('table')).toHaveTextContent(/^NameAmountCategoryFrequencyDetailsActions/);
+    expect(getAllByTestId('tablerow')).toHaveLength(1);
+    expect(queryByText('Term 1 Tuition')).toBeNull();
   });
 });
 

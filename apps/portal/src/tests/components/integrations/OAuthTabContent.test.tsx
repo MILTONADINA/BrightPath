@@ -68,11 +68,12 @@ const defaultFormData = {
 };
 
 describe('OAuthTabContent', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <OAuthTabContent formData={defaultFormData} onChange={vi.fn()} callbackUrl="https://example.com/callback" />
-    );
-    expect(container).toBeTruthy();
+  it('reflects formData: Google selected, SSO switch off, and emits no change on render', () => {
+    const onChange = vi.fn();
+    wrap(<OAuthTabContent formData={defaultFormData} onChange={onChange} callbackUrl="https://example.com/callback" />);
+    expect(screen.getByRole('combobox')).toHaveValue('google');
+    expect(screen.getAllByRole('checkbox')[0]).not.toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('renders info alert with Supabase instructions', () => {

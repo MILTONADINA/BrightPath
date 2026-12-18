@@ -31,10 +31,6 @@ describe('UniversityChairSectionsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('createSection forwards sub and dto', () => {
     service.createSection.mockReturnValue({ id: 'sec-1' });
     const req = universityTestRequest(

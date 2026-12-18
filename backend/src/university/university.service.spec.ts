@@ -120,10 +120,6 @@ describe('UniversityService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // getFaculties
   // =========================================================================

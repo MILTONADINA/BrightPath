@@ -172,10 +172,6 @@ describe('UniversityController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== VC Dashboard ==========
   describe('getVCStats', () => {
     it('allows VC and DVC roles (not ADMIN-only)', () => {

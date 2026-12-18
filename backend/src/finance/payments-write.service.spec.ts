@@ -608,7 +608,7 @@ describe('PaymentsWriteService', () => {
       ).rejects.toThrow('Invoice not found');
     });
 
-    it('handles null amount_paid/total_amount fallbacks (?? 0 arms)', async () => {
+    it('handles null amount_paid/total_amount fallbacks (?? 0 arms): a zero payment is written in the caller tenant with the invoice currency', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
@@ -626,6 +626,17 @@ describe('PaymentsWriteService', () => {
         payment_method: 'cash',
       } as any);
       expect(result).toBeDefined();
+      // null invoice amounts read as zero: a zero payment passes the
+      // overpayment guard and is written in the caller's tenant with the
+      // invoice's recorded currency.
+      expect(mockPrisma.payments.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.payments.create.mock.calls[0][0].data).toMatchObject({
+        tenant_id: tenantId,
+        invoice_id: 'inv1',
+        amount: 0,
+        currency: 'KES',
+        payment_method: 'cash',
+      });
     });
 
     it('throws on duplicate payment_reference after passing receipt check', async () => {

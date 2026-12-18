@@ -1286,7 +1286,7 @@ describe('PaymentsService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)', async () => {
+    it('create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
@@ -1305,6 +1305,17 @@ describe('PaymentsService', () => {
         payment_method: 'cash',
       } as any);
       expect(result).toBeDefined();
+      // null invoice amounts read as zero: a zero payment passes the
+      // overpayment guard and is written in the caller's tenant with the
+      // invoice's recorded currency.
+      expect(mockPrisma.payments.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.payments.create.mock.calls[0][0].data).toMatchObject({
+        tenant_id: tenantId,
+        invoice_id: 'inv1',
+        amount: 0,
+        currency: 'KES',
+        payment_method: 'cash',
+      });
     });
 
     it('create overpayment guard throws when amount > outstanding (L37 if arm1)', async () => {

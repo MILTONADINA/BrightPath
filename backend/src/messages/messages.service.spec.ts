@@ -1213,10 +1213,4 @@ describe('RealTime MessagesService', () => {
       expect(result.data[0].participants[0].displayName).toBeUndefined();
     });
   });
-
-  // L232 arm=1 — raw_user_meta_data is falsy in participant displayName
-  describe('getConversations — participant with null raw_user_meta_data', () => {});
-
-  // BRANCH: L232 arm=1 — raw_user_meta_data is falsy in displayName ternary
-  describe('getConversations — participant without raw_user_meta_data', () => {});
 });

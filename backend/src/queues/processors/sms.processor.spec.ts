@@ -333,12 +333,6 @@ describe('SmsProcessor', () => {
     });
   });
 
-  // Branch coverage: L100 arm=1 — no failed result found -> 'Send failed'
-  describe('process branch: all results successful', () => {});
-
-  // L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined, falls to || 'Send failed'
-  describe('process — failed SMS with no error message', () => {});
-
   // BRANCH: L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined → 'Send failed'
   // The per-recipient rejection reason is 'Send failed' (swallowed by allSettled and
   // counted as failed). Since this single recipient is the only one and it fails, the

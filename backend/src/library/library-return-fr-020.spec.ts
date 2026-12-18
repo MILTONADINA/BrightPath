@@ -146,6 +146,9 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
 
   it('a borrowing outside the caller tenant/school scope is one 404 and nothing is written', async () => {
     borrowingVisible = false;
+    mockPrisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'librarian', organization_id: 'org-caller' },
+    ]);
 
     await expect(
       service.returnBook('bor-other', 'tenant-fr020', 'librarian-fr020'),
@@ -154,6 +157,11 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
     expect(findFirstWhere[0]).toEqual(
       expect.objectContaining({ id: 'bor-other', tenant_id: 'tenant-fr020' }),
     );
+    // The school predicate is in the read itself, not only in this test's
+    // borrowingVisible flag: both the book path and the copy-only path are
+    // bound to the caller's one school.
+    expect(JSON.stringify(findFirstWhere[0].OR)).toContain('org-caller');
+    expect(findFirstWhere[0].OR).toHaveLength(2);
     expect(borrowing.returned_date).toBeNull();
     expect(facts).toEqual([]);
     expect(stockReleases).toBe(0);
@@ -177,6 +185,9 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
   });
 
   it('FR-020 keeps the loan history and scopes every borrowing read to tenant and school', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'librarian', organization_id: 'org-fr020' },
+    ]);
     await service.returnBook(
       'bor-fr020',
       'tenant-fr020',
@@ -192,9 +203,13 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
         recorded_by: 'librarian-fr020',
       }),
     );
-    expect(findFirstWhere[0]).toEqual(
-      expect.objectContaining({ id: 'bor-fr020', tenant_id: 'tenant-fr020' }),
-    );
+    expect(findFirstWhere.length).toBeGreaterThan(0);
+    for (const where of findFirstWhere) {
+      expect(where).toEqual(
+        expect.objectContaining({ id: 'bor-fr020', tenant_id: 'tenant-fr020' }),
+      );
+      expect(JSON.stringify(where.OR)).toContain('org-fr020');
+    }
   });
 
   it('BP-LIBRARY-RETURN-001 FR-020 a return never reads fine or debt state, replays the first result for every later submission and keeps the first recorded dispute', async () => {

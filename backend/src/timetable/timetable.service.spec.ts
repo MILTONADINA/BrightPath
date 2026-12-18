@@ -1848,21 +1848,6 @@ describe('TimetableService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {});
-
-  // ====================================================================
-  // BRANCH COVERAGE: checkConflicts — OR array check (L303 arm=1)
-  // resourceConditions length (L316 arm=1)
-  // ====================================================================
-  describe('checkConflicts — OR and resource conditions', () => {});
-
-  // Branch coverage: L303 arm=1 — where.OR not present/not array
-  describe('checkConflicts branch: no OR conditions', () => {});
-
-  // Branch coverage: L316 arm=1 — no resource conditions
-  describe('checkConflicts branch: empty resource conditions', () => {});
-
   // L303 arm=1 — where.OR exists and is array, push periodNumber
   describe('checkConflicts — with periodNumber', () => {
     it('should add periodNumber to OR conditions when provided', async () => {

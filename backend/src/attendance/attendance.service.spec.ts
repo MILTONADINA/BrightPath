@@ -1934,13 +1934,6 @@ describe('AttendanceService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: getSummary — date filter and name filter
-  // L387 arm=0: date ? { date } : {} → date provided
-  // L566 arm=1: if (name) → name is falsy
-  // ====================================================================
-  describe('getSummary — date and name filters', () => {});
-
-  // ====================================================================
   // BRANCH COVERAGE: getStudentStats — with date range
   // ====================================================================
   describe('getStudentStats — date range filters (L291 arm=1)', () => {

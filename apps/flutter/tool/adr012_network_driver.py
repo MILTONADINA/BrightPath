@@ -279,7 +279,23 @@ def main():
     audit.add_argument("--auth-origin", required=True)
     audit.add_argument("--backend-origin", required=True)
     audit.add_argument("--platform", choices=("android", "ios"), required=True)
+    commands.add_parser(
+        "validate-origin",
+        help=f"print the normalized {STAGING_ORIGIN_ENV}, or refuse with exit 2",
+    )
     args = parser.parse_args()
+    if args.command == "validate-origin":
+        # The one origin decision for every runner: they call this before any
+        # side effect and use only the printed, normalized origin.
+        try:
+            print(staging_origin())
+            return 0
+        except StagingOriginMissing:
+            reason = "is not set"
+        except (ValueError, OSError):
+            reason = "is not a loopback/.localhost origin (scheme://host[:port])"
+        print(f"ADR012-HOST refused: {STAGING_ORIGIN_ENV} {reason}", file=sys.stderr)
+        return 2
     try:
         if args.command == "phase":
             base = staging_origin()

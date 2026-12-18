@@ -74,16 +74,92 @@ export function pathPattern(path) {
   return new RegExp(`(?:/api/v1)?/${body}(?=['"\`?]|$)`);
 }
 
-/** Findings for one client source text. */
+/**
+ * The source with every comment blanked to spaces (newlines kept, so offsets and line numbers hold). A
+ * mention of a route, an operation or the bound fields inside a comment is not a request and carries no
+ * binding (INV-VERIFY-220). Strings and template literals are kept; `${...}` nesting is followed.
+ */
+export function stripComments(source) {
+  const out = source.split('');
+  const blank = (from, to) => { for (let k = from; k < to; k++) if (out[k] !== '\n') out[k] = ' '; };
+  const stack = []; // open template literals: brace depth inside the current ${...}
+  let i = 0;
+  const n = source.length;
+  const skipString = (q) => { i++; while (i < n && source[i] !== q) { if (source[i] === '\\') i++; if (source[i] === '\n') break; i++; } i++; };
+  while (i < n) {
+    const c = source[i];
+    const inTemplateText = stack.length && stack[stack.length - 1] === -1;
+    if (inTemplateText) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === '`') { stack.pop(); i++; continue; }
+      if (c === '$' && source[i + 1] === '{') { stack[stack.length - 1] = 0; i += 2; continue; }
+      i++; continue;
+    }
+    if (c === '/' && source[i + 1] === '/') { const e = source.indexOf('\n', i); const end = e < 0 ? n : e; blank(i, end); i = end; continue; }
+    if (c === '/' && source[i + 1] === '*') { const e = source.indexOf('*/', i + 2); const end = e < 0 ? n : e + 2; blank(i, end); i = end; continue; }
+    if (c === "'" || c === '"') { skipString(c); continue; }
+    if (c === '`') { stack.push(-1); i++; continue; }
+    if (stack.length && c === '{') { stack[stack.length - 1]++; i++; continue; }
+    if (stack.length && c === '}') {
+      if (stack[stack.length - 1] === 0) stack[stack.length - 1] = -1; else stack[stack.length - 1]--;
+      i++; continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+/** The text of the call whose opening parenthesis is at `open`, through its balanced closing one. */
+function callText(code, open) {
+  let depth = 0;
+  for (let k = open; k < code.length; k++) {
+    if (code[k] === '(') depth++;
+    else if (code[k] === ')' && --depth === 0) return code.slice(open, k + 1);
+  }
+  return code.slice(open);
+}
+
+/** The step-up call carries the shared helper's result: called inline, or a local assigned from it in this call site. */
+function carriesHelper(call, before) {
+  if (call.includes(`${SHARED_CLIENT_BINDING}(`)) return true;
+  const assigned = new RegExp(`\\b(?:const|let|var)\\s+(\\w+)\\s*=\\s*(?:await\\s+)?${SHARED_CLIENT_BINDING}\\(`, 'g');
+  return [...before.matchAll(assigned)].some((m) => new RegExp(`\\b${m[1]}\\b`).test(call));
+}
+
+const lineOf = (code, index) => code.slice(0, index).split('\n').length;
+
+/**
+ * Findings for one client source text, PER CALL SITE (INV-VERIFY-220). Every request that names a bound
+ * route must be preceded by its OWN step-up call (`elevate(`), issued after the previous bound request
+ * (a step-up is single-use), and that call's own arguments must carry the binding: the bound operation
+ * named, or both bound fields; and for a shared-helper operation, the shared helper's result. A mention
+ * elsewhere in the file (another function, a comment, a log line) satisfies nothing.
+ */
 export function checkClient(source, requirements) {
-  const findings = [];
+  const code = stripComments(source);
+  const hits = [];
   for (const r of requirements) {
-    if (!pathPattern(r.path).test(source)) continue;
-    const opNamed = source.includes(r.operation) || source.includes(r.operation.replace(/^control-plane:/, ''));
-    const fields = /idempotency_?[kK]ey/.test(source) && /evidence_?[dD]igest/.test(source);
-    if (!opNamed && !fields) findings.push(`${r.method} ${r.path}: no operation-bound step-up (${r.purpose} bound to ${r.operation}) is sent`);
-    if (r.sharedHelper && !source.includes(`${SHARED_CLIENT_BINDING}(`)) {
-      findings.push(`${r.method} ${r.path}: the bound step-up must come from ${SHARED_CLIENT_BINDING}() (deploy/selfhost/seed/first-school-onboarding.mjs)`);
+    const re = new RegExp(pathPattern(r.path).source, 'g');
+    for (const m of code.matchAll(re)) hits.push({ index: m.index, r });
+  }
+  hits.sort((a, b) => a.index - b.index);
+  const findings = [];
+  let previous = 0;
+  for (const { index, r } of hits) {
+    const where = `${r.method} ${r.path} (line ${lineOf(code, index)})`;
+    const window = code.slice(previous, index);
+    previous = index + 1;
+    const at = window.lastIndexOf('elevate(');
+    if (at < 0) {
+      findings.push(`${where}: no operation-bound step-up (${r.purpose} bound to ${r.operation}) is sent for this request`);
+      continue;
+    }
+    const call = callText(code, (previous - 1 - window.length) + at + 'elevate'.length);
+    const opNamed = call.includes(r.operation) || call.includes(r.operation.replace(/^control-plane:/, ''));
+    const fields = /idempotency_?[kK]ey/.test(call) && /evidence_?[dD]igest/.test(call);
+    if (!opNamed && !fields) findings.push(`${where}: the step-up before this request is not bound (${r.purpose} bound to ${r.operation})`);
+    if (r.sharedHelper && !carriesHelper(call, window.slice(0, at))) {
+      findings.push(`${where}: the bound step-up must come from ${SHARED_CLIENT_BINDING}() (deploy/selfhost/seed/first-school-onboarding.mjs)`);
     }
   }
   return findings;

@@ -94,11 +94,9 @@ while IFS= read -r _chain_file; do
   WRITER_CHAIN_FILES+=("$_chain_file")
 done < <(ls "$WRITER_MIGRATION_DIR"/*.sql 2>/dev/null | LC_ALL=C sort)
 
+# The last "# <metric> N" summary line, from the one canonical TAP parser (INV-VERIFY-223); empty when absent.
 tap_metric() {
-  _tap_output="$1"
-  _tap_name="$2"
-  printf '%s\n' "$_tap_output" \
-    | awk -v metric="$_tap_name" '$1 == "#" && $2 == metric && $3 ~ /^[0-9]+$/ { value=$3 } END { if (value != "") print value }'
+  printf '%s\n' "$1" | node scripts/lib/node-test-count.mjs --metric "$2"
 }
 
 require_tap_floor() {

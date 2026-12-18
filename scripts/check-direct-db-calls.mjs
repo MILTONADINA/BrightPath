@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAgentToolConfig } from './agent-tool-config.mjs';
-import { summaryProblems } from './run-governance-bootstrap-proof.mjs';
+import { parseTapCounts, summaryProblems } from './run-governance-bootstrap-proof.mjs';
 
 // Focused configuration fixtures need neither the TypeScript parser nor client
 // source proofs. Avoid loading that compiler in every isolated attack process.
@@ -341,7 +341,7 @@ function main() {
       process.exit(1);
     }
     console.log('PASS: canonical-client-boundary detector (17 mutation shapes)');
-    const count = [...output.matchAll(/^# tests (\d+)$/gm)].at(-1)[1];
+    const count = parseTapCounts(output).tests;
     console.log(
       `PASS: INV-SEC-127 tracked agent configuration attack self-test (${count} tests; floor 11)`
     );

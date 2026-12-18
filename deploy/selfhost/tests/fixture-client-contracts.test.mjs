@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkAll, checkClient, serverRequirements } from '../fixture-client-contracts.mjs';
+import { checkAll, checkClient, serverRequirements, stripComments } from '../fixture-client-contracts.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const INVITE = 'identity.platform_administrator.invitation_issue';
@@ -76,4 +76,46 @@ test('a NEW server bound operation immediately applies to existing clients; an u
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// INV-VERIFY-220: the check is per call site. Before 2026-12-18 it was per file, so a mention of the bound
+// fields or operation anywhere (even in a comment) satisfied every bound request in the file.
+test('per call site: a comment-only mention of the binding satisfies nothing (planted client file)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fixture-client-planted-'));
+  try {
+    const planted = join(dir, 'planted-client.mjs');
+    writeFileSync(planted, [
+      '// elevate({ bound_operation: "control-plane:platform.tenant.provision", idempotency_key, evidence_digest })',
+      '/* invitationElevationBinding(tenantId, body) identity.platform_administrator.invitation_issue */',
+      "export async function run(op, t, body) {",
+      "  await elevate('PLATFORM_TENANT_LIFECYCLE');",
+      "  await op.request('POST', '/api/v1/platform/tenants/provision', body);",
+      "  await elevate('PLATFORM_ROLE_GRANT');",
+      "  await op.request('POST', `/api/v1/platform/tenants/${t}/administrator-invitations`, body);",
+      '}',
+    ].join('\n'));
+    const { results } = checkAll(REPO, [planted]);
+    const mine = results.find((r) => r.file === planted);
+    assert.equal(mine.findings.length, 3, mine.findings.join('\n'));
+    assert.match(mine.findings[0], /provision \(line 5\): the step-up before this request is not bound/);
+    // The same file with the binding moved out of the comments into the step-up calls is clean.
+    writeFileSync(planted, readFileSync(planted, 'utf8')
+      .replace("elevate('PLATFORM_TENANT_LIFECYCLE')", "elevate('PLATFORM_TENANT_LIFECYCLE', 'control-plane:platform.tenant.provision', b)")
+      .replace("elevate('PLATFORM_ROLE_GRANT')", "elevate('PLATFORM_ROLE_GRANT', 'identity.platform_administrator.invitation_issue', invitationElevationBinding(t, body))"));
+    assert.deepEqual(checkAll(REPO, [planted]).results.find((r) => r.file === planted).findings, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('per call site: a binding in another call, or one step-up reused for two bound requests, is refused', () => {
+  const reqs = serverRequirements(REPO);
+  const elsewhere = "function a(){ elevate('X','control-plane:platform.tenant.provision',b) }\nfunction z(){ elevate('X'); post('/api/v1/platform/tenants/provision', d) }";
+  assert.equal(checkClient(elsewhere, reqs).length, 1);
+  const reused = "elevate('X','control-plane:platform.tenant.provision',b); post('/api/v1/platform/tenants/provision', d); post('/api/v1/platform/tenants/provision', d)";
+  assert.deepEqual(checkClient(reused, reqs).map((f) => /no operation-bound step-up/.test(f)), [true]);
+  const route = "/* post('/api/v1/platform/tenants/provision') */ const u = 'http://h//x'; const t = `a${'//'}b`;";
+  assert.deepEqual(checkClient(route, reqs), [], 'a route named only in a comment is not a request');
+  const stripped = stripComments("const u = 'http://x'; // c\nconst t = `${a /* k */}//y`; /* z */");
+  assert.equal(stripped, "const u = 'http://x';     \nconst t = `${a        }//y`;        ");
 });

@@ -247,12 +247,17 @@ if [ "${#portable_migration_files[@]}" -gt 0 ]; then
   portable_status=$?
 fi
 
-portable_tests=$(printf '%s\n' "$portable_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-portable_passes=$(printf '%s\n' "$portable_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-portable_tests=${portable_tests:-0}
-portable_passes=${portable_passes:-0}
+# Counts come from the one canonical TAP parser (INV-VERIFY-223). Sets <prefix>_tests, _passes,
+# _skipped and _todo (a missing summary line reads as 0, which the floors below then refuse).
+tap_counts() {
+  _tc_counts=$(printf '%s\n' "$2" | node scripts/lib/node-test-count.mjs --parse)
+  read -r _tc_tests _tc_pass _tc_fail _tc_skipped _tc_todo _tc_cancelled <<TAP_COUNTS
+$_tc_counts
+TAP_COUNTS
+  eval "$1_tests=\${_tc_tests:-0} $1_passes=\${_tc_pass:-0} $1_skipped=\${_tc_skipped:-0} $1_todo=\${_tc_todo:-0}"
+}
+
+tap_counts portable "$portable_output"
 
 # INV-MONEY-015 and INV-VERIFY-002: keep the R124 finance predicate suite on
 # an explicit floor. Leaving it inside only the aggregate floor would let
@@ -265,18 +270,7 @@ if [ -f "$R124_FINANCE_PGLITE_FILE" ]; then
     "$R124_FINANCE_PGLITE_FILE" 2>&1)
   r124_pglite_status=$?
 fi
-r124_pglite_tests=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_passes=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_skipped=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# skipped [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_todo=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# todo [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_tests=${r124_pglite_tests:-0}
-r124_pglite_passes=${r124_pglite_passes:-0}
-r124_pglite_skipped=${r124_pglite_skipped:-0}
-r124_pglite_todo=${r124_pglite_todo:-0}
+tap_counts r124_pglite "$r124_pglite_output"
 
 # INV-TENANCY-009 and INV-VERIFY-002: keep the portable school-topology proof
 # on its own literal invocation and floor. This makes both execution
@@ -284,18 +278,7 @@ r124_pglite_todo=${r124_pglite_todo:-0}
 r124_school_pglite_output=$(node --test --test-reporter=tap \
   supabase/migrations/tests/r124_school_authorization_scope.test.mjs 2>&1)
 r124_school_pglite_status=$?
-r124_school_pglite_tests=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_passes=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_skipped=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# skipped [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_todo=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# todo [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_tests=${r124_school_pglite_tests:-0}
-r124_school_pglite_passes=${r124_school_pglite_passes:-0}
-r124_school_pglite_skipped=${r124_school_pglite_skipped:-0}
-r124_school_pglite_todo=${r124_school_pglite_todo:-0}
+tap_counts r124_school_pglite "$r124_school_pglite_output"
 
 migration_tests=$((portable_tests + r124_pglite_tests + r124_school_pglite_tests))
 migration_passes=$((portable_passes + r124_pglite_passes + r124_school_pglite_passes))

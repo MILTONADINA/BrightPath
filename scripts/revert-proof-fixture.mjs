@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseTapCounts } from './lib/node-test-count.mjs';
 
 export function fixtureRestoreProof(t, label, violating, clean, check) {
   const root = mkdtempSync(join(tmpdir(), 'brightpath-revert-proof-'));
@@ -147,17 +148,15 @@ export function guardRemovalProof(
     for (const line of output.trimEnd().split('\n')) t.diagnostic(line);
     assert.ifError(result.error);
     assert.equal(result.signal, null, `${phase}: child must not be signalled`);
-    assert.match(output, /^# tests 1$/m, `${phase}: exactly one existing test must execute`);
-    for (const counter of ['cancelled', 'skipped', 'todo']) {
-      assert.match(output, new RegExp(`^# ${counter} 0$`, 'm'), `${phase}: no ${counter} tests`);
-    }
-    return { ...result, output };
+    const counts = parseTapCounts(output);
+    assert.equal(counts.tests, 1, `${phase}: exactly one existing test must execute`);
+    for (const counter of ['cancelled', 'skipped', 'todo']) assert.equal(counts[counter], 0, `${phase}: no ${counter} tests`);
+    return { ...result, output, counts };
   };
   const requirePass = (phase) => {
     const result = run(phase);
     assert.equal(result.status, 0, `${phase}: existing detector-facing assertion must pass`);
-    assert.match(result.output, /^# pass 1$/m);
-    assert.match(result.output, /^# fail 0$/m);
+    assert.deepEqual([result.counts.pass, result.counts.fail], [1, 0]);
   };
 
   requirePass('original');
@@ -165,8 +164,7 @@ export function guardRemovalProof(
     writeFileSync(detector, source.replace(needle, replacement));
     const removed = run('guard-removed');
     assert.equal(removed.status, 1, 'guard removal must fail the existing assertion');
-    assert.match(removed.output, /^# pass 0$/m);
-    assert.match(removed.output, /^# fail 1$/m);
+    assert.deepEqual([removed.counts.pass, removed.counts.fail], [0, 1]);
     assert.match(removed.output, /code: 'ERR_ASSERTION'/, 'a crash is not a mutation proof');
     assert.match(
       removed.output,

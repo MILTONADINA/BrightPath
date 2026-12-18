@@ -8,8 +8,12 @@ docs/product/release-profiles/. Approves nothing, settles no register cell, writ
 no receipt.
 
 Run from the repository root:
-    python3 docs/product/release-profiles/k14-tools/reconcile.py          # write + print counts
+    python3 docs/product/release-profiles/k14-tools/reconcile.py --write  # write + print counts
     python3 docs/product/release-profiles/k14-tools/reconcile.py --check  # exit 1 if outputs drifted
+
+Exactly one of --check or --write is required. Any other argument list (no flag, --help, an
+unknown flag, both flags) is refused with exit 2 before anything is read or written
+(INV-VERIFY-221): the outputs are pinned receipt inputs, so writing is never a default.
 
 Rules (LB-06-K14 reconciliation rule and LB-06-F03 rule, as applied here):
   - Row verdicts: equal -> that verdict; different -> the stricter one
@@ -830,5 +834,17 @@ def write_outputs(check=False):
     return 0
 
 
+def parse_mode(argv):
+    """'check' or 'write' for exactly one explicit flag; None (refused) for anything else."""
+    if argv in (["--check"], ["--write"]):
+        return argv[0][2:]
+    print("REFUSING: usage: reconcile.py --check | --write (got: " + (" ".join(argv) or "no argument")
+          + "); nothing read or written", file=sys.stderr)
+    return None
+
+
 if __name__ == "__main__":
-    sys.exit(write_outputs(check="--check" in sys.argv))
+    MODE = parse_mode(sys.argv[1:])
+    if MODE is None:
+        sys.exit(2)
+    sys.exit(write_outputs(check=MODE == "check"))

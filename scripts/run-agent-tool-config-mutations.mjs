@@ -50,7 +50,12 @@ function replay(
     writeFileSync(
       suite,
       replaceOnce(
-        replaceOnce(tests, rootDeclaration, `const ROOT = ${JSON.stringify(ROOT)};`),
+        replaceOnce(
+          replaceOnce(tests, rootDeclaration, `const ROOT = ${JSON.stringify(ROOT)};`),
+          // The copy lives outside scripts/, so its relative helper import must point at the tree.
+          "from './test-temp-root.mjs';",
+          `from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/test-temp-root.mjs')).href)};`
+        ),
         "const GATE = join(ROOT, 'scripts/check-direct-db-calls.mjs');",
         `const GATE = ${JSON.stringify(boundary)};`
       )

@@ -12916,7 +12916,9 @@ Retirement effects and pin provenance are recorded in
 **Enforced by:** gate `[8]` of `scripts/ci-local-gates.sh` through the existing
 `scripts/check-direct-db-calls.mjs` gate, its `scripts/agent-tool-config.mjs`
 tracked-configuration check and `scripts/agent-tool-config.test.mjs` hostile and
-preservation self-tests.
+preservation self-tests, and `scripts/run-agent-tool-config-mutations.mjs` (seven guard
+mutations replayed on copies; wired into gate `[8]` 2026-12-18 after it was found broken
+and run by no gate).
 ### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
 
 **Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
@@ -19344,3 +19346,99 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-VERIFY-220 — A bound step-up check MUST hold per request, not per file
+
+**Applies to:** `deploy/selfhost/fixture-client-contracts.mjs` and every seed, practice and
+staging-proof client it scans for server-derived operation-bound step-ups (INV-SEC-268).
+
+**Normative:** For every request in a client that names a route whose step-up the server binds to
+the exact request, the checker MUST find that request's OWN step-up call: the nearest `elevate(`
+after the previous bound request and before this one. That call's own arguments MUST name the bound
+operation or carry both bound fields, and for an operation whose digest only the shared helper can
+derive they MUST carry the shared helper's result (inline, or a local assigned from it within the
+same call site). Comments MUST be removed before analysis. A mention of the operation, the bound
+fields or the helper anywhere else in the file (another function, another request, a comment, a log
+line) MUST NOT satisfy the requirement, and one step-up MUST NOT cover two bound requests.
+
+**Falsified by:** a planted client whose only binding is in a comment, or in another function, or
+whose single bound step-up precedes two bound requests, reporting no finding.
+
+**Why:** Until 2026-12-18 the check was per file: any mention of `idempotency_key` and
+`evidence_digest`, even in a comment, satisfied every bound request in the file, so a client could
+send a purpose-only step-up and still pass.
+
+**Enforced by:** `deploy/selfhost/tests/fixture-client-contracts.test.mjs` (planted comment-only
+client file, binding-elsewhere and reused-step-up cases; floor in gate [71]).
+
+### INV-VERIFY-221 — A tool whose outputs are retained or pinned MUST never write by default and MUST answer each check separately
+
+**Applies to:** `docs/product/release-profiles/k14-tools/reconcile.py` (its outputs are bound by
+PROFILE-R2 section 5) and `scripts/check-portal-release-calls.mjs` (retained inventory under
+`docs/security/inventories/`).
+
+**Normative:** `reconcile.py` MUST accept exactly one of `--check` or `--write`; any other argument
+list (none, `--help`, an unknown or repeated flag, both flags) MUST be refused with exit 2 before
+any input is read or output written. `check-portal-release-calls.mjs --check-fresh` MUST answer only
+whether the retained inventories equal a fresh census (exit 0 when current, 1 when stale, whatever
+the findings) and MUST NOT write; `--check` MUST keep refusing both stale inventories and findings;
+every mode's last line MUST name each cause of a non-zero exit. A change to a pinned tool MUST be
+rebound in the receipt that pins it, with the change and its cause recorded, in the same commit.
+
+**Falsified by:** `reconcile.py` writing an output on `--help`, a typo or no flag; `--check-fresh`
+failing on findings while the inventory is current, passing on a stale inventory, or writing; or a
+pinned tool changed while its receipt pin is left stale.
+
+**Why:** Until 2026-12-18 `reconcile.py` wrote both pinned outputs on any flag but the literal
+`--check`, and `check-portal-release-calls.mjs --check` printed `inventory CURRENT` and exited 1 for
+findings, so a reader could not tell freshness from findings.
+
+**Enforced by:** `scripts/reconcile-cli.test.mjs` (gate [41]) and
+`scripts/check-portal-release-calls.test.mjs` (`--check-fresh` cases; floor in gate [6]).
+
+### INV-VERIFY-222 — Every repository path the contributor instruction files cite MUST be tracked
+
+**Applies to:** `CLAUDE.md` and `AGENTS.md`.
+
+**Normative:** Every Markdown link target that is not a URL or anchor, every code span rooted at a
+tracked top-level entry (including each such argument of a command span), every code span naming a
+path inside a package, and every bare file name with an extension in those files MUST resolve to a
+tracked path. Spans with glob, call or placeholder characters, package names, absolute or route
+paths, branch namespaces and suffixes are prose. Each reviewed exception MUST carry a reason, and an
+exception that matches no citation MUST fail.
+
+**Falsified by:** an instruction file citing a removed document or script (as `CLAUDE.md` on main
+cited `docs/architecture/ENGINEERING_GRAPH.md` and `scripts/masterpiece/engineering_graph.py` after
+a6140d9e68 removed them) while the check passes; or a stale exception passing.
+
+**Why:** Agents follow these files literally; a cited path that no longer exists sends every session
+to a missing tool, and nothing checked it.
+
+**Enforced by:** `scripts/check-instruction-paths.test.mjs` (gate [41]; runs
+`scripts/check-instruction-paths.mjs` on the tree and planted missing paths).
+
+### INV-VERIFY-223 — Node test counts MUST come from the one canonical TAP parser
+
+**Applies to:** every tracked tool under `scripts/`, `deploy/`, `.claude/`, `supabase/`,
+`backend/scripts/`, `apps/portal/scripts/`, `apps/portal/e2e/` and `.github/` that reads a
+`node --test` TAP summary.
+
+**Normative:** Counts MUST be read through `scripts/lib/node-test-count.mjs`: the last summary line
+of each key counts, a missing tests/pass/fail summary MUST be reported as missing (never as zero
+passing), a floor MUST require exit 0, tests at or above the floor, pass equal to tests and zero
+failures, and the real exit code MUST be kept. A child `node --test` it starts MUST NOT inherit
+`NODE_TEST_CONTEXT`. No other tracked tool MUST parse `# tests`/`# pass`/`# fail`/`# skipped`/`# todo`/
+`# cancelled` summary lines by hand; each remaining copy MUST be a reviewed exception with a reason,
+and a stale exception MUST fail.
+
+**Falsified by:** a planted awk or regex summary parser in a tracked tool passing the census; the
+helper reading a nested or first summary instead of the last; a skipped test counted as a pass; or a
+run started from inside a test reporting a missing summary.
+
+**Why:** At least twelve call sites (ci-local-gates.sh, the migration and PostgreSQL regression
+runners, the governance bootstrap proof, the P35 and revert-proof fixtures) carried their own copy;
+each could drift on first-vs-last line, missing-line handling or a lost exit code. A `node --test`
+started inside a running test silently runs no file when it inherits `NODE_TEST_CONTEXT`.
+
+**Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, floor, real-run, CLI and
+census cases with a planted hand parser).

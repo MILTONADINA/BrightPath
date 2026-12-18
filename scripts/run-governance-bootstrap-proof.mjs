@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { floorProblem, parseTapCounts } from './lib/node-test-count.mjs';
 
 const PROOFS = [
   ['scripts/check-governance-bootstrap-source.test.mjs', 29],
@@ -18,16 +19,10 @@ const GRAPH_CASES = [
   'current verifier accepts the same omitted GitHub field',
 ];
 
+// The counts and floor verdict come from the one canonical TAP parser (INV-VERIFY-223).
+export { parseTapCounts };
 export function summaryProblems(output, status, floor) {
-  const tests = [...output.matchAll(/^# tests (\d+)$/gm)].at(-1)?.[1];
-  const pass = [...output.matchAll(/^# pass (\d+)$/gm)].at(-1)?.[1];
-  const fail = [...output.matchAll(/^# fail (\d+)$/gm)].at(-1)?.[1];
-  if (status !== 0 || tests === undefined || pass === undefined || fail === undefined ||
-      Number(tests) < floor || Number(pass) !== Number(tests) || Number(fail) !== 0) {
-    return `exit=${status} pass=${pass ?? 'missing'}/${tests ?? 'missing'} ` +
-      `fail=${fail ?? 'missing'} floor=${floor}`;
-  }
-  return null;
+  return floorProblem(parseTapCounts(output), status, floor);
 }
 
 export function graphSummaryProblems(output, status) {
@@ -53,7 +48,7 @@ export function runProofs() {
       if (result.error) console.error(result.error.message);
       failed = true;
     } else {
-      const count = [...output.matchAll(/^# tests (\d+)$/gm)].at(-1)?.[1];
+      const count = parseTapCounts(output).tests;
       console.log(`PASS: ${path} (${count} tests, zero failures; floor ${floor})`);
     }
   }

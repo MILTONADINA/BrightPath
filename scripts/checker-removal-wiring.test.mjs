@@ -258,6 +258,7 @@ for (const mutation of wiringMutations) {
     const dependencies = new Set([
       ...gateInvocations(gateText).invocations.map((item) => item.script),
       'scripts/revert-proof-fixture.mjs',
+      'scripts/lib/node-test-count.mjs', // imported by revert-proof-fixture.mjs and node_test_floor (INV-VERIFY-223)
       'scripts/checker-removal-gate-harness.mjs',
       'scripts/shrink-only-ratchet.mjs',
       'scripts/generate-operation-catalogue.mjs',

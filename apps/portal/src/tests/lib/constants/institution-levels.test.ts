@@ -51,6 +51,7 @@ describe('INSTITUTION_LEVELS', () => {
   });
 
   it('every entry has value and label', () => {
+    expect(INSTITUTION_LEVELS.length).toBeGreaterThan(0);
     for (const level of INSTITUTION_LEVELS) {
       expect(typeof level.value).toBe('string');
       expect(typeof level.label).toBe('string');

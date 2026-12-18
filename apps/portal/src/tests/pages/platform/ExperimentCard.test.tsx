@@ -1,120 +1,113 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
+import { subDays } from 'date-fns';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+type ChartProps = { data?: object[]; children?: ReactNode };
+
+// jsdom has no layout, so recharts draws nothing; expose the chart's data series instead.
+vi.mock('recharts', () => {
+  const none = () => null;
+  return {
+    ResponsiveContainer: ({ children }: ChartProps) => <div>{children}</div>,
+    BarChart: ({ data }: ChartProps) => <output data-testid="variant-chart">{JSON.stringify(data)}</output>,
+    Bar: none,
+    XAxis: none,
+    YAxis: none,
+    CartesianGrid: none,
+    Tooltip: none,
+  };
 });
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ ...props }: any) => <div data-testid="progress" {...props} />
-}));
-
-vi.mock('recharts', () => ({
-  BarChart: ({ children }: any) => <div data-testid="barchart">{children}</div>,
-  Bar: () => <div data-testid="bar" />,
-  XAxis: () => <div data-testid="xaxis" />,
-  YAxis: () => <div data-testid="yaxis" />,
-  CartesianGrid: () => <div data-testid="cartesiangrid" />,
-  Tooltip: () => <div data-testid="tooltip" />,
-  ResponsiveContainer: ({ children }: any) => <div data-testid="responsivecontainer">{children}</div>,
-}));
-
-vi.mock('date-fns', () => ({
-  formatDistanceToNow: () => '2 days ago',
-}));
 
 import { ExperimentCard } from '@/pages/platform/ExperimentCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type Props = ComponentProps<typeof ExperimentCard>;
+type Experiment = Props['experiment'];
 
-const draftExperiment = {
+const base: Experiment = {
   id: 'exp-1',
-  name: 'Checkout Flow Test',
-  description: 'Test new checkout flow',
-  status: 'draft' as const,
+  name: 'Checkout copy',
+  description: 'Does shorter copy convert better?',
+  status: 'draft',
   variants: [
-    { name: 'Control', allocation: 50, conversion_rate: 5 },
-    { name: 'Variant A', allocation: 50, conversion_rate: 7 },
+    { name: 'Control', allocation: 50, conversion_rate: 12 },
+    { name: 'Short', allocation: 50, conversion_rate: 18 },
   ],
-  metric: 'conversion',
-  tenant_count: 100,
+  metric: 'trial_to_paid',
+  tenant_count: 42,
 };
 
-const runningExperiment = {
-  ...draftExperiment,
-  id: 'exp-2',
-  status: 'running' as const,
-  started_at: '2026-01-01T00:00:00Z',
-};
+const onStart = vi.fn<(id: string) => void>();
+const onStop = vi.fn<(id: string) => void>();
 
-const completedExperiment = {
-  ...draftExperiment,
-  id: 'exp-3',
-  status: 'completed' as const,
-  winner: 'Variant A',
-};
+function renderCard(experiment: Partial<Experiment> = {}) {
+  return render(
+    <ExperimentCard
+      experiment={{ ...base, ...experiment }}
+      statusBadge={<span>status-badge</span>}
+      onStart={onStart}
+      onStop={onStop}
+    />,
+  );
+}
+
+beforeEach(() => {
+  onStart.mockReset();
+  onStop.mockReset();
+});
 
 describe('ExperimentCard', () => {
-  it('renders a draft experiment without crashing', () => {
-    const { container } = wrap(
-      <ExperimentCard
-        experiment={draftExperiment}
-        statusBadge={<span>Draft</span>}
-        onStart={vi.fn()}
-        onStop={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
+  it('shows the experiment name, description, metric, tenant count and supplied status badge', () => {
+    renderCard();
+    expect(screen.getByText('Checkout copy')).toBeInTheDocument();
+    expect(screen.getByText('Does shorter copy convert better?')).toBeInTheDocument();
+    expect(screen.getByText(/trial_to_paid/)).toBeInTheDocument();
+    expect(screen.getByText(/Tenants:/).parentElement).toHaveTextContent('Metric: trial_to_paid • Tenants: 42');
+    expect(screen.getByText('status-badge')).toBeInTheDocument();
   });
 
-  it('renders a running experiment with stop button', () => {
-    const { container } = wrap(
-      <ExperimentCard
-        experiment={runningExperiment}
-        statusBadge={<span>Running</span>}
-        onStart={vi.fn()}
-        onStop={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
+  it('lists every variant with its allocation, conversion rate and a progress bar at that rate', () => {
+    renderCard();
+    expect(screen.getByText('Control (50%)')).toBeInTheDocument();
+    expect(screen.getByText('12%')).toBeInTheDocument();
+    expect(screen.getByText('Short (50%)')).toBeInTheDocument();
+    expect(screen.getByText('18%')).toBeInTheDocument();
+    const bars = screen.getAllByRole('progressbar');
+    expect(bars.map((b) => b.getAttribute('aria-valuenow'))).toEqual(['12', '18']);
+    expect(JSON.parse(screen.getByTestId('variant-chart').textContent ?? '[]')).toEqual(base.variants);
   });
 
-  it('renders a completed experiment with winner badge', () => {
-    const { container } = wrap(
-      <ExperimentCard
-        experiment={completedExperiment}
-        statusBadge={<span>Completed</span>}
-        onStart={vi.fn()}
-        onStop={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
+  it('a draft offers Start (not Stop) and starts exactly this experiment', () => {
+    renderCard({ status: 'draft' });
+    expect(screen.queryByRole('button', { name: /stop/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledWith('exp-1');
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
+  it('a running experiment offers Stop (not Start) and stops exactly this experiment', () => {
+    renderCard({ status: 'running', started_at: subDays(new Date(), 3).toISOString() });
+    expect(screen.queryByRole('button', { name: /start/i })).toBeNull();
+    expect(screen.getByText('Started 3 days ago')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /stop/i }));
+    expect(onStop).toHaveBeenCalledWith('exp-1');
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it.each(['completed', 'stopped'] as const)('a %s experiment offers no start or stop action', (status) => {
+    renderCard({ status });
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('announces the winner when one is declared, and omits start time when never started', () => {
+    renderCard({ status: 'completed', winner: 'Short' });
+    expect(screen.getByText('Winner: Short')).toBeInTheDocument();
+    expect(screen.queryByText(/^Started/)).toBeNull();
+  });
+
+  it('shows no winner badge while undecided', () => {
+    renderCard();
+    expect(screen.queryByText(/^Winner:/)).toBeNull();
   });
 });

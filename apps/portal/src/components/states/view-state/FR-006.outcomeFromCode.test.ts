@@ -48,6 +48,7 @@ describe('FR-006 code-only outcome mapping', () => {
   });
 
   it('maps every code of each spec-table row to that row', () => {
+    expect(OUTCOME_TABLE_ROWS.length).toBeGreaterThan(0);
     for (const row of OUTCOME_TABLE_ROWS) {
       for (const code of row.codes) {
         const o = outcomeFromCode(code);
@@ -76,6 +77,7 @@ describe('FR-006 code-only outcome mapping', () => {
   });
 
   it('mirrors the backend safe action for every outcome class', () => {
+    expect(UI_OUTCOME_CLASSES.length).toBeGreaterThan(0);
     for (const o of UI_OUTCOME_CLASSES) {
       expect(VIEW_STATE_SAFE_ACTION[OUTCOME_TO_VIEW_STATE[o]]).toBe(OUTCOME_SAFE_ACTION[o]);
     }

@@ -1,81 +1,180 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { addDays, format, subDays } from 'date-fns';
+import type { Announcement } from '@/hooks/useAnnouncements';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type FormData = { title: string; message: string; priority: 'low' | 'medium' | 'high'; is_published: boolean };
+type MutateOptions = { onSuccess?: () => void };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  announcements: [] as Announcement[],
+  isLoading: false,
+  isCreating: false,
+  isUpdating: false,
+  createAnnouncement: vi.fn<(data: FormData, options?: MutateOptions) => void>(),
+  updateAnnouncement: vi.fn<(args: { id: string; data: FormData }, options?: MutateOptions) => void>(),
+  deleteAnnouncement: vi.fn<(id: string) => void>(),
+  toastError: vi.fn<(message: string) => void>(),
+}));
 
 vi.mock('@/hooks/useAnnouncements', () => ({
-  useAnnouncements: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAnnouncements: () => ({
+    announcements: state.announcements,
+    isLoading: state.isLoading,
+    error: null,
+    createAnnouncement: state.createAnnouncement,
+    updateAnnouncement: state.updateAnnouncement,
+    deleteAnnouncement: state.deleteAnnouncement,
+    isCreating: state.isCreating,
+    isUpdating: state.isUpdating,
+  }),
 }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/pages/platform/AnnouncementFormDialog', () => ({
-  AnnouncementFormDialog: (props: any) => <div data-testid="AnnouncementFormDialog">{props.children || 'AnnouncementFormDialog'}</div>
-}));
+vi.mock('sonner', () => ({ toast: { error: state.toastError, success: vi.fn() } }));
 
 import GlobalAnnouncements from '@/pages/platform/GlobalAnnouncements';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const now = new Date();
+const live: Announcement = {
+  id: 'a-1',
+  title: 'Exam week',
+  content: 'Exams start Monday',
+  priority: 'normal',
+  is_published: true,
+  publish_at: subDays(now, 2).toISOString(),
+  expires_at: addDays(now, 5).toISOString(),
+  created_at: subDays(now, 3).toISOString(),
+  updated_at: subDays(now, 3).toISOString(),
+};
+const scheduled: Announcement = {
+  id: 'a-2',
+  title: 'Holiday notice',
+  content: 'School closed',
+  priority: 'high',
+  is_published: true,
+  publish_at: addDays(now, 10).toISOString(),
+  created_at: now.toISOString(),
+  updated_at: now.toISOString(),
+};
+
+function rowFor(title: string) {
+  const row = screen.getByText(title).closest('tr');
+  if (!row) throw new Error(`no row for ${title}`);
+  return row;
+}
+
+function fillForm(title: string, message: string) {
+  const dialog = screen.getByRole('dialog');
+  fireEvent.change(within(dialog).getByPlaceholderText('Enter announcement title'), { target: { value: title } });
+  fireEvent.change(within(dialog).getByPlaceholderText('Enter announcement message'), { target: { value: message } });
+}
+
+beforeEach(() => {
+  state.announcements = [live, scheduled];
+  state.isLoading = false;
+  state.isCreating = false;
+  state.isUpdating = false;
+  state.createAnnouncement.mockReset();
+  state.updateAnnouncement.mockReset();
+  state.deleteAnnouncement.mockReset();
+  state.toastError.mockReset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('GlobalAnnouncements', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GlobalAnnouncements />);
-    expect(container).toBeTruthy();
+  it('shows a progress indicator and no table while announcements load', () => {
+    state.isLoading = true;
+    render(<GlobalAnnouncements />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows the empty state when there are no announcements', () => {
+    state.announcements = [];
+    render(<GlobalAnnouncements />);
+    expect(screen.getByText('No announcements found. Create one to get started.')).toBeInTheDocument();
+  });
+
+  it('lists each announcement with priority, live/inactive status and date range', () => {
+    render(<GlobalAnnouncements />);
+    const liveRow = rowFor('Exam week');
+    expect(within(liveRow).getByText('normal')).toBeInTheDocument();
+    expect(within(liveRow).getByText('Active')).toBeInTheDocument();
+    expect(within(liveRow).getByText(`From: ${format(new Date(live.publish_at), 'PP')}`)).toBeInTheDocument();
+    expect(within(liveRow).getByText(`To: ${format(new Date(live.expires_at ?? ''), 'PP')}`)).toBeInTheDocument();
+
+    const futureRow = rowFor('Holiday notice');
+    expect(within(futureRow).getByText('high')).toBeInTheDocument();
+    expect(within(futureRow).getByText('Inactive')).toBeInTheDocument();
+    expect(within(futureRow).queryByText(/^To:/)).toBeNull();
+  });
+
+  it('refuses to save an announcement without title and message', () => {
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: /new announcement/i }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Create Announcement' })).getByRole('button', { name: 'Save' }));
+    expect(state.toastError).toHaveBeenCalledWith('Title and message are required');
+    expect(state.createAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('creates an announcement with the typed fields and chosen priority, then closes on success', async () => {
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: /new announcement/i }));
+    fillForm('Fees reminder', 'Term 2 fees due Friday');
+    fireEvent.mouseDown(within(screen.getByRole('dialog')).getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'High' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+
+    expect(state.createAnnouncement).toHaveBeenCalledTimes(1);
+    const [data, options] = state.createAnnouncement.mock.calls[0];
+    expect(data).toEqual({ title: 'Fees reminder', message: 'Term 2 fees due Friday', priority: 'high', is_published: true });
+    expect(state.updateAnnouncement).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    options?.onSuccess?.();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('edits an announcement: prefills its content, maps "normal" to Medium and updates by id', async () => {
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Exam week' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Announcement' });
+    expect(within(dialog).getByPlaceholderText('Enter announcement title')).toHaveValue('Exam week');
+    expect(within(dialog).getByPlaceholderText('Enter announcement message')).toHaveValue('Exams start Monday');
+    expect(within(dialog).getByRole('combobox')).toHaveTextContent('Medium');
+
+    fillForm('Exam week (updated)', 'Exams start Tuesday');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(state.createAnnouncement).not.toHaveBeenCalled();
+    expect(state.updateAnnouncement).toHaveBeenCalledTimes(1);
+    expect(state.updateAnnouncement.mock.calls[0][0]).toEqual({
+      id: 'a-1',
+      data: { title: 'Exam week (updated)', message: 'Exams start Tuesday', priority: 'medium', is_published: true },
+    });
+  });
+
+  it('disables Save and shows progress while a save is in flight', () => {
+    state.isCreating = true;
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: /new announcement/i }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /saving/i })).toBeDisabled();
+  });
+
+  it('deletes nothing when the confirmation is declined', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Exam week' }));
+    expect(confirm).toHaveBeenCalledWith('Are you sure you want to delete this announcement?');
+    expect(state.deleteAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('deletes exactly the chosen announcement once confirmed', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<GlobalAnnouncements />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Holiday notice' }));
+    expect(state.deleteAnnouncement).toHaveBeenCalledTimes(1);
+    expect(state.deleteAnnouncement).toHaveBeenCalledWith('a-2');
   });
 });

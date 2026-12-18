@@ -15,6 +15,7 @@ describe('AFRICAN_COUNTRIES', () => {
   });
 
   it('every entry has required fields', () => {
+    expect(AFRICAN_COUNTRIES.length).toBeGreaterThan(0);
     for (const country of AFRICAN_COUNTRIES) {
       expect(country.code).toBeTruthy();
       expect(country.name).toBeTruthy();
@@ -27,6 +28,7 @@ describe('AFRICAN_COUNTRIES', () => {
   });
 
   it('all country codes are 2-letter uppercase ISO', () => {
+    expect(AFRICAN_COUNTRIES.length).toBeGreaterThan(0);
     for (const country of AFRICAN_COUNTRIES) {
       expect(country.code).toMatch(/^[A-Z]{2}$/);
     }
@@ -38,12 +40,14 @@ describe('AFRICAN_COUNTRIES', () => {
   });
 
   it('all phone codes start with +', () => {
+    expect(AFRICAN_COUNTRIES.length).toBeGreaterThan(0);
     for (const country of AFRICAN_COUNTRIES) {
       expect(country.phoneCode).toMatch(/^\+\d+$/);
     }
   });
 
   it('all timezones contain a slash (IANA format)', () => {
+    expect(AFRICAN_COUNTRIES.length).toBeGreaterThan(0);
     for (const country of AFRICAN_COUNTRIES) {
       expect(country.timezone).toContain('/');
     }
@@ -53,6 +57,7 @@ describe('AFRICAN_COUNTRIES', () => {
     const validRegions = new Set([
       'North Africa', 'West Africa', 'Central Africa', 'East Africa', 'Southern Africa',
     ]);
+    expect(AFRICAN_COUNTRIES.length).toBeGreaterThan(0);
     for (const country of AFRICAN_COUNTRIES) {
       expect(validRegions.has(country.region)).toBe(true);
     }
@@ -100,6 +105,7 @@ describe('AFRICAN_CURRENCIES', () => {
   });
 
   it('every entry has code, name, and countries array', () => {
+    expect(AFRICAN_CURRENCIES.length).toBeGreaterThan(0);
     for (const currency of AFRICAN_CURRENCIES) {
       expect(currency.code).toBeTruthy();
       expect(currency.name).toBeTruthy();
@@ -134,6 +140,7 @@ describe('AFRICAN_TIMEZONES', () => {
   });
 
   it('every entry has value, label, and region', () => {
+    expect(AFRICAN_TIMEZONES.length).toBeGreaterThan(0);
     for (const tz of AFRICAN_TIMEZONES) {
       expect(tz.value).toBeTruthy();
       expect(tz.label).toBeTruthy();
@@ -152,12 +159,14 @@ describe('AFRICAN_TIMEZONES', () => {
   });
 
   it('all timezone values contain a slash (IANA format)', () => {
+    expect(AFRICAN_TIMEZONES.length).toBeGreaterThan(0);
     for (const tz of AFRICAN_TIMEZONES) {
       expect(tz.value).toContain('/');
     }
   });
 
   it('labels include the timezone value in parentheses', () => {
+    expect(AFRICAN_TIMEZONES.length).toBeGreaterThan(0);
     for (const tz of AFRICAN_TIMEZONES) {
       expect(tz.label).toContain(tz.value);
     }
@@ -182,6 +191,7 @@ describe('AFRICAN_LANGUAGES', () => {
   });
 
   it('every language has a code and a name', () => {
+    expect(AFRICAN_LANGUAGES.length).toBeGreaterThan(0);
     for (const lang of AFRICAN_LANGUAGES) {
       expect(lang.code.trim().length).toBeGreaterThan(0);
       expect(lang.name.trim().length).toBeGreaterThan(0);

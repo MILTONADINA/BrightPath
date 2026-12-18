@@ -1,59 +1,60 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('lucide-react', async (importOriginal) => {
-  const mod = await importOriginal() as Record<string, unknown>;
-  const mocked: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(mod)) {
-    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
-      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
-    } else {
-      mocked[key] = val;
-    }
-  }
-  return mocked;
-});
-
-vi.mock('@/types/common', () => ({}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import type { PlanInstance } from '@/types/common';
 
 import { UsageTrackingCard } from '@/components/owner/billing/UsageTrackingCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const plan: PlanInstance = {
+  id: 'pi-1',
+  tenant_id: 't1',
+  organization_id: 'org-1',
+  template_id: 'tpl-1',
+  template_snapshot: {},
+  status: 'active',
+  effective_date: '2026-01-01',
+  end_date: null,
+  cadence: 'monthly',
+  monthly_price: '1000.00',
+  annual_price: '10000.00',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+
+function rowText(name: string): string {
+  const label = screen.getByText(name);
+  const row = label.parentElement?.parentElement;
+  if (!row) throw new Error(`row for ${name} not found`);
+  return row.textContent ?? '';
+}
 
 describe('UsageTrackingCard', () => {
-  it('renders UsageTrackingCard without crashing', () => {
-    const { container } = wrap(<UsageTrackingCard planInstance={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows each metric with current / limit, unit and its limit status', () => {
+    render(<UsageTrackingCard planInstance={plan} />);
+    expect(screen.getByText('Usage Tracking')).toBeInTheDocument();
+    expect(rowText('Active Users')).toContain('145 / 200 users');
+    expect(rowText('Active Users')).toContain('Within limit');
+    expect(rowText('Database Storage')).toContain('7.8 / 10 GB');
+    expect(rowText('Database Storage')).toContain('Within limit');
+    expect(rowText('API Calls')).toContain('45,200 / 50,000 calls');
+    expect(rowText('API Calls')).toContain('Near limit');
+    expect(rowText('File Storage')).toContain('3.2 / 5 GB');
+    expect(rowText('File Storage')).toContain('Within limit');
+  });
+
+  it('renders one named progress bar per metric at the usage percentage and no overage warning', () => {
+    render(<UsageTrackingCard planInstance={plan} />);
+    const bars = screen.getAllByRole('progressbar', { name: 'Progress' });
+    expect(bars.map((b) => b.getAttribute('aria-valuenow'))).toEqual(['73', '78', '90', '64']);
+    expect(screen.queryByText(/Overage charges may apply/)).toBeNull();
+  });
+
+  it('shows the same fixed figures with or without a plan instance (data is not derived from the plan)', () => {
+    const { unmount } = render(<UsageTrackingCard />);
+    const without = document.body.textContent;
+    unmount();
+    render(<UsageTrackingCard planInstance={plan} />);
+    expect(document.body.textContent).toBe(without);
+    expect(screen.getByText('Dec 1 - Dec 31, 2024')).toBeInTheDocument();
+    expect(screen.getByText('Currency unavailable for these mock estimates.')).toBeInTheDocument();
   });
 });

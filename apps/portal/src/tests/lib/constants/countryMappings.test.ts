@@ -15,6 +15,7 @@ describe('AFRICAN_COUNTRY_MAPPINGS', () => {
   });
 
   it('every entry has code, name, currency, and timezone', () => {
+    expect(Object.entries(AFRICAN_COUNTRY_MAPPINGS).length).toBeGreaterThan(0);
     for (const [key, mapping] of Object.entries(AFRICAN_COUNTRY_MAPPINGS)) {
       expect(mapping.code).toBeTruthy();
       expect(mapping.name).toBeTruthy();
@@ -26,18 +27,21 @@ describe('AFRICAN_COUNTRY_MAPPINGS', () => {
   });
 
   it('all country codes are 2-letter uppercase', () => {
+    expect(Object.keys(AFRICAN_COUNTRY_MAPPINGS).length).toBeGreaterThan(0);
     for (const key of Object.keys(AFRICAN_COUNTRY_MAPPINGS)) {
       expect(key).toMatch(/^[A-Z]{2}$/);
     }
   });
 
   it('all timezones are IANA format (contain a slash)', () => {
+    expect(Object.entries(AFRICAN_COUNTRY_MAPPINGS).length).toBeGreaterThan(0);
     for (const [, mapping] of Object.entries(AFRICAN_COUNTRY_MAPPINGS)) {
       expect(mapping.timezone).toContain('/');
     }
   });
 
   it('all currency codes are 3-letter uppercase', () => {
+    expect(Object.entries(AFRICAN_COUNTRY_MAPPINGS).length).toBeGreaterThan(0);
     for (const [, mapping] of Object.entries(AFRICAN_COUNTRY_MAPPINGS)) {
       expect(mapping.currency).toMatch(/^[A-Z]{3}$/);
     }
@@ -156,6 +160,7 @@ describe('getAllCountryCodes', () => {
   });
 
   it('all codes are 2-letter uppercase', () => {
+    expect(getAllCountryCodes().length).toBeGreaterThan(0);
     for (const code of getAllCountryCodes()) {
       expect(code).toMatch(/^[A-Z]{2}$/);
     }
@@ -173,6 +178,7 @@ describe('isValidCountryCode', () => {
   });
 
   it('returns true for all codes in getAllCountryCodes()', () => {
+    expect(getAllCountryCodes().length).toBeGreaterThan(0);
     for (const code of getAllCountryCodes()) {
       expect(isValidCountryCode(code)).toBe(true);
     }

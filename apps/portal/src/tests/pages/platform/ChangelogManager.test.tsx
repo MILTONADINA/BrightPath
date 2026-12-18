@@ -1,80 +1,123 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import type { ChangelogEntry } from '@/hooks/usePlatformSettings';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+const state = vi.hoisted(() => ({
+  entries: undefined as ChangelogEntry[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  mutate: vi.fn<(entry: ChangelogEntry) => void>(),
+}));
+
+vi.mock('@/hooks/usePlatformSettings', () => {
+  const mutation = { mutate: state.mutate };
+  return {
+    useChangelogEntries: () => ({ data: state.entries, isLoading: state.isLoading, error: state.error }),
+    useSaveChangelogEntry: () => mutation,
+  };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div data-testid="layout">{children}</div>,
 }));
 
 import ChangelogManager from '@/pages/platform/ChangelogManager';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const published: ChangelogEntry = {
+  id: 'e-1',
+  version: '2.5.0',
+  title: 'Offline attendance',
+  content: '• Mark attendance without signal',
+  type: 'feature',
+  is_published: true,
+  published_at: '2026-04-10T12:00:00.000Z',
+  created_at: '2026-04-01T12:00:00.000Z',
+};
+const draft: ChangelogEntry = {
+  id: 'e-2',
+  version: '2.5.1',
+  title: 'Token rotation',
+  content: '• Rotate refresh tokens',
+  type: 'security',
+  is_published: false,
+  created_at: '2026-05-02T12:00:00.000Z',
+};
+
+function statValue(title: string) {
+  const card = screen.getByText(title).closest('.MuiPaper-root');
+  if (!(card instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return card;
+}
+
+beforeEach(() => {
+  state.entries = [published, draft];
+  state.isLoading = false;
+  state.error = null;
+  state.mutate.mockReset();
+});
 
 describe('ChangelogManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChangelogManager />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while entries load', () => {
+    state.isLoading = true;
+    state.entries = undefined;
+    render(<ChangelogManager />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Changelog' })).toBeNull();
+  });
+
+  it('shows the load-failure state when the changelog read fails', () => {
+    state.error = new Error('changelog read failed');
+    state.entries = undefined;
+    render(<ChangelogManager />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('Please try again or contact support.')).toBeInTheDocument();
+    expect(screen.queryByText('Total Entries')).toBeNull();
+  });
+
+  it('labels itself a read-only placeholder with publishing disabled', () => {
+    render(<ChangelogManager />);
+    expect(screen.getByRole('heading', { name: 'Changelog' })).toBeInTheDocument();
+    expect(screen.getByText('Read-only placeholder; durable changelog publishing is not available')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /publishing unavailable/i })).toBeDisabled();
+  });
+
+  it('counts total, published and draft entries', () => {
+    render(<ChangelogManager />);
+    expect(within(statValue('Total Entries')).getByText('2')).toBeInTheDocument();
+    expect(within(statValue('Published')).getByText('1')).toBeInTheDocument();
+    expect(within(statValue('Drafts')).getByText('1')).toBeInTheDocument();
+  });
+
+  it('shows zero counts and no entry cards for an empty changelog', () => {
+    state.entries = [];
+    render(<ChangelogManager />);
+    expect(within(statValue('Total Entries')).getByText('0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('renders each entry with version, title, type, content and its published or created date', () => {
+    render(<ChangelogManager />);
+    expect(screen.getByText('2.5.0')).toBeInTheDocument();
+    expect(screen.getByText('Offline attendance')).toBeInTheDocument();
+    expect(screen.getByText('feature')).toBeInTheDocument();
+    expect(screen.getByText('• Mark attendance without signal')).toBeInTheDocument();
+    expect(screen.getByText('Published Apr 10, 2026')).toBeInTheDocument();
+
+    expect(screen.getByText('Token rotation')).toBeInTheDocument();
+    expect(screen.getByText('security')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByText('Created May 2, 2026')).toBeInTheDocument();
+  });
+
+  it('offers Publish only on drafts, and every mutating control is disabled so nothing is saved', () => {
+    render(<ChangelogManager />);
+    const publish = screen.getAllByRole('button', { name: /^publish$/i });
+    expect(publish).toHaveLength(1);
+    expect(publish[0]).toBeDisabled();
+    screen.getAllByRole('button', { name: 'Edit' }).forEach((b) => expect(b).toBeDisabled());
+    screen.getAllByRole('button', { name: 'Delete' }).forEach((b) => expect(b).toBeDisabled());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(state.mutate).not.toHaveBeenCalled();
   });
 });

@@ -339,6 +339,7 @@ describe('AttendanceHeatmap', () => {
     }));
     const { container } = wrap(<AttendanceHeatmap classId="c1" />);
     const titles = Array.from(container.querySelectorAll('[title]')).map((n) => n.getAttribute('title') ?? '');
+    expect(cases.length).toBeGreaterThan(0);
     cases.forEach((c, i) => {
       const t = titles.find((x) => x.startsWith(days[i].toLocaleDateString() + ':'));
       expect(t).toMatch(new RegExp(`: ${c.expected}$`));

@@ -136,6 +136,7 @@ describe('useParentTour', () => {
 
   it('all steps have title and content', () => {
     const { result } = renderHook(() => useParentTour(), { wrapper });
+    expect(result.current.length).toBeGreaterThan(0);
     result.current.forEach(step => {
       expect(step.title).toBeTruthy();
       expect(step.content).toBeTruthy();

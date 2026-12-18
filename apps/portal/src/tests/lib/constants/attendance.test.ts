@@ -21,12 +21,14 @@ describe('ATTENDANCE_STATUSES', () => {
   });
 
   it('every status has a non-empty label', () => {
+    expect(ATTENDANCE_STATUSES.length).toBeGreaterThan(0);
     for (const status of ATTENDANCE_STATUSES) {
       expect(status.label.trim().length).toBeGreaterThan(0);
     }
   });
 
   it('every status has a non-empty color class string', () => {
+    expect(ATTENDANCE_STATUSES.length).toBeGreaterThan(0);
     for (const status of ATTENDANCE_STATUSES) {
       expect(status.color.trim().length).toBeGreaterThan(0);
     }
@@ -99,6 +101,7 @@ describe('ATTENDANCE_STATUS_VALUES', () => {
     const arrayValues = ATTENDANCE_STATUSES.map((s) => s.value);
     const enumValues = Object.values(ATTENDANCE_STATUS_VALUES);
 
+    expect(enumValues.length).toBeGreaterThan(0);
     for (const v of enumValues) {
       expect(arrayValues).toContain(v);
     }

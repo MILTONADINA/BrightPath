@@ -104,7 +104,6 @@
     "TENANCY-001|backend/src/lms/lms-offline-lease.service.ts|lms_offline_leases.update|where:id",
     "TENANCY-001|backend/src/medical-records/medical-records-crypto.helper.ts|student_medical_records.findMany|where:encryption_version",
     "TENANCY-001|backend/src/medical-records/medical-records-crypto.helper.ts|student_medical_records.update|where:id",
-    "TENANCY-001|backend/src/messages/messages-send-suppression.helper.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/messages/messages-send.service.ts|conversations.update|where:id",
     "TENANCY-001|backend/src/misc/misc-auth-otp-challenge-write.helper.ts|public_users.updateMany|where:id",
     "TENANCY-001|backend/src/misc/misc-auth-otp.service.ts|public_users.findUnique|where:id",

@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import LockIcon from '@mui/icons-material/Lock';
 import InboxIcon from '@mui/icons-material/Inbox';
-import { plainErrorMessage } from './errorMessages';
+import { plainErrorMessage, saveErrorMessage } from './errorMessages';
 import { TOUCH_TARGET } from './SafetyStates.helpers';
 
 /** Minimum 48 x 48 CSS px touch target (UX_SPEC section 7). */
@@ -94,11 +94,12 @@ export function OfflineBanner() {
 }
 
 /** A plain-language error for a failed mutation, announced to screen readers. */
+/** The failure of a save: unconfirmed when no answer, a 408 or an uncoded 5xx arrived. */
 export function MutationError({ error }: { error: unknown }) {
   if (!error) return null;
   return (
     <Alert severity="error" role="alert" sx={{ mt: 2 }}>
-      {plainErrorMessage(error)}
+      {saveErrorMessage(error)}
     </Alert>
   );
 }

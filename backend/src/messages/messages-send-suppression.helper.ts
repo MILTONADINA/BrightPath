@@ -53,7 +53,7 @@ export async function notifyConversationRecipients(
     )
   ).filter((userId) => !suppressedRecipientIds.has(userId));
   const sender = await prisma.profiles.findUnique({
-    where: { id: senderId },
+    where: { id: senderId, tenant_id: tenantId },
     select: { full_name: true },
   });
   const preview = content.length > 50 ? content.slice(0, 50) + '...' : content;

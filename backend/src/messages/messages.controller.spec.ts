@@ -1,3 +1,7 @@
+import { ForbiddenException } from '@nestjs/common';
+import { CreateMessageDto } from './dto/create-message.dto';
+import { MessagesQueryDto } from './dto/messages-query.dto';
+import { UpdateReadReceiptDto } from './dto/update-read-receipt.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { RealTimeMessagesController } from './messages.controller';
 import { MessagesConversationsController } from './messages-conversations.controller';
@@ -88,55 +92,50 @@ describe('RealTimeMessagesController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE ==========
-  describe('null tenant_id branch coverage', () => {
-    const nullTenantReq: any = { user: { sub: 'u1', tenant_id: null } };
-
-    it('listMessages with null tenant_id', async () => {
-      service.listMessages.mockResolvedValue({
-        data: [],
-        total: 0,
-        page: 1,
-        limit: 20,
-      });
-      try {
-        await controller.listMessages({} as any, nullTenantReq);
-      } catch (_) {}
-    });
-
-    it('listConversations with null tenant_id', async () => {
-      service.listConversations.mockResolvedValue([]);
-      try {
-        await conversationsController.listConversations(nullTenantReq);
-      } catch (_) {}
-    });
-
-    it('markAsRead with null tenant_id', async () => {
-      service.markAsRead.mockResolvedValue({
-        success: true,
-        readAt: new Date().toISOString(),
-      });
-      try {
-        await conversationsController.markAsRead(
-          'c1',
-          { lastReadMessageId: 'm1' } as any,
-          nullTenantReq,
-        );
-      } catch (_) {}
-    });
-
-    it('sendMessage with null tenant_id', async () => {
-      service.sendMessage.mockResolvedValue({ id: 'm1' });
-      try {
-        await controller.sendMessage({} as any, nullTenantReq);
-      } catch (_) {}
-    });
-
-    it('getConversation with null tenant_id', async () => {
-      service.getConversation.mockResolvedValue({});
-      try {
-        await conversationsController.getConversation('c1', nullTenantReq);
-      } catch (_) {}
-    });
+  // ========== MISSING TENANT: FAIL CLOSED ==========
+  // A token without a tenant must be refused before MessagesService runs
+  // (its Prisma client is service_role: no tenant means no isolation).
+  describe('a request without tenant_id', () => {
+    const noTenantReq = () => ({ user: { sub: 'u1' } });
+    it.each([
+      [
+        'sendMessage',
+        'sendMessage',
+        () => controller.sendMessage(new CreateMessageDto(), noTenantReq()),
+      ],
+      [
+        'listMessages',
+        'listMessages',
+        () => controller.listMessages(new MessagesQueryDto(), noTenantReq()),
+      ],
+      [
+        'listConversations',
+        'listConversations',
+        () => conversationsController.listConversations(noTenantReq()),
+      ],
+      [
+        'getConversation',
+        'getConversation',
+        () => conversationsController.getConversation('c1', noTenantReq()),
+      ],
+      [
+        'markAsRead',
+        'markAsRead',
+        () =>
+          conversationsController.markAsRead(
+            'c1',
+            new UpdateReadReceiptDto(),
+            noTenantReq(),
+          ),
+      ],
+    ] as const)(
+      '%s is refused with 403 and never reaches the service',
+      async (_route, method, call) => {
+        await expect(
+          Promise.resolve().then((): unknown => call()),
+        ).rejects.toThrow(new ForbiddenException('Tenant context required'));
+        expect(mockService[method]).not.toHaveBeenCalled();
+      },
+    );
   });
 });

@@ -140,7 +140,11 @@ export class AlumniEventsService {
   ) {
     await this.findEventById(id, tenantId, scope);
     return this.prisma.alumni_events.deleteMany({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        AND: [eventOrganizerScopeWhere(scope)],
+      },
     });
   }
 

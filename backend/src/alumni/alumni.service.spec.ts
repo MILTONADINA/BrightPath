@@ -1012,6 +1012,62 @@ describe('AlumniService', () => {
       );
     });
 
+    // The write repeats the organizer school scope (defence in depth: the
+    // backend bypasses RLS, so the write must not rely on the pre-read alone).
+    it('school-scoped update write carries the organizer school filter', async () => {
+      const schoolScope = { tenantWide: false, organizationIds: ['org-1'] };
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        alumni_event_registrations: [],
+      });
+      mockPrismaService.public_users.findFirst.mockResolvedValue({
+        id: 'org-user',
+        staff: { organization_id: 'org-1' },
+      });
+      mockPrismaService.alumni_events.update.mockResolvedValue({ id: 'ev-1' });
+
+      await service.updateEvent(
+        'ev-1',
+        'tenant-1',
+        { organizer_id: 'org-user' } as any,
+        schoolScope,
+      );
+
+      expect(
+        mockPrismaService.alumni_events.update.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        AND: [
+          {
+            users: {
+              is: {
+                staff: {
+                  is: { organization_id: { in: ['org-1'] }, deleted_at: null },
+                },
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    it('tenant-wide update write carries an empty organizer filter', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        alumni_event_registrations: [],
+      });
+      mockPrismaService.alumni_events.update.mockResolvedValue({ id: 'ev-1' });
+
+      await service.updateEvent('ev-1', 'tenant-1', { title: 'X' });
+
+      expect(
+        mockPrismaService.alumni_events.update.mock.calls[0][0].where,
+      ).toEqual({ id: 'ev-1', tenant_id: 'tenant-1', AND: [{}] });
+    });
+
     it('should throw NotFoundException when event to update not found', async () => {
       mockPrismaService.alumni_events.findFirst.mockResolvedValue(null);
 
@@ -1053,6 +1109,40 @@ describe('AlumniService', () => {
       const result = await service.deleteEvent('ev-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+    });
+
+    it('school-scoped delete write carries tenant and organizer school filter', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        alumni_event_registrations: [],
+      });
+      (mockPrismaService.alumni_events as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.deleteEvent('ev-1', 'tenant-1', {
+        tenantWide: false,
+        organizationIds: ['org-1'],
+      });
+
+      expect(
+        mockPrismaService.alumni_events.deleteMany.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        AND: [
+          {
+            users: {
+              is: {
+                staff: {
+                  is: { organization_id: { in: ['org-1'] }, deleted_at: null },
+                },
+              },
+            },
+          },
+        ],
+      });
     });
 
     it('should throw NotFoundException when event to delete not found', async () => {

@@ -109,7 +109,7 @@ export async function fileLibraryFineAppeal(
           );
         }
         const existing = await tx.library_fine_appeals.findFirst({
-          where: { fine_id: fineId },
+          where: { fine_id: fineId, tenant_id: tenantId },
           select: { id: true },
         });
         if (existing) {

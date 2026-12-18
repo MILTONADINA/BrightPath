@@ -100,7 +100,6 @@
     "TENANCY-001|backend/src/integrations/integrations-webhooks.service.ts|webhook_subscriptions.update|where:id",
     "TENANCY-001|backend/src/it-support/integration-changes/ict-integration-apply.service.ts|ict_integration_changes.update|where:id",
     "TENANCY-001|backend/src/lab/lab-delete-guard.helper.ts|lab_maintenance.count|where:equipment_id",
-    "TENANCY-001|backend/src/library/library-fine-appeal.helper.ts|library_fine_appeals.findFirst|where:fine_id",
     "TENANCY-001|backend/src/library/library-resources.service.ts|resource_permissions.update|where:id",
     "TENANCY-001|backend/src/library/library-resources.service.ts|shared_resources.update|where:id",
     "TENANCY-001|backend/src/library/library.helpers.ts|library_books.update|where:id",

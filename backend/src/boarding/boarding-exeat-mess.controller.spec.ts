@@ -198,7 +198,7 @@ describe('BoardingExeatMessController', () => {
     // before any service (and so any service_role Prisma query) runs.
     async function expectRefusedWithoutServiceCall(
       invoke: () => unknown,
-      refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+      refusal: new (...args: never[]) => Error = ForbiddenException,
     ): Promise<void> {
       await expect((async () => invoke())()).rejects.toThrow(refusal);
       for (const fn of Object.values(mockBoardingService)) {

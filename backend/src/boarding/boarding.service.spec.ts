@@ -1,7 +1,11 @@
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
 import { createHash } from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
@@ -1558,16 +1562,61 @@ describe('BoardingService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+    }
+  }
+
   it('allocateBed — branch edge cases', async () => {
-    try {
-      await service.allocateBed(PLACEMENT_INPUT);
-    } catch (_) {}
+    // Refusal path: a student outside the caller's tenant is not found by the
+    // tenant-scoped lookup, and no bed is allocated.
+    mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+    await expect(service.allocateBed(PLACEMENT_INPUT)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+      }),
+    );
+    expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
   });
 
   it('getBoardingStats — branch edge cases', async () => {
-    try {
-      await service.getBoardingStats('tenant-1');
-    } catch (_) {}
+    mockPrismaService.dormitories.count.mockResolvedValueOnce(1);
+    mockPrismaService.dormitory_rooms.count.mockResolvedValueOnce(2);
+    mockPrismaService.dormitory_rooms.aggregate.mockResolvedValueOnce({
+      _sum: { capacity: 10 },
+    });
+    mockPrismaService.bed_allocations.count.mockResolvedValueOnce(4);
+    mockPrismaService.exeat_requests.count
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0);
+    await expectEveryQueryScopedToTenant(() =>
+      service.getBoardingStats('tenant-1'),
+    );
   });
 
   // ── Branch coverage: uncovered arms ──

@@ -1946,31 +1946,28 @@ describe('StatsService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('getAttendanceOverview with total=0 (L123 arm1)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      try {
-        (await service.getAttendanceOverview?.('u1')) ?? true;
-      } catch (_) {}
-    });
-
     it('getNetworkAnalytics with non-Error (L336 arm1)', async () => {
-      try {
-        (await service.getNetworkAnalytics?.('u1')) ?? true;
-      } catch (_) {}
+      // A non-Error rejection is propagated unchanged, never published as data.
+      mockPrismaService.tenants.count.mockRejectedValueOnce('net failure');
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'net failure',
+      );
     });
 
     it('fetchEngagementMetrics with non-Error (L445 arm1)', async () => {
-      try {
-        (await service.fetchEngagementMetrics?.('u1')) ?? true;
-      } catch (_) {}
+      mockPrismaService.audit_logs.count.mockRejectedValueOnce('eng failure');
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toBe(
+        'eng failure',
+      );
     });
 
     it('getOnboardingFunnelData with non-Error (L491 arm1)', async () => {
-      try {
-        (await service.getOnboardingFunnelData?.('u1')) ?? true;
-      } catch (_) {}
+      mockPrismaService.onboarding_state.count.mockRejectedValueOnce(
+        'onboard failure',
+      );
+      await expect(service.getOnboardingFunnelData('tenant-1')).rejects.toBe(
+        'onboard failure',
+      );
     });
   });
 

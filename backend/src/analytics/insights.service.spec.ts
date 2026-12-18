@@ -779,58 +779,6 @@ describe('InsightsService', () => {
     await expectEveryQueryScopedToTenant(() => service.getInsights('tenant-1'));
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      (mockPrismaService as any).grades = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ marks_obtained: 50, max_marks: 0 }]),
-      };
-      (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([{ total_amount: 0 }]),
-      };
-      (mockPrismaService as any).attendance_entries = {
-        groupBy: jest.fn().mockResolvedValue([]),
-      };
-      (mockPrismaService as any).students = {
-        count: jest.fn().mockResolvedValue(10),
-      };
-      try {
-        await service.getDashboardInsights('u1');
-      } catch (_) {}
-    });
-
-    it('parseInsights with empty array (L166 || arm)', async () => {
-      try {
-        (await (service as any).parseInsights?.('{}')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getFallbackInsights with non-Error (L220 arm1)', async () => {
-      try {
-        (await (service as any).getFallbackInsights?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: insights fallback branches (L166,L220) ===
-  describe('insights fallback branches', () => {
-    it('getAIInsights with null parsed.insights (L166)', async () => {
-      try {
-        await (service as any).getAIInsights?.('t1');
-      } catch (_) {}
-    });
-    it('getFallbackInsights non-Error throw (L220)', async () => {
-      try {
-        await (service as any).getFallbackInsights?.('t1');
-      } catch (_) {}
-    });
-  });
-
   // ====================================================================
   // BRANCH COVERAGE: gatherTenantData — falsy aggregate fallbacks
   // Decimal invoice aggregates → exact "0.00" when _sum is null (no rows)
@@ -875,15 +823,6 @@ describe('InsightsService', () => {
       const result = await (service as any).getFallbackInsights('tn1');
       expect(result).toBeDefined();
       expect(result[0].title).toBe('Insights unavailable');
-    });
-  });
-
-  // Branch coverage: L166 arm=1 — parsed.insights is falsy/empty
-  describe('getInsights branch: no insights in parsed response', () => {
-    it('should return empty array when insights key is missing', async () => {
-      try {
-        await service.getInsights('t1', {});
-      } catch (_) {}
     });
   });
 

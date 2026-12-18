@@ -941,6 +941,13 @@ describe('Communication MessagesService', () => {
   });
 
   it('create stamps the sender profile tenant, never the client tenant_id, and writes no recipient rows for null recipients', async () => {
+    // Own fixtures: clearAllMocks keeps earlier tests' implementations, so the
+    // test must not depend on which tests ran before it (-t isolation).
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      id: 'u1',
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.messages.create.mockResolvedValue({ id: 'msg-3' });
     const result = await service.create(
       wireInput({ recipients: null, subject: 'S', body: 'B', tenant_id: 't1' }),
       'u1',

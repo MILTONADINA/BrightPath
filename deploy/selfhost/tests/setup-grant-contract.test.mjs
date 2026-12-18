@@ -54,7 +54,9 @@ export function checkClient(source, contract) {
 export function checkPortalSource(source, mapper, contract) {
   const findings = [];
   if (!/completeInvitationSetup\(/.test(source)) return findings;
-  if (!/const next = acceptAndRebind;/.test(source) || /requiresInvitationAccept/.test(source)) {
+  if (!/await acceptAndRebind\(\);/.test(source) ||
+    !/setMfaResume\(\(\) => \(\) => void acceptAndRebind\(\)\);/.test(source) ||
+    /requiresInvitationAccept/.test(source)) {
     findings.push('setup must always reach acceptAndRebind, regardless of tenant shape');
   }
   if (!/await accept\.mutateAsync\(\)/.test(source) || !/await acceptIdentityInvitation\(/.test(source)) {
@@ -118,7 +120,8 @@ test('portal class check catches skipped accept and generic-refusal-as-success m
   const mapper = read(MAPPER);
   const contract = serverSetupContract();
   assert.deepEqual(checkPortalSource(source, mapper, contract), []);
-  for (const mutated of [source.replace('const next = acceptAndRebind;', 'const next = finish;'),
+  for (const mutated of [source.replace('await acceptAndRebind();', 'await finish();'),
+    source.replace('void acceptAndRebind()', 'void finish()'),
     source.replace('await accept.mutateAsync()', 'await finish()'),
     source.replace('!isInvitationAlreadyAccepted(error)', 'false')]) {
     assert.notDeepEqual(checkPortalSource(mutated, mapper, contract), []);

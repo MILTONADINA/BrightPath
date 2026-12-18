@@ -19306,6 +19306,37 @@ run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-o
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
 learner onboarding.
 
+### INV-VERIFY-211 — A count of register rows stated in a release profile or its owner receipt MUST equal the count derived from the register
+
+**Applies to:** the `FULL_SCOPE_PROPOSAL_UNAPPROVED` count sentence of
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` section 3 ("The
+register holds N ... the other M stay disabled") and its restatement in section 3
+of `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md`. This clause
+grants no acceptance, settles no register cell and signs nothing.
+
+**Normative:** N MUST equal the number of rows of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` whose `profile_id` is
+`FULL_SCOPE_PROPOSAL_UNAPPROVED`; the enabled count and the list A row numbers
+named MUST equal the list A rows whose register `profile_id` is that value; and
+M MUST equal N minus that enabled count. A register change that moves either
+number MUST update both sentences through the governed profile rebind in the
+same change. A missing sentence, a list A id with no register row or a malformed
+register row MUST fail, never count as zero.
+
+**Falsified by:** a commit at which either sentence differs from the derived
+counts while gates pass; or a missing sentence or unknown list A id read as a
+pass.
+
+**Why:** on 2026-12-13 the register gained `BP-IDENTITY-LOCKOUT-READ-001`
+(`FULL_SCOPE_PROPOSAL_UNAPPROVED`) and the bound profile kept saying 617 and 612
+(true: 618 and 613) until a later rebind noticed it by hand; no check derived
+the numbers.
+
+**Enforced by:** gate [41] runs `scripts/profile-register-counts.test.mjs` (the
+real profile, receipt and register agree; an appended register row, a
+hand-edited number in either document, a renumbered list A row, a missing
+sentence, an unknown list A id and a malformed register row are each refused).
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

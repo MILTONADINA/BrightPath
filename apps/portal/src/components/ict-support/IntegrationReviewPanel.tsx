@@ -17,7 +17,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_LIMITS, type IctIntegrationChange } from './ict-types';
 import { ICT_INTEGRATION_STATE_LABEL, labelOf, shortRef } from './ict-format';
 import { useIctIntent } from './ict-intent';
-import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
+import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
 import { IctErrorAlert, IctLoadMore, IctQueryState } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
@@ -55,7 +55,7 @@ function ReviewRow({ change }: { change: IctIntegrationChange }) {
       {
         onSuccess: () => { intent.reset(); setEvidence(''); },
         onError: (error) => {
-          const info = classifyIctError(error);
+          const info = classifyIctWriteError(error);
           if (!isIctIndeterminate(info.kind)) intent.reset();
           setFailure(info);
         },

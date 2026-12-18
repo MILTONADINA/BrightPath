@@ -18,7 +18,7 @@ import { useIctCapabilities, useIctServices, useProposeIctIntegrationChange } fr
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, ICT_LIMITS } from './ict-types';
 import { useIctIntent } from './ict-intent';
-import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
+import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
 import { IctErrorAlert } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 import { IntegrationReviewPanel } from './IntegrationReviewPanel';
@@ -74,7 +74,7 @@ function ProposePanel() {
       {
         onSuccess: () => { intent.reset(); setDraft(EMPTY); setTouched(false); setSaved(true); },
         onError: (error) => {
-          const info = classifyIctError(error);
+          const info = classifyIctWriteError(error);
           if (!isIctIndeterminate(info.kind)) intent.reset();
           setFailure(info);
         },

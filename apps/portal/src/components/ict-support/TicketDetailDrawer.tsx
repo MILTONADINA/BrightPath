@@ -23,7 +23,7 @@ import { getPriorityBadge, getStatusBadge } from '@/pages/support/it/ITTabConten
 import { ICT_CAPABILITIES, ICT_LIMITS, type IctTicket, type IctTicketStatus } from './ict-types';
 import { ICT_CATEGORY_LABEL, ICT_STATUS_LABEL, labelOf, shortRef, useIctDateFormatter } from './ict-format';
 import { useIctIntent } from './ict-intent';
-import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
+import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
 import { IctErrorAlert, IctQueryState } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
@@ -66,7 +66,7 @@ function TicketActions({ ticket, onRefetch }: { ticket: IctTicket; onRefetch: ()
   if (!canAssign && !canChange) return null;
 
   const onError = (intent: { reset: () => void }) => (error: unknown) => {
-    const info = classifyIctError(error);
+    const info = classifyIctWriteError(error);
     if (!isIctIndeterminate(info.kind)) intent.reset();
     if (info.kind === 'conflict') void onRefetch();
     setFailure(info);

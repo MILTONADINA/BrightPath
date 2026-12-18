@@ -52,8 +52,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateAssessmentDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('passes open=false through to the dialog, so no form is shown while closed', () => {
+    const { queryByTestId, queryByText } = wrap(
       <CreateAssessmentDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -65,7 +65,8 @@ describe('CreateAssessmentDialog', () => {
         classes={undefined}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('Create Assessment')).toBeNull();
   });
 
   it('renders dialog content when open', () => {

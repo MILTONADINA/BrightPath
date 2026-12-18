@@ -86,11 +86,6 @@ const defaultProps = {
 describe('ConsentStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ConsentStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Terms & Consent title', () => {
     wrap(<ConsentStep {...defaultProps} />);
     expect(screen.getByText('Terms & Consent')).toBeTruthy();

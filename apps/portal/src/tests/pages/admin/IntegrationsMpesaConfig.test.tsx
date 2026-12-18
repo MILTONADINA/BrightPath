@@ -54,23 +54,6 @@ const defaultForm = {
 };
 
 describe('IntegrationsMpesaConfig — MpesaConfigCard', () => {
-  it('renders without crashing', () => {
-    const configRef = React.createRef<HTMLDivElement>();
-    const { container } = wrap(
-      <MpesaConfigCard
-        configRef={configRef}
-        mpesaForm={defaultForm}
-        onFormChange={vi.fn()}
-        isLoading={false}
-        isTestingConnection={false}
-        isSaving={false}
-        onTestConnection={vi.fn()}
-        onSaveConfiguration={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows loading spinner when isLoading is true', () => {
     const configRef = React.createRef<HTMLDivElement>();
     const { getByTestId } = wrap(

@@ -1,56 +1,94 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
+type Settings = { is_configured?: boolean; is_enabled?: boolean; is_active?: boolean };
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  mpesa: { data: undefined as Settings | undefined, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  fetchSmsSettings: vi.fn(),
+  fetchWhatsappSettings: vi.fn(),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('react-router-dom', () => ({ useNavigate: () => h.navigate }));
+vi.mock('@/hooks/useIntegrations', () => ({ useMpesaSettings: () => h.mpesa }));
+vi.mock('@/lib/api/settings', () => ({
+  fetchSmsSettings: () => h.fetchSmsSettings(),
+  fetchWhatsappSettings: () => h.fetchWhatsappSettings(),
 }));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/settings/PaymentGatewaySettings', () => ({
-  PaymentGatewaySettings: (props: any) => <div data-testid="PaymentGatewaySettings">{props.children || 'PaymentGatewaySettings'}</div>
+  PaymentGatewaySettings: () => <div data-testid="payment-gateway-settings" />,
+}));
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => <button onClick={retry}>{title}</button>,
 }));
 
 import { IntegrationSettings } from '@/components/settings/IntegrationSettings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><IntegrationSettings /></QueryClientProvider>);
+};
+
+// The integration card: the nearest ancestor of the name that also holds the card's button.
+const card = (name: string): HTMLElement => {
+  let el: HTMLElement | null = screen.getByText(name);
+  while (el && !el.querySelector('button')) el = el.parentElement;
+  if (!el) throw new Error(`no card for ${name}`);
+  return el;
+};
 
 describe('IntegrationSettings', () => {
-  it('renders IntegrationSettings without crashing', () => {
-    const { container } = wrap(<IntegrationSettings />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.mpesa = { data: { is_configured: true, is_enabled: true }, isLoading: false, error: null, refetch: vi.fn() };
+    h.fetchSmsSettings.mockResolvedValue({ is_configured: true, is_active: false });
+    h.fetchWhatsappSettings.mockResolvedValue({ is_configured: false });
+  });
+
+  it("derives each connected integration's badge from the tenant's settings rows", async () => {
+    wrap();
+    await waitFor(() => expect(card('SMS Gateway')).toHaveTextContent('Connected · switched off'));
+    expect(card('M-Pesa')).toHaveTextContent('Active');
+    expect(card('WhatsApp Business')).toHaveTextContent('Not connected');
+    expect(h.fetchSmsSettings).toHaveBeenCalledTimes(1);
+    expect(h.fetchWhatsappSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports roadmap integrations as "Not available yet" with a disabled control', async () => {
+    wrap();
+    const ai = card('AI Notes Generator');
+    expect(ai).toHaveTextContent('No configuration ships for this integration yet.');
+    expect(ai.querySelector('button')).toBeDisabled();
+    await waitFor(() => expect(card('M-Pesa')).toHaveTextContent('Active'));
+  });
+
+  it('Configure on a connected integration navigates to the integrations screen', async () => {
+    wrap();
+    const configure = card('M-Pesa').querySelector('button') as HTMLButtonElement;
+    expect(configure).toHaveTextContent('Configure');
+    fireEvent.click(configure);
+    expect(h.navigate).toHaveBeenCalledWith('/admin/integrations');
+    await waitFor(() => expect(h.fetchSmsSettings).toHaveBeenCalled());
+  });
+
+  it('shows no statuses at all, only a retryable error, when any settings read fails', async () => {
+    h.fetchWhatsappSettings.mockRejectedValue(new Error('offline'));
+    wrap();
+    const err = await screen.findByRole('button', { name: 'Integration status unavailable' });
+    expect(screen.queryByText('M-Pesa')).toBeNull();
+    fireEvent.click(err);
+    expect(h.mpesa.refetch).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(h.fetchWhatsappSettings).toHaveBeenCalledTimes(2));
+  });
+
+  it('toggles the payment gateway configuration panel', () => {
+    wrap();
+    expect(screen.queryByTestId('payment-gateway-settings')).toBeNull();
+    const toggle = screen.getAllByRole('button', { name: 'Configure' })[0];
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('payment-gateway-settings')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByTestId('payment-gateway-settings')).toBeNull();
   });
 });

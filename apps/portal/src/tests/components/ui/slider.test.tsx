@@ -1,28 +1,35 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+import { render, screen, fireEvent } from '@testing-library/react';
 import { Slider } from '@/components/ui/slider';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('Slider', () => {
-  it('renders Slider without crashing', () => {
-    const { container } = wrap(<Slider />);
-    expect(container).toBeTruthy();
+  it('renders a slider at min 0 / max 100 by default', () => {
+    render(<Slider defaultValue={[30]} />);
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuemin', '0');
+    expect(slider).toHaveAttribute('aria-valuemax', '100');
+    expect(slider).toHaveAttribute('aria-valuenow', '30');
+  });
+
+  it('reports keyboard changes as a one-element array to both onChange and onValueChange, honouring step', () => {
+    const onChange = vi.fn();
+    const onValueChange = vi.fn();
+    render(<Slider value={[40]} min={0} max={50} step={5} onChange={onChange} onValueChange={onValueChange} />);
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuemax', '50');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith([45]);
+    expect(onValueChange).toHaveBeenCalledWith([45]);
+  });
+
+  it('renders one thumb per value for a range', () => {
+    render(<Slider value={[20, 80]} />);
+    const thumbs = screen.getAllByRole('slider');
+    expect(thumbs.map((t) => t.getAttribute('aria-valuenow'))).toEqual(['20', '80']);
+  });
+
+  it('is disabled when disabled is set', () => {
+    render(<Slider defaultValue={[10]} disabled />);
+    expect(screen.getByRole('slider')).toBeDisabled();
   });
 });

@@ -81,11 +81,6 @@ describe('BackupSettings', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   });
 
-  it('renders BackupSettings without crashing', () => {
-    const { container } = wrap(<BackupSettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('Export Data button calls the real exportTenantBackup (POST /backup/export)', async () => {
     exportTenantBackup.mockResolvedValue({
       exportedAt: '2026-06-13T00:00:00.000Z',

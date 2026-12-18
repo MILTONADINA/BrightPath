@@ -11,7 +11,8 @@ import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import type { AssessmentListReadRequest } from './assessments-list-read.guard';
 import {
@@ -91,24 +92,40 @@ describe('AssessmentsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should have GET methods', () => {
-    expect(controller.findAll).toBeDefined();
-    expect(controller.findOne).toBeDefined();
-    expect(controller.getStatistics).toBeDefined();
-    expect(controller.findGrades).toBeDefined();
+  // Route wiring, not mere existence: each handler is bound to its verb and
+  // path under @Controller('assessments').
+  it.each<[string, RequestMethod, string]>([
+    ['findAll', RequestMethod.GET, '/'],
+    ['findOne', RequestMethod.GET, ':id'],
+    ['getStatistics', RequestMethod.GET, ':id/statistics'],
+    ['findGrades', RequestMethod.GET, ':id/grades'],
+  ])('read handler %s is routed as %s %s', (name, method, path) => {
+    const handler = Object.getOwnPropertyDescriptor(
+      AssessmentsReadController.prototype,
+      name,
+    )?.value;
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(method);
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+    expect(Reflect.getMetadata(PATH_METADATA, AssessmentsReadController)).toBe(
+      'assessments',
+    );
   });
 
-  it('should have POST methods', () => {
-    expect(controller.create).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.update).toBeDefined();
-    expect(controller.updateStatus).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.remove).toBeDefined();
+  it.each<[string, RequestMethod, string]>([
+    ['create', RequestMethod.POST, '/'],
+    ['update', RequestMethod.PATCH, ':id'],
+    ['updateStatus', RequestMethod.PATCH, ':id/status'],
+    ['remove', RequestMethod.DELETE, ':id'],
+  ])('write handler %s is routed as %s %s', (name, method, path) => {
+    const handler = Object.getOwnPropertyDescriptor(
+      AssessmentsController.prototype,
+      name,
+    )?.value;
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(method);
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+    expect(Reflect.getMetadata(PATH_METADATA, AssessmentsController)).toBe(
+      'assessments',
+    );
   });
 
   const req: any = {

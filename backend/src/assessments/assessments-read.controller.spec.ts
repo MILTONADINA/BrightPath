@@ -49,12 +49,8 @@ describe('AssessmentsReadController', () => {
     userRoles: ['teacher'],
   };
 
-  it('should have GET methods', () => {
-    expect(controller.findAll).toBeDefined();
-    expect(controller.findOne).toBeDefined();
-    expect(controller.getStatistics).toBeDefined();
-    expect(controller.findGrades).toBeDefined();
-  });
+  // Route verbs/paths of these four handlers are asserted in
+  // assessments.controller.spec.ts ('read handler %s is routed as ...').
 
   it.each(['findAll', 'findOne', 'getStatistics', 'findGrades'] as const)(
     'admits the canonical class_teacher role on %s',

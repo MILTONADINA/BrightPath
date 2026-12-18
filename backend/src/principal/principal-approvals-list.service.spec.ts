@@ -40,10 +40,6 @@ describe('PrincipalApprovalsListService', () => {
   };
   const noTenant = () => mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('pendingAssessments', () => {
     it('fails closed and does not query when the caller has no tenant', async () => {
       noTenant();

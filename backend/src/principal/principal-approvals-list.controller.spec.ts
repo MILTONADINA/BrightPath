@@ -35,10 +35,6 @@ describe('PrincipalApprovalsListController', () => {
 
   const req = { user: { sub: 'user-1' } } as any;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates pendingAssessments with the JWT subject', async () => {
     await expect(controller.pendingAssessments(req)).resolves.toEqual([
       { id: 'a1' },

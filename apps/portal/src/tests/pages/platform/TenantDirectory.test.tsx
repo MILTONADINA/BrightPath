@@ -120,6 +120,14 @@ describe('TenantDirectory', () => {
     expect(within(statValue('Active Tenants')).queryByText('2')).toBeNull();
   });
 
+  it('shows a retryable error, never zero counts, when the directory read fails', async () => {
+    api.fetchTenantDirectoryList.mockRejectedValue(new Error('directory read failed'));
+    wrap(<TenantDirectory />);
+    expect(await screen.findByText('Tenant directory unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Total Tenants')).toBeNull();
+    expect(screen.queryByText('Active Tenants')).toBeNull();
+  });
+
   it('shows zero counts and no tenant rows when the directory is empty', async () => {
     api.fetchTenantDirectoryList.mockResolvedValue([]);
     wrap(<TenantDirectory />);

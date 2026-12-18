@@ -1050,3 +1050,186 @@ describe('BP-BLUEPRINT-0743-APPEAL-001', () => {
     }
   });
 });
+
+/**
+ * FR-005 / FR-008 (BP-BLUEPRINT-0738-001) on the legacy hearing and sanction
+ * lists: hearing witness statements and the parent incident's witness
+ * identities are withheld unless the caller holds an exact current `witness`
+ * purpose grant for the case's tenant and school leaf.
+ */
+describe('legacy hearing and sanction lists withhold the witness partition without its purpose grant', () => {
+  const TENANT = 'tenant-w';
+  const OTHER_TENANT = 'tenant-x';
+  const PRINCIPAL = 'principal-w';
+  const SCHOOL_A = 'school-a';
+  const SCHOOL_B = 'school-b';
+  const later = new Date(Date.now() + 86_400_000);
+  const reader = { tenantId: TENANT, actorId: PRINCIPAL };
+
+  type GrantRow = {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+    partition: string;
+    expires_at: Date | null;
+  };
+
+  const parentIncident = () => ({
+    id: 'incident-w',
+    student_id: 'student-w',
+    witnesses: 'SENTINEL witness identity',
+  });
+
+  function world(grants: GrantRow[]) {
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
+      disciplinary_hearings: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'hearing-w',
+            witness_statements: ['SENTINEL statement'],
+            behavior_incidents: parentIncident(),
+          },
+        ]),
+        count: jest.fn().mockResolvedValue(1),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'hearing-w',
+          is_final: false,
+          witness_statements: ['SENTINEL statement'],
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      disciplinary_sanctions: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'sanction-w',
+            student_id: 'student-w',
+            behavior_incidents: parentIncident(),
+          },
+        ]),
+        count: jest.fn().mockResolvedValue(1),
+      },
+      students: {
+        findMany: jest.fn(
+          async (args: {
+            where: { tenant_id: string; id: { in: string[] } };
+          }) =>
+            args.where.tenant_id === TENANT &&
+            args.where.id.in.includes('student-w')
+              ? [{ id: 'student-w', organization_id: SCHOOL_A }]
+              : [],
+        ),
+      },
+      conduct_purpose_grants: {
+        findMany: jest.fn(
+          async (args: {
+            where: { tenant_id: string; principal_id: string };
+          }) =>
+            grants.filter(
+              (g) =>
+                g.tenant_id === args.where.tenant_id &&
+                g.principal_id === args.where.principal_id,
+            ),
+        ),
+      },
+    };
+    return new DisciplinaryHearingsService(prisma as unknown as PrismaService);
+  }
+
+  const grant = (over: Partial<GrantRow> = {}): GrantRow => ({
+    tenant_id: TENANT,
+    organization_id: SCHOOL_A,
+    principal_id: PRINCIPAL,
+    partition: 'witness',
+    expires_at: later,
+    ...over,
+  });
+
+  async function lists(grants: GrantRow[]) {
+    const service = world(grants);
+    const hearing = (await service.findHearings(reader)).data[0];
+    const sanction = (await service.findSanctions(reader)).data[0];
+    return { hearing, sanction };
+  }
+
+  it('a reader without a witness purpose grant gets no witness_statements and no witnesses', async () => {
+    const { hearing, sanction } = await lists([]);
+    expect(hearing.witness_statements).toBeNull();
+    expect(hearing.behavior_incidents.witnesses).toBeNull();
+    expect(sanction.behavior_incidents.witnesses).toBeNull();
+    expect(JSON.stringify({ hearing, sanction })).not.toContain('SENTINEL');
+    expect(hearing.id).toBe('hearing-w');
+  });
+
+  it('a reader with a current witness grant for the case school sees the witness partition', async () => {
+    const { hearing, sanction } = await lists([grant()]);
+    expect(hearing.witness_statements).toEqual(['SENTINEL statement']);
+    expect(hearing.behavior_incidents.witnesses).toBe(
+      'SENTINEL witness identity',
+    );
+    expect(sanction.behavior_incidents.witnesses).toBe(
+      'SENTINEL witness identity',
+    );
+  });
+
+  it('a hearing edit response withholds witness statements even from a grant holder (fail closed)', async () => {
+    const service = world([grant()]);
+    const updated = await service.updateHearing('hearing-w', reader, {
+      venue: 'Hall',
+    });
+    expect(updated).toMatchObject({
+      id: 'hearing-w',
+      witness_statements: null,
+    });
+  });
+
+  it.each([
+    [
+      'another school (a grant held for another case)',
+      { organization_id: SCHOOL_B },
+    ],
+    ['another tenant', { tenant_id: OTHER_TENANT }],
+  ])('a witness grant for %s discloses nothing', async (_label, over) => {
+    const { hearing, sanction } = await lists([grant(over)]);
+    expect(hearing.witness_statements).toBeNull();
+    expect(hearing.behavior_incidents.witnesses).toBeNull();
+    expect(sanction.behavior_incidents.witnesses).toBeNull();
+  });
+});
+
+describe('legacy hearing write responses never carry witness statements', () => {
+  it('the recorded outcome response withholds the hearing witness statements', async () => {
+    const fair = f60World({
+      receipts: [
+        ...f60Fair,
+        f60Kind('accommodation_required'),
+        f60Kind('accommodation_provided'),
+      ],
+      allegations: [{ id: 'a1' }],
+      decided: [{ allegation_id: 'a1' }],
+      hearing: {
+        id: 'h1',
+        incident_id: 'inc-1',
+        hearing_date: F60_HEARING_DAY,
+        is_final: false,
+        decision: 'pending',
+        presided_by: 'panel-chair',
+        finalized_at: null,
+        witness_statements: ['SENTINEL statement'],
+      },
+    });
+    const recorded = await fair.hearings.recordHearingOutcome(
+      'h1',
+      f60Actor,
+      f60Outcome,
+    );
+    expect(recorded).toMatchObject({ id: 'h1', witness_statements: null });
+    expect(JSON.stringify(recorded)).not.toContain('SENTINEL');
+  });
+});

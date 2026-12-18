@@ -25,7 +25,6 @@
     "TENANCY-001|backend/src/auth-ceremonies/recovery.service.ts|public_users.findMany|where:email,deleted_at,status",
     "TENANCY-001|backend/src/auth/mfa-session-proof.helper.ts|user_sessions.update|where:id",
     "TENANCY-001|backend/src/auth/passkey-authentication.helper.ts|webauthn_ceremonies.findFirst|where:id,kind",
-    "TENANCY-001|backend/src/auth/passkey-authentication.helper.ts|webauthn_ceremonies.update|where:id",
     "TENANCY-001|backend/src/auth/passkey-registration.helper.ts|webauthn_ceremonies.update|where:id",
     "TENANCY-001|backend/src/auth/principal-access-admin.service.ts|access_exit_fences.findMany|where:status,effective_at",
     "TENANCY-001|backend/src/auth/request-authorization-snapshot.helper.ts|public_users.findFirst|where:id",

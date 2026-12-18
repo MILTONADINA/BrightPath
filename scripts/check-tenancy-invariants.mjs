@@ -751,7 +751,10 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 // SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
 // allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
-export const TRIAGE_SIZE = 298;
+// 2026-12-18 cloud8 TEN p1 (FOR REVIEW): six global/control-plane reads move
+// from the shrink-only baseline to reviewed BASELINE rows (298 -> 304); no
+// existing row, class or rationale changes.
+export const TRIAGE_SIZE = 304;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
@@ -760,7 +763,7 @@ export const TRIAGE_SIZE = 298;
 // path from admitted bounded expiry; the same 298 identities/classes remain.
 // OWNER-INVITE-002: shared setup lookup/profile initialization moves two citations;
 // the same 298 debt identities and classes remain, with no new allowance.
-export const TRIAGE_SHA256 = '76cf0a1c990b7df666982ae3209336c837004b7bd1ebdf90d0c7c84150837ed6';
+export const TRIAGE_SHA256 = '68c908314de6377081a804ca78139f175ff23ce6f73ccbe2842b9d549eed5ffb';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

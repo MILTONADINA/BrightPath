@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,6 +19,7 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
   let borrowing: Record<string, unknown>;
   let fineTouches: string[];
   let findFirstWhere: Array<Record<string, unknown>>;
+  let borrowingVisible: boolean;
 
   const forbiddenFineTable = (name: string) =>
     new Proxy(
@@ -49,6 +51,7 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
     facts = [];
     fineTouches = [];
     findFirstWhere = [];
+    borrowingVisible = true;
     borrowing = {
       id: 'bor-fr020',
       book_id: 'b-fr020',
@@ -65,7 +68,7 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
         findFirst: jest.fn(
           async ({ where }: { where: Record<string, unknown> }) => {
             findFirstWhere.push(where);
-            return { ...borrowing };
+            return borrowingVisible ? { ...borrowing } : null;
           },
         ),
         updateMany: jest.fn(
@@ -139,6 +142,38 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
     expect(stockReleases).toBe(0);
     expect(facts).toHaveLength(1);
     expect(fineTouches).toEqual([]);
+  });
+
+  it('a borrowing outside the caller tenant/school scope is one 404 and nothing is written', async () => {
+    borrowingVisible = false;
+
+    await expect(
+      service.returnBook('bor-other', 'tenant-fr020', 'librarian-fr020'),
+    ).rejects.toThrow(new NotFoundException('Borrowing record not found'));
+
+    expect(findFirstWhere[0]).toEqual(
+      expect.objectContaining({ id: 'bor-other', tenant_id: 'tenant-fr020' }),
+    );
+    expect(borrowing.returned_date).toBeNull();
+    expect(facts).toEqual([]);
+    expect(stockReleases).toBe(0);
+    expect(fineTouches).toEqual([]);
+  });
+
+  it('a borrowing whose book and copy resolve no school is one 404 and nothing is written', async () => {
+    borrowing = {
+      ...borrowing,
+      library_books: { id: 'b-fr020', organization_id: null },
+      library_copies: null,
+    };
+
+    await expect(
+      service.returnBook('bor-fr020', 'tenant-fr020', 'librarian-fr020'),
+    ).rejects.toThrow(new NotFoundException('Borrowing record not found'));
+
+    expect(borrowing.returned_date).toBeNull();
+    expect(facts).toEqual([]);
+    expect(stockReleases).toBe(0);
   });
 
   it('FR-020 keeps the loan history and scopes every borrowing read to tenant and school', async () => {

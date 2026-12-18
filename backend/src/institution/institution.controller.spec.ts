@@ -1441,7 +1441,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getPrePrimaryAssessments, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [{ method: 'mockPrePrimaryService.findAll', args: [['', undefined]] }],
@@ -1453,7 +1453,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createPrePrimaryAssessment, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrePrimaryService.create', args: [['', {}]] }],
@@ -1466,7 +1466,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getPrePrimaryStats, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockPrePrimaryService.getStats', args: [['']] }],
@@ -1479,7 +1479,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getActivePrePrimaryStudents, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockPrePrimaryService.getActiveStudents', args: [['']] }],
@@ -1491,7 +1491,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getDevelopmentalMilestones, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1508,7 +1508,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getChildMilestoneProgress, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
         ]),
       [
@@ -1525,7 +1525,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordMilestoneProgress, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -1542,7 +1542,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getDailyActivityReports, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
           undefined,
         ]),
@@ -1560,7 +1560,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createDailyActivityReport, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrePrimaryService.createDailyReport', args: [['', {}]] }],
@@ -1572,7 +1572,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordFeedingLog, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrePrimaryService.recordFeedingLog', args: [['', {}]] }],
@@ -1584,7 +1584,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getFeedingLogs, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
         ]),
       [
@@ -1601,7 +1601,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordNapLog, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrePrimaryService.recordNapLog', args: [['', {}]] }],
@@ -1613,7 +1613,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getToiletTrainingLogs, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
           undefined,
           undefined,
@@ -1634,7 +1634,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordToiletTrainingLog, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrePrimaryService.recordToiletLog', args: [['', {}]] }],
@@ -1646,7 +1646,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getKCPEModules, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1663,7 +1663,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getKCPEProgress, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [{ method: 'mockPrimaryService.getProgress', args: [['', undefined]] }],
@@ -1675,7 +1675,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.updateKCPEProgress, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockPrimaryService.updateProgress', args: [['', {}]] }],
@@ -1688,7 +1688,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getKCPEStats, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockPrimaryService.getStats', args: [['', undefined]] }],
@@ -1700,7 +1700,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getJSSAssessments, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1717,7 +1717,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createJSSAssessment, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.createAssessment', args: [['', {}]] }],
@@ -1730,7 +1730,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getSubjectPathways, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [
@@ -1747,7 +1747,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getJSSScores, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
           undefined,
         ]),
@@ -1765,7 +1765,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordJSSScore, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.recordScore', args: [['', {}, undefined]] }],
@@ -1777,7 +1777,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getCareerActivities, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1794,7 +1794,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createCareerActivity, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.createCareerActivity', args: [['', {}]] }],
@@ -1806,7 +1806,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getCareerInterests, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1823,7 +1823,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordCareerInterest, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -1841,7 +1841,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getFormStreams, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockSecondaryService.getFormStreams', args: [['']] }],
@@ -1853,7 +1853,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getFormRankings, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
           undefined,
           undefined,
@@ -1874,7 +1874,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getSubjectCombinations, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockSecondaryService.getSubjectCombinations', args: [['']] }],
@@ -1886,7 +1886,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createSubjectCombination, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -1904,7 +1904,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getPrefectBoard, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockSecondaryService.getPrefectBoard', args: [['']] }],
@@ -1916,7 +1916,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.appointPrefect, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockSecondaryService.appointPrefect', args: [['', {}]] }],
@@ -1928,7 +1928,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.removePrefect, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
         ]),
       [
@@ -1946,7 +1946,7 @@ describe('InstitutionController', () => {
       () =>
         Reflect.apply(controller.getPrefectDutyRoster, controller, [
           {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
           },
         ]),
       [{ method: 'mockSecondaryService.getPrefectDutyRoster', args: [['']] }],
@@ -1958,7 +1958,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getReadingLevels, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -1975,7 +1975,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.recordReadingAssessment, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -1992,7 +1992,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getStudentClubs, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -2009,7 +2009,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getClubMemberships, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
           undefined,
         ]),
@@ -2027,7 +2027,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.joinClub, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.joinClub', args: [['', {}, undefined]] }],
@@ -2039,7 +2039,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createClub, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.createClub', args: [['', {}, undefined]] }],
@@ -2051,7 +2051,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.updateClub, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
           {},
         ]),
@@ -2069,7 +2069,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.deleteClub, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
         ]),
       [
@@ -2086,7 +2086,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.leaveClub, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockJssService.leaveClub', args: [['', {}, undefined]] }],
@@ -2098,7 +2098,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getUniversityApplications, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
           undefined,
         ]),
@@ -2116,7 +2116,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createUniversityApplication, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -2133,7 +2133,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.updateUniversityApplication, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
           {},
         ]),
@@ -2151,7 +2151,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getCareerAssessments, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
         ]),
       [
@@ -2168,7 +2168,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.createCareerAssessment, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -2185,7 +2185,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.assignPrefectDuty, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [{ method: 'mockSecondaryService.assignPrefectDuty', args: [['', {}]] }],
@@ -2197,7 +2197,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.getStudentSubjectRegistrations, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           undefined,
         ]),
       [
@@ -2214,7 +2214,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.registerSubjectCombination, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [
@@ -2231,7 +2231,7 @@ describe('InstitutionController', () => {
     await expectDelegatesExactly(
       () =>
         Reflect.apply(controller.withdrawSubjectCombination, controller, [
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           {},
         ]),
       [

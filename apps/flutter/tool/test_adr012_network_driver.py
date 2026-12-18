@@ -15,6 +15,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+# Resolve the driver from this file, not the working directory, so the suite
+# runs the same from the repository root, apps/flutter or tool/.
+TOOL_DIR = Path(__file__).resolve().parent
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
+
 import adr012_network_driver as driver
 
 FLUTTER_ROOT = Path(__file__).resolve().parents[1]
@@ -225,6 +231,22 @@ class DriverTests(unittest.TestCase):
                 self.assertIn("--dart-define=SUPABASE_URL=http://127.0.0.1:1234 ", flutter[0])
                 self.assertIn("--dart-define=API_BASE_URL=http://127.0.0.1:1234/api/v1", flutter[0])
                 self.assertNotIn("HTTP://", flutter[0])
+
+    def test_suite_imports_the_driver_from_any_working_directory(self):
+        # The gate may run this file from the repository root; an import that
+        # needs cwd=tool/ would fail there with ModuleNotFoundError.
+        repo_root = FLUTTER_ROOT.parents[1]
+        relative = Path(__file__).resolve().relative_to(repo_root)
+        result = subprocess.run(
+            [sys.executable, "-m", "unittest", str(relative), "-k", "test_d2_requires"],
+            cwd=repo_root,
+            env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-400:])
+        self.assertIn("Ran 1 test", result.stderr)
 
     def test_no_fixed_staging_host_in_native_tools_or_integration_tests(self):
         roots = (FLUTTER_ROOT / "tool", FLUTTER_ROOT / "integration_test")

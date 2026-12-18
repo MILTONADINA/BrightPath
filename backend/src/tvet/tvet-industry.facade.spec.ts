@@ -734,6 +734,10 @@ describe('TvetIndustryFacade', () => {
       });
 
       expect(result.name).toBe('Updated');
+      // INV-TENANCY-001: the write carries the tenant it was proven in.
+      expect(mockPrismaService.trade_departments.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'td1', tenant_id: 't1' } }),
+      );
     });
 
     it('should throw NotFoundException when trade not found', async () => {

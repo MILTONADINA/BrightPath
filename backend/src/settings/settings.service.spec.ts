@@ -934,88 +934,186 @@ describe('SettingsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('findAISettings — empty tenantId', async () => {
+  // Every jest.fn in the (nested) Prisma double.
+  // Neutral, self-contained answers for every Prisma double (restored after
+  // the call), so a predicate assertion never depends on what an earlier test
+  // left behind: clearAllMocks keeps implementations.
+  function withNeutralPrismaAnswers(): () => void {
+    const saved: Array<
+      [jest.Mock, ((...args: never[]) => unknown) | undefined]
+    > = [];
+    const visit = (node: unknown, key: string): void => {
+      if (jest.isMockFunction(node)) {
+        const answer = (): unknown => {
+          if (/^(count)$/.test(key)) return 0;
+          if (key === 'aggregate')
+            return {
+              _sum: {},
+              _avg: {},
+              _count: { _all: 0 },
+              _max: {},
+              _min: {},
+            };
+          if (/^(groupBy|findMany|\$queryRaw|\$queryRawUnsafe)$/.test(key))
+            return [];
+          return undefined;
+        };
+        if (answer() === undefined) return;
+        saved.push([node, node.getMockImplementation()]);
+        node.mockImplementation(async () => answer());
+        return;
+      }
+      if (node !== null && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) visit(v, k);
+      }
+    };
+    visit(mockPrismaService, '');
+    return () => {
+      for (const [fn, impl] of saved) {
+        if (impl) fn.mockImplementation(impl);
+        else fn.mockReset();
+      }
+    };
+  }
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // An empty tenant id is not dropped: every Prisma call still carries it as an
+  // explicit predicate (or raw-SQL parameter), so the query can match no other
+  // tenant's rows. (Prisma drops an `undefined` predicate but not ''.)
+  function carriesTenant(arg: unknown, tenantId: string): boolean {
+    if (arg === null || typeof arg !== 'object') return false;
+    const call = arg as Record<string, unknown>;
+    if (Array.isArray(call.values)) return call.values.includes(tenantId);
+    return ['where', 'data', 'create'].some((key) => {
+      const clause = call[key];
+      return (
+        clause !== null &&
+        typeof clause === 'object' &&
+        (clause as Record<string, unknown>).tenant_id === tenantId
+      );
+    });
+  }
+  async function expectEmptyTenantPredicateKept(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    const assertScoped = (): void => {
+      const calls = prismaMockFns(mockPrismaService).flatMap((fn) =>
+        fn.mock.calls.map((args: unknown[]) => args[0]),
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      // Ignored: the $transaction callback itself and the deliberately global
+      // WhatsApp routing-claim advisory lock (it serializes every tenant).
+      const scoped = calls.filter(
+        (arg) =>
+          typeof arg !== 'function' &&
+          !JSON.stringify(arg ?? null).includes('pg_advisory_xact_lock'),
+      );
+      expect(scoped.length).toBeGreaterThan(0);
+      for (const arg of scoped) {
+        expect(carriesTenant(arg, '')).toBe(true);
+      }
+    };
+    const restore = withNeutralPrismaAnswers();
     try {
-      await service.findAISettings('');
-    } catch (_) {}
+      await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+      assertScoped();
+    } finally {
+      restore();
+    }
+  }
+  it('findAISettings — empty tenantId', async () => {
+    await expectEmptyTenantPredicateKept(() => service.findAISettings(''));
   });
 
   it('upsertAISettings — empty tenantId', async () => {
-    try {
-      await service.upsertAISettings('', {} as any);
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.upsertAISettings('', 'detailed', { is_enabled: true }),
+    );
   });
 
   it('getNextAdmissionNumber — empty tenantId', async () => {
-    try {
-      await service.getNextAdmissionNumber('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.getNextAdmissionNumber(''),
+    );
   });
 
   it('findSmsSettings — empty tenantId', async () => {
-    try {
-      await service.findSmsSettings('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() => service.findSmsSettings(''));
   });
 
   it('upsertSmsSettings — empty tenantId', async () => {
-    try {
-      await service.upsertSmsSettings('', {} as any);
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.upsertSmsSettings('', {} as any),
+    );
   });
 
   it('findAllTenants — no args', async () => {
-    try {
-      await service.findAllTenants();
-    } catch (_) {}
+    // A platform-wide (global) read: no tenant predicate, but bounded.
+    mockPrismaService.tenants.findMany.mockResolvedValueOnce([{ id: 'row-1' }]);
+    const rows = await service.findAllTenants();
+    expect(rows.length).toBeGreaterThan(0);
+    const [query] = prismaMockFns(mockPrismaService)
+      .filter((fn) => fn.mock.calls.length > 0)
+      .flatMap((fn) => fn.mock.calls.map((args: unknown[]) => args[0]));
+    expect(query).toEqual(expect.objectContaining({ take: 100 }));
+    expect(query).not.toHaveProperty('where');
   });
 
   it('findAllCountries — no args', async () => {
-    try {
-      await service.findAllCountries();
-    } catch (_) {}
+    // A platform-wide (global) read: no tenant predicate, but bounded.
+    mockPrismaService.country_presets.findMany.mockResolvedValueOnce([
+      { id: 'row-1' },
+    ]);
+    const rows = await service.findAllCountries();
+    expect(rows.length).toBeGreaterThan(0);
+    const [query] = prismaMockFns(mockPrismaService)
+      .filter((fn) => fn.mock.calls.length > 0)
+      .flatMap((fn) => fn.mock.calls.map((args: unknown[]) => args[0]));
+    expect(query).toEqual(expect.objectContaining({ take: 100 }));
+    expect(query).not.toHaveProperty('where');
   });
 
   it('findWhatsappSettings — empty tenantId', async () => {
-    try {
-      await service.findWhatsappSettings('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.findWhatsappSettings(''),
+    );
   });
 
   it('upsertWhatsappSettings — empty tenantId', async () => {
-    try {
-      await service.upsertWhatsappSettings('', {} as any);
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.upsertWhatsappSettings('', {} as any),
+    );
   });
 
   it('findAdmissionNumberSettings — empty tenantId', async () => {
-    try {
-      await service.findAdmissionNumberSettings('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.findAdmissionNumberSettings(''),
+    );
   });
 
   it('upsertAdmissionNumberSettings — empty tenantId', async () => {
-    try {
-      await service.upsertAdmissionNumberSettings('', {} as any);
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.upsertAdmissionNumberSettings('', {} as any),
+    );
   });
 
   it('findSecurityAuditLogs — empty tenantId', async () => {
-    try {
-      await service.findSecurityAuditLogs('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() =>
+      service.findSecurityAuditLogs(''),
+    );
   });
 
   it('findAuditLogs — empty tenantId', async () => {
-    try {
-      await service.findAuditLogs('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() => service.findAuditLogs(''));
   });
 
   it('findAcademicYears — empty tenantId', async () => {
-    try {
-      await service.findAcademicYears('');
-    } catch (_) {}
+    await expectEmptyTenantPredicateKept(() => service.findAcademicYears(''));
   });
 
   // ── Branch coverage: uncovered arms ──

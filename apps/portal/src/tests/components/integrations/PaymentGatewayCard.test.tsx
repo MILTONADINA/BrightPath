@@ -104,6 +104,12 @@ describe('PaymentGatewayCard', () => {
     expect(upsertPaymentGateway).not.toHaveBeenCalled();
   });
 
+  it('replaces every underscore in a multi-word feature name', async () => {
+    wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
+    expect(await screen.findByText('one time payments')).toBeInTheDocument();
+    expect(screen.queryByText('one time_payments')).toBeNull();
+  });
+
   it('renders gateway name in card title', () => {
     wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
     expect(screen.getByTestId('card-title')).toBeDefined();

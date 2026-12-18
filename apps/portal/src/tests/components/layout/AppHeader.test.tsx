@@ -70,6 +70,14 @@ describe('AppHeader', () => {
     expect(fetchUnreadCount).toHaveBeenCalledTimes(1);
   });
 
+  it('renders no badge and no literal 0 when the unread count is zero', async () => {
+    wrap(<AppHeader />);
+    const trigger = screen.getByRole('button', { name: 'Open notifications' });
+    await waitFor(() => expect(fetchUnreadCount).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(trigger).toHaveTextContent(/^Notifications$/);
+  });
+
   it('renders an unavailable retry state instead of the same state as a real zero count', async () => {
     vi.mocked(fetchUnreadCount)
       .mockRejectedValueOnce(new Error('notification count unavailable'))

@@ -8,10 +8,12 @@
 // Run one phase (repository-root-relative paths, from apps/flutter):
 //   flutter test integration_test/adr012_device_custody_test.dart -d <device> \
 //     --dart-define=BP_ADR012_PHASE=<phase> \
-//     --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
+//     --dart-define=SUPABASE_URL="$BP_STAGING_ORIGIN" \
 //     --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-//     --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1
+//     --dart-define=API_BASE_URL="$BP_STAGING_ORIGIN/api/v1"
 //
+// BP_STAGING_ORIGIN is the local staging origin (scheme://host:port); the
+// host runners require it and name no default host.
 // The defines keep every configured origin on the local staging name; the
 // provider and backend are in-process fakes, so no request leaves the device.
 // Synthetic tokens only. This is not release evidence on its own: the

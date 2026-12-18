@@ -80,6 +80,13 @@ minutes; later phases rebuild incrementally.
 
 ## 4. One command per D item
 
+First export the local staging origin the phase builds point at, as
+`scheme://host:port` with no path: `export BP_STAGING_ORIGIN=<origin>`. The
+runners and `adr012_network_driver.py` name no default host and refuse to
+start without it (exit 2); the driver admits loopback/`.localhost` origins
+only. The APK origin recorded in section 3 was staging A, retired on
+2026-12-17.
+
 Each command appends to `$EV/SUMMARY.txt` and writes one log per phase
 (`$EV/phase-<name>.log`), a logcat dump and a crash dropbox dump per scan.
 

@@ -11,6 +11,11 @@
 # (the provider and backend are in-process fakes); every configured origin is
 # the local staging name. Nothing here touches a hosted service.
 #
+# BP_STAGING_ORIGIN (required for device phases, no default): the local staging
+# origin the build defines point at, as scheme://host:port, for example
+# BP_STAGING_ORIGIN=https://<staging-host>:<port>. adr012_network_driver.py
+# admits loopback/.localhost origins only.
+#
 # Root steps (D1 independent file scan, D5) need a rootable build: an emulator
 # "Google APIs" image or a rooted phone. On a stock phone they are skipped and
 # reported as SKIPPED, never as passed.
@@ -24,6 +29,10 @@ case "${1:-}" in
   d7-audit) shift; exec python3 "$HERE/tool/adr012_network_driver.py" d7-audit "$@" ;;
 esac
 
+if [ -z "${BP_STAGING_ORIGIN:-}" ]; then
+  echo "adr012_device_tier: BP_STAGING_ORIGIN is not set; export the local staging origin (scheme://host:port). There is no default host." >&2
+  exit 2
+fi
 SERIAL="${1:?adb serial}"
 EV="${2:?evidence dir}"
 WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"

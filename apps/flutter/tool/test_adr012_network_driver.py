@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,30 @@ from pathlib import Path
 from unittest.mock import patch
 
 import adr012_network_driver as driver
+
+FLUTTER_ROOT = Path(__file__).resolve().parents[1]
+# A fixed staging host in a runner or its usage comment goes stale when that
+# stack is retired (staging A, 2026-12-17); the origin must come from
+# BP_STAGING_ORIGIN. Written so this file's own source does not match.
+FIXED_STAGING_HOST = re.compile(
+    r"bp-staging[A-Za-z0-9-]*\.localhost|https?://[A-Za-z0-9.-]*staging[A-Za-z0-9.-]*"
+)
+
+
+def fixed_staging_hosts(*roots):
+    hits = []
+    for root in roots:
+        for path in sorted(Path(root).rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text()
+            except (UnicodeDecodeError, OSError):
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                if FIXED_STAGING_HOST.search(line):
+                    hits.append(f"{path}:{number}")
+    return hits
 
 
 class DriverTests(unittest.TestCase):
@@ -73,21 +98,81 @@ class DriverTests(unittest.TestCase):
                     "BP_ADR012_SDK=35",
                 ],
             ):
-                with patch.object(
-                    driver, "run_bounded", return_value=driver.ChildResult(1, 0, False)
-                ) as run:
+                with (
+                    patch.dict(os.environ, {"BP_STAGING_ORIGIN": "http://127.0.0.1:1234/"}),
+                    patch.object(
+                        driver, "run_bounded", return_value=driver.ChildResult(1, 0, False)
+                    ) as run,
+                ):
                     self.assertEqual(driver.main(), 0)
                     command = run.call_args.args[0]
+                    self.assertIn("--dart-define=SUPABASE_URL=http://127.0.0.1:1234", command)
+                    self.assertIn(
+                        "--dart-define=API_BASE_URL=http://127.0.0.1:1234/api/v1", command
+                    )
                     self.assertEqual(
                         command[0],
                         "flutter",
                     )
                     self.assertIn("--concurrency=2", command)
                     self.assertIn("--dart-define=BP_ADR012_SDK=35", command)
-                with patch.object(
-                    driver, "run_bounded", return_value=driver.ChildResult(1, 124, True)
+                with (
+                    patch.dict(os.environ, {"BP_STAGING_ORIGIN": "http://127.0.0.1:1234"}),
+                    patch.object(
+                        driver, "run_bounded", return_value=driver.ChildResult(1, 124, True)
+                    ),
                 ):
                     self.assertEqual(driver.main(), 124)
+
+    def test_phase_requires_a_local_staging_origin_and_names_no_default(self):
+        argv = ["driver", "phase", "fixture-serial", "d4", "unused.log"]
+        environment = {k: v for k, v in os.environ.items() if k != "BP_STAGING_ORIGIN"}
+        for value, code in [(None, 2), ("", 2), ("https://example.com", 1)]:
+            if value is not None:
+                environment["BP_STAGING_ORIGIN"] = value
+            with (
+                self.subTest(value=value),
+                patch.object(sys, "argv", argv),
+                patch.dict(os.environ, environment, clear=True),
+                patch.object(driver, "run_bounded") as run,
+                contextlib.redirect_stderr(io.StringIO()) as error,
+            ):
+                self.assertEqual(driver.main(), code)
+                run.assert_not_called()
+                if code == 2:
+                    self.assertIn("BP_STAGING_ORIGIN is not set", error.getvalue())
+
+    def test_shell_runners_refuse_to_start_without_staging_origin(self):
+        environment = {k: v for k, v in os.environ.items() if k != "BP_STAGING_ORIGIN"}
+        for script in ("adr012_ios_sim_tier.sh", "adr012_device_tier.sh"):
+            with self.subTest(script=script), tempfile.TemporaryDirectory() as directory:
+                evidence = Path(directory) / "ev"
+                result = subprocess.run(
+                    ["bash", str(Path(__file__).parent / script), "fixture-device", str(evidence), "all"],
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("BP_STAGING_ORIGIN is not set", result.stderr)
+                self.assertFalse(evidence.exists())
+
+    def test_no_fixed_staging_host_in_native_tools_or_integration_tests(self):
+        roots = (FLUTTER_ROOT / "tool", FLUTTER_ROOT / "integration_test")
+        self.assertEqual(fixed_staging_hosts(*roots), [])
+        with tempfile.TemporaryDirectory() as directory:
+            planted = Path(directory) / "runner.sh"
+            for bad in (
+                "--dart-define=SUPABASE_URL=https://bp-" + "staging.localhost:18443",
+                "API_BASE_URL=https://bp-" + "staging-b.localhost:19443/api/v1",
+                "origin = 'http://my-" + "staging.example:8443'",
+            ):
+                with self.subTest(bad=bad):
+                    planted.write_text("#!/bin/sh\n" + bad + "\n")
+                    self.assertEqual(fixed_staging_hosts(directory), [f"{planted}:2"])
+            planted.write_text('SUPABASE_URL="$BP_STAGING_ORIGIN" https://<staging-host>:<port>\n')
+            self.assertEqual(fixed_staging_hosts(directory), [])
 
     def test_local_only_exact_origin_and_no_ambient_proxy(self):
         for bad in [
@@ -196,7 +281,11 @@ class DriverTests(unittest.TestCase):
                     "phase:fixture",
                 ],
                 check=False,
-                env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"]},
+                env={
+                    **os.environ,
+                    "PATH": str(root) + os.pathsep + os.environ["PATH"],
+                    "BP_STAGING_ORIGIN": "http://127.0.0.1:1234",
+                },
                 text=True,
                 capture_output=True,
                 timeout=15,
@@ -327,6 +416,7 @@ if __name__ == "__main__":
             "proxy-origin": ("if target not in allowed:", "if False:"),
             "retained-session": ("if session_retained is not True:", "if False:"),
             "both-origins": ("if not expected.issubset(observed):", "if False:"),
+            "staging-origin": ("if not value:", "if False:"),
             "android-tls": (
                 'if flow.get("status") is not None or flow.get("tls_error") is not True:',
                 "if False:",

@@ -23,6 +23,13 @@ from pathlib import Path
 FLUTTER = "flutter"
 HERE = Path(__file__).resolve().parents[1]
 KILL_MARKER = "ADR012-DEVICE d2-rotate-kill provider rotated; SIGKILL before persist"
+# Required local staging origin for the phase build defines. No default host:
+# a hard-coded one went stale when a staging stack was retired.
+STAGING_ORIGIN_ENV = "BP_STAGING_ORIGIN"
+
+
+class StagingOriginMissing(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -227,6 +234,15 @@ def d7_audit(platform, flows, origins, session_retained):
     )
 
 
+def staging_origin(environ=None):
+    """The required local staging origin, without a trailing slash."""
+    value = (os.environ if environ is None else environ).get(STAGING_ORIGIN_ENV, "")
+    value = value.strip().rstrip("/")
+    if not value:
+        raise StagingOriginMissing()
+    return local_origin(value)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -245,6 +261,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "phase":
+            base = staging_origin()
             command = [
                 FLUTTER,
                 "test",
@@ -254,9 +271,9 @@ def main():
                 args.serial,
                 "--no-uninstall",
                 "--dart-define=BP_ADR012_PHASE=" + args.name,
-                "--dart-define=SUPABASE_URL=https://bp-staging.localhost:18443",
+                "--dart-define=SUPABASE_URL=" + base,
                 "--dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key",
-                "--dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1",
+                "--dart-define=API_BASE_URL=" + base + "/api/v1",
             ]
             command += ["--dart-define=" + define for define in args.defines]
             result = run_bounded(command, args.log, args.timeout)
@@ -278,6 +295,13 @@ def main():
                 capture["session_retained"],
             )
         return 0
+    except StagingOriginMissing:
+        print(
+            f"ADR012-HOST refused: {STAGING_ORIGIN_ENV} is not set; export the "
+            "local staging origin (scheme://host:port). There is no default host.",
+            file=sys.stderr,
+        )
+        return 2
     except (ValueError, OSError, KeyError, TypeError):
         # Provider bodies and input credentials must never reach a log/traceback.
         print(

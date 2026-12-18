@@ -127,7 +127,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "hooks/useTimetablePublication/intent.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18, compliant by reading: errors.ts classifies no answer, a 5xx and in-progress as ambiguous and keeps both identities with the payload frozen; no receipt suite drives it yet."
     },
     "hooks/useTranscriptIssuance.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -278,7 +278,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/learner-membership/transfers.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18, compliant by reading: toTransferFailure marks no answer and any 5xx ambiguous (retry-safe) and only a coded 4xx definitive; no receipt suite drives it yet."
     },
     "lib/api/learner-onboard.ts": {
       "suites": [
@@ -347,7 +347,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/university/research-examination.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18, compliant by reading: examination-errors.ts maps no answer and any 5xx to indeterminate and useExaminationSubmit locks the form to the same intent (a 408 is still shown as a failure); no receipt suite drives it yet."
     },
     "lib/api/university/research-supervision.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -564,7 +564,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/finance/adjustments/CorrectionApprovalsPage.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18, compliant by reading: finance-adjustments errors.ts maps an effectful 5xx or no answer to indeterminate and the IntentLedger keeps the decision intent; no receipt suite drives it yet."
     },
     "pages/finance/adjustments/CorrectionsPage.tsx": {
       "suites": [
@@ -702,7 +702,7 @@
       "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
     },
     "pages/staff/recruitment/components/useRecruitmentIntent.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18, compliant by reading: isDefiniteRefusal keeps the intent for no answer, 408, 429 and any 5xx and replaces it only after a definite 4xx; no receipt suite drives it yet."
     },
     "pages/students/learner-onboard/useLearnerOnboard.ts": {
       "suites": [

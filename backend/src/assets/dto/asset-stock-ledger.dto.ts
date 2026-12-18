@@ -104,6 +104,39 @@ export class AssetStockMovementDto {
   reason!: string;
 }
 
+/**
+ * FR-012 (BP-BLUEPRINT-0764-001 lot expiry): move the whole on-hand quantity of
+ * one expired lot into QUARANTINED. The quantity and expiry are read from the
+ * ledger, never accepted from the caller.
+ */
+export class AssetStockExpiredLotQuarantineDto {
+  @ApiProperty({ format: 'uuid', description: 'Stable operation id' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  itemId!: string;
+
+  @ApiProperty({ maxLength: 80 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  lot!: string;
+
+  @ApiProperty({ example: 'box', description: "The item's exact unit" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  unit!: string;
+
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason!: string;
+}
+
 export const ASSET_STOCK_RESERVATION_ACTIONS = [
   'HOLD',
   'RELEASE',

@@ -2530,7 +2530,7 @@ node_test_floor 'post-provision SCHOOL profile signing through the practice scho
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 7
 [ $? -ne 0 ] && fail=1
-node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 13
+node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 14
 [ $? -ne 0 ] && fail=1
 node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1

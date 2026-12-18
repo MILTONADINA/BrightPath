@@ -73,7 +73,7 @@ try {
  const {createOperator}=await import(url(p.helper));
  const {runHostedBootstrap}=await import(url(p.grant));
  const {createRequire}=await import('node:module');const require=createRequire('/app/package.json');
- const bootstrap=(argv,env,out)=>runHostedBootstrap(argv,{env,out,err:()=>{},
+ const bootstrap=(argv,env,out)=>runHostedBootstrap(argv,{env,out,err:out,
  platformOperations:()=>require('/app/dist/auth/role-grants/first-school-role.catalogue').ROLE_CAPABILITIES.platform_operator,
  releaseOwnerOperations:()=>require('/app/dist/auth/role-grants/release-owner-grant.helper').RELEASE_OWNER_OPERATIONS,
  connect:async connectionString=>{const {Client}=require('pg');const c=new Client({connectionString,connectionTimeoutMillis:10000,statement_timeout:30000});await c.connect();return {query:(s,v)=>c.query(s,v),close:()=>c.end()};}});
@@ -96,6 +96,8 @@ try {
       ? { BP_PRACTICE_SCHEMA_VARIANT_ID: env.BP_PRACTICE_SCHEMA_VARIANT_ID } : {};
     const childEnv = { ...baseEnv, ...publicInputs, ...Object.fromEntries(names.map(n => [`BP_PRACTICE_OPERATOR_${n}`, account[n]])) };
     t.out('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed');
+    // Fixed: preparation refuses unless the repeat bootstrap answered exactly this refusal.
+    t.out('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED');
     await t.ready();
     for (const action of requested) {
       const driver = await t.spawn('node', ['deploy/selfhost/practice/rehearsal.mjs', pinned.run, action], {

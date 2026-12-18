@@ -104,7 +104,7 @@ export class LibraryResourcesService {
     });
 
     return this.prisma.shared_resources.update({
-      where: { id: resourceId },
+      where: { id: resourceId, tenant_id: tenantId },
       data: {
         is_published: true,
         published_at: new Date(),
@@ -141,7 +141,7 @@ export class LibraryResourcesService {
     });
     if (existing) {
       return this.prisma.resource_permissions.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: { expires_at: expiresAt },
       });
     }

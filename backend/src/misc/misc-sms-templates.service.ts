@@ -91,7 +91,7 @@ export class MiscSmsTemplatesService {
       throw new NotFoundException('SMS template not found');
     }
     const row = await this.prisma.sms_templates.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.category !== undefined ? { category: dto.category } : {}),
@@ -115,7 +115,7 @@ export class MiscSmsTemplatesService {
       throw new NotFoundException('SMS template not found');
     }
     await this.prisma.sms_templates.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { is_active: false, updated_at: new Date() },
     });
     return { success: true };

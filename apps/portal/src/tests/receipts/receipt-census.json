@@ -127,7 +127,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "hooks/useTimetablePublication/intent.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: errors.ts classifies no answer, a 5xx and in-progress as ambiguous and keeps both identities with the payload frozen; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: errors.ts classifies no answer, a 408, a 5xx and in-progress as ambiguous and keeps both identities with the payload frozen (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
     },
     "hooks/useTranscriptIssuance.ts": {
       "suites": [
@@ -279,10 +279,10 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/learner-membership/progression.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: classifyProgressionError maps no answer and any 5xx after a mutation to unknown_outcome; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
     },
     "lib/api/learner-membership/transfers.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: toTransferFailure marks no answer and any 5xx ambiguous (retry-safe) and only a coded 4xx definitive; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: toTransferFailure marks no answer, a 408 and any 5xx ambiguous (retry-safe) and only a coded 4xx definitive (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
     },
     "lib/api/learner-onboard.ts": {
       "suites": [
@@ -570,7 +570,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/finance/adjustments/CorrectionApprovalsPage.tsx": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: finance-adjustments errors.ts maps an effectful 5xx or no answer to indeterminate and the IntentLedger keeps the decision intent; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: finance-adjustments errors.ts maps an effectful 5xx or no answer to indeterminate and the IntentLedger keeps the decision intent; no receipt suite drives it yet."
     },
     "pages/finance/adjustments/CorrectionsPage.tsx": {
       "suites": [
@@ -616,10 +616,10 @@
       ]
     },
     "pages/learner-membership/progression-intent.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: classifyProgressionError maps no answer and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
     },
     "pages/learner-membership/progression/useProgressionRequest.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: classifyProgressionError maps no answer and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
     },
     "pages/lms/ParticipationContestDialog.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -708,7 +708,7 @@
       "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
     },
     "pages/staff/recruitment/components/useRecruitmentIntent.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: isDefiniteRefusal keeps the intent for no answer, 408, 429 and any 5xx and replaces it only after a definite 4xx; no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: isDefiniteRefusal keeps the intent for no answer, 408, 429 and any 5xx and replaces it only after a definite 4xx; no receipt suite drives it yet."
     },
     "pages/students/learner-onboard/useLearnerOnboard.ts": {
       "suites": [

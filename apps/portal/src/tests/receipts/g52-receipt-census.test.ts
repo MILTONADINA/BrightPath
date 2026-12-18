@@ -105,6 +105,11 @@ describe('INV-VERIFY-217 receipt census of effectful portal saves', () => {
     expect(wired.map(([unit]) => unit)).toEqual([]);
   });
 
+  it('never lets a residue reason claim the unit is compliant: residue is unproven by definition', () => {
+    const claims = Object.entries(entries).filter(([, entry]) => /\bcompliant\b/i.test(entry.residue ?? ''));
+    expect(claims.map(([unit]) => unit)).toEqual([]);
+  });
+
   it('never lets the unreviewed residue grow, and is lowered when it shrinks', () => {
     const residue = Object.values(entries).filter((entry) => entry.residue).length;
     expect(residue).toBe(RESIDUE_CEILING);

@@ -30,6 +30,7 @@ import EmergencyActionPage from '@/pages/clinical/emergency/EmergencyActionPage'
 
 const LEARNER = '6f1c2d3e-4a5b-4c6d-8e7f-901234567890';
 const post = vi.mocked(backendApi.post);
+const keyOf = (call: number) => post.mock.calls[call][2]?.headers?.['Idempotency-Key'];
 const RECORDED = { data: { id: 'a1', review_state: 'review_required', dispatch_state: 'sent', replayed: true } };
 const answered = (status: number, data: unknown) => Object.assign(new Error('answered'), { response: { status, data } });
 
@@ -69,7 +70,8 @@ describe('G5.2 clinical emergency action: recorded only with the server receipt'
     await screen.findByTestId('emergency-recorded');
     expect(post).toHaveBeenCalledTimes(2);
     expect(post.mock.calls[1][1]).toEqual(post.mock.calls[0][1]);
-    expect(post.mock.calls[1][2].headers['Idempotency-Key']).toBe(post.mock.calls[0][2].headers['Idempotency-Key']);
+    expect(keyOf(0)).toEqual(expect.any(String));
+    expect(keyOf(1)).toBe(keyOf(0));
   });
 
   it('a coded 409 is a refusal, never "not confirmed"', async () => {

@@ -49,10 +49,6 @@ describe('JobReaperService', () => {
     ...over,
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('reclaims via one UPDATE...RETURNING and returns the reclaimed count', async () => {
     queryRaw.mockResolvedValue([row(), row({ id: 'j2', status: 'pending' })]);
     const reclaimed = await service.reclaimOrphaned();

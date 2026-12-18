@@ -53,10 +53,6 @@ describe('QueueStatusController', () => {
     controller = module.get<QueueStatusController>(QueueStatusController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('scopes the status to the caller tenant and returns the snapshot', async () => {
     const req = {
       user: { sub: 'u1', tenant_id: 'tenant-1' },

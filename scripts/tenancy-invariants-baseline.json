@@ -60,7 +60,6 @@
     "TENANCY-001|backend/src/finance/subscription-invoice-resend-ledger.helper.ts|idempotency_keys.findUnique|where:key",
     "TENANCY-001|backend/src/finance/subscription-invoice-resend-ledger.helper.ts|idempotency_keys.update|where:key",
     "TENANCY-001|backend/src/grades/grade-upsert-one.helper.ts|grades.update|where:id",
-    "TENANCY-001|backend/src/grades/grades-enrollments.service.ts|student_course_enrollments.update|where:id",
     "TENANCY-001|backend/src/grades/grades-upsert.service.ts|grades.update|where:id",
     "TENANCY-001|backend/src/grades/rubrics-write.service.ts|grading_rubrics.update|where:id",
     "TENANCY-001|backend/src/guardians/guardian-import.helper.ts|guardians.update|where:id",

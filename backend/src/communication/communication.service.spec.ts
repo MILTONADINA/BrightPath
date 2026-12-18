@@ -513,12 +513,6 @@ describe('CommunicationService', () => {
     });
   });
 
-  describe('findAll edge case', () => {
-    it('should handle empty tenant', async () => {
-      expect(service.getMessages).toBeDefined();
-    });
-  });
-
   describe('getAnnouncement', () => {
     it('gates drafts for a non-staff caller (includeUnpublished=false)', async () => {
       mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});

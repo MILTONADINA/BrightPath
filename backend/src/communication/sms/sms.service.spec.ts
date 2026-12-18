@@ -501,8 +501,9 @@ describe('SmsService', () => {
   });
 
   describe('constructor AfricasTalking (lines 43-45)', () => {
-    it('should handle missing env vars', () => {
-      expect(service).toBeDefined();
+    it('should handle missing env vars: no AfricasTalking client is built', () => {
+      expect(process.env.AFRICASTALKING_API_KEY).toBeUndefined();
+      expect(service.africastalking).toBeNull();
     });
   });
 

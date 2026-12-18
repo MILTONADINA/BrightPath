@@ -87,30 +87,6 @@ describe('AssetsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should have GET methods', () => {
-    expect(controller.getCategories).toBeDefined();
-    expect(controller.findAll).toBeDefined();
-    expect(controller.findOne).toBeDefined();
-    expect(controller.getStats).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.createCategory).toBeDefined();
-    expect(controller.create).toBeDefined();
-    expect(controller.assignAsset).toBeDefined();
-    expect(controller.transferAssets).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.updateCategory).toBeDefined();
-    expect(controller.update).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.deleteCategory).toBeDefined();
-    expect(controller.remove).toBeDefined();
-  });
-
   const req: any = { user: { sub: 'u1' } };
 
   describe('getCategories', () => {

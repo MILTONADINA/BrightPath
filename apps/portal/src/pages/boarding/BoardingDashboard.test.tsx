@@ -4,7 +4,8 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { format } from 'date-fns';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -97,5 +98,61 @@ describe('BPA-BOARDING D4', () => {
     expect(hrefs.some((href) => /welfare/i.test(href))).toBe(false);
     const paths = api.get.mock.calls.map(([path]) => String(path));
     expect(paths.some((path) => /welfare/i.test(path))).toBe(false);
+  });
+});
+
+function leaveRows(rows: Record<string, unknown>[]) {
+  const dorms = api.get.getMockImplementation();
+  api.get.mockImplementation((path: string) =>
+    path.startsWith('/boarding/leave-requests') ? Promise.resolve(page(rows)) : dorms!(path)
+  );
+}
+
+async function openLeaveTable() {
+  const user = userEvent.setup();
+  renderDashboard();
+  await user.click(await screen.findByRole('tab', { name: 'Exeat Requests' }));
+}
+
+/** The cells of the leave row whose status badge reads `status`, keyed by column header. */
+function cellsFor(status: string): Record<string, string> {
+  const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
+  const row = screen.getAllByRole('row').find((r) => within(r).queryByText(status));
+  const cells = within(row!)
+    .getAllByRole('cell')
+    .map((c) => c.textContent ?? '');
+  return Object.fromEntries(headers.map((h, i) => [h, cells[i]]));
+}
+
+// Covers the first Then clause of BP-BOARDING-CUSTODY-AC-001 through the page:
+// approving leave marks neither departure nor return. Its handover-recheck and
+// duplicate-return clauses are backend transitions this page does not perform.
+describe('BoardingDashboard leave custody display', () => {
+  it('shows an approved leave with no recorded sign-out as planned, not departed and not returned', async () => {
+    leaveRows([
+      {
+        id: 'e1',
+        student_id: 's1',
+        status: 'approved',
+        leave_start: '2026-03-25T08:00:00.000Z',
+        leave_end: '2026-03-27T18:00:00.000Z',
+        sign_out_time: null,
+        sign_in_time: null,
+        is_late_return: false,
+        reason: 'Family visit',
+      },
+    ]);
+    await openLeaveTable();
+    expect(await screen.findByText('approved')).toBeInTheDocument();
+
+    const cells = cellsFor('approved');
+    expect(cells['Planned departure']).toBe(
+      format(new Date('2026-03-25T08:00:00.000Z'), 'MMM d, yyyy')
+    );
+    expect(cells['Planned return']).toBe(
+      format(new Date('2026-03-27T18:00:00.000Z'), 'MMM d, yyyy')
+    );
+    expect(cells['Departed']).toBe('Not departed');
+    expect(cells['Returned']).toBe('Not returned');
   });
 });

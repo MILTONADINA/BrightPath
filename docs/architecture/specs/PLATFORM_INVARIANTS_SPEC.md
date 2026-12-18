@@ -10567,6 +10567,29 @@ neither.
 **Enforced by:** `scripts/check-supabase-advisor.mjs` and the reachability and
 failure-propagation checks in `scripts/test-schema-validation-guards.py`.
 
+### INV-SEC-270 — Agent commands MUST NOT reach the hosted Supabase project
+
+**Applies to:** PreToolUse shell commands and hosted operational scripts.
+
+**Normative:** Agent shell commands MUST refuse the hosted Supabase CLI forms
+and advisor checker, even if an owner opt-in is present. Local stack commands
+and inert quoted documentation MUST remain allowed. The advisor checker MUST
+refuse with exit 2 before CLI execution unless `BP_ALLOW_HOSTED_ADVISOR=owner`;
+this is an owner-run or explicitly configured hosted CI step, never a local
+gate. Other hosted operational entrypoints MUST refuse non-loopback targets
+unless `BP_ALLOW_HOSTED_PROJECT=owner`; unknown targets MUST NOT count as local.
+Tests MUST stub the CLI or transport rather than contact a hosted project.
+
+**Falsified by:** any named hosted form returning exit 0 from the hook, a local
+stack or inert prose being refused, or an operational entrypoint reaching its
+transport before the explicit owner opt-in.
+
+**Why:** A read-only advisor invocation still touches production. An installed
+CLI and linked checkout are not authorization to access the hosted project.
+
+**Enforced by:** `.claude/hooks/guard-dangerous-bash.test.mjs`,
+`scripts/hosted-project-guard.test.mjs`, and `scripts/check-supabase-advisor.mjs`.
+
 ### INV-SEC-019 — An active security scan MUST target only an explicit allowlisted origin
 
 **Applies to:** DAST and Nuclei workflow targets

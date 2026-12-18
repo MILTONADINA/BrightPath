@@ -13,6 +13,9 @@
 
 set -euo pipefail
 
+# Owner-only for non-loopback targets; refuse before network or output writes.
+node "$(dirname "${BASH_SOURCE[0]}")/../hosted-project-owner-guard.mjs" "${1:-http://localhost:3000/api/v1}" || exit $?
+
 BASE_URL=${1:-http://localhost:3000/api/v1}
 PASS=0
 FAIL=0

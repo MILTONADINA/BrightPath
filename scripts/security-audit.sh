@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
+# Owner-only for non-loopback targets; refuse before network or output writes.
+node "$(dirname "${BASH_SOURCE[0]}")/hosted-project-owner-guard.mjs" "${API_URL:-https://brightpath-backend-delta.vercel.app/api/v1}" || exit $?
+
 REPORT_DIR="reports"
 mkdir -p "$REPORT_DIR"
 PASS=0

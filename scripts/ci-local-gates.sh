@@ -1087,7 +1087,7 @@ DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
 DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
 DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
 if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
-    || [ "$DANGEROUS_BASH_TESTS" -lt 185 ] \
+    || [ "$DANGEROUS_BASH_TESTS" -lt 275 ] \
     || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
   echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
   printf '%s\n' "$DANGEROUS_BASH_OUT"
@@ -1095,6 +1095,8 @@ if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
 else
   echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
 fi
+node_test_floor 'INV-SEC-270 hosted project owner refusals and stubbed advisor' scripts/hosted-project-guard.test.mjs 27
+[ $? -ne 0 ] && fail=1
 node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 12
 [ $? -ne 0 ] && fail=1
 node_test_floor 'invariant guard regression suite' .claude/hooks/guard-invariants.test.mjs 9

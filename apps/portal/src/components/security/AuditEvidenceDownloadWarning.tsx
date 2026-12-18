@@ -28,6 +28,8 @@ export interface AuditEvidenceDownloadWarningProps {
   scopeLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** True while the download cannot be requested (offline, expired). */
+  unavailable?: boolean;
 }
 
 export function AuditEvidenceDownloadWarning({
@@ -36,6 +38,7 @@ export function AuditEvidenceDownloadWarning({
   scopeLabel,
   onConfirm,
   onCancel,
+  unavailable = false,
 }: AuditEvidenceDownloadWarningProps) {
   const [acknowledged, setAcknowledged] = useState(false);
   const purposeLabel = auditEvidencePurposeLabel(purpose);
@@ -74,7 +77,7 @@ export function AuditEvidenceDownloadWarning({
       </DialogContent>
       <DialogActions>
         <Button onClick={handleCancel}>Cancel</Button>
-        <Button variant="contained" onClick={handleConfirm} disabled={!acknowledged}>
+        <Button variant="contained" onClick={handleConfirm} disabled={!acknowledged || unavailable}>
           Download
         </Button>
       </DialogActions>

@@ -137,7 +137,7 @@ function asAlerts(alerts: object): AuditIntegrityAlertService {
   return alerts as AuditIntegrityAlertService;
 }
 
-describe('FR-005 BP-AUDIT-EXPORT-001 download purpose revalidation', () => {
+describe('FR-005 BP-AUDIT-EXPORT-001 download purpose revalidation (purpose revalidation part; the other FR-005 parts are proven by feature-78-audit-export-lifecycle.spec.ts and the portal AuditExportWizard/AuditExportResult tests)', () => {
   beforeEach(() => {
     (verifyAuditCohort as jest.Mock).mockReset();
     (verifyAuditCohort as jest.Mock).mockResolvedValue({

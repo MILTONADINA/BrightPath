@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AuditExportWizard } from './AuditExportWizard';
 import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
 
@@ -18,6 +19,17 @@ const E = AUDIT_EVIDENCE_COPY.exports;
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: E.next }));
+}
+
+/** The value the confirm step's description list shows under `label`. */
+function confirmRow(label: string): string | null {
+  const term = screen
+    .getAllByText(`${label}:`)
+    .find((node) => node.tagName === 'DT' && node.closest('dl'));
+  expect(term).toBeTruthy();
+  const value = term?.nextElementSibling;
+  expect(value?.tagName).toBe('DD');
+  return value?.textContent ?? null;
 }
 
 /** Walks the wizard from Purpose to the Disclosure warning step. */
@@ -74,16 +86,21 @@ describe('Feature 78 FR-005 (BP-AUDIT-EXPORT-001) portal export wizard: accessib
     expect(screen.getByRole('heading', { name: E.steps[4] })).toBeTruthy();
   });
 
-  it('FR-005 the acknowledgement is keyboard-operable: a focusable native checkbox toggled by Space', () => {
+  it('FR-005 the acknowledgement is keyboard-operable: a focusable native checkbox toggled by Space', async () => {
+    const user = userEvent.setup();
     reachWarningStep();
     const ack = screen.getByRole('checkbox', { name: E.acknowledge }) as HTMLInputElement;
+    const nextButton = screen.getByRole('button', { name: E.next }) as HTMLButtonElement;
     expect(ack.tagName).toBe('INPUT');
     ack.focus();
     expect(document.activeElement).toBe(ack);
-    fireEvent.keyDown(ack, { key: ' ', code: 'Space' });
-    fireEvent.keyUp(ack, { key: ' ', code: 'Space' });
-    fireEvent.click(ack);
+    // A real Space press (keydown, keyup and the activation it causes), no click.
+    await user.keyboard(' ');
     expect(ack.checked).toBe(true);
+    expect(nextButton.disabled).toBe(false);
+    await user.keyboard(' ');
+    expect(ack.checked).toBe(false);
+    expect(nextButton.disabled).toBe(true);
   });
 
   it('FR-005 a scope change after acknowledging clears the acknowledgement, so Create export needs a fresh one', () => {
@@ -108,6 +125,12 @@ describe('Feature 78 FR-005 (BP-AUDIT-EXPORT-001) portal export wizard: accessib
     reachWarningStep();
     fireEvent.click(screen.getByRole('checkbox', { name: E.acknowledge }));
     next();
+    // FR-005 recipient and destination confirmation: the confirm step shows
+    // both entered values, each under its own label, before Create export.
+    expect(screen.getByRole('heading', { name: E.steps[4] })).toBeTruthy();
+    expect(confirmRow(E.recipient)).toBe('External auditor');
+    expect(confirmRow(E.destination)).toBe('Encrypted share');
+    expect(api.createAuditExport).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: E.confirm }));
     await waitFor(() => expect(api.createAuditExport).toHaveBeenCalledTimes(1));
     expect(api.createAuditExport.mock.calls[0][0]).toMatchObject({

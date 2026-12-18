@@ -38,6 +38,12 @@ overrides:
   'basic-ftp@<=6.2.3': '6.2.4'
   'body-parser@^1.0.0': '1.20.9'
   'body-parser@^2.0.0': '2.4.0'
+  # GHSA-c6wh-w8c3-cv3g (production, via exceljs > archiver): archiver-utils 2/3
+  # load glob 7 at import and call it only from file.expand, which archiver
+  # 5.3.2, zip-stream and exceljs never call. glob 14 keeps the CommonJS
+  # require entry and glob.sync. Its minimatch ^11 is pinned to a release
+  # older than one day.
+  'archiver-utils>glob': '14.0.9'
   'brace-expansion@^1.0.0': '1.1.21'
   'brace-expansion@^2.0.0': '2.1.7'
   'brace-expansion@^5.0.0': '5.0.12'
@@ -60,7 +66,8 @@ overrides:
   'follow-redirects@^1.0.0': '1.16.2'
   'form-data@2': '2.5.6'
   'form-data@4': '4.0.6'
-  # GHSA-qxr8-q827-836c/GHSA-3g3m-2fjr-6pw4: same-major glob 13 fix.
+  # GHSA-3g3m-2fjr-6pw4: same-major glob 13 fix. GHSA-qxr8-q827-836c and
+  # GHSA-c6wh-w8c3-cv3g are fixed only in glob >= 14.0.6.
   'glob@^13.0.0': '13.0.7'
   'handlebars': '4.7.10'
   'http-cache-semantics@<4.3.0': '4.3.0'
@@ -72,6 +79,7 @@ overrides:
   'js-yaml': '5.4.3'
   'lodash': '4.18.1'
   'minimatch@^10.0.0': '10.2.6'
+  'minimatch@^11.0.0': '11.0.13'
   'minimatch@^3.0.0': '3.1.5'
   'minimatch@^5.0.0': '5.1.9'
   'minimatch@^9.0.0': '9.0.9'

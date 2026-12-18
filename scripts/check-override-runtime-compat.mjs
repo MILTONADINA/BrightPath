@@ -25,6 +25,7 @@ const COMPATIBILITY_FAMILIES = new Set([
   'body-parser',
   'brace-expansion',
   'fast-uri',
+  'glob',
   'js-yaml',
   'minimatch',
   'path-to-regexp',
@@ -467,6 +468,7 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
       ['5.1.9', 'function'],
       ['9.0.9', 'object'],
       ['10.2.6', 'object'],
+      ['11.0.13', 'object'],
     ]) {
       const minimatch = loadPnpmPackage(root, 'minimatch', version);
       const matcher = typeof minimatch === 'function' ? minimatch : minimatch.minimatch;
@@ -503,6 +505,41 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     assert.equal(requireFromReaddirGlob('minimatch/package.json').version, '5.1.9');
     const { Minimatch } = requireFromReaddirGlob('minimatch');
     assert.equal(new Minimatch('*.json').match('package.json'), true);
+
+    // glob@7 -> 14 for archiver-utils (exceljs > archiver, production): the pin
+    // crosses glob's callback/default-export API. archiver-utils loads glob at
+    // import and calls only glob.sync from file.expand; run that call site
+    // against a fixture tree from EVERY installed archiver-utils version so a
+    // pin without the CommonJS sync contract, or a lock that silently drops
+    // the pin back to glob 7, fails here.
+    const archiverGlobPin = rootLeaves.find((leaf) => leaf.selector === 'archiver-utils>glob')?.resolution;
+    assert.ok(archiverGlobPin, 'archiver-utils>glob override is missing');
+    const archiverUtilsVersions = versionsForMajor(pnpmVersions, 'archiver-utils', () => true);
+    assert.ok(archiverUtilsVersions.length > 0, 'no installed archiver-utils consumer');
+    const globFixture = mkdtempSync(path.join(tmpdir(), 'brightpath-archiver-glob-'));
+    try {
+      mkdirSync(path.join(globFixture, 'nested'));
+      for (const file of ['report.csv', 'notes.txt', 'nested/term.csv']) {
+        writeFileSync(path.join(globFixture, file), '');
+      }
+      for (const version of archiverUtilsVersions) {
+        const archiverUtilsDir = pnpmPackageDir(root, 'archiver-utils', version);
+        const requireFromArchiverUtils = createRequire(path.join(archiverUtilsDir, 'package.json'));
+        assert.equal(requireFromArchiverUtils('glob/package.json').version, archiverGlobPin);
+        assert.equal(typeof requireFromArchiverUtils('glob').sync, 'function');
+        const archiverUtils = requireFromArchiverUtils(archiverUtilsDir);
+        assert.deepEqual(
+          archiverUtils.file.expand({ cwd: globFixture }, ['**/*.csv']).sort(),
+          ['nested/term.csv', 'report.csv'],
+        );
+        assert.deepEqual(
+          archiverUtils.file.expand({ cwd: globFixture, filter: 'isFile' }, ['*', '!notes.txt']),
+          ['report.csv'],
+        );
+      }
+    } finally {
+      rmSync(globFixture, { recursive: true, force: true });
+    }
 
     for (const globVersion of [
       versionsForMajor(pnpmVersions, 'glob', (major) => major === 10).at(-1),
@@ -715,7 +752,7 @@ if (process.argv.includes('--selftest')) {
     process.exitCode = 1;
   } else {
     console.log(
-      'PASS: exact override maps/locks, all active direct imports, and 8 representative consumer smokes',
+      'PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes',
     );
   }
 }

@@ -549,7 +549,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/enrolment-exit/WithdrawLearnerPanel.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/enrolment-exit/g52-withdraw-learner-receipt.test.tsx"
+      ]
     },
     "pages/exchange/CorrectionDialog.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

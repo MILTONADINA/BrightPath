@@ -12,7 +12,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { assertRequestRequirementAdmitted } from './identity-route-admission.helper';
 import {
   CONTACT_CHANGE_PORTS,
   type ContactChangePorts,
@@ -75,14 +75,14 @@ export class IdentityContactChangeService {
     req: RoleScopedRequest,
     body: IdentityContactChangeStartDto,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     return startContactChange(this.deps(), this.own(req), body);
   }
 
   async current(
     req: RoleScopedRequest,
   ): Promise<IdentityContactChangeCurrentDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     const ctx = this.own(req);
     return { item: await currentOwnContactChange(this.prisma, ctx, ctx.now) };
   }
@@ -92,7 +92,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeProveOldDto,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     return proveOldChannel(this.deps(), this.own(req), id, body);
   }
 
@@ -101,7 +101,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeProveNewDto,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     return proveNewChannel(this.deps(), this.own(req), id, body);
   }
 
@@ -109,7 +109,7 @@ export class IdentityContactChangeService {
     req: RoleScopedRequest,
     id: string,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     const ctx = this.own(req);
     return cancelOwnContactChange(this.prisma, ctx, id, ctx.now);
   }
@@ -119,7 +119,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeOperatorEvidenceDto,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     return recordOperatorEvidence(this.deps(), this.operator(req), id, body);
   }
 
@@ -127,18 +127,19 @@ export class IdentityContactChangeService {
     req: RoleScopedRequest,
     id: string,
   ): Promise<IdentityContactChangeViewDto> {
-    this.assertAdmitted();
+    this.assertAdmitted(req);
     return confirmOperatorEvidence(this.deps(), this.operator(req), id);
   }
 
   private deps(): ContactChangeDeps {
     return { prisma: this.prisma, ports: this.ports };
   }
-  private assertAdmitted(): void {
-    assertRequirementAdmitted(
+  /** INV-AUTHZ-190: the single runtime admission term, then the cells. */
+  private assertAdmitted(req: RoleScopedRequest): void {
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-CONTACT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
   }
 

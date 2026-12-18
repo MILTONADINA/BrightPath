@@ -23,6 +23,7 @@ import {
   type ApplicabilityValue,
 } from './applicability/finance-adjustments-applicability.register';
 import { immutableSet } from '../identity/identity-requirement-gate';
+import { stagingListEntries } from '../release-authority/runtime-operation-admission.helper';
 
 /**
  * The startup finance admission exactly as the staging loader resolves it:
@@ -60,7 +61,8 @@ export function financeAdjustmentsProfileAdmission(
     string,
     Readonly<Record<string, ApplicabilityValue>>
   > = {};
-  for (const requirementId of release.admitted) {
+  const named = stagingListEntries(release);
+  for (const requirementId of named) {
     const signed = release.cellOverrides[requirementId];
     if (!signed) continue;
     const cells: Record<string, ApplicabilityValue> = {};
@@ -71,7 +73,7 @@ export function financeAdjustmentsProfileAdmission(
     overrides[requirementId] = Object.freeze(cells);
   }
   return Object.freeze({
-    admitted: release.admitted,
+    admitted: immutableSet(named),
     cellOverrides: Object.freeze(overrides),
   });
 }

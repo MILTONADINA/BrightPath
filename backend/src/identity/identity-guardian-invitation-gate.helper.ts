@@ -1,3 +1,4 @@
+import type { AdmissionRequest } from '../release-authority/runtime-operation-admission.helper';
 import type { RelationshipReleaseGate } from './learner-relationships-release.guard';
 
 /**
@@ -13,8 +14,9 @@ export const GUARDIAN_INVITATION_PURPOSE = 'guardian';
 export function authorizeGuardianInvitationIssue(
   gate: RelationshipReleaseGate,
   roles: readonly string[],
+  request: AdmissionRequest | undefined,
 ): void {
-  gate.purpose(GUARDIAN_INVITATION_PURPOSE);
+  gate.purpose(GUARDIAN_INVITATION_PURPOSE, request);
   gate.capability(roles, 'relationship.guardian.write');
 }
 
@@ -26,9 +28,10 @@ export function authorizeGuardianInvitationIssue(
  */
 export function guardianInvitationAdmitted(
   gate: RelationshipReleaseGate,
+  request: AdmissionRequest | undefined,
 ): boolean {
   try {
-    gate.purpose(GUARDIAN_INVITATION_PURPOSE);
+    gate.purpose(GUARDIAN_INVITATION_PURPOSE, request);
     return true;
   } catch {
     return false;

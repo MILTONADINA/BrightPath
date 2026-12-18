@@ -59,11 +59,11 @@ export class LearnerRelationshipsSelfController {
     @Query() query: IdentityGuardianSelfViewQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<IdentityGuardianSelfViewPageDto> {
-    this.release.any();
+    this.release.any(req);
     return readGuardianSelfView(
       this.prisma,
       relationshipActorContext(req),
-      this.release.admittedPurposes(),
+      this.release.admittedPurposes(req),
       query,
     );
   }
@@ -83,7 +83,7 @@ export class LearnerRelationshipsSelfController {
     @Query() query: IdentityPayerObligationQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<IdentityPayerObligationPageDto> {
-    this.release.purpose('payer');
+    this.release.purpose('payer', req);
     return readPayerSelfObligations(
       this.prisma,
       relationshipActorContext(req),

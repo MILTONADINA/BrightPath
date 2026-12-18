@@ -147,7 +147,9 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
           }),
         ).toBe(false);
         for (const id of IDENTITY_REQUIREMENT_IDS)
-          expect(() => assertRequirementAdmitted(id)).toThrow();
+          expect(() =>
+            assertRequirementAdmitted(id, SIGNED_PROFILE_ADMITTED_REQUIREMENTS),
+          ).toThrow();
         expect(SIGNED_PROFILE_ADMITTED_REQUIREMENTS.size).toBe(0);
       } finally {
         f.cleanup();

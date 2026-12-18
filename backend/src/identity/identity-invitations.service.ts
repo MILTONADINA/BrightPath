@@ -1,3 +1,4 @@
+import type { AdmissionRequest } from '../release-authority/runtime-operation-admission.helper';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -93,7 +94,7 @@ export class IdentityInvitationsService {
         prisma: this.prisma,
         ports: this.ports,
         guardianPurposeAdmitted: () =>
-          guardianInvitationAdmitted(this.relationships),
+          guardianInvitationAdmitted(this.relationships, session.admission),
       },
       session,
       body,
@@ -127,6 +128,7 @@ export class IdentityInvitationsService {
     invitationId: string,
     body: IdentityInvitationReissueDto,
     roles: readonly string[],
+    request?: AdmissionRequest,
   ) {
     return withInvitationDenialAudit(this.prisma, ctx, 'reissue', () =>
       reissueIdentityInvitation(
@@ -135,7 +137,11 @@ export class IdentityInvitationsService {
           ports: this.ports,
           linkOrigin: this.linkOrigin(),
           authorizeGuardian: () =>
-            authorizeGuardianInvitationIssue(this.relationships, roles),
+            authorizeGuardianInvitationIssue(
+              this.relationships,
+              roles,
+              request,
+            ),
         },
         ctx,
         invitationId,

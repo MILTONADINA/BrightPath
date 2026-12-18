@@ -19,10 +19,8 @@ import {
   resolveIdentityContextRows,
 } from './identity-context-rows.helper';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
-import {
-  assertRequirementAdmitted,
-  operationDisabled,
-} from './identity-requirement-gate';
+import { operationDisabled } from './identity-requirement-gate';
+import { assertRequestRequirementAdmitted } from './identity-route-admission.helper';
 import {
   isAllowedStatusEdge,
   isSelfReactivationForbidden,
@@ -63,23 +61,23 @@ export class IdentityAccountService {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
 
-  bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
-    assertRequirementAdmitted(
+  bind(req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
+    assertRequestRequirementAdmitted(
       'BP-PRINCIPAL-BIND-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     throw operationDisabled();
   }
 
   changeContact(
-    _req: RoleScopedRequest,
+    req: RoleScopedRequest,
     _body: IdentityContactChangeDto,
   ): never {
-    assertRequirementAdmitted(
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-CONTACT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     throw operationDisabled();
   }
@@ -89,10 +87,10 @@ export class IdentityAccountService {
     _learnerId: string,
     _body: IdentityAuthorityTransitionDto,
   ): never {
-    assertRequirementAdmitted(
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-AGE-TRANSITION-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     assertIdentityCapability(
       req.authorizedRoles ?? [],
@@ -106,10 +104,10 @@ export class IdentityAccountService {
     principalId: string,
     body: IdentityAccountStatusTransitionDto,
   ): Promise<never> {
-    assertRequirementAdmitted(
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-STATUS-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     assertIdentityCapability(
       req.authorizedRoles ?? [],
@@ -151,10 +149,10 @@ export class IdentityAccountService {
     req: RoleScopedRequest,
     query: IdentityContextListQueryDto = {},
   ): Promise<IdentityContextListDto> {
-    assertRequirementAdmitted(
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-MULTITENANT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Label rows AND current role grants (FR-015); refused when incomplete.
@@ -162,10 +160,10 @@ export class IdentityAccountService {
   }
 
   async selectContext(req: RoleScopedRequest, body: IdentityContextSelectDto) {
-    assertRequirementAdmitted(
+    assertRequestRequirementAdmitted(
       'BP-ACCOUNT-MULTITENANT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      req,
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Fresh rows for THIS request: a membership removed after listing is denied.

@@ -13,7 +13,7 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
 
 /**
  * US-21.4 / FR-027 release gate. Listed BEFORE RecentReauthGuard on every
@@ -28,11 +28,12 @@ export class ContactChangeGate implements CanActivate {
     @Inject(RELEASE_ADMISSION_SET)
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
-  canActivate(_context: ExecutionContext): boolean {
-    assertRequirementAdmitted(
+  canActivate(context: ExecutionContext): boolean {
+    // INV-AUTHZ-190: the single runtime admission term, then the cells.
+    assertRouteRequirementAdmitted(
       'BP-ACCOUNT-CONTACT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      context,
     );
     return true;
   }
@@ -52,10 +53,10 @@ export class ContactChangeOperatorGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
   canActivate(context: ExecutionContext): boolean {
-    assertRequirementAdmitted(
+    assertRouteRequirementAdmitted(
       'BP-ACCOUNT-CONTACT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      context,
     );
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     assertIdentityCapability(

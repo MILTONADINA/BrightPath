@@ -35,11 +35,18 @@ export interface RouteAdmissionRequest {
   [RELEASE_AUTHORITY_ADMISSION]?: ReleaseAuthorityAdmission;
 }
 
+/**
+ * Any request object a handler or service holds (an application request type
+ * need not declare the router's fields); read only as RouteAdmissionRequest.
+ */
+export type AdmissionRequest = RouteAdmissionRequest | object;
+
 /** True only when the ADR-007 decision on the request names this request's own route. */
 export function manifestAdmitsRoute(
-  request: RouteAdmissionRequest | undefined,
+  admissionRequest: AdmissionRequest | undefined,
 ): boolean {
-  if (!request) return false;
+  if (!admissionRequest) return false;
+  const request = admissionRequest as RouteAdmissionRequest;
   const routeId = catalogueOperationIdForRoute(
     request.method,
     request.route?.path,
@@ -61,4 +68,48 @@ export function releaseTermAdmits(
   return manifestAdmitsRoute(
     context?.switchToHttp().getRequest<RouteAdmissionRequest>(),
   );
+}
+
+/**
+ * The same term for a service or handler that holds the request rather than
+ * an ExecutionContext. A caller with no request is refused in a
+ * release-restricted runtime (fail closed).
+ */
+export function releaseRequestAdmits(
+  request: AdmissionRequest | undefined,
+  legacyTerm: () => boolean,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (!isReleaseRestrictedRuntime(env)) return legacyTerm();
+  return manifestAdmitsRoute(request);
+}
+
+/** The startup staging admission list, as RELEASE_ADMISSION_SET carries it. */
+export interface StagingAdmissionList {
+  readonly admitted: ReadonlySet<string>;
+}
+
+/**
+ * The ONLY reader of the staging admission list (INV-AUTHZ-190 census:
+ * manifest-admission-census.inv-authz-190.spec.ts). True when the list names
+ * `id`. A release-restricted runtime never loads the list, and this answers
+ * false there whatever it holds, so the list can never enable an operation in
+ * a deployment. Callers use it as (or inside) a legacy term only.
+ */
+export function stagingListNames(
+  list: StagingAdmissionList,
+  id: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (isReleaseRestrictedRuntime(env)) return false;
+  return list.admitted.has(id);
+}
+
+/** The ids the staging list names; empty in a release-restricted runtime. */
+export function stagingListEntries<T extends string>(
+  list: { readonly admitted: ReadonlySet<T> },
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): readonly T[] {
+  if (isReleaseRestrictedRuntime(env)) return [];
+  return [...list.admitted];
 }

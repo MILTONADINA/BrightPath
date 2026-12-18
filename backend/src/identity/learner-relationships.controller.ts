@@ -70,7 +70,7 @@ export class LearnerRelationshipsController {
     @Body() body: IdentityLearnerRelationshipEstablishDto,
     @Req() req: RoleScopedRequest,
   ) {
-    this.release.purpose(body.purpose);
+    this.release.purpose(body.purpose, req);
     this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(body.purpose),
@@ -110,10 +110,10 @@ export class LearnerRelationshipsController {
     body: IdentityLearnerRelationshipTransitionDto,
     req: RoleScopedRequest,
   ) {
-    this.release.any();
+    this.release.any(req);
     const ctx = relationshipActorContext(req);
     const current = await this.relationships.read(ctx, id);
-    this.release.purpose(current.purpose);
+    this.release.purpose(current.purpose, req);
     this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(current.purpose as RelationshipPurpose),
@@ -132,7 +132,7 @@ export class LearnerRelationshipsController {
     @Query() query: IdentityLearnerRelationshipListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    this.release.any();
+    this.release.any(req);
     this.release.capability(req.authorizedRoles ?? [], 'relationship.read');
     return this.relationships.list(
       relationshipActorContext(req),

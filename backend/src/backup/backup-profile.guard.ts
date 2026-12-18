@@ -8,6 +8,9 @@ import {
 import { Reflector } from '@nestjs/core';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { backupRowActivatable } from './backup-applicability';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
+import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 
 /** Closed catalogue of the tenant-facing /backup/* operation ids. */
 export type BackupOperationId =
@@ -40,7 +43,10 @@ export const BackupOperation = (operationId: BackupOperationId) =>
 export class BackupProfileGuard implements CanActivate {
   private readonly logger = new Logger(BackupProfileGuard.name);
 
-  /** The admitted set; the release constant. Overridable only by a subclass. */
+  /**
+   * Development/test legacy term only (INV-AUTHZ-190); overridable only by a
+   * subclass. A release-restricted runtime reads the request's ADR-007 decision.
+   */
   protected readonly admitted: ReadonlySet<string> = ENABLED_BACKUP_OPERATIONS;
 
   constructor(private readonly reflector: Reflector) {}
@@ -50,7 +56,15 @@ export class BackupProfileGuard implements CanActivate {
       BACKUP_OPERATION_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (operationId && this.admitted.has(operationId)) {
+    // INV-AUTHZ-190: the single runtime admission term, then, in a
+    // release-restricted runtime, the deny-only register term (no registered
+    // row: refused), as AcademicCatalogueOperationGuard does.
+    if (
+      operationId &&
+      releaseTermAdmits(context, () => this.admitted.has(operationId)) &&
+      (!isReleaseRestrictedRuntime(process.env) ||
+        backupRowActivatable(operationId))
+    ) {
       return true;
     }
     this.logger.warn(

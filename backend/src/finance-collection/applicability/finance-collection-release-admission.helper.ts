@@ -32,6 +32,7 @@ import {
   type ApplicabilityValue,
 } from './finance-collection-applicability.register';
 import { immutableSet } from '../../identity/identity-requirement-gate';
+import { stagingListNames } from '../../release-authority/runtime-operation-admission.helper';
 
 /** Signed cell row of one admitted requirement: `BP_GLOBAL_AC_00N` -> value. */
 export type FinanceCollectionReleaseCellOverrides = Readonly<
@@ -112,7 +113,7 @@ export function financeCollectionReleaseDecision(
     base.refusal === 'UNKNOWN_ROW' ||
     base.refusal === 'INCOMPLETE_ROW' ||
     base.refusal === 'REGISTERS_DISAGREE' ||
-    !release.admitted.has(requirementId)
+    !stagingListNames(release, requirementId)
   )
     return base;
   const entry = FINANCE_COLLECTION_APPLICABILITY[requirementId];
@@ -141,5 +142,5 @@ export function isFinanceReleaseRowSigned(
   requirementId: string,
   release: FinanceCollectionReleaseAdmission = EMPTY_FINANCE_RELEASE_ADMISSION,
 ): boolean {
-  return release.admitted.has(requirementId);
+  return stagingListNames(release, requirementId);
 }

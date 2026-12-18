@@ -1,5 +1,11 @@
-import { CanActivate, Inject, Injectable, Optional } from '@nestjs/common';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
   EMPTY_RELEASE_ADMISSION,
@@ -20,11 +26,12 @@ export class RecoveryAssistGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
 
-  canActivate(): boolean {
-    assertRequirementAdmitted(
+  canActivate(context: ExecutionContext): boolean {
+    // INV-AUTHZ-190: the single runtime admission term, then the cells.
+    assertRouteRequirementAdmitted(
       'BP-IDENTITY-RECOVERY-ASSIST-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      context,
     );
     return true;
   }

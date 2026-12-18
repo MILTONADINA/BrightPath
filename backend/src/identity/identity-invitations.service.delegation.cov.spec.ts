@@ -77,20 +77,31 @@ describe('IdentityInvitationsService delegation wiring', () => {
   });
 
   it('accept asks the guardian release purpose through the relationship gate', async () => {
-    expect(await svc().accept({} as never, {} as never)).toBe(true);
+    const admission = { method: 'POST' };
+    expect(await svc().accept({ admission } as never, {} as never)).toBe(true);
     expect(acceptIdentityInvitation).toHaveBeenCalledTimes(1);
     expect(guardianInvitationAdmitted).toHaveBeenCalledTimes(1);
+    expect(guardianInvitationAdmitted).toHaveBeenCalledWith(
+      expect.anything(),
+      admission,
+    );
   });
 
   it('reissue re-checks the guardian capability with the caller roles', async () => {
-    const out = await svc().reissue(ctx, 'inv-1', {} as never, [
-      'guardian-admin',
-    ]);
+    const admission = { method: 'POST' };
+    const out = await svc().reissue(
+      ctx,
+      'inv-1',
+      {} as never,
+      ['guardian-admin'],
+      admission,
+    );
     expect(out).toEqual({ origin: 'https://portal.example' });
     expect(reissueIdentityInvitation).toHaveBeenCalledTimes(1);
     expect(authorizeGuardianInvitationIssue).toHaveBeenCalledWith(
       expect.anything(),
       ['guardian-admin'],
+      admission,
     );
   });
 });

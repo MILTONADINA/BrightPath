@@ -24,7 +24,9 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
   it('admits nothing in this build (no signed profile)', () => {
     expect(SIGNED_PROFILE_ADMITTED_REQUIREMENTS.size).toBe(0);
     for (const id of IDENTITY_REQUIREMENT_IDS) {
-      expect(isRequirementAdmitted(id)).toBe(false);
+      expect(
+        isRequirementAdmitted(id, SIGNED_PROFILE_ADMITTED_REQUIREMENTS),
+      ).toBe(false);
     }
   });
 
@@ -32,7 +34,7 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
     expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_OPERATION_DISABLED]).toBe(404);
     const bodies = IDENTITY_REQUIREMENT_IDS.map((id) => {
       try {
-        assertRequirementAdmitted(id);
+        assertRequirementAdmitted(id, SIGNED_PROFILE_ADMITTED_REQUIREMENTS);
       } catch (error) {
         expect(error).toBeInstanceOf(DomainException);
         return JSON.stringify((error as DomainException).getResponse());
@@ -84,9 +86,11 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
   });
 
   it('relationship routes refuse before any domain read for every purpose', () => {
-    expect(() => assertAnyRelationshipPurposeAdmitted()).toThrow(
-      DomainException,
-    );
+    expect(() =>
+      assertAnyRelationshipPurposeAdmitted(
+        SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+      ),
+    ).toThrow(DomainException);
     for (const purpose of [
       'guardian',
       'payer',
@@ -96,9 +100,12 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
       'communication',
       'not-a-purpose',
     ]) {
-      expect(() => assertRelationshipPurposeAdmitted(purpose)).toThrow(
-        DomainException,
-      );
+      expect(() =>
+        assertRelationshipPurposeAdmitted(
+          purpose,
+          SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+        ),
+      ).toThrow(DomainException);
     }
   });
 

@@ -186,7 +186,7 @@ export const SIGNED_PROFILE_ADMITTED_REQUIREMENTS: ReadonlySet<IdentityRequireme
 /** True only when the profile names the row AND no global cell is PENDING. */
 export function isRequirementAdmitted(
   requirement: IdentityRequirementId,
-  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: ReadonlySet<IdentityRequirementId>,
   cellOverrides: CellOverrides = {},
 ): boolean {
   const entry = IDENTITY_REQUIREMENT_APPLICABILITY[requirement];
@@ -211,7 +211,7 @@ export function operationDisabled(): DomainException {
 /** Throw the registered refusal before any domain read when not admitted. */
 export function assertRequirementAdmitted(
   requirement: IdentityRequirementId,
-  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: ReadonlySet<IdentityRequirementId>,
   cellOverrides: CellOverrides = {},
 ): void {
   if (!isRequirementAdmitted(requirement, admitted, cellOverrides)) {

@@ -255,9 +255,13 @@ not make rows 16 and 17 servable. `LocalePolicyAdmissionGuard` runs first on
 every locale-policy route and refuses unless `operationAdmitted(id)`, and every
 row of `locale-policy/locale-policy-operations.catalogue.ts` is
 `admitted: false` (its applicability cells 5 and 6 are also `PENDING`). Row 20's
-feature-02 routes have the same kind of second gate:
-`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS` is an empty set
-(`common/capabilities/academic-structure.capabilities.ts:79-80`).
+feature-02 routes had the same kind of second gate (an empty
+`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS` set). Superseded
+2026-12-17/18 (INV-AUTHZ-190): that set is deleted; in a release-restricted
+runtime `AcademicCatalogueOperationGuard` and the locale-policy guard admit only
+on the ADR-007 decision for the request's own route, and the PENDING cells
+(`academic/academic-structure-applicability.ts`, the locale catalogue) remain
+deny-only.
 
 The previous tooling finding is closed: with the separate file gone,
 `node scripts/check-release-catalogue.mjs` answers
@@ -417,10 +421,11 @@ cross-row dependency is declared.
 
 Finding (module admission, outside this slice's paths): a catalogue entry does
 not make row 29 servable. `AcademicCatalogueOperationGuard` runs first on both
-routes and, in a release-restricted runtime, admits only
-`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS`, which is an empty set
-(`common/capabilities/academic-structure.capabilities.ts:79-80`) — the same
-second gate recorded for row 20 above. Rows 31, 34 and 35 have no such second
+routes. It then admitted only the (since deleted) empty
+`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS` set; since INV-AUTHZ-190 it
+admits, in a release-restricted runtime, only on the ADR-007 decision for the
+request's own route, and the row's PENDING register cells stay deny-only
+(`academic/academic-structure-applicability.ts`). Rows 31, 34 and 35 have no such second
 gate: `ACADEMIC_PUBLICATION_PROFILE_DENIED` names only the bulk operations.
 
 Test fixture change: `release-catalogue-startup.spec.ts` builds one fixture

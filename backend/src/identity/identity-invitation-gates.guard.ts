@@ -10,7 +10,6 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { grantSchools } from '../auth/role-grants/school-capability-grants.helper';
 import { requestSchoolCapabilityGrants } from '../auth/role-grants/request-school-capability-grants.helper';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
 import { Inject, Optional } from '@nestjs/common';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
@@ -67,11 +66,12 @@ export class InvitationReissueGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
 
-  canActivate(): boolean {
-    assertRequirementAdmitted(
+  canActivate(context: ExecutionContext): boolean {
+    // INV-AUTHZ-190: the single runtime admission term, then the cells.
+    assertRouteRequirementAdmitted(
       'BP-INVITATION-REISSUE-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      context,
     );
     return true;
   }

@@ -16,6 +16,11 @@ import {
   type IdentityCapability,
 } from '../common/capabilities/identity.capabilities';
 import { ForbiddenException } from '@nestjs/common';
+import type { AdmissionRequest } from '../release-authority/runtime-operation-admission.helper';
+import {
+  identityCellOverrides,
+  requestNamedRequirements,
+} from './identity-route-admission.helper';
 
 /** Singleton admission snapshot shared by relationship entry points. */
 @Injectable()
@@ -26,26 +31,33 @@ export class RelationshipReleaseGate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
 
-  purpose(purpose: string): void {
+  /**
+   * INV-AUTHZ-190: the rows named for this request come from the single
+   * runtime admission term (requestNamedRequirements); the register cells stay
+   * deny-only, with no signed override in a release-restricted runtime.
+   */
+  purpose(purpose: string, request: AdmissionRequest | undefined): void {
     assertRelationshipPurposeAdmitted(
       purpose,
-      this.release.admitted,
-      this.release.cellOverrides,
+      requestNamedRequirements(this.release, request),
+      identityCellOverrides(this.release),
     );
   }
 
-  any(): void {
+  any(request: AdmissionRequest | undefined): void {
     assertAnyRelationshipPurposeAdmitted(
-      this.release.admitted,
-      this.release.cellOverrides,
+      requestNamedRequirements(this.release, request),
+      identityCellOverrides(this.release),
     );
   }
 
   /** Purposes a read may disclose: only those whose row is admitted. */
-  admittedPurposes(): RelationshipPurpose[] {
+  admittedPurposes(
+    request: AdmissionRequest | undefined,
+  ): RelationshipPurpose[] {
     return admittedRelationshipPurposes(
-      this.release.admitted,
-      this.release.cellOverrides,
+      requestNamedRequirements(this.release, request),
+      identityCellOverrides(this.release),
     );
   }
 

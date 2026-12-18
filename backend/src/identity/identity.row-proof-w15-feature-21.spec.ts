@@ -17,6 +17,7 @@ import {
 import {
   IDENTITY_REQUIREMENT_APPLICABILITY,
   isRequirementAdmitted,
+  SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
 } from './identity-requirement-gate';
 import {
   IdentityAccountStatusTransitionDto,
@@ -386,6 +387,11 @@ describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 the age transition needs its own 
       IDENTITY_REQUIREMENT_APPLICABILITY['BP-ACCOUNT-AGE-TRANSITION-001']
         .position,
     ).toBe('LIST_C_DISABLED');
-    expect(isRequirementAdmitted('BP-ACCOUNT-AGE-TRANSITION-001')).toBe(false);
+    expect(
+      isRequirementAdmitted(
+        'BP-ACCOUNT-AGE-TRANSITION-001',
+        SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+      ),
+    ).toBe(false);
   });
 });

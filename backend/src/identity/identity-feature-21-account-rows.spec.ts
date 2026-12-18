@@ -17,6 +17,7 @@ import { LearnerRelationshipsService } from './learner-relationships.service';
 import {
   IDENTITY_REQUIREMENT_IDS,
   assertRequirementAdmitted,
+  SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
 } from './identity-requirement-gate';
 import {
   ACCOUNT_STATUSES,
@@ -323,7 +324,10 @@ describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 (row NOT_PROVEN: fail-closed unti
     );
     // Without the release row the capability is never even evaluated.
     expect(() =>
-      assertRequirementAdmitted('BP-ACCOUNT-AGE-TRANSITION-001'),
+      assertRequirementAdmitted(
+        'BP-ACCOUNT-AGE-TRANSITION-001',
+        SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+      ),
     ).toThrow(DomainException);
   });
 });
@@ -519,7 +523,9 @@ describe('BP-RELEASE-AC-001 FR-005 a row outside the approved profile has no rea
     for (const run of operations) answers.add(await refusal(run));
     expect(answers.size).toBe(1);
     for (const id of IDENTITY_REQUIREMENT_IDS) {
-      expect(() => assertRequirementAdmitted(id)).toThrow(DomainException);
+      expect(() =>
+        assertRequirementAdmitted(id, SIGNED_PROFILE_ADMITTED_REQUIREMENTS),
+      ).toThrow(DomainException);
     }
   });
 

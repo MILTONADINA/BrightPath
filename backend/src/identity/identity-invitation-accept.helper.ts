@@ -1,3 +1,4 @@
+import type { AdmissionRequest } from '../release-authority/runtime-operation-admission.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
@@ -44,6 +45,11 @@ export interface InvitationAcceptSession {
    */
   verifiedEmail: string | null;
   now: Date;
+  /**
+   * The request whose ADR-007 decision the guardian-purpose re-check reads
+   * (INV-AUTHZ-190). Absent: refused in a release-restricted runtime.
+   */
+  admission?: AdmissionRequest;
 }
 
 export interface InvitationAcceptDeps {

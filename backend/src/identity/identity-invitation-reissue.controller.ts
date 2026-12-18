@@ -86,6 +86,7 @@ export class IdentityInvitationReissueController {
       id,
       body,
       req.authorizedRoles ?? [],
+      req,
     );
   }
 }

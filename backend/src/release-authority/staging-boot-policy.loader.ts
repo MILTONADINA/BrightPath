@@ -5,7 +5,6 @@ import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.g
 import {
   GLOBAL_CRITERIA,
   IDENTITY_REQUIREMENT_IDS,
-  SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   immutableSet,
   type CellOverrides,
   type IdentityRequirementId,
@@ -37,7 +36,7 @@ export interface ReleaseAdmissionSet {
   identityGrants?: IdentityCapabilityGrants;
 }
 export const EMPTY_RELEASE_ADMISSION: ReleaseAdmissionSet = Object.freeze({
-  admitted: SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: immutableSet<IdentityRequirementId>(),
   cellOverrides: Object.freeze({}),
   finance: EMPTY_FINANCE_RELEASE_ADMISSION,
   projection: EMPTY_PROJECTION_ADMISSION,

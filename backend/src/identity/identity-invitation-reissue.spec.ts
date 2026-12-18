@@ -250,11 +250,15 @@ describe('INV-SEC-221 invitation reissue', () => {
         ports(),
         gate,
       );
-      await expect(denied.reissue(ctx(), OLD, body, [])).rejects.toMatchObject({
+      const admission = { method: 'POST' };
+      await expect(
+        denied.reissue(ctx(), OLD, body, [], admission),
+      ).rejects.toMatchObject({
         status: 404,
         code: 'RELEASE.OPERATION.DISABLED',
       });
-      expect(purpose).toHaveBeenCalledWith('guardian');
+      // INV-AUTHZ-190: the purpose is checked against this request's decision.
+      expect(purpose).toHaveBeenCalledWith('guardian', admission);
       expect(guardian.rows()[0]).toMatchObject({
         state: 'pending',
         version: 1,

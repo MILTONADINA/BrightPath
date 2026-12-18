@@ -19331,9 +19331,10 @@ and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 
 ### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
 
-**Applies to:** every controller-, guard- or helper-level release check that
-runs after `ReleaseAdmissionGuard` on a route whose operation a signed profile
-manifest enables.
+**Applies to:** every controller-, guard-, handler-, service- or helper-level
+release check that runs after `ReleaseAdmissionGuard` on a route whose
+operation a signed profile manifest enables, and every reader of the staging
+admission list or of a static admitted set under `backend/src`.
 
 **Normative:** In a release-restricted runtime (`isReleaseRestrictedRuntime`)
 the signed ADR-007 manifest is the only admission authority. For an operation
@@ -19351,28 +19352,45 @@ apply. A staging admission list applies only to the staging boot-policy schema
 release-restricted runtime a PENDING global-acceptance cell of the operation's
 register row remains a separate deny-only term; this clause never discharges
 one. Deny-by-default is unchanged: an absent decision, or one naming another
-route, refuses with the check's existing code.
+route, refuses with the check's existing code. A handler or service check
+takes the same term from the request it holds (`releaseRequestAdmits`); with
+no request it refuses in a release-restricted runtime. Only the admission
+helper reads the staging admission list (`stagingListNames` /
+`stagingListEntries`, which answer nothing in a release-restricted runtime),
+and a static admitted set is read only as the development/test legacy term of
+the single admission term; a remaining reader is a written, reviewed exception
+that fails when stale.
 
 **Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
 profile enables being refused with `RELEASE.OPERATION.DISABLED` or
 `RELEASE_AUTHORITY_UNAVAILABLE` by a route guard while its register cells are
 held open; such an operation refused with its cells as committed without the
 cell term itself reporting a PENDING cell; a route-level release check
-admitting without the ADR-007 decision for its own route; or a staging
-admission set changing a restricted-runtime decision.
+admitting without the ADR-007 decision for its own route; a staging
+admission set changing a restricted-runtime decision; a converted route,
+handler or service check answering differently from its legacy response in
+production mode without the decision, or, with the decision for its own
+route, admitting past a PENDING (or unregistered) row; or a file other than
+the admission helper reading the staging admission list, or a static admitted
+set read outside the legacy term without an unexpired exception.
 
 **Why:** A production-mode rehearsal at c3de3d9e88 (2026-12-17) took the signed
 PUBLICATION profile to ENABLED and the platform administrator invitation still
 answered 404 `RELEASE.OPERATION.DISABLED`: its gate consulted the staging
 admission list, which a restricted runtime never loads. The level-structure and
 assessment-definition routes were vetoed the same way by static lists. The
-production-mode census (INV-AUTHZ-167) overrides route guards, so it reported
-these operations as admitted. Checks that still read a static or staging list
-serve only operations no current profile enables (employment, backup,
-invitation reissue and accept, recovery assist, contact change, learner
-relationships, account rows); converting them is required before a profile
-enables them, and the class test only sees route guards, not service-level
-checks.
+production-mode census (INV-AUTHZ-167) overrides every route guard with an
+always-allow double, so it observes only the global release guards and the
+response fence and reported these operations as admitted; route-guard,
+handler and service admission are observed by this clause's specs instead.
+On 2026-12-18 the employment, backup, invitation reissue and accept, recovery
+assist, contact change (route and service), account-row and learner
+relationship checks were converted; backup has no register row (O-81-1), so
+its deny-only term refuses in a restricted runtime until one is registered.
+Eighteen static admitted sets in other modules remain recorded exceptions in
+the census (unconverted debt), each refused in production today.
 
-**Enforced by:** `backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts`
+**Enforced by:** `backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts`,
+`backend/src/release-authority/manifest-admission-remaining.inv-authz-190.spec.ts`,
+`backend/src/release-authority/manifest-admission-census.inv-authz-190.spec.ts`
 and `backend/src/release-authority/runtime-operation-admission.helper.spec.ts`.

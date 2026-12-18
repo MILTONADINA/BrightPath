@@ -19,6 +19,7 @@ import {
 } from '../common/capabilities/employment-relationships.capabilities';
 import { activationBlocked } from '../common/capabilities/employment-relationships-applicability';
 import { ErrorCode } from '../common/errors/error-codes';
+import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 
 export const EMPLOYMENT_OPERATION_KEY = 'employmentRelationshipsOperation';
 
@@ -61,7 +62,10 @@ function metaFor(
  */
 @Injectable()
 export class EmploymentAdmissionGuard implements CanActivate {
-  /** The release profile's admitted set; replaceable only in tests. */
+  /**
+   * Development/test legacy term only (INV-AUTHZ-190): a release-restricted
+   * runtime decides from the ADR-007 decision on the request instead.
+   */
   admitted: ReadonlySet<string> = EMPLOYMENT_ADMITTED_OPERATIONS;
   /** FR-008 applicability gate; replaceable only in tests. */
   blocked: (operationId: string) => boolean = activationBlocked;
@@ -70,9 +74,11 @@ export class EmploymentAdmissionGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const meta = metaFor(this.reflector, context);
+    // INV-AUTHZ-190: the single runtime admission term; the FR-008 cell
+    // term (`blocked`) stays deny-only in every runtime.
     if (
       meta &&
-      this.admitted.has(meta.operation) &&
+      releaseTermAdmits(context, () => this.admitted.has(meta.operation)) &&
       !this.blocked(meta.operation)
     ) {
       return true;

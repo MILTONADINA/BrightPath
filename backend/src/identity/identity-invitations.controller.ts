@@ -3,7 +3,6 @@ import {
   Inject,
   Optional,
   Controller,
-  ForbiddenException,
   HttpCode,
   HttpStatus,
   Param,
@@ -30,7 +29,6 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
   EMPTY_RELEASE_ADMISSION,
@@ -44,7 +42,10 @@ import { IdentityInvitationsService } from './identity-invitations.service';
 import { OneTimeLinkResponse } from './one-time-link-response.decorator';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { authorizeGuardianInvitationIssue } from './identity-guardian-invitation-gate.helper';
-import { invitationIssuerContext } from './identity-invitation-issuer-context.helper';
+import {
+  invitationAcceptSession,
+  invitationIssuerContext,
+} from './identity-invitation-issuer-context.helper';
 import {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
@@ -98,6 +99,7 @@ export class IdentityInvitationsController {
       authorizeGuardianInvitationIssue(
         this.relationships,
         req.authorizedRoles ?? [],
+        req,
       );
     }
     return this.invitations.issue(invitationIssuerContext(req), body);
@@ -114,21 +116,9 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationAcceptDto,
     @Req() req: RoleScopedRequest,
   ): Promise<IdentityInvitationAcceptedDto> {
-    assertRequirementAdmitted(
-      'BP-INVITATION-ACCEPT-001',
-      this.release.admitted,
-      this.release.cellOverrides,
-    );
-    const subjectId = req.user?.sub;
-    if (!subjectId)
-      throw new ForbiddenException('This action is not permitted.');
+    // INV-AUTHZ-190: the admission term and cells first, then the session.
     return this.invitations.accept(
-      {
-        subjectId,
-        tenantId: req.user?.tenant_id ?? null,
-        verifiedEmail: req.user?.email ?? null,
-        now: new Date(),
-      },
+      invitationAcceptSession(req, this.release),
       body,
     );
   }

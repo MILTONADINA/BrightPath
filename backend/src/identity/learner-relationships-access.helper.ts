@@ -5,7 +5,6 @@ import {
   assertRequirementAdmitted,
   isRequirementAdmitted,
   operationDisabled,
-  SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   type IdentityRequirementId,
   type CellOverrides,
 } from './identity-requirement-gate';
@@ -34,7 +33,7 @@ export function relationshipActorContext(
 /** FR-005: a purpose is reachable only when its own row is admitted. */
 export function assertRelationshipPurposeAdmitted(
   purpose: string,
-  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: ReadonlySet<IdentityRequirementId>,
   cellOverrides: CellOverrides = {},
 ): void {
   if (!(RELATIONSHIP_PURPOSES as readonly string[]).includes(purpose)) {
@@ -50,7 +49,7 @@ export function assertRelationshipPurposeAdmitted(
  * owns no row here, so it is never admitted through this feature.
  */
 export function admittedRelationshipPurposes(
-  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: ReadonlySet<IdentityRequirementId>,
   cellOverrides: CellOverrides = {},
 ): RelationshipPurpose[] {
   return RELATIONSHIP_PURPOSES.filter((purpose) => {
@@ -68,7 +67,7 @@ export function admittedRelationshipPurposes(
  * is admitted; the row's own purpose is then checked after the scoped read.
  */
 export function assertAnyRelationshipPurposeAdmitted(
-  admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  admitted: ReadonlySet<IdentityRequirementId>,
   cellOverrides: CellOverrides = {},
 ): void {
   if (admittedRelationshipPurposes(admitted, cellOverrides).length === 0) {

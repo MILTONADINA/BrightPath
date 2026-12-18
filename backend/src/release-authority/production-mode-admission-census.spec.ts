@@ -2,7 +2,8 @@
  * INV-AUTHZ-167: installed production-mode gate census, NOT a provider/domain
  * journey or a production activation. Real catalogued controller identities and
  * metadata, ReleaseAuthorityModule boot factory/registry, both release guards,
- * and the response fence. Authentication and durable reads are in-process
+ * and the response fence (route-level guards are always-allow doubles; see
+ * INV-AUTHZ-190). Authentication and durable reads are in-process
  * doubles. A terminal interceptor substitutes only the domain result, AFTER
  * completeAdmission; no application effect or provider call is performed.
  *
@@ -717,6 +718,10 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
       .useValue(fakePrisma)
       .overrideProvider(ReleaseAuthorityStore)
       .useValue(fakeStore);
+    // Not observed here: every route-level guard is an always-allow double, so
+    // route-guard, handler and service admission (and their PENDING register
+    // cells) are invisible to this census. INV-AUTHZ-190 observes them:
+    // manifest-admission-class / -remaining / -census .inv-authz-190.spec.ts.
     for (const guard of new Set(routes.flatMap(routeGuards)))
       builder.overrideGuard(guard).useValue({ canActivate: () => true });
     const moduleRef = await builder.compile();

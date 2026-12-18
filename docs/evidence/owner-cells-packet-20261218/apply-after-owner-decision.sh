@@ -57,6 +57,21 @@ run python3 scripts/masterpiece/blueprint_reconciliation.py --structure
 run python3 scripts/masterpiece/build_blueprint_task_catalog.py --check
 run python3 -m pytest -q docs/product/release-profiles/k14-tools/test_atomic_register.py
 
+step "4b. one local commit (the receipt tests read committed files); nothing is pushed"
+message=$(mktemp) || stop "mktemp failed"
+cat > "$message" <<'MSG'
+docs(owner-cells): apply the three first-school register cells after the owner's signed receipt
+
+Applies docs/evidence/owner-cells-packet-20261218/cells.patch and refreshes the
+Blueprint ledger's register pin. The owner's ACCEPT of OWNER-CELLS-1218 settled
+BP-INVITATION-ISSUE-001 AC-005 and BP-ACADEMIC-LEVEL-001 AC-005/AC-006 APPLIES.
+Enables nothing: operations still need a signed release manifest.
+MSG
+run git add -A
+run git commit -q -F "$message"
+rm -f "$message"
+echo "local commit $(git rev-parse --short HEAD); if a later step stops, inspect it before anything is pushed"
+
 step "5. receipt tests and PROFILE-R2 pins"
 run node --test scripts/sign-owner-receipt.test.mjs
 run node --test scripts/owner-cells-packet.test.mjs
@@ -90,4 +105,4 @@ run node scripts/check-spec-traceability.mjs
 
 echo
 echo "ALL GREEN: the three cells read APPLIES. Nothing is enabled until a signed manifest names the operations."
-echo "Commit the result on a feature/* branch from dev and open the pull request for review."
+echo "Push the branch holding the owner's signed commit and this local commit, and open the pull request to dev for review."

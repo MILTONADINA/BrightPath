@@ -60,6 +60,9 @@ export function signingFixture(extraFiles = []) {
     mkdirSync(join(repo, dirname(file)), { recursive: true });
     cpSync(join(root, file), join(repo, file));
   }
+  // A decision document the owner has since signed is exercised at its reviewed,
+  // unsigned bytes (as A5 below), never at today's signed bytes.
+  for (const file of extraFiles) writeFileSync(join(repo, file), reviewedBytes(root, file));
   writeFileSync(join(repo, A5), reviewedBytes(root, A5));
   mkdirSync(join(repo, 'backend'));
   git('add', '-A');

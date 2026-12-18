@@ -52,10 +52,6 @@ describe('NotificationBroadcastController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createBulk', () => {
     // Prisma runs as service_role and bypasses RLS, so the tenant the controller
     // hands the service IS the isolation. A body-supplied tenant_id must never

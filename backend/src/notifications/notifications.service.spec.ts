@@ -201,10 +201,6 @@ describe('NotificationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getUserNotifications', () => {
     it('should return notifications for a user', async () => {
       const mockNotifications = [

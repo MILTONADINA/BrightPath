@@ -104,10 +104,6 @@ describe('SmsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('sendSms', () => {
     it('should simulate sending when AT client is not configured', async () => {
       const logSpy = jest
@@ -501,12 +497,6 @@ describe('SmsService', () => {
           initiated_by: null,
         }),
       });
-    });
-  });
-
-  describe('service instance', () => {
-    it('should be properly defined', () => {
-      expect(service).toBeDefined();
     });
   });
 

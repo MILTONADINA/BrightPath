@@ -97,10 +97,6 @@ describe('CommunicationController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== MESSAGES ==========
   describe('getMessages', () => {
     it('should call service with tenant_id, userId, query, and pagination defaults', async () => {

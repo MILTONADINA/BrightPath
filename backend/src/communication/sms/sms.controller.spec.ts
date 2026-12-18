@@ -69,10 +69,6 @@ describe('SmsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // R4-08: paid external dispatch must be rate-limited (@Throttle metadata).
   // The decorator records limit/ttl under THROTTLER:<key><name> (name = 'long').
   it('throttles the paid send endpoints', () => {

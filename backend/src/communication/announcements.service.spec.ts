@@ -58,10 +58,6 @@ describe('AnnouncementsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create an announcement scoped to user tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({

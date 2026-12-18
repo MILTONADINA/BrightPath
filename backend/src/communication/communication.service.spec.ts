@@ -85,10 +85,6 @@ describe('CommunicationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getMessages', () => {
     it('should return messages for a user', async () => {
       const mockMessages = [

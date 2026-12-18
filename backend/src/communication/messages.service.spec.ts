@@ -53,10 +53,6 @@ describe('Communication MessagesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ========== CREATE ==========
 
   describe('create', () => {

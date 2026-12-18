@@ -1,22 +1,32 @@
 // Spec clause: INV-AUTHZ-323. The owner-cells packet
 // (docs/evidence/owner-cells-packet-20261218) changes exactly the three
 // owner-only register cells, only in the files its rebind needs, and its apply
-// script changes nothing unless the owner's receipt reads ACCEPTED BY THE OWNER.
-// Nothing here signs: the refusal runs in a throwaway clone.
+// script changes nothing unless the commit that wrote the receipt's ACCEPT
+// carries a valid SSH signature of the owner key and the receipt names the
+// exact patch, helper and pre-patch register bytes. A Status line is never
+// trusted. Fixtures are throwaway repositories built from this WORKING TREE
+// (not HEAD), signed with throwaway keys; the owner's key is never used.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync } from './test-temp-root.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKET = 'docs/evidence/owner-cells-packet-20261218';
 const PATCH = readFileSync(join(root, PACKET, 'cells.patch'), 'utf8');
 const REGISTER = 'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv';
 const RECEIPT = 'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md';
+const VERIFIER = 'scripts/owner-cells-accept.py';
+const A4 = 'scripts/sign-adr007-amendment-4.py';
+const APPLY = `${PACKET}/apply-after-owner-decision.sh`;
+const DRAFT = 'Status: DRAFT — NOT ACCEPTED, NOT SIGNED.';
+const ACCEPTED = 'Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).'
+  + '\n\nDraft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED.';
 const SETTLED = [
   ['BP-INVITATION-ISSUE-001', 'BP_GLOBAL_AC_005'],
   ['BP-ACADEMIC-LEVEL-001', 'BP_GLOBAL_AC_005'],
@@ -96,27 +106,150 @@ test('the register changes in exactly the three owner cells, PENDING to APPLIES'
   const applied = added.every((line) => register.includes(line));
   assert.equal(applied ? true : removed.every((line) => register.includes(line)), true);
   if (applied) {
-    const status = readFileSync(join(root, RECEIPT), 'utf8').split('\n').find((l) => l.startsWith('Status: '));
-    assert.match(status, /^Status: ACCEPTED BY THE OWNER /);
+    // Applied cells stand only on a verified owner-signed ACCEPT, never on the Status line.
+    const run = spawnSync('python3', ['-I', join(root, VERIFIER), 'signed'], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
   }
 });
 
-test('the apply script refuses and changes nothing while the receipt is not accepted', (t) => {
-  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'bp-owner-cells-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const clone = join(dir, 'clone');
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, clone]);
-  execFileSync('git', ['checkout', '-q', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()], { cwd: clone });
-  // The refusal state, whatever the receipt reads in this tree: the unsigned draft.
-  const text = readFileSync(join(clone, RECEIPT), 'utf8').replace(/^Status: .*$/m, 'Status: DRAFT — NOT ACCEPTED, NOT SIGNED.');
-  writeFileSync(join(clone, RECEIPT), text);
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
-    'commit', '-q', '--allow-empty', '-am', 'test: draft receipt'], { cwd: clone });
-  const digest = () => createHash('sha256').update(readFileSync(join(clone, REGISTER))).digest('hex');
-  const before = digest();
-  const run = spawnSync('bash', [join(clone, PACKET, 'apply-after-owner-decision.sh')], { cwd: clone, encoding: 'utf8' });
-  assert.equal(run.status, 1);
-  assert.match(run.stdout, /STOP: docs\/product\/receipts\/OWNER-CELLS-FIRST-SCHOOL-20261218\.draft\.md is not accepted by the owner/);
-  assert.equal(digest(), before);
-  assert.equal(execFileSync('git', ['status', '--porcelain=v1'], { cwd: clone, encoding: 'utf8' }), '');
+
+// ---- Fixtures: throwaway repositories and keys --------------------------------------------
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+env.LC_ALL = 'C';
+
+function keypair(dir, name) {
+  const path = join(dir, name);
+  execFileSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', path], { env });
+  const fingerprint = execFileSync('/usr/bin/ssh-keygen', ['-l', '-E', 'sha256', '-f', `${path}.pub`],
+    { env, encoding: 'utf8' }).split(' ')[1];
+  return { pub: `${path}.pub`, fingerprint };
+}
+
+// The pre-patch, unsigned bytes of this working tree: if the packet is already
+// applied here, the fixture reverses it and restores the draft Status line.
+function fixture() {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bp-owner-cells-')));
+  const repo = join(dir, 'repo');
+  mkdirSync(repo);
+  const owner = keypair(dir, 'owner-key');
+  const stranger = keypair(dir, 'stranger-key');
+  const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'feature/fixture');
+  for (const [name, value] of Object.entries({
+    'user.name': 'Fixture', 'user.email': 'fixture@example.invalid', 'commit.gpgsign': 'false',
+    'gpg.format': 'ssh', 'gpg.ssh.program': '/usr/bin/ssh-keygen', 'core.hooksPath': '/dev/null',
+  })) git('config', name, value);
+  for (const file of new Set([VERIFIER, A4, RECEIPT, ...FILES, `${PACKET}/cells.patch`,
+    `${PACKET}/refresh-register-pin.py`, APPLY])) {
+    mkdirSync(join(repo, dirname(file)), { recursive: true });
+    cpSync(join(root, file), join(repo, file));
+  }
+  const register = readFileSync(join(repo, REGISTER), 'utf8').split('\n');
+  if (registerHunk(PATCH).added.every((line) => register.includes(line))) {
+    git('apply', '-R', `${PACKET}/cells.patch`);
+  }
+  const receipt = readFileSync(join(repo, RECEIPT), 'utf8');
+  writeFileSync(join(repo, RECEIPT), receipt.includes(ACCEPTED.split(' 2026')[0])
+    ? receipt.replace(/^Status: ACCEPTED BY THE OWNER [^\n]*\n\nDraft status before the decision: [^\n]*$/m, DRAFT)
+    : receipt);
+  // Only the trust anchor changes: the throwaway "owner" key stands in for the owner's.
+  const a4 = readFileSync(join(repo, A4), 'utf8');
+  assert.match(a4, /^OWNER_FINGERPRINT = .+$/m);
+  writeFileSync(join(repo, A4), a4.replace(/^OWNER_FINGERPRINT = .+$/m, `OWNER_FINGERPRINT = "${owner.fingerprint}"`));
+  git('add', '-A');
+  git('commit', '-q', '-m', 'fixture: reviewed draft and throwaway owner anchor');
+  const commit = (message, key) => git(...(key
+    ? ['-c', `user.signingkey=${key.pub}`, 'commit', '-q', '-S', '-am', message]
+    : ['commit', '-q', '-am', message]));
+  const edit = (path, change) => writeFileSync(join(repo, path), change(readFileSync(join(repo, path), 'utf8')));
+  const accept = (key) => {
+    edit(RECEIPT, (text) => text.replace(DRAFT, ACCEPTED));
+    commit('owner: ACCEPT OWNER-CELLS-1218', key);
+  };
+  const digest = () => createHash('sha256').update(readFileSync(join(repo, REGISTER))).digest('hex');
+  const verify = () => spawnSync('python3', ['-I', join(repo, VERIFIER), 'gate'], { cwd: repo, env, encoding: 'utf8' });
+  // The apply script must refuse before any write: exit 1, register and tree untouched.
+  const refusedApply = (reason) => {
+    const before = digest();
+    const head = git('rev-parse', 'HEAD');
+    const run = spawnSync('bash', [join(repo, APPLY)], { cwd: repo, env, encoding: 'utf8' });
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stdout, reason);
+    assert.match(run.stdout, /STOP: .* has no verified owner-signed ACCEPT for these bytes; nothing applied/);
+    assert.equal(digest(), before);
+    assert.equal(git('rev-parse', 'HEAD'), head);
+    assert.equal(git('status', '--porcelain=v1', '--untracked-files=all'), '');
+  };
+  return { repo, git, owner, stranger, commit, edit, accept, verify, refusedApply };
+}
+
+test('refuses the draft receipt, before any write', () => {
+  const f = fixture();
+  f.refusedApply(/REFUSED: .* is not accepted by the owner \(Status: DRAFT/);
+});
+
+test('refuses an unsigned ACCEPT (a Status line alone is never trusted)', () => {
+  const f = fixture();
+  f.accept(null);
+  f.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} carries no SSH signature/);
+});
+
+test('refuses an ACCEPT signed by a key that is not the owner key', () => {
+  const f = fixture();
+  f.accept(f.stranger);
+  f.refusedApply(/REFUSED: the signing commit [0-9a-f]{12} is not signed by the owner key/);
+});
+
+test('refuses an edited cells.patch after a valid owner-signed ACCEPT', () => {
+  const f = fixture();
+  f.accept(f.owner);
+  assert.equal(f.verify().status, 0);
+  f.edit(`${PACKET}/cells.patch`, (text) => `${text}\n`);
+  f.commit('edit the patch after signing', null);
+  f.refusedApply(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names [0-9a-f]{12}/);
+});
+
+test('refuses an owner-signed receipt that names other patch bytes', () => {
+  const f = fixture();
+  const real = createHash('sha256').update(readFileSync(join(f.repo, PACKET, 'cells.patch'))).digest('hex');
+  f.edit(RECEIPT, (text) => text.replace(real, '0'.repeat(64)));
+  f.commit('draft names other bytes', null);
+  f.accept(f.owner);
+  f.refusedApply(/REFUSED: docs\/evidence\/owner-cells-packet-20261218\/cells\.patch is [0-9a-f]{12}, the owner's receipt names 000000000000/);
+});
+
+test('refuses a replay after the register changed', () => {
+  const f = fixture();
+  f.accept(f.owner);
+  assert.equal(f.verify().status, 0);
+  f.edit(REGISTER, (text) => `${text}\n`);
+  f.commit('the register changed after signing', null);
+  f.refusedApply(/REFUSED: docs\/product\/PRODUCT_REQUIREMENT_REGISTER\.csv is [0-9a-f]{12}, the owner's receipt names [0-9a-f]{12}/);
+});
+
+test('refuses an owner-signed commit that changes more than the Status line, or a later unsigned receipt edit', () => {
+  const f = fixture();
+  f.edit(RECEIPT, (text) => text.replace(DRAFT, ACCEPTED).replace('Row 17', 'Row 18'));
+  f.commit('owner commit also edits the text', f.owner);
+  f.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
+  const g = fixture();
+  g.accept(g.owner);
+  g.edit(RECEIPT, (text) => `${text}\n`);
+  g.commit('unsigned edit after the owner signed', null);
+  // The last receipt commit is now the unsigned edit, whose parent is already accepted.
+  g.refusedApply(/REFUSED: the receipt's last commit [0-9a-f]{12} changes more than the draft Status line/);
+});
+
+test('a valid owner-signed ACCEPT for these exact bytes passes the gate and the patch applies', () => {
+  const f = fixture();
+  f.accept(f.owner);
+  const run = f.verify();
+  assert.equal(run.status, 0, run.stdout);
+  assert.match(run.stdout, /^OWNER ACCEPT VERIFIED: /);
+  f.git('apply', '--check', `${PACKET}/cells.patch`);
+  // The apply script passes its owner gate and stops only at the fixture's missing brief commit.
+  const apply = spawnSync('bash', [join(f.repo, APPLY)], { cwd: f.repo, env, encoding: 'utf8' });
+  assert.match(apply.stdout, /OWNER ACCEPT VERIFIED: /);
+  assert.match(apply.stdout, /STOP: commit 1033ef052 is missing/);
+  assert.equal(f.git('status', '--porcelain=v1', '--untracked-files=all'), '');
 });

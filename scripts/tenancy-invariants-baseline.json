@@ -95,8 +95,6 @@
     "TENANCY-001|backend/src/institution/services/secondary-university.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/secondary-university.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/secondary-university.service.ts|university_applications.update|where:id",
-    "TENANCY-001|backend/src/integrations/integrations-credentials.service.ts|integration_settings.update|where:id",
-    "TENANCY-001|backend/src/integrations/integrations-credentials.service.ts|integration_settings.update|where:id",
     "TENANCY-001|backend/src/integrations/integrations-webhooks.service.ts|webhook_subscriptions.update|where:id",
     "TENANCY-001|backend/src/it-support/integration-changes/ict-integration-apply.service.ts|ict_integration_changes.update|where:id",
     "TENANCY-001|backend/src/lab/lab-delete-guard.helper.ts|lab_maintenance.count|where:equipment_id",

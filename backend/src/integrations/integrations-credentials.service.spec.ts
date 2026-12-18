@@ -295,7 +295,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       smtpPassword: 'new-secret-tag',
     });
     expect(prisma.integration_settings.update).toHaveBeenCalledWith({
-      where: { id: 'legacy-row-tag' },
+      where: { id: 'legacy-row-tag', tenant_id: 'tenant-tag' },
       data: expect.objectContaining({
         provider: 'smtp',
         config_encrypted: expect.stringMatching(/^canonical:/),
@@ -335,7 +335,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       smtp_password: 'legacy-secret-tag',
     });
     expect(prisma.integration_settings.update).toHaveBeenCalledWith({
-      where: { id: 'legacy-row-tag' },
+      where: { id: 'legacy-row-tag', tenant_id: 'tenant-tag' },
       data: expect.objectContaining({
         config_encrypted: expect.stringMatching(/^canonical:/),
       }),

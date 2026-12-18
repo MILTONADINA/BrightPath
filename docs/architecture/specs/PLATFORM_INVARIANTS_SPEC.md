@@ -19344,3 +19344,105 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-AUTHZ-201 — Every meta-control operation MUST be censused with the exact tables its handler can write
+
+**Applies to:** every catalogue operation whose authentication class acts
+without a tenant principal: `cron-secret` (the scheduler bearer, including its
+scheduled-job twins) and `release-authority-control` (a tenant-less, MFA
+stepped-up platform release-owner session) in `backend/operation-catalogue.json`.
+
+**Normative:** The set of meta-control operations MUST equal a reviewed census
+that names each operation's handler entry file. For each entry, the tables its
+runtime import closure can write (Prisma model delegate writes and raw
+`INSERT INTO`, `UPDATE` and `DELETE FROM` statements; guards, modules, DTOs and
+tests excluded) MUST equal a reviewed allowlist that gives a reason for every
+table. An unlisted write and a stale allowlist entry both fail. Every written
+table MUST have a known tenant column (schema model or a declared raw table).
+The `release-authority-control` family MUST be able to write no tenant-scoped
+table.
+
+**Falsified by:** a catalogue meta-control operation missing from the census or
+a census entry missing from the catalogue; a handler closure that reaches a
+write to a table the census does not list, or a listed table no longer
+reachable; or a release-authority control handler that can write a table with
+a `tenant_id` column.
+
+**Why:** Pre-flight row G2.5 found that nothing proved what the 31 scheduler
+and 7 release-control operations can change. Their callers hold no tenant
+authority, so the only bound on what they touch is what their code can reach;
+without a census a new import can add a tenant write unseen.
+
+**Enforced by:** `backend/src/release-authority/meta-control-census.INV-AUTHZ-201.spec.ts`
+("the catalogue holds exactly the 38 censused meta-control operations", the
+per-entry "writes exactly its reviewed tables" cases and "release-authority
+control can write no tenant-scoped table"), collected by the backend jest suite;
+mutation-proven by removing a census entry, planting an unlisted write in a
+cron handler closure and planting a stale allowlist table.
+
+### INV-AUTHZ-202 — A meta-control credential MUST be refused by every ordinary tenant operation, and a release-control session MUST change only its own rows
+
+**Applies to:** every ordinary tenant operation (catalogue authentication class
+`supabase-session`, excluding the release-control transport itself) mounted by
+the complete `AppModule` with its production guard chain.
+
+**Normative:** A request carrying only the scheduler bearer MUST NOT pass the
+guard chain of any credential-gated (non-`@Public`) ordinary operation and MUST
+cause no handler write. A request carrying only a release-control session (the
+tenant-less BFF session of a platform operator and release owner, MFA stepped
+up) MAY pass the guard chain only where the handler then writes nothing, or
+writes rows bound to that principal's own id; the set of operations through
+which it writes is a reviewed list, and a stale entry fails. Writes made before
+admission MUST be only the reviewed caller-independent infrastructure writes.
+The proof neutralises DTO validation and returns another tenant's row exactly
+when a real database would for the predicate given, so a handler that omits a
+tenant or caller predicate records a foreign write.
+
+**Falsified by:** a credential-gated ordinary operation whose guard chain admits
+the scheduler bearer or answers it below 400; a handler write, reached by a
+release-control session, that does not name the caller; a new ordinary
+operation through which that session writes, not in the reviewed list; or a
+guard-phase write outside the reviewed infrastructure set.
+
+**Why:** Pre-flight row G2.5: nothing showed that a caller holding only the cron
+secret or a release-control session cannot make an ordinary tenant change. The
+release-control session is a real BFF principal, and the guard chain admits it
+to 278 ordinary operations, so the guard refusal alone is not the whole proof:
+the handler result is.
+
+**Enforced by:** `backend/src/release-authority/meta-control-cross-class.INV-AUTHZ-202.http.spec.ts`,
+collected by the backend jest suite; mutation-proven by making an admitted
+handler write the path user instead of the caller (foreign write recorded) and
+by classifying session routes as scheduler routes while the session guard
+accepts the scheduler bearer (279 operations admitted the bearer).
+
+### INV-AUTHZ-203 — A meta-control write to a tenant table MUST carry its tenant predicate at the call site or be a reviewed exception
+
+**Applies to:** every write site, in a meta-control handler closure censused by
+INV-AUTHZ-201, whose table has a `tenant_id` column.
+
+**Normative:** The write's argument (or raw statement) MUST name the tenant
+column or spread a scope object built from it. A site that does not MUST be a
+reviewed exception, keyed by file and call, whose reason states why the row is
+still bound to one tenant (a row selected by a tenant-predicated claim, a
+caller-built row carrying its tenant, an own-lease update) or why the sweep is
+tenant-wide by design. An exception whose site gained a predicate or disappeared
+fails as stale. The scanner ignores writes named only in comments and reads a
+raw statement to the backtick that closes its template, past any nested
+template inside an interpolation.
+
+**Falsified by:** an unpredicated tenant-table write site reachable from a
+meta-control handler that is not a reviewed exception; a stale exception; or
+the planted fixtures (a comment-only write, an unpredicated update, a raw
+statement whose tenant predicate follows a nested template) classified wrongly.
+
+**Why:** Backend Prisma connects as service_role and bypasses RLS, and a
+meta-control caller has no tenant of its own, so the tenant a scheduled write
+touches is decided only by the predicate its code carries.
+
+**Enforced by:** `backend/src/release-authority/meta-control-census.INV-AUTHZ-201.spec.ts`
+("every unpredicated tenant write site is a reviewed exception", "no reviewed
+exception is stale", "the scanner sees planted writes and ignores prose"),
+collected by the backend jest suite; mutation-proven by removing the tenant
+predicate from the scheduled principal-transfer claim and by planting a stale
+exception.

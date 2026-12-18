@@ -5,7 +5,10 @@
 // java ([27]), no lua/luajit ([71]) and no trivy 0.77.0 ([81]). The demanded list
 // is derived by RUNNING scripts/ci-local-gates-preflight.sh with an empty tool
 // PATH (the way its own selftest does) and reading the tools it names, so a new
-// preflight requirement without an image or workflow update fails here.
+// preflight requirement without an image or workflow update fails here. A
+// job-installed dart/flutter passes only at the pin setup-flutter.sh enforces,
+// and the job's history requirement (fetch-depth: 0, no depth-limited fetch)
+// is asserted directly, not only through the reviewed job digest.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -19,15 +22,47 @@ const DOCKERFILE = 'scripts/ops/runner/Dockerfile';
 const WORKFLOW = '.github/workflows/code-quality-gates.yml';
 const JOB = 'local-gates-mirror';
 
+const SETUP_FLUTTER = 'scripts/ci/setup-flutter.sh';
+const FVMRC = 'apps/flutter/.fvmrc';
+const DART_PIN_FILE = 'scripts/mobile-dart-sdk.sh';
+
+// scripts/ci/setup-flutter.sh, run with no argument, installs the FVMRC Flutter
+// and fails closed unless that SDK reports exactly it and bundles exactly the
+// DART_PIN_FILE Dart (behaviour proven in scripts/ci/setup-flutter.test.mjs).
+// Here: the demanded version must be that pin, and the script must still make
+// both run-time comparisons against those default files.
+const SETUP_FLUTTER_STEP = /\n {8}run: bash scripts\/ci\/setup-flutter\.sh\n/;
+function setupFlutterVersion(tool, v, ctx) {
+  const src = ctx.setupFlutter;
+  if (tool === 'flutter') {
+    const pin = /"flutter"\s*:\s*"([^"]+)"/.exec(ctx.fvmrc)?.[1];
+    if (v !== pin) return `the demanded ${v} is not the ${FVMRC} pin ${pin} that ${SETUP_FLUTTER} installs`;
+    if (!src.includes(`FVMRC="\${1:-$REPO_ROOT/${FVMRC}}"`)) return `${SETUP_FLUTTER} no longer defaults to ${FVMRC}`;
+    if (!src.includes('[ "$REPORTED" = "$PIN" ] || die')) return `${SETUP_FLUTTER} no longer compares the reported Flutter to the pin`;
+    return null;
+  }
+  const pin = /^DART_VERSION="([^"]+)"/m.exec(ctx.dartPinSource)?.[1];
+  if (v !== pin) return `the demanded ${v} is not the ${DART_PIN_FILE} DART_VERSION ${pin} that ${SETUP_FLUTTER} compares`;
+  if (!src.includes(`DART_PIN_FILE="\${SETUP_FLUTTER_DART_PIN_FILE:-$REPO_ROOT/${DART_PIN_FILE}}"`)) {
+    return `${SETUP_FLUTTER} no longer defaults its Dart pin to ${DART_PIN_FILE}`;
+  }
+  if (!src.includes('[ "$DART_REPORTED" = "$DART_PIN" ] || die')) return `${SETUP_FLUTTER} no longer compares the bundled Dart to the pin`;
+  return null;
+}
+
 // Tools the Local gates job installs in its own steps, each with the exact step
-// text that provides it and, where the preflight compares a version, the text
-// that proves that version. Anything else the preflight demands must be in the
-// image's build-time gate-tool check.
+// text that provides it and, where the preflight compares a version, a check
+// that returns null when that version is proven installed (else the problem).
+// Anything else the preflight demands must be in the image's build-time
+// gate-tool check.
 const JOB_PROVIDED = {
   pnpm: { step: /uses: pnpm\/action-setup@[0-9a-f]{40}/ },
-  deno: { step: /uses: denoland\/setup-deno@[0-9a-f]{40}/, version: (v) => `deno-version: v${v}` },
-  dart: { step: /run: bash scripts\/ci\/setup-flutter\.sh/, version: () => 'run: bash scripts/ci/setup-flutter.sh' },
-  flutter: { step: /run: bash scripts\/ci\/setup-flutter\.sh/, version: () => 'run: bash scripts/ci/setup-flutter.sh' },
+  deno: {
+    step: /uses: denoland\/setup-deno@[0-9a-f]{40}/,
+    version: (v, ctx) => (jobBlock(ctx.workflow).includes(`deno-version: v${v}`) ? null : 'the job pins another deno-version'),
+  },
+  dart: { step: SETUP_FLUTTER_STEP, version: (v, ctx) => setupFlutterVersion('dart', v, ctx) },
+  flutter: { step: SETUP_FLUTTER_STEP, version: (v, ctx) => setupFlutterVersion('flutter', v, ctx) },
   semgrep: { step: /semgrep-venv\/bin\/pip" install --quiet semgrep/ },
 };
 
@@ -70,7 +105,8 @@ function imageGateTools(dockerfile) {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function provenanceProblems({ report, preflightSource, dockerfile, workflow }) {
+export function provenanceProblems(ctx) {
+  const { report, preflightSource, dockerfile, workflow } = ctx;
   const errors = [];
   const demanded = demandedTools(report);
   if (demanded.length < 15) errors.push(`preflight named only ${demanded.length} tools; the derivation is vacuous`);
@@ -82,9 +118,8 @@ export function provenanceProblems({ report, preflightSource, dockerfile, workfl
     if (fromJob) {
       const p = JOB_PROVIDED[fromJob];
       if (!p.step.test(job)) errors.push(`${fromJob}: the ${JOB} job no longer has the step that provides it`);
-      if (version && !(p.version && job.includes(p.version(version)))) {
-        errors.push(`${fromJob} ${version}: the ${JOB} job does not install the version the preflight compares`);
-      }
+      const why = version && (p.version ? p.version(version, ctx) : 'nothing proves its version');
+      if (why) errors.push(`${fromJob} ${version}: the ${JOB} job does not install the version the preflight compares (${why})`);
       continue;
     }
     const inImage = names.find((n) => image.has(n));
@@ -135,11 +170,32 @@ export function imageHygieneProblems(dockerfile) {
   return errors;
 }
 
+// The job's checkout must stay full-history, and no later fetch may pass a
+// depth option (a depth-limited fetch into a full clone writes .git/shallow).
+export function historyProblems(workflow) {
+  const job = jobBlock(workflow);
+  const errors = [];
+  const checkout = /\n {6}- uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n((?: {8}[^\n]*\n)*)/.exec(job);
+  if (!checkout) errors.push(`the ${JOB} job has no pinned actions/checkout step`);
+  else if (!/^ {10}fetch-depth: 0$/m.test(checkout[1])) errors.push(`the ${JOB} checkout is not fetch-depth: 0 (full history)`);
+  const code = job.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  if (/--(?:depth|shallow-since|shallow-exclude|deepen)\b|\bfetch-depth: (?!0\b)/.test(code)) {
+    errors.push(`the ${JOB} job makes a depth-limited fetch, which makes the clone shallow again`);
+  }
+  if (!/\n {10}git fetch --no-tags origin "\$GRAPH_PROOF_BASE_SHA"\n/.test(job)) {
+    errors.push(`the ${JOB} job no longer fetches the exact PR base with a full-depth fetch`);
+  }
+  return errors;
+}
+
 const live = () => ({
   report: preflightReport(),
   preflightSource: readFileSync(PREFLIGHT, 'utf8'),
   dockerfile: readFileSync(DOCKERFILE, 'utf8'),
   workflow: readFileSync(WORKFLOW, 'utf8'),
+  setupFlutter: readFileSync(SETUP_FLUTTER, 'utf8'),
+  fvmrc: readFileSync(FVMRC, 'utf8'),
+  dartPinSource: readFileSync(DART_PIN_FILE, 'utf8'),
 });
 
 test('every tool the Local gates preflight demands is provided by the image or the Local gates job', () => {
@@ -154,6 +210,24 @@ test('the demanded trivy version is the gate [81] pin and the image installs exa
   const ctx = live();
   assert.equal(demandedTools(ctx.report).find((t) => t.names.includes('trivy')).version, pin);
   assert.ok(ctx.dockerfile.includes(`releases/download/v${pin}/trivy_${pin}_Linux-`));
+});
+
+test('the Local gates job checks out full history and never fetches with a depth (review finding 3)', () => {
+  const wf = readFileSync(WORKFLOW, 'utf8');
+  assert.deepEqual(historyProblems(wf), []);
+  const job = jobBlock(wf);
+  const swap = (from, to) => {
+    const mutated = wf.replace(job, job.replace(from, to));
+    assert.notEqual(mutated, wf, `fixture did not apply ${to}`);
+    return historyProblems(mutated).join('\n');
+  };
+  assert.match(swap('fetch-depth: 0\n', 'fetch-depth: 1\n'), /not fetch-depth: 0/);
+  assert.match(swap('          fetch-depth: 0\n', ''), /not fetch-depth: 0/);
+  assert.match(swap('git fetch --no-tags origin "$GRAPH_PROOF_BASE_SHA"', 'git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"'), /depth-limited fetch/);
+  assert.match(swap('git fetch --no-tags origin "$GRAPH_PROOF_BASE_SHA"', 'git fetch --no-tags origin "$GRAPH_PROOF_BASE_SHA" --deepen 1'), /depth-limited fetch/);
+  assert.match(swap('          git fetch --no-tags origin "$GRAPH_PROOF_BASE_SHA"\n', ''), /no longer fetches the exact PR base/);
+  // A comment that mentions --depth is not a fetch.
+  assert.deepEqual(historyProblems(wf.replace(job, job.replace('# Never --depth here', '# Never --depth here (really)'))), []);
 });
 
 test('runner image downloads are checksummed per architecture, root-owned, cleaned and end as 1001:121', () => {
@@ -178,6 +252,31 @@ test('a new preflight tool, a removed image tool or a moved pin is refused (host
   // The Deno pin moves while the workflow stays.
   const deno = ctx.report.replace(/^( {2}- deno )[0-9.]+/m, (_, lead) => `${lead}9.9.9`);
   assert.match(planted({ report: deno }).join('\n'), /deno 9\.9\.9: the local-gates-mirror job does not install/);
+  // The Dart or Flutter pin moves while setup-flutter.sh stays (review finding 1:
+  // these were accepted at any version).
+  for (const [tool, v] of [['dart', '9.9.9'], ['flutter', '9.8.8']]) {
+    const moved = ctx.report.replace(new RegExp(`^( {2}- ${tool} )[0-9.]+`, 'm'), (_, lead) => `${lead}${v}`);
+    assert.notEqual(moved, ctx.report, `fixture did not move ${tool}`);
+    assert.match(planted({ report: moved }).join('\n'), new RegExp(`${tool} ${v.replaceAll('.', '\\.')}: the local-gates-mirror job does not install`));
+  }
+  // The whole class: for EVERY job-installed tool with a compared version, a
+  // moved demand is refused, so no version check can be a constant.
+  const versioned = demandedTools(ctx.report).filter((t) => t.version && t.names.some((n) => JOB_PROVIDED[n]));
+  assert.deepEqual(versioned.map((t) => t.names[0]).sort(), ['dart', 'deno', 'flutter']);
+  for (const { names: [tool] } of versioned) {
+    const moved = ctx.report.replace(new RegExp(`^( {2}- ${tool} )[0-9.]+`, 'm'), (_, lead) => `${lead}0.0.0`);
+    assert.match(planted({ report: moved }).join('\n'), new RegExp(`^${tool} 0\\.0\\.0: the local-gates-mirror job does not install`, 'm'), `${tool} accepts any version`);
+  }
+  // setup-flutter.sh stops comparing the bundled Dart or the reported Flutter.
+  for (const [cmp, tool] of [['[ "$DART_REPORTED" = "$DART_PIN" ] || die', 'dart'], ['[ "$REPORTED" = "$PIN" ] || die', 'flutter']]) {
+    const setupFlutter = ctx.setupFlutter.replace(cmp, 'true || die');
+    assert.notEqual(setupFlutter, ctx.setupFlutter);
+    assert.match(planted({ setupFlutter }).join('\n'), new RegExp(`^${tool} [0-9.]+: .*no longer compares`, 'm'));
+  }
+  // The step passes another pin file to setup-flutter.sh.
+  const argWorkflow = ctx.workflow.replace('run: bash scripts/ci/setup-flutter.sh\n', 'run: bash scripts/ci/setup-flutter.sh other.fvmrc\n');
+  assert.notEqual(argWorkflow, ctx.workflow);
+  assert.match(planted({ workflow: argWorkflow }).join('\n'), /flutter: the local-gates-mirror job no longer has the step/);
   // The openssl system-directory check disappears from the image.
   const noSsl = ctx.dockerfile.replace('PATH=/usr/bin:/bin:/usr/sbin:/sbin command -v openssl >/dev/null', 'true');
   assert.match(planted({ dockerfile: noSsl }).join('\n'), /openssl: the preflight requires it in a system directory/);

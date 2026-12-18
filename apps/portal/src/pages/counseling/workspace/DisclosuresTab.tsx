@@ -16,7 +16,7 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { classifyCounselingError, newIntentId } from '@/lib/api/counseling-cases';
+import { classifyCounselingError, newIntentId, counselingSaveText } from '@/lib/api/counseling-cases';
 import { useDecideDisclosure } from '@/hooks/useCounselingCases';
 import {
   CounselingDenied,
@@ -158,7 +158,7 @@ export default function DisclosuresTab({ caseId }: { caseId: string }) {
                 ? 'This disclosure was already decided. Nothing was changed.'
                 : failure.code === 'COUNSELING.SEPARATION_OF_DUTY.VIOLATED'
                   ? 'You requested this disclosure, so you cannot decide it.'
-                  : 'The decision could not be recorded. Nothing was changed.'}
+                  : counselingSaveText(decide.error, 'The decision could not be recorded. Nothing was changed.')}
             </Alert>
           ) : null}
           <Button type="submit" variant="contained" disabled={!ready} sx={{ ...TOUCH_TARGET, alignSelf: 'flex-start' }}>

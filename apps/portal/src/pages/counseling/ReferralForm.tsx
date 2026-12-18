@@ -22,6 +22,7 @@ import {
   classifyCounselingError,
   newIntentId,
   type ReferralStatus,
+  counselingSaveText,
 } from '@/lib/api/counseling-cases';
 import { useCreateReferral } from '@/hooks/useCounselingCases';
 import {
@@ -126,7 +127,7 @@ export default function ReferralForm() {
               ? 'You are offline. Nothing was sent; try again when you are online.'
               : failure.kind === 'invalid'
                 ? 'Some details were not accepted. Check the learner and category and try again.'
-                : 'The referral could not be sent. Nothing was saved; please try again.'}
+                : counselingSaveText(create.error, 'The referral could not be sent. Nothing was saved; please try again.')}
           </Alert>
         ) : null}
         <FormControl fullWidth required>

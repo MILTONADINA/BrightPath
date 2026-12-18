@@ -233,7 +233,9 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/counseling-cases.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/counseling/g52-case-note-receipt.test.tsx"
+      ]
     },
     "lib/api/financial/finance-adjustments/intent.ts": {
       "suites": [
@@ -494,28 +496,30 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/counseling/ReferralForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/DisclosureDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/DisclosuresTab.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/NotesTab.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/counseling/g52-case-note-receipt.test.tsx"
+      ]
     },
     "pages/counseling/workspace/SafeguardingTab.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/SafetyActionForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/SupportPlanTab.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/counseling/workspace/SupportShareSection.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
     },
     "pages/employment/ReportConcernPage.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

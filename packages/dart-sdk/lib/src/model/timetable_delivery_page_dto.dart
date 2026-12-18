@@ -14,12 +14,18 @@ part 'timetable_delivery_page_dto.g.dart';
 /// TimetableDeliveryPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class TimetableDeliveryPageDto
     implements
         Built<TimetableDeliveryPageDto, TimetableDeliveryPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  TimetableDeliveryPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<TimetableDeliveryStateDto> get data;
 
@@ -56,6 +62,11 @@ class _$TimetableDeliveryPageDtoSerializer
     TimetableDeliveryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(TimetableDeliveryPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +103,14 @@ class _$TimetableDeliveryPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TimetableDeliveryPageDtoPaginationEnum),
+          ) as TimetableDeliveryPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +153,21 @@ class _$TimetableDeliveryPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class TimetableDeliveryPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TimetableDeliveryPageDtoPaginationEnum LIVE_KEYSET =
+      _$timetableDeliveryPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TimetableDeliveryPageDtoPaginationEnum> get serializer =>
+      _$timetableDeliveryPageDtoPaginationEnumSerializer;
+
+  const TimetableDeliveryPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<TimetableDeliveryPageDtoPaginationEnum> get values =>
+      _$timetableDeliveryPageDtoPaginationEnumValues;
+  static TimetableDeliveryPageDtoPaginationEnum valueOf(String name) =>
+      _$timetableDeliveryPageDtoPaginationEnumValueOf(name);
 }

@@ -18,6 +18,7 @@ part 'timetable_version_current_view_dto.g.dart';
 /// TimetableVersionCurrentViewDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [version]
 /// * [freshness]
 /// * [resync]
@@ -29,6 +30,11 @@ abstract class TimetableVersionCurrentViewDto
     implements
         Built<TimetableVersionCurrentViewDto,
             TimetableVersionCurrentViewDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  TimetableVersionCurrentViewDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'version')
   TimetableVersionCurrentVersionDto get version;
 
@@ -77,6 +83,12 @@ class _$TimetableVersionCurrentViewDtoSerializer
     TimetableVersionCurrentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TimetableVersionCurrentViewDtoPaginationEnum),
+    );
     yield r'version';
     yield serializers.serialize(
       object.version,
@@ -133,6 +145,14 @@ class _$TimetableVersionCurrentViewDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TimetableVersionCurrentViewDtoPaginationEnum),
+          ) as TimetableVersionCurrentViewDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'version':
           final valueDes = serializers.deserialize(
             value,
@@ -203,4 +223,23 @@ class _$TimetableVersionCurrentViewDtoSerializer
     );
     return result.build();
   }
+}
+
+class TimetableVersionCurrentViewDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TimetableVersionCurrentViewDtoPaginationEnum LIVE_KEYSET =
+      _$timetableVersionCurrentViewDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TimetableVersionCurrentViewDtoPaginationEnum>
+      get serializer =>
+          _$timetableVersionCurrentViewDtoPaginationEnumSerializer;
+
+  const TimetableVersionCurrentViewDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TimetableVersionCurrentViewDtoPaginationEnum> get values =>
+      _$timetableVersionCurrentViewDtoPaginationEnumValues;
+  static TimetableVersionCurrentViewDtoPaginationEnum valueOf(String name) =>
+      _$timetableVersionCurrentViewDtoPaginationEnumValueOf(name);
 }

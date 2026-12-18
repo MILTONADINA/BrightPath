@@ -11,7 +11,7 @@ part 'asset_journey_alerts_meta_dto.g.dart';
 /// AssetJourneyAlertsMetaDto
 ///
 /// Properties:
-/// * [page]
+/// * [page] - Always 1: pages are reached through next_cursor
 /// * [limit]
 /// * [total]
 /// * [hasMore]
@@ -20,6 +20,8 @@ part 'asset_journey_alerts_meta_dto.g.dart';
 abstract class AssetJourneyAlertsMetaDto
     implements
         Built<AssetJourneyAlertsMetaDto, AssetJourneyAlertsMetaDtoBuilder> {
+  /// Always 1: pages are reached through next_cursor
+  @Deprecated('page has been deprecated')
   @BuiltValueField(wireName: r'page')
   int get page;
 

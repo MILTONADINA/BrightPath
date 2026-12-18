@@ -19144,16 +19144,20 @@ in `backend/openapi.json` takes a paging parameter (`limit`, `cursor`,
 enum names only `LIVE_KEYSET`, `SNAPSHOT` or `STATIC_BOUNDED`, the contract
 the published-grade and grade-history reads ship. Its `limit` maximum and
 every array `maxItems` MUST be at most 100. It MUST NOT take a `page`,
-`offset` or `skip` parameter, and the module source its controller imports
-MUST NOT compute an offset from a page number, unless its only modes are
+`offset` or `skip` parameter, and no source its controller reaches through
+relative imports anywhere under `backend/src` (shared helpers included) MUST
+compute an offset over rows in any form (`(page - 1) * n`, `page * n`, a
+Prisma `skip` other than the 0 or 1 of a cursor seek, SQL `OFFSET`), unless its only modes are
 `SNAPSHOT` or `STATIC_BOUNDED`, or a reviewed exception in the census names
 the file and why. A bare-array list read is admitted only from the census's
 reviewed list with the reason its set is bounded.
 
 **Falsified by:** a catalogued list read whose response has no `pagination`
 field or an unknown mode; a `limit` maximum or `maxItems` above 100; a
-`LIVE_KEYSET` list that takes `page`; or `(page - 1) * limit` or
-`OFFSET ${...}` in a list's module source with no reviewed reason.
+`LIVE_KEYSET` list that takes `page`; or `(page - 1) * limit`,
+`skip: page * limit`, `skip: offset`, `OFFSET ${...}` or `OFFSET $n` in any
+source a list's controller reaches, inside or outside its module directory,
+with no reviewed reason.
 
 **Why:** a 2026-12-17 audit of the catalogued reads found that only the two
 grade reads stated their mode, and that `GET /security/lockouts` and
@@ -19187,8 +19191,10 @@ a client pages (lockout facts are appended; stock alerts appear and clear).
 
 **Enforced by:** `backend/src/security/security-lockouts.keyset.spec.ts` and
 `backend/src/assets/journeys/asj-alerts.keyset.spec.ts`, run by backend jest;
-`backend/src/security/security-lockouts.SEC-092.http.spec.ts` proves the
-retired page and malformed cursor are refused over HTTP.
+`backend/src/security/security-lockouts.SEC-092.http.spec.ts` and
+`backend/src/assets/journeys/asj-alerts.retired-page.http.spec.ts` prove the
+retired page is refused over HTTP for both reads (and the malformed cursor
+for lockouts).
 
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 

@@ -13,6 +13,7 @@ part 'finance_adjustments_sponsor_credit_page_dto.g.dart';
 /// FinanceAdjustmentsSponsorCreditPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [items]
 /// * [nextCursor]
 /// * [completeness] - COMPLETE: every credit the caller may read is reachable through next_cursor. No total is given, so a count never reveals a learner the caller may not see
@@ -21,6 +22,11 @@ abstract class FinanceAdjustmentsSponsorCreditPageDto
     implements
         Built<FinanceAdjustmentsSponsorCreditPageDto,
             FinanceAdjustmentsSponsorCreditPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<FinanceAdjustmentsSponsorCreditDto> get items;
 
@@ -62,6 +68,12 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
     FinanceAdjustmentsSponsorCreditPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -106,6 +118,14 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum),
+          ) as FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -157,6 +177,28 @@ class _$FinanceAdjustmentsSponsorCreditPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum
+      LIVE_KEYSET =
+      _$financeAdjustmentsSponsorCreditPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum>
+      get serializer =>
+          _$financeAdjustmentsSponsorCreditPageDtoPaginationEnumSerializer;
+
+  const FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum>
+      get values =>
+          _$financeAdjustmentsSponsorCreditPageDtoPaginationEnumValues;
+  static FinanceAdjustmentsSponsorCreditPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$financeAdjustmentsSponsorCreditPageDtoPaginationEnumValueOf(name);
 }
 
 class FinanceAdjustmentsSponsorCreditPageDtoCompletenessEnum extends EnumClass {

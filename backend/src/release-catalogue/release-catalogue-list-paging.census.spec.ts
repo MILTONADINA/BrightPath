@@ -26,11 +26,31 @@ const MAX_PAGE = 100;
 const PAGING_PARAM =
   /^(limit|cursor|after|before|page|offset|skip)$|_(after|before|cursor)$/;
 const OFFSET_PARAM = /^(page|offset|skip)$/;
-/** Offset arithmetic over rows: `(page - 1) * n`, SQL `OFFSET ${...}`. */
-const OFFSET_SOURCE = [
+/**
+ * Offset arithmetic over rows, in any form: `(page - 1) * n`, `page * n`,
+ * a Prisma `skip:` computed from anything but the literal 0 or 1 (or a
+ * ternary between them) that a cursor seek uses (`skip: page * limit`,
+ * `skip: offset`, `skip: slice.skip`), and SQL `OFFSET ${...}` or a
+ * positional `OFFSET $n`. Matched over code with comments removed.
+ */
+export const OFFSET_SOURCE: readonly RegExp[] = [
   /\(\s*[\w.(), ]*\bpage\b[\w.(), ]*-\s*1\s*\)\s*\*/,
+  /\bpage[ \t]*\*[ \t]*[\w(]/,
+  /\bskip[ \t]*:[ \t]*(?!(?:[01]|number|string|boolean)\b)(?![\w.]+[ \t]*\?[ \t]*[01][ \t]*:[ \t]*[01]\b)[\w(]/,
   /\bOFFSET\s*\$\{/i,
+  /\bOFFSET\s+\$\d/i,
 ];
+
+/** Source text with block and line comments removed. */
+export function codeOf(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"\w])\/\/.*$/gm, '$1');
+}
+
+/** True when the code of `text` computes an offset over rows. */
+export function hasOffsetArithmetic(text: string): boolean {
+  const code = codeOf(text);
+  return OFFSET_SOURCE.some((re) => re.test(code));
+}
 
 /** Reviewed bare-array list reads: binding -> why the set is bounded. */
 const REVIEWED_BARE_ARRAY: Readonly<Record<string, string>> = {
@@ -83,13 +103,13 @@ function bodyOf(op: Operation): Schema | undefined {
     : s;
 }
 
-/** Relative-import closure of a controller inside its own module directory. */
-function moduleSources(controller: string): string[] {
-  const root = join(
-    BACKEND,
-    'src',
-    controller.replace(/^backend\/src\//, '').split('/')[0],
-  );
+/**
+ * Relative-import closure of a controller over all of backend/src: offset
+ * arithmetic in a shared helper outside the controller's own module directory
+ * pages the list exactly as if it were inline.
+ */
+export function moduleSources(controller: string): string[] {
+  const root = join(BACKEND, 'src');
   const seen = new Set<string>();
   const queue = [join(BACKEND, '..', controller)];
   while (queue.length) {
@@ -150,9 +170,8 @@ export function censusOf(binding: string): ListReadCensus | null {
   else
     for (const file of moduleSources(source)) {
       const rel = file.slice(join(BACKEND, '..').length + 1);
-      const text = readFileSync(file, 'utf8');
       if (
-        OFFSET_SOURCE.some((re) => re.test(text)) &&
+        hasOffsetArithmetic(readFileSync(file, 'utf8')) &&
         !REVIEWED_OFFSET[`${binding}|${rel}`]
       )
         violations.push(`OFFSET_SOURCE ${rel}`);
@@ -196,5 +215,37 @@ describe('INV-VERIFY-202 catalogued list reads state their paging mode', () => {
       expect(bindings.has(binding)).toBe(true);
     for (const key of Object.keys(REVIEWED_OFFSET))
       expect(bindings.has(key.split('|')[0])).toBe(true);
+  });
+});
+
+describe('INV-VERIFY-202 offset census recognizes every offset form', () => {
+  it.each([
+    'skip: (page - 1) * take,',
+    'skip: page * limit,',
+    'skip: offset,',
+    'skip: pageSlice.skip,',
+    'const from = (query.page - 1) * limit;',
+    'const from = page * pageSize;',
+    'sql`SELECT 1 OFFSET ${from}`',
+    "'SELECT 1 LIMIT $2 OFFSET $3'",
+  ])('flags offset arithmetic: %s', (line) => {
+    expect(hasOffsetArithmetic(line)).toBe(true);
+  });
+
+  it.each([
+    '...(after ? { cursor: { id: after }, skip: 1 } : {}),',
+    '? { cursor: { id: cursor.id }, skip: cursor.inclusive ? 0 : 1 }',
+    'skip: number;',
+    '// the next page * n rows are never read',
+    ' * another page\n * enters memory',
+  ])('admits a cursor seek, a type or a comment: %s', (line) => {
+    expect(hasOffsetArithmetic(line)).toBe(false);
+  });
+
+  it('follows a controller into shared helpers outside its module directory', () => {
+    const files = moduleSources(
+      'backend/src/security/security-lockouts.controller.ts',
+    ).map((f) => f.slice(join(BACKEND, '..').length + 1));
+    expect(files).toContain('backend/src/common/bound-list-cursor.helper.ts');
   });
 });

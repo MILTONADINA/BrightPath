@@ -13,6 +13,7 @@ part 'finance_ledger_adjustment_page_dto.g.dart';
 /// FinanceLedgerAdjustmentPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
@@ -21,6 +22,11 @@ abstract class FinanceLedgerAdjustmentPageDto
     implements
         Built<FinanceLedgerAdjustmentPageDto,
             FinanceLedgerAdjustmentPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  FinanceLedgerAdjustmentPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceLedgerAdjustmentResponseDto> get data;
 
@@ -61,6 +67,12 @@ class _$FinanceLedgerAdjustmentPageDtoSerializer
     FinanceLedgerAdjustmentPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(FinanceLedgerAdjustmentPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -104,6 +116,14 @@ class _$FinanceLedgerAdjustmentPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(FinanceLedgerAdjustmentPageDtoPaginationEnum),
+          ) as FinanceLedgerAdjustmentPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -154,4 +174,23 @@ class _$FinanceLedgerAdjustmentPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceLedgerAdjustmentPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FinanceLedgerAdjustmentPageDtoPaginationEnum LIVE_KEYSET =
+      _$financeLedgerAdjustmentPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FinanceLedgerAdjustmentPageDtoPaginationEnum>
+      get serializer =>
+          _$financeLedgerAdjustmentPageDtoPaginationEnumSerializer;
+
+  const FinanceLedgerAdjustmentPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceLedgerAdjustmentPageDtoPaginationEnum> get values =>
+      _$financeLedgerAdjustmentPageDtoPaginationEnumValues;
+  static FinanceLedgerAdjustmentPageDtoPaginationEnum valueOf(String name) =>
+      _$financeLedgerAdjustmentPageDtoPaginationEnumValueOf(name);
 }

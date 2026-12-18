@@ -14,6 +14,7 @@ part 'learner_batch_options_dto.g.dart';
 /// LearnerBatchOptionsDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [academicYears]
 /// * [classSections]
 /// * [academicYearsTruncated]
@@ -21,6 +22,11 @@ part 'learner_batch_options_dto.g.dart';
 @BuiltValue()
 abstract class LearnerBatchOptionsDto
     implements Built<LearnerBatchOptionsDto, LearnerBatchOptionsDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  LearnerBatchOptionsDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'academic_years')
   BuiltList<LearnerBatchAcademicYearOptionDto> get academicYears;
 
@@ -63,6 +69,11 @@ class _$LearnerBatchOptionsDtoSerializer
     LearnerBatchOptionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(LearnerBatchOptionsDtoPaginationEnum),
+    );
     yield r'academic_years';
     yield serializers.serialize(
       object.academicYears,
@@ -112,6 +123,13 @@ class _$LearnerBatchOptionsDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LearnerBatchOptionsDtoPaginationEnum),
+          ) as LearnerBatchOptionsDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'academic_years':
           final valueDes = serializers.deserialize(
             value,
@@ -170,4 +188,21 @@ class _$LearnerBatchOptionsDtoSerializer
     );
     return result.build();
   }
+}
+
+class LearnerBatchOptionsDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LearnerBatchOptionsDtoPaginationEnum LIVE_KEYSET =
+      _$learnerBatchOptionsDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LearnerBatchOptionsDtoPaginationEnum> get serializer =>
+      _$learnerBatchOptionsDtoPaginationEnumSerializer;
+
+  const LearnerBatchOptionsDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<LearnerBatchOptionsDtoPaginationEnum> get values =>
+      _$learnerBatchOptionsDtoPaginationEnumValues;
+  static LearnerBatchOptionsDtoPaginationEnum valueOf(String name) =>
+      _$learnerBatchOptionsDtoPaginationEnumValueOf(name);
 }

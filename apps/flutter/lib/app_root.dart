@@ -51,8 +51,8 @@ class BrightPathApp extends ConsumerWidget {
       wakeTypedIntentDrain(() => ref.read(intentDispatcherProvider)).ignore();
     });
 
-    // Wrap the app with the performance HUD in debug/profile mode.
-    // In release mode PerformanceHud is a transparent passthrough.
+    // Wrap the app with the performance HUD in debug builds only.
+    // In profile and release builds PerformanceHud is a transparent passthrough.
     return MaterialApp.router(
       title: 'BrightPath',
       theme: BrightPathTheme.light,
@@ -81,7 +81,7 @@ class BrightPathApp extends ConsumerWidget {
       // Layer order (innermost → outermost):
       //   UpdateGate → blocks navigation until update check passes.
       //   SyncStatusBanner → shown when operations permanently fail
-      //   PerformanceHud → debug-only overlay; transparent passthrough in release.
+      //   PerformanceHud → debug-only overlay; passthrough in profile/release.
       //   SyncDebugOverlay → debug-only
       builder: (context, child) {
         final gated = UpdateGate(child: child ?? const SizedBox.shrink());

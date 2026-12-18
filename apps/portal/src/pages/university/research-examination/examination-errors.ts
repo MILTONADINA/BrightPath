@@ -125,7 +125,8 @@ export function toExaminationFailure(error: unknown): ExaminationFailure {
   if (status === 404) {
     return { ...base, kind: 'not_found', message: 'The research project or record was not found in your school.' };
   }
-  if (status !== null && status >= 500) {
+  // INV-VERIFY-191: a 408 is a request timeout, so the outcome is as unknown as a 5xx.
+  if (status === 408 || (status !== null && status >= 500)) {
     return {
       ...base,
       kind: 'indeterminate',

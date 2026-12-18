@@ -351,7 +351,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/university/research-examination.ts": {
-      "residue": "Reviewed 2026-12-18, compliant by reading: examination-errors.ts maps no answer and any 5xx to indeterminate and useExaminationSubmit locks the form to the same intent (a 408 is still shown as a failure); no receipt suite drives it yet."
+      "residue": "Reviewed 2026-12-18: examination-errors.ts maps no answer, a 408 and any 5xx to indeterminate (proved by pages/university/research-examination/examination-errors.g52.test.ts) and useExaminationSubmit locks the form to the same intent; no screen-level receipt suite drives it yet."
     },
     "lib/api/university/research-supervision.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

@@ -31,7 +31,9 @@ describe('MiscAuthOtpChallengeService', () => {
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
       verification_codes: verificationCodes,
-      public_users: { updateMany: jest.fn() },
+      public_users: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_phone_verifications: { create: jest.fn() },
     };
     prisma = {
@@ -250,7 +252,10 @@ describe('MiscAuthOtpChallengeService', () => {
         data: { verified: true, updated_at: expect.any(Date) },
       });
       expect(prisma.__tx.public_users.updateMany).toHaveBeenCalledWith({
-        where: { id: USER, tenant_id: TENANT },
+        where: {
+          id: USER,
+          OR: [{ tenant_id: TENANT }, { tenant_id: null }],
+        },
         data: expect.objectContaining({ phone: PHONE }),
       });
       expect(prisma.__tx.user_phone_verifications.create).toHaveBeenCalledWith({

@@ -19411,3 +19411,53 @@ level-structure calls are refused by `BP-ACADEMIC-LEVEL-001` AC-005/006. The
 blockers must be named cells an owner can settle, not an opaque 404.
 
 **Enforced by:** `backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts`.
+
+### INV-AUTHZ-321 — The level-structure screen MUST show every degraded state and keep nothing
+
+**Applies to:** the portal level-structure screen
+(`apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx`), the
+only client of `BP-ACADEMIC-LEVEL-001` (GET `/academic/level-structures/in-force`,
+POST `/academic/level-structures`) in FIRST_SCHOOL_PORTAL_V1, whose section 6
+boundary is online-only.
+
+**Normative:** Under `BP-GLOBAL-AC-005` the screen MUST show offline, pending,
+indeterminate (lost response), refused (release-disabled or missing capability,
+each naming its cause and that nothing was saved) and conflicted states
+distinctly. A lost response MUST NOT read as success or failure, and only the
+user retries it, with the same `intent_id` and `Idempotency-Key`. Offline, the
+screen sends, queues and replays nothing, shows no stale in-force version, and
+keeps no form, intent or answer in browser storage.
+
+**Falsified by:** a retry the user did not make; a retry under a new intent; a
+lost response shown as saved or as failed; a refusal that tells the user to
+check the values; any request while offline or any write to browser storage.
+
+**Why:** The three first-school register cells the owner must settle
+(STRUCT-GLOBAL-AC-PENDING) need the criterion's online degraded half proven on
+the surface that exists before the owner decides; the release refusal said
+"Check the values", which hid that nothing could be saved.
+
+**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`.
+
+### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
+
+**Applies to:** the operator's API driver
+(`deploy/selfhost/seed/first-school-onboarding.mjs`), the only client of
+`BP-INVITATION-ISSUE-001` (POST `/platform/tenants/:tenantId/administrator-invitations`)
+in FIRST_SCHOOL_PORTAL_V1, which has no portal screen for it.
+
+**Normative:** A refused issue (for example 404 `RELEASE.OPERATION.DISABLED`)
+or a lost response MUST end the driver with an explicit refusal before setup or
+sign-in, with no purported success and nothing kept. The driver MUST NOT retry by
+itself; an operator retry MUST send the same body and intent with a fresh
+single-use elevation, and a replay without the one-time link MUST refuse.
+
+**Falsified by:** a setup or sign-in call after a refused or lost issue; an
+automatic retry; a retry with a different intent or body; a replay without the
+link treated as success.
+
+**Why:** `BP-GLOBAL-AC-005` for this row has no UI half in the profile (row 10
+has no portal caller); its degraded behavior lives in the operator's driver and
+the server's same-intent replay, and must be proven there.
+
+**Enforced by:** `deploy/selfhost/tests/first-school-onboarding.test.mjs` (gate `[71]` floor).

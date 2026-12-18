@@ -28,6 +28,14 @@ import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The server answered and refused: nothing was saved, and the cause is named (BP-GLOBAL-AC-005). */
+const SAVE_REFUSED = {
+  conflict: 'This school already has a level structure, or it changed since you opened it. Reload and try again.',
+  disabled: 'Saving a level structure is not available for your school yet. Nothing was saved.',
+  denied: 'You do not have permission to change the level structure for this school. Nothing was saved.',
+  error: 'The level structure was not saved. Check the values and try again.',
+} as const;
+
 /** One level per line: CODE, Name. Order of lines gives the ordinal. */
 function parseLevels(text: string) {
   return text
@@ -90,11 +98,8 @@ export default function LevelStructuresPage() {
         setSaveUnconfirmed(true);
         return;
       }
-      setFormError(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'This school already has a level structure, or it changed since you opened it. Reload and try again.'
-          : 'The level structure was not saved. Check the values and try again.',
-      );
+      // A refusal names its own cause; "check the values" is only for an invalid entry.
+      setFormError(SAVE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
 

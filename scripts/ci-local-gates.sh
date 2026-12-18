@@ -2473,7 +2473,7 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
+node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170, INV-AUTHZ-322)' deploy/selfhost/tests/first-school-onboarding.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 4
 [ $? -ne 0 ] && fail=1

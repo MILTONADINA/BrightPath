@@ -1220,15 +1220,31 @@ describe('SecondaryService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('createSubjectCombination — branch edge cases', async () => {
-    try {
-      await service.createSubjectCombination();
-    } catch (_) {}
+  it('createSubjectCombination without a caller tenant is refused (Tenant not found)', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.createSubjectCombination())
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({ message: 'Tenant not found' });
+    expect(mockPrisma.profiles.findUnique.mock.calls).toEqual([
+      [{ where: { id: undefined } }],
+    ]);
   });
 
-  it('appointPrefect — branch edge cases', async () => {
-    try {
-      await service.appointPrefect();
-    } catch (_) {}
+  it('appointPrefect without a caller tenant is refused (Tenant not found)', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.appointPrefect())
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({ message: 'Tenant not found' });
+    expect(mockPrisma.profiles.findUnique.mock.calls).toEqual([
+      [{ where: { id: undefined } }],
+    ]);
   });
 });

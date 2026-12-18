@@ -1856,12 +1856,4 @@ describe('JssService', () => {
       );
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('VALUES — branch edge cases', async () => {
-    try {
-      await service.VALUES();
-    } catch (_) {}
-  });
 });

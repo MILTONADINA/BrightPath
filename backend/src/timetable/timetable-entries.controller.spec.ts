@@ -27,10 +27,6 @@ describe('TimetableEntriesController', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides } }) as any;
 

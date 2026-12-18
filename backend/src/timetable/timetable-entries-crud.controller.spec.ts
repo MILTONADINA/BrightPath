@@ -44,10 +44,6 @@ describe('TimetableEntriesCrudController', () => {
       deletion.clearClassTimetable.bind(deletion);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) => ({
     user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides },
   });

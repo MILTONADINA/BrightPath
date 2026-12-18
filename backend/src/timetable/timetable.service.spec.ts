@@ -162,10 +162,6 @@ describe('TimetableService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create a timetable scoped to tenant', async () => {
       const createData = {

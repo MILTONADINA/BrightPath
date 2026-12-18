@@ -1178,8 +1178,8 @@ describe('StaffService', () => {
       const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.$transaction =
         transaction ??
-        jest.fn((fn: (tx: unknown) => unknown) =>
-          fn({
+        jest.fn((operation: unknown) =>
+          (typeof operation === 'function' ? operation : () => undefined)({
             security_audit_events: mockPrismaService.security_audit_events,
             profiles: { create: jest.fn().mockResolvedValue({}) },
             public_users: { create: jest.fn().mockResolvedValue({}) },

@@ -31,6 +31,8 @@ import {
   admitOperation,
   findBinding,
 } from '../subscriptions/release/release-operation-catalogue';
+import { expectRefusal, fixture } from './refusal-proof.spec-helper';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AuthController', () => {
   let controller: any;
@@ -1506,25 +1508,29 @@ describe('AuthController', () => {
   });
 
   it('devAssignRole — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.devAssignRole(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('setUsername — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.setUsername(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('setUsername — error handler non-Error', async () => {
@@ -1535,14 +1541,16 @@ describe('AuthController', () => {
   });
 
   it('updateSessionSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.updateSessionSettings(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('updateSessionSettings — tenant-check non-Error failure maps to 500', async () => {
@@ -1558,14 +1566,16 @@ describe('AuthController', () => {
   });
 
   it('startImpersonation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.startImpersonation(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   // ===== BRANCH: catch blocks with (error as Error)?.message || error =====

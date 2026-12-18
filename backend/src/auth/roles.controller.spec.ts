@@ -8,6 +8,7 @@ import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
+import { expectRefusal, fixture } from './refusal-proof.spec-helper';
 
 describe('RolesController', () => {
   let controller: RolesController;
@@ -878,24 +879,30 @@ describe('RolesController', () => {
   });
 
   it('getAllContexts — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        contextsController.getAllContexts({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
+        contextsController.getAllContexts(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 
   it('createRoleContext — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
         contextsController.createRoleContext(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 });
 

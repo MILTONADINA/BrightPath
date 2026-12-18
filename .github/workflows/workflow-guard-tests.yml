@@ -178,36 +178,38 @@ jobs:
             fi
           }
           run_proof scripts/check-production-licenses.test.mjs 6
-          run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
+          run_proof scripts/check-react-router-rsc-exposure.test.mjs 4
           run_proof scripts/workflow-concurrency-policy.test.mjs 13
           run_proof scripts/backend-unit-env-hermetic.test.mjs 18
           run_proof scripts/workflow-exit-capture.test.mjs 33
           run_proof scripts/workflow-node-pin.test.mjs 17
           run_proof scripts/stdin-read-encoding.test.mjs 5
-          # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate with
-          # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
+          # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate
+          # (scripts/script-tests-registered.test.mjs). INV-VERIFY-205: every floor equals the file's
+          # measured count in every gate (scripts/check-test-floor-consistency.test.mjs).
           run_proof scripts/branch-governance-maintenance.test.mjs 25
-          run_proof scripts/check-governance-bootstrap-source.test.mjs 29
-          run_proof scripts/privileged-runner-rule.test.mjs 42
+          run_proof scripts/check-governance-bootstrap-source.test.mjs 34
+          run_proof scripts/privileged-runner-rule.test.mjs 46
           run_proof scripts/check-portal-coverage-surface.test.mjs 3
           run_proof scripts/verify-vercel-deployment.test.mjs 13
           run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
           run_proof scripts/script-tests-registered.test.mjs 12
           run_proof scripts/gitleaks-database-uri-rule.test.mjs 3
           run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
-          run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
-          run_proof scripts/check-masterpiece-lifecycle.test.mjs 28
+          run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 22
+          run_proof scripts/check-masterpiece-lifecycle.test.mjs 34
           run_proof scripts/cto-readiness-error-tracking.test.mjs 2
           run_proof scripts/release-evidence/record-ux-evidence.test.mjs 7
           run_proof scripts/session-custody-channel-policy.test.mjs 9
-          run_proof scripts/session-custody-store-scan.test.mjs 10
-          run_proof scripts/verify-session-custody-claims.test.mjs 9
+          run_proof scripts/session-custody-store-scan.test.mjs 111
+          run_proof scripts/verify-session-custody-claims.test.mjs 11
           run_proof scripts/adr007-contract.test.mjs 6
           run_proof scripts/adr007-release-build.test.mjs 12
           run_proof scripts/check-migration-review.system-email.test.mjs 5
-          run_proof scripts/egress-census.test.mjs 6
+          run_proof scripts/egress-census.test.mjs 7
           run_proof scripts/ci/setup-flutter.test.mjs 7
-          run_proof scripts/security-inventories.test.mjs 13
+          run_proof scripts/security-inventories.test.mjs 21
+          run_proof scripts/check-test-floor-consistency.test.mjs 12
           run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
           exit "$status"
 

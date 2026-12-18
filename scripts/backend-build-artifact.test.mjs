@@ -116,10 +116,16 @@ test('all backend build entry points and the local mirror invoke the verifier', 
   );
   assert.match(backendPackage.scripts['swagger:export'], /^npm run build && /);
   assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);
-  assert.match(
-    gates,
-    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 6/,
+  // The floor value itself is held equal to the measured count by INV-VERIFY-205
+  // (scripts/check-test-floor-consistency.mjs); here only the registration is pinned.
+  const floor = gates.match(
+    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs (\d+)/,
   );
+  assert.ok(floor, 'backend build artifact suite is not floored in ci-local-gates.sh');
+  const counts = JSON.parse(
+    require('node:fs').readFileSync(new URL('./test-counts.generated.json', import.meta.url), 'utf8'),
+  );
+  assert.equal(Number(floor[1]), counts['scripts/backend-build-artifact.test.mjs'].tests);
 });
 
 // Gate [17] compiles decorators with importHelpers, and its BFF subprocess

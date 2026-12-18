@@ -103,9 +103,14 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
     gates,
     /PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \\\s+scripts\/masterpiece\/test_control_plane\.py \\\s+>"\$_bg_dir\/out" 2>&1 &/
   );
-  assert.match(
-    gates,
-    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 48/
+  // INV-VERIFY-205 holds the floor equal to the measured count; pin the registration and that equality.
+  const runRoundFloor = gates.match(
+    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs (\d+)/
+  );
+  assert.ok(runRoundFloor, 'frozen-runner mutation proof is not floored');
+  assert.equal(
+    Number(runRoundFloor[1]),
+    JSON.parse(readFileSync(join(repoRoot, 'scripts/test-counts.generated.json'), 'utf8'))['scripts/masterpiece/run-round.test.mjs'].tests
   );
   assert.match(masterpieceRunner, /run-detector-calibration/);
   assert.match(masterpieceRunner, /run-detector-task/);
@@ -848,7 +853,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 19/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 21/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -983,8 +988,8 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 19',
-      'scripts/removed.test.mjs 19',
+      'scripts/verify-portal-security-report.test.mjs 21',
+      'scripts/removed.test.mjs 21',
     ],
     [
       'helper contract suite weakened',

@@ -1,0 +1,1271 @@
+{
+  ".claude/hooks/checkout-path.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  ".claude/hooks/god-files-guard.test.mjs": {
+    "runner": "node",
+    "tests": 15,
+    "static": 15
+  },
+  ".claude/hooks/guard-invariants.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "apps/flutter/tool/test_adr012_network_driver.py": {
+    "runner": "python-script",
+    "tests": 12,
+    "static": 12
+  },
+  "apps/portal/e2e/enrolment-http-replay.check.ts": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "apps/portal/e2e/role-boundary-evidence.check.ts": {
+    "runner": "node",
+    "tests": 3,
+    "static": 4,
+    "env_failed": true
+  },
+  "apps/portal/e2e/roster-journey-input.check.ts": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "apps/portal/e2e/security-spec-assertions.check.ts": {
+    "runner": "node",
+    "tests": 9,
+    "static": 10
+  },
+  "apps/portal/e2e/supabase-target.check.ts": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "apps/portal/scripts/crawl-config.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "deploy/selfhost/intrusion/test_offline.py": {
+    "runner": "python-pass",
+    "tests": 10,
+    "static": 8
+  },
+  "deploy/selfhost/tests/asymmetric-jwt.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "deploy/selfhost/tests/backend-env-passthrough.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "deploy/selfhost/tests/crontab-example.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "deploy/selfhost/tests/custodian-run.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 12
+  },
+  "deploy/selfhost/tests/edge-functions-profile.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "deploy/selfhost/tests/file-bucket-bootstrap.test.mjs": {
+    "runner": "node",
+    "tests": 25,
+    "static": 25
+  },
+  "deploy/selfhost/tests/first-school-onboarding.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "deploy/selfhost/tests/first-school-smoke.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "deploy/selfhost/tests/fixture-client-contracts.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "deploy/selfhost/tests/image-pins.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10,
+    "env_failed": true
+  },
+  "deploy/selfhost/tests/practice-school.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "deploy/selfhost/tests/provider-account-limiter.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1,
+    "env_failed": true
+  },
+  "deploy/selfhost/tests/provider-edge-budget.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "deploy/selfhost/tests/provider-edge.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7,
+    "env_failed": true
+  },
+  "deploy/selfhost/tests/provider-session-logout.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 2,
+    "env_failed": true
+  },
+  "deploy/selfhost/tests/public-jwks.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 6,
+    "env_failed": true
+  },
+  "deploy/selfhost/tests/publication-driver.test.mjs": {
+    "runner": "node",
+    "tests": 17,
+    "static": 17
+  },
+  "deploy/selfhost/tests/release-authority-preflight.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "deploy/selfhost/tests/seed-bound-invitation.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "deploy/selfhost/tests/setup-grant-contract.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "deploy/selfhost/tests/staging-release-root.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "deploy/selfhost/tests/web-session-client.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "docs/product/release-profiles/k14-tools/test_atomic_register.py": {
+    "runner": "python-unittest",
+    "tests": 27,
+    "static": 27
+  },
+  "docs/release/preflight_totals.py": {
+    "runner": "python-unittest",
+    "tests": 8,
+    "static": 8
+  },
+  "features/test_check_specs.py": {
+    "runner": "python-unittest",
+    "tests": 8,
+    "static": 8
+  },
+  "packages/dart-sdk/tool/contract_surface.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 13
+  },
+  "packages/dart-sdk/tool/regenerate_contract_apis.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4,
+    "env_failed": true
+  },
+  "scripts/adr007-contract.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/adr007-release-build.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 9
+  },
+  "scripts/agent-runner-permissions.test.mjs": {
+    "runner": "node",
+    "tests": 20,
+    "static": 15
+  },
+  "scripts/agent-tool-config.test.mjs": {
+    "runner": "node",
+    "tests": 27,
+    "static": 27
+  },
+  "scripts/assessment-soft-delete-migration.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/backend-build-artifact.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 9
+  },
+  "scripts/backend-build-catalogue.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 12
+  },
+  "scripts/backend-build-receipt.test.mjs": {
+    "runner": "node",
+    "tests": 27,
+    "static": 18
+  },
+  "scripts/backend-unit-env-hermetic.test.mjs": {
+    "runner": "node",
+    "tests": 18,
+    "static": 10
+  },
+  "scripts/branch-governance-maintenance.test.mjs": {
+    "runner": "node",
+    "tests": 25,
+    "static": 7
+  },
+  "scripts/candidate-input-inventory.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 13
+  },
+  "scripts/canonical-backend-verification-deps.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/canonical-backend-verification.test.mjs": {
+    "runner": "node",
+    "tests": 21,
+    "static": 9
+  },
+  "scripts/check-backend-build-hermetic.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/check-bff-config-contract.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/check-conflict-markers.test.mjs": {
+    "runner": "node",
+    "tests": 11,
+    "static": 11
+  },
+  "scripts/check-domain-persistence-contract.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/check-emailed-link-inventory.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/check-export-formula-guard.test.mjs": {
+    "runner": "node",
+    "tests": 15,
+    "static": 15
+  },
+  "scripts/check-first-release-no-edge.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/check-flutter-release-calls.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 7
+  },
+  "scripts/check-flutter-transport-trust.test.mjs": {
+    "runner": "node",
+    "tests": 25,
+    "static": 12
+  },
+  "scripts/check-governance-bootstrap-source.test.mjs": {
+    "runner": "node",
+    "tests": 34,
+    "static": 34
+  },
+  "scripts/check-grant-before-rls.test.mjs": {
+    "runner": "node",
+    "tests": 18,
+    "static": 18
+  },
+  "scripts/check-masterpiece-lifecycle.test.mjs": {
+    "runner": "node",
+    "tests": 34,
+    "static": 34
+  },
+  "scripts/check-migration-only-ddl.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 12
+  },
+  "scripts/check-migration-order.test.mjs": {
+    "runner": "node",
+    "tests": 20,
+    "static": 15
+  },
+  "scripts/check-migration-replay.test.mjs": {
+    "runner": "node",
+    "tests": 15,
+    "static": 15
+  },
+  "scripts/check-migration-review.system-email.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/check-migration-rls.test.mjs": {
+    "runner": "node",
+    "tests": 71,
+    "static": 71
+  },
+  "scripts/check-mutation-score.test.mjs": {
+    "runner": "node",
+    "tests": 31,
+    "static": 31
+  },
+  "scripts/check-openapi-breaking.test.mjs": {
+    "runner": "node",
+    "tests": 18,
+    "static": 18
+  },
+  "scripts/check-openapi-freshness.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/check-openapi-response-schemas.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/check-outcome-claims-regressions.test.mjs": {
+    "runner": "node",
+    "tests": 20,
+    "static": 13
+  },
+  "scripts/check-outcome-claims.test.mjs": {
+    "runner": "node",
+    "tests": 60,
+    "static": 16
+  },
+  "scripts/check-portal-coverage-surface.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/check-portal-release-calls.test.mjs": {
+    "runner": "node",
+    "tests": 19,
+    "static": 19
+  },
+  "scripts/check-pr-spec-contract.test.mjs": {
+    "runner": "node",
+    "tests": 105,
+    "static": 73
+  },
+  "scripts/check-production-env-census.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/check-production-licenses.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/check-react-router-rsc-exposure.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/check-release-authority-readiness.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/check-release-catalogue-unmapped.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/check-release-label.US-14.6.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 12
+  },
+  "scripts/check-repo-root-layout.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/check-role-reachability.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/check-security-txt-expiry.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/check-shared-portal-consumption.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/check-skip-ratchet.test.mjs": {
+    "runner": "node",
+    "tests": 33,
+    "static": 47
+  },
+  "scripts/check-spec-traceability-duplicate-gates.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/check-test-floor-consistency.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 17
+  },
+  "scripts/check-third-party-source-text.test.mjs": {
+    "runner": "node",
+    "tests": 19,
+    "static": 19
+  },
+  "scripts/check-wire-contract-roundtrip.test.mjs": {
+    "runner": "node",
+    "tests": 23,
+    "static": 23
+  },
+  "scripts/checker-removal-wiring.test.mjs": {
+    "runner": "node",
+    "tests": 45,
+    "static": 6
+  },
+  "scripts/ci-local-gates-receipt.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/ci/install-playwright-chromium.test.mjs": {
+    "runner": "node",
+    "tests": 16,
+    "static": 16
+  },
+  "scripts/ci/setup-flutter.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/comm-dispatch-queue-privacy.pglite.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/auth--roles.guard.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 6
+  },
+  "scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 8
+  },
+  "scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs": {
+    "runner": "node",
+    "tests": 63,
+    "static": 6
+  },
+  "scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/cross-repo-contracts/migration-text-contracts.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/cto-readiness-error-tracking.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 1
+  },
+  "scripts/dependency-advisory-floors.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/edge-control-plane-rows.test.mjs": {
+    "runner": "node",
+    "tests": 18,
+    "static": 18,
+    "env_failed": true
+  },
+  "scripts/egress-census.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/feature-80-fr-007-public-secret-prefix.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/feature-80-fr-010-secret-canary.test.mjs": {
+    "runner": "node",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/feature-80-fr-012-container-iac-scan.test.mjs": {
+    "runner": "node",
+    "tests": 20,
+    "static": 20
+  },
+  "scripts/feature-80-fr-012-scanner-evidence.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/feature-80-fr-021-override-consistency.test.mjs": {
+    "runner": "node",
+    "tests": 11,
+    "static": 11
+  },
+  "scripts/feature-80-fr-022-sbom.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 13
+  },
+  "scripts/feature-80-supply-chain.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/fixq-hygiene-prettier.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 1
+  },
+  "scripts/fixtures/migration-review/FR-007.migration-review.test.mjs": {
+    "runner": "node",
+    "tests": 39,
+    "static": 39,
+    "env_failed": true
+  },
+  "scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs": {
+    "runner": "node",
+    "tests": 21,
+    "static": 21
+  },
+  "scripts/flutter-size-gate-floor.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/fr-010-portal-csp-single-layer.test.mjs": {
+    "runner": "node",
+    "tests": 17,
+    "static": 17
+  },
+  "scripts/g62-audit-controls.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/g62-blueprint.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 1
+  },
+  "scripts/g62-branch-recurrence.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-deploy-smoke.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-flutter-workflow.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-mpesa.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 1,
+    "env_failed": true
+  },
+  "scripts/g62-sbom.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-schema-validation.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-secret-canary.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-security-workflow.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-semgrep.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/g62-skip-ratchet.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 3
+  },
+  "scripts/g62-unbounded.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/gitleaks-database-uri-rule.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3,
+    "env_failed": true
+  },
+  "scripts/hosted-operator-bootstrap.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/hosted-operator-concurrency.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1,
+    "env_failed": true
+  },
+  "scripts/hosted-operator-factor.test.mjs": {
+    "runner": "node",
+    "tests": 19,
+    "static": 9
+  },
+  "scripts/hosted-operator-step-up.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 3
+  },
+  "scripts/hosted-release-shipping.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/lb34-shared-nat-login-rush.test.mjs": {
+    "runner": "node",
+    "tests": 36,
+    "static": 36
+  },
+  "scripts/lighthouse-ci.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 13
+  },
+  "scripts/masterpiece/recover-clause-workflow.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/masterpiece/run-round.test.mjs": {
+    "runner": "node",
+    "tests": 54,
+    "static": 54
+  },
+  "scripts/masterpiece/test_blueprint_reconciliation.py": {
+    "runner": "python-unittest",
+    "tests": 24,
+    "static": 24
+  },
+  "scripts/masterpiece/test_blueprint_review.py": {
+    "runner": "python-unittest",
+    "tests": 19,
+    "static": 19
+  },
+  "scripts/masterpiece/test_build_blueprint_task_catalog.py": {
+    "runner": "python-unittest",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/masterpiece/test_coverage_contract.py": {
+    "runner": "python-unittest",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/masterpiece/test_declared_paths_exist.py": {
+    "runner": "python-unittest",
+    "tests": 17,
+    "static": 17
+  },
+  "scripts/masterpiece/test_detector_contract.py": {
+    "runner": "python-unittest",
+    "tests": 141,
+    "static": 141,
+    "env_failed": true
+  },
+  "scripts/masterpiece/test_fix_waves.py": {
+    "runner": "python-unittest",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/masterpiece/test_ledger_integrity.py scripts/masterpiece/test_convergence_decision.py scripts/masterpiece/test_anchor_invalidation.py": {
+    "runner": "python-unittest",
+    "tests": 71,
+    "static": 71
+  },
+  "scripts/masterpiece/test_loop_learning.py": {
+    "runner": "python-unittest",
+    "tests": 27,
+    "static": 27
+  },
+  "scripts/masterpiece/test_reachability.py": {
+    "runner": "python-unittest",
+    "tests": 10,
+    "static": 10
+  },
+  "scripts/masterpiece/test_third_party_source_text.py": {
+    "runner": "python-unittest",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 1
+  },
+  "scripts/migration-class.postgres.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9,
+    "unverified": "needs Docker PostgreSQL; not measurable in the cloud worker; current gate floor recorded"
+  },
+  "scripts/migration-replay-known-lists.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/migration-replay-postgres.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs": {
+    "runner": "node",
+    "tests": 22,
+    "static": 22
+  },
+  "scripts/operation-catalogue.test.mjs": {
+    "runner": "node",
+    "tests": 23,
+    "static": 23
+  },
+  "scripts/operational-supabase-errors.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/owner-pending-migrations-runbook.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/p100-pg-auth-effects-runner.test.mjs": {
+    "runner": "node",
+    "tests": 14,
+    "static": 2
+  },
+  "scripts/pglite-whole-chain-replay.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/portal-env-projection-canary.test.mjs": {
+    "runner": "node",
+    "tests": 14,
+    "static": 7
+  },
+  "scripts/portal-env-projection-patrol-b76.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 2
+  },
+  "scripts/portal-production-build.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  },
+  "scripts/portal-shard-runner.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4
+  },
+  "scripts/portal-stripe-typecheck.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/portal-typecheck-baseline.test.mjs": {
+    "runner": "node",
+    "tests": 28,
+    "static": 28
+  },
+  "scripts/portal-typecheck-diagnostics.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/portal-vercel-routing.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/pre-principal-response-proof.test.mjs": {
+    "runner": "node",
+    "tests": 15,
+    "static": 16
+  },
+  "scripts/precommit-secret-scan.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 2
+  },
+  "scripts/preflight-g3-4-postgres.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/prisma-schema-drift-attrs.test.mjs": {
+    "runner": "node",
+    "tests": 62,
+    "static": 62
+  },
+  "scripts/prisma-schema-drift.test.mjs": {
+    "runner": "node",
+    "tests": 41,
+    "static": 41
+  },
+  "scripts/privileged-runner-rule.test.mjs": {
+    "runner": "node",
+    "tests": 46,
+    "static": 46
+  },
+  "scripts/probe-provider-auth.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/provisioning-custody-wiring.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/quick-verify.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3
+  },
+  "scripts/r122-verification-wiring.test.mjs": {
+    "runner": "node",
+    "tests": 58,
+    "static": 58
+  },
+  "scripts/ratchet-bootstrap-proposals.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/release-artifact-build.test.mjs": {
+    "runner": "node",
+    "tests": 6,
+    "static": 6
+  },
+  "scripts/release-artifact-http-census.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/release-artifact-http-revocation.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/release-evidence/record-ux-evidence.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/required-leaf-scope.postgres.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 1,
+    "unverified": "needs Docker PostgreSQL; not measurable in the cloud worker; current gate floor recorded"
+  },
+  "scripts/runtime-toolchain.test.mjs": {
+    "runner": "node",
+    "tests": 19,
+    "static": 14
+  },
+  "scripts/scan-edge-unchecked-writes.test.mjs": {
+    "runner": "node",
+    "tests": 26,
+    "static": 26
+  },
+  "scripts/script-tests-registered.test.mjs": {
+    "runner": "node",
+    "tests": 12,
+    "static": 15
+  },
+  "scripts/sec-ops-hardening.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/security-inventories.test.mjs": {
+    "runner": "node",
+    "tests": 21,
+    "static": 21
+  },
+  "scripts/selfhost-portal-policy-inputs.test.mjs": {
+    "runner": "node",
+    "tests": 27,
+    "static": 7
+  },
+  "scripts/selfhost-proxy-case.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 4
+  },
+  "scripts/selfhost-proxy-surface.test.mjs": {
+    "runner": "node",
+    "tests": 4,
+    "static": 4,
+    "env_failed": true
+  },
+  "scripts/session-custody-channel-policy.test.mjs": {
+    "runner": "node",
+    "tests": 9,
+    "static": 9
+  },
+  "scripts/session-custody-store-scan.test.mjs": {
+    "runner": "node",
+    "tests": 111,
+    "static": 22
+  },
+  "scripts/shared-ts-projection.test.mjs": {
+    "runner": "node",
+    "tests": 7,
+    "static": 7
+  },
+  "scripts/shrink-only-ratchet.test.mjs": {
+    "runner": "node",
+    "tests": 16,
+    "static": 16
+  },
+  "scripts/sign-adr007-amendment-4.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 6,
+    "env_failed": true
+  },
+  "scripts/sign-owner-receipt.test.mjs": {
+    "runner": "node",
+    "tests": 31,
+    "static": 15,
+    "env_failed": true
+  },
+  "scripts/stdin-read-encoding.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/supabase-target-guard.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 11
+  },
+  "scripts/system-email-budgets.pglite.test.mjs": {
+    "runner": "node",
+    "tests": 5,
+    "static": 5
+  },
+  "scripts/unzipper-reachability.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/vendor-backend-jest-inputs.test.mjs": {
+    "runner": "node",
+    "tests": 2,
+    "static": 2
+  },
+  "scripts/verify-portal-security-report.test.mjs": {
+    "runner": "node",
+    "tests": 21,
+    "static": 21
+  },
+  "scripts/verify-session-custody-claims.test.mjs": {
+    "runner": "node",
+    "tests": 11,
+    "static": 11
+  },
+  "scripts/verify-vercel-deployment.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 13
+  },
+  "scripts/w2-01a-r10-postgres-mutations.test.mjs": {
+    "runner": "node",
+    "tests": 1,
+    "static": 1
+  },
+  "scripts/workflow-concurrency-policy.test.mjs": {
+    "runner": "node",
+    "tests": 13,
+    "static": 2
+  },
+  "scripts/workflow-exit-capture.test.mjs": {
+    "runner": "node",
+    "tests": 33,
+    "static": 2
+  },
+  "scripts/workflow-guards-dependency-scope.test.mjs": {
+    "runner": "node",
+    "tests": 3,
+    "static": 3,
+    "env_failed": true
+  },
+  "scripts/workflow-node-pin.test.mjs": {
+    "runner": "node",
+    "tests": 17,
+    "static": 18
+  },
+  "supabase/migrations/tests/bff_session_stale_handle.test.mjs": {
+    "runner": "node",
+    "tests": 8,
+    "static": 8
+  }
+}

@@ -19344,3 +19344,55 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-VERIFY-205 — Every declared test floor MUST equal its file's measured count in every gate
+
+**Applies to:** every test-count floor: `node_test_floor`, `python_test_floor`,
+`python_script_floor` and `python_pass_floor` in `scripts/ci-local-gates.sh`, `run_proof`
+and inline `node --test` count floors in `.github/workflows/*.yml`, and the `PROOFS`
+floors of `scripts/run-governance-bootstrap-proof.mjs`.
+
+**Normative:** A floor MUST equal the number of tests its file reports when run once
+with the runner of the gate that floors it, and every gate that floors one file MUST
+declare the same number. The measured counts are committed in
+`scripts/test-counts.generated.json`, rewritten only by
+`node scripts/check-test-floor-consistency.mjs --measure`. Each entry carries a static
+fingerprint, the number of test declarations the file spells out when measured; a file
+whose fingerprint has moved MUST be re-measured before any gate passes. A floor in a
+digest-pinned required job that cannot change outside governance maintenance is listed
+in the checker's `GOVERNANCE_PENDING` with its exact current and measured values; that
+list may only shrink, and an entry that no longer matches its declaration fails.
+
+**Falsified by:** a floor below or above its file's measured count; two gates flooring
+one file differently; a test declaration added or deleted without re-measuring; a
+manifest entry no gate floors; or a new `GOVERNANCE_PENDING` entry.
+
+**Why:** Floors drifted silently: `scripts/session-custody-store-scan.test.mjs` was
+floored at 10 with 111 tests, seven files were floored differently by different gates,
+and `scripts/script-tests-registered.test.mjs` claimed to enforce real counts while
+checking only that a floor was at least 1. A floor below the real count lets tests be
+deleted with every gate green.
+
+**Enforced by:** gate [100] in `scripts/ci-local-gates.sh`, which runs
+`scripts/check-test-floor-consistency.test.mjs` and `scripts/check-test-floor-consistency.mjs`.
+
+### INV-VERIFY-206 — Every Python test file MUST be executed by a gate with a count floor
+
+**Applies to:** every tracked `test_*.py` and `*_test.py` file.
+
+**Normative:** Every tracked Python test file MUST be executed under a count floor by
+`python_test_floor`, `python_script_floor` or `python_pass_floor` in
+`scripts/ci-local-gates.sh`, or by a `run_proof` line. The only exemptions are the
+checker's `PYTHON_TEST_EXEMPT` entries, each naming why no gate may run the file; that
+list may only shrink, and an entry that is floored or missing fails.
+
+**Falsified by:** a Python test file no gate floors and no exemption names; a new
+exemption; or a floored Python suite that fails or reports fewer tests than its floor.
+
+**Why:** Seven Python suites (`apps/flutter/tool/test_adr012_network_driver.py`,
+`deploy/selfhost/intrusion/test_offline.py`, `features/test_check_specs.py`, the k14
+atomic-register rules and three masterpiece proofs) ran in no floored gate; one of them
+failed on any host that cannot resolve `*.localhost` and nobody saw it.
+
+**Enforced by:** gate [101] in `scripts/ci-local-gates.sh` and the Python-orphan
+fixtures in `scripts/check-test-floor-consistency.test.mjs`.

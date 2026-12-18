@@ -230,6 +230,14 @@ class DriverTests(unittest.TestCase):
             driver.check_proxy_origins([], origins)
 
     def test_d7_requires_platform_outcome_both_origins_and_retained_session(self):
+        # *.localhost resolution is host-dependent (glibc without nss-myhostname
+        # cannot resolve it); local_origin's resolver guard is proved separately
+        # above, so pin resolution to loopback here and test only the D7 audit.
+        loopback = patch.object(
+            driver.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("127.0.0.1", 19443))]
+        )
+        loopback.start()
+        self.addCleanup(loopback.stop)
         origins = ["https://auth.localhost:19443", "https://api.localhost:19443"]
         flows = [
             {"url": origin + "/probe", "credential_present": True, "status": 200}

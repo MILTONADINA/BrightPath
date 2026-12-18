@@ -1,7 +1,21 @@
 // INV-AUTHZ-170 / OWNER-INVITE-002: one in-memory owner-custody handoff.
 // The response is the ONLY link source; no file, mailbox, database or logger.
+import { createHash } from 'node:crypto';
+
 const COMPLETED = 'Your password is set. Sign in with your new password.';
 const refused = () => new Error('First-school onboarding did not complete; preserve the intent and reconcile through the authorized invitation journey.');
+
+// INV-SEC-268: mirror consumeInvitationElevation's ordered JSON, not a
+// canonical/sorted digest. The exact body below is also the invitation body.
+export function invitationElevationBinding(tenantId, body) {
+  const operation = 'identity.platform_administrator.invitation_issue';
+  const digest = value => `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
+  return {
+    idempotency_key: digest([operation, body.intent_id]),
+    evidence_digest: digest({ operation, tenant_id: tenantId, intent_id: body.intent_id,
+      leaf_school_id: body.leaf_school_id, contact_email: body.contact_email }),
+  };
+}
 
 export function invitationSetupToken(response, portalOrigin) {
   const body = response?.json?.data ?? response?.json;
@@ -22,16 +36,20 @@ export function invitationSetupToken(response, portalOrigin) {
 /**
  * Acceptance-smoke driver shared by the synthetic seed and owner rehearsal.
  * request is the same-origin BFF transport; operator is its authenticated,
- * AAL2/recently elevated client. It never logs a request, response or link.
+ * AAL2 client. elevate obtains a fresh, single-use operation-bound proof for
+ * EVERY invitation (including retries). No request, response or link is logged.
  * signIn must establish a FRESH invitee session; setup does not issue one.
  */
 export async function firstSchoolOnboarding({
-  operator, request, signIn, portalOrigin, tenantId, schoolId, email, password,
+  operator, elevate, request, signIn, portalOrigin, tenantId, schoolId, email, password,
   issueIntentId, setupIntentId, sameOrigin = {},
 }) {
+  const body = { intent_id: issueIntentId, leaf_school_id: schoolId, contact_email: email };
+  await elevate('PLATFORM_ROLE_GRANT', 'identity.platform_administrator.invitation_issue',
+    invitationElevationBinding(tenantId, body));
   const invitation = await operator.request('POST', `/api/v1/platform/tenants/${tenantId}/administrator-invitations`, {
     headers: operator.write(),
-    body: { intent_id: issueIntentId, leaf_school_id: schoolId, contact_email: email },
+    body,
   });
   const token = invitationSetupToken(invitation, portalOrigin);
   const setup = await request('POST', '/api/v1/auth/web-session/setup/complete', {
@@ -45,6 +63,6 @@ export async function firstSchoolOnboarding({
   if (status.status !== 200 || !session.cookie || !session.csrf ||
       statusBody?.csrfToken !== session.csrf || typeof statusBody?.principal?.userId !== 'string' ||
       statusBody.principal.tenantId !== tenantId) throw refused();
-  const body = invitation.json?.data ?? invitation.json;
-  return { session, invitationId: body.id };
+  const result = invitation.json?.data ?? invitation.json;
+  return { session, invitationId: result.id };
 }

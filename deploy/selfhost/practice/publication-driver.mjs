@@ -129,16 +129,7 @@ export function publicationDriver({ operator, elevate, bind, document, actor, in
       return result;
     },
     async onboarding(options) {
-      const operation = 'identity.platform_administrator.invitation_issue';
-      const input = {
-        operation, tenant_id: options.tenantId, intent_id: options.issueIntentId,
-        leaf_school_id: options.schoolId, contact_email: options.email,
-      };
-      await elevate('PLATFORM_ROLE_GRANT', operation, {
-        idempotency_key: `sha256:${createHash('sha256').update(JSON.stringify([operation, input.intent_id])).digest('hex')}`,
-        evidence_digest: `sha256:${createHash('sha256').update(JSON.stringify(input)).digest('hex')}`,
-      });
-      return firstSchoolOnboarding({ ...options, operator });
+      return firstSchoolOnboarding({ ...options, operator, elevate });
     },
   };
 }

@@ -12290,7 +12290,10 @@ running as root, the root production compose publishing the app on every
 interface with floating `latest` image tags, and the local CI runner running as
 root with the VM's docker.sock mounted and no note beside the Dockerfile. A
 root process turns any remote-code bug into full control of the container's
-filesystem, and an all-interfaces port bypasses the reverse proxy.
+filesystem, and an all-interfaces port bypasses the reverse proxy. Since the
+runner became non-root without sudo, its mounted VM socket still remains
+root-equivalent, so the dedicated no-host-share VM and trusted, non-secret jobs
+remain the boundary documented in `docs/ops/LOCAL_ACTIONS_RUNNER.md`.
 
 **Enforced by:** gate `[81]` — Trivy DS-0002 on the tracked Dockerfiles and the
 BP-IAC C001/C002 rules on the compose files, via
@@ -12302,9 +12305,7 @@ service on all interfaces). `scripts/local-actions-runner.test.mjs` also pins
 the local CI runner's final non-root `USER`, removal of sudo membership,
 explicitly root workdir helpers, runner-owned `0750` job directories and
 per-iteration socket-GID admission with no fallback to root. The runner no
-longer carries a DS-0002 exception; its mounted VM socket remains
-root-equivalent, so the dedicated no-host-share VM and trusted, non-secret
-jobs remain the boundary documented in `docs/ops/LOCAL_ACTIONS_RUNNER.md`.
+longer carries a DS-0002 exception.
 The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py

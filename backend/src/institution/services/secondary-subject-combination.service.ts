@@ -186,7 +186,7 @@ export class SecondarySubjectCombinationService {
     await assertReachable(this.prisma, tenantId, userId, registration.student_id, STAFF, rolesOverride); // prettier-ignore
 
     return this.prisma.student_subject_combinations.update({
-      where: { id: data.registration_id },
+      where: { id: registration.id, tenant_id: tenantId },
       data: {
         status: 'withdrawn',
         change_reason: data.reason ?? 'Withdrawn by user',

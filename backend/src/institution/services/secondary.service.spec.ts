@@ -1040,7 +1040,7 @@ describe('SecondaryService', () => {
       expect(
         mockPrisma.student_subject_combinations.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'reg-1' },
+        where: { id: 'reg-1', tenant_id: tenantId },
         data: expect.objectContaining({
           status: 'withdrawn',
           change_reason: 'Changed mind',
@@ -1077,7 +1077,7 @@ describe('SecondaryService', () => {
       expect(
         mockPrisma.student_subject_combinations.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'reg-2' },
+        where: { id: 'reg-2', tenant_id: tenantId },
         data: expect.objectContaining({ change_reason: 'Withdrawn by user' }),
       });
     });

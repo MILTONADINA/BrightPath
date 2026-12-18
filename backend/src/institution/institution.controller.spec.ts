@@ -3811,18 +3811,27 @@ describe('InstitutionController', () => {
     );
   });
 
-  const serviceMockBags = (): Record<string, Record<string, jest.Mock>> => ({
+  const serviceMockBags = (): Record<string, object> => ({
     mockPrePrimaryService,
     mockPrimaryService,
     mockJssService,
     mockSecondaryService,
   });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
   const allServiceMocks = (): [string, jest.Mock][] =>
-    Object.entries(serviceMockBags()).flatMap(([bag, mocks]) =>
-      Object.entries(mocks).map(([name, m]): [string, jest.Mock] => [
-        bag + '.' + name,
-        m,
-      ]),
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
     );
   const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
     allServiceMocks()
@@ -3836,7 +3845,6 @@ describe('InstitutionController', () => {
     allServiceMocks().forEach(([, m]) => m.mockClear());
     await expect(Promise.resolve().then(call)).rejects.toThrow(error);
     expect(calledServiceMocks()).toEqual([]);
-    allServiceMocks().forEach(([, m]) => m.mockReset());
   }
   /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
   async function expectDelegatesExactly(
@@ -3852,7 +3860,6 @@ describe('InstitutionController', () => {
     const result = await Promise.resolve().then(call);
     expect(calledServiceMocks()).toEqual(expected);
     if (passthrough) expect(result).toBe(sentinel);
-    mocks.forEach((m) => m.mockReset());
   }
 });
 

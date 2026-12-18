@@ -1,3 +1,5 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingController } from './billing.controller';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
@@ -359,58 +361,93 @@ describe('BillingController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getCurrentUsage — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('getCurrentUsage — falsy tenant/sub without an organization scope is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() =>
         controller.getCurrentUsage(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           undefined as any,
         ),
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'Tenant-wide billing authority is required for usage counters',
+    });
   });
 
-  it('incrementUsage — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('incrementUsage — falsy tenant/sub without an organization scope is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() =>
         controller.incrementUsage(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'Tenant-wide billing authority is required for usage counters',
+    });
   });
 
-  it('getUsageSummary — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('getUsageSummary — falsy tenant/sub without an organization scope is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() =>
         controller.getUsageSummary({
           user: { sub: '', tenant_id: '', id: '', tenantId: '' },
         } as any),
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'Tenant-wide billing authority is required for usage counters',
+    });
   });
 
-  it('checkRateLimit — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('checkRateLimit — falsy tenant/sub without an organization scope is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() =>
         controller.checkRateLimit(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'Tenant-wide billing authority is required for usage counters',
+    });
   });
 
-  it('getUsageStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+  it('getUsageStats — falsy tenant/sub without an organization scope is refused before any query', async () => {
+    const error = await Promise.resolve()
+      .then(() =>
         controller.getUsageStats(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           undefined as any,
         ),
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
       );
-    } catch (_) {}
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'Tenant-wide billing authority is required for usage counters',
+    });
   });
 
   // ===== BRANCH: non-Error thrown in catch blocks =====
@@ -424,12 +461,25 @@ describe('BillingController', () => {
 
     it('incrementUsage with prisma that throws string', async () => {
       prismaRef.$executeRaw = jest.fn().mockRejectedValue('raw string error');
-      try {
-        await controller.incrementUsage(mockReq(), {
-          featureKey: 'k',
-          amount: 1,
-        } as any);
-      } catch (_) {}
+      const error = await Promise.resolve()
+        .then(() =>
+          controller.incrementUsage(mockReq(), {
+            featureKey: 'k',
+            amount: 1,
+          } as any),
+        )
+        .then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+      expect(error).toBeInstanceOf(ServiceUnavailableException);
+      expect(error).toMatchObject({
+        message: 'Usage tracking is temporarily unavailable',
+      });
+      expect(prismaRef.tenants.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+      ]);
     });
 
     it('getUsageSummary with prisma that throws string', async () => {
@@ -443,16 +493,38 @@ describe('BillingController', () => {
 
     it('checkRateLimit with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      try {
-        await controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any);
-      } catch (_) {}
+      const error = await Promise.resolve()
+        .then(() =>
+          controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any),
+        )
+        .then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+      expect(error).toBeInstanceOf(ServiceUnavailableException);
+      expect(error).toMatchObject({ message: 'Usage quota is unavailable' });
+      expect(prismaRef.tenants.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+      ]);
     });
 
     it('getUsageStats with prisma that throws string', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
-      try {
-        await controller.getUsageStats(mockReq());
-      } catch (_) {}
+      const error = await Promise.resolve()
+        .then(() => controller.getUsageStats(mockReq()))
+        .then(
+          () => undefined,
+          (e: unknown) => e,
+        );
+      expect(error).toBeInstanceOf(ServiceUnavailableException);
+      expect(error).toMatchObject({
+        message: 'Usage statistics are unavailable',
+      });
+      expect(prismaRef.tenants.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+        [{ where: { id: 'tenant-1' }, select: { timezone: true } }],
+      ]);
     });
   });
 

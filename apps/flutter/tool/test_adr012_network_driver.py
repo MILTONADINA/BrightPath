@@ -215,6 +215,80 @@ class DriverTests(unittest.TestCase):
             driver.d5_revoke(origin, synthetic_session())
             self.assertEqual(len(state["requests"]), 2)
 
+    def test_staging_origin_hostile_table_is_refused_or_normalized(self):
+        # The verifier's 27 cases (verdict 2026-12-18). DNS is faked to answer
+        # loopback for every name, so each refusal comes from a non-DNS guard.
+        refused = [
+            "http://localhost.evil.example:8080",
+            "http://127.0.0.1@evil.example",
+            "http://user:pw@localhost:8080",
+            "http://localhost.:8080",
+            "http://evil.localhost.:8080",
+            "http://LocalHost.Evil.Example",
+            "http://evil.example#@localhost",
+            "http://evil.example\\@localhost",
+            "http://evil.example\\.localhost:8080",
+            "http://localhost:8080/api",
+            "http://0x7f000001",
+            "http://127.1",
+            "ftp://localhost",
+            "//localhost:8080",
+            "http://localhost:99999",
+            "http://localhost%2e.evil.example",
+            "javascript://localhost",
+            "http://evil.example/.localhost",
+            # Shapes the URL parser would silently repair (S2): never returned.
+            "http://local\nhost:8080",
+            "http://localhost:8080?",
+            "http://localhost:8080#",
+            "http://localhost:8080 ",
+            " http://localhost:8080",
+            "http://local\thost:8080",
+            "http://localhost:8080\x00",
+        ]
+        normalized = {
+            "http://[::1]:8443": "http://[::1]:8443",
+            "HTTPS://LOCALHOST:8443": "https://localhost:8443",
+            "http://[::ffff:127.0.0.1]": "http://[::ffff:127.0.0.1]",
+            "http://127.0.0.2": "http://127.0.0.2",
+            "https://bp-" "staging.localhost:18443": "https://bp-" "staging.localhost:18443",
+            "http://127.0.0.1:1234/": "http://127.0.0.1:1234",
+        }
+        with patch.object(driver.socket, "getaddrinfo", side_effect=loopback_dns):
+            with self.assertRaises(driver.StagingOriginMissing):
+                driver.staging_origin({})
+            with self.assertRaises(driver.StagingOriginMissing):
+                driver.staging_origin({"BP_STAGING_ORIGIN": ""})
+            for bad in refused:
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    driver.staging_origin({"BP_STAGING_ORIGIN": bad})
+            for good, expected in normalized.items():
+                with self.subTest(good=good):
+                    self.assertEqual(
+                        driver.staging_origin({"BP_STAGING_ORIGIN": good}), expected
+                    )
+
+    def test_local_name_check_alone_refuses_a_loopback_resolving_foreign_name(self):
+        # Kills `== "localhost"` -> `startswith("localhost")` (V2a): DNS says
+        # loopback, so only the name check can refuse.
+        with patch.object(driver.socket, "getaddrinfo", side_effect=loopback_dns):
+            for bad in ("http://localhost.evil.example", "http://localhostevil.example"):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    driver.local_origin(bad)
+            self.assertEqual(driver.local_origin("http://x.localhost"), "http://x.localhost")
+
+    def test_local_name_must_resolve_exclusively_to_loopback(self):
+        # Kills dropping the loopback-resolution refusal (V2d).
+        public = [(2, 1, 6, "", ("203.0.113.7", 80))]
+        mixed = [(2, 1, 6, "", ("127.0.0.1", 80))] + public
+        for answer in (public, mixed, []):
+            with (
+                self.subTest(answer=answer),
+                patch.object(driver.socket, "getaddrinfo", return_value=answer),
+                self.assertRaises(ValueError),
+            ):
+                driver.local_origin("http://x.localhost:8080")
+
     def test_d5_revoke_then_exactly_one_failed_refresh_without_token_output(self):
         with (
             auth_fixture() as (origin, state),
@@ -399,6 +473,10 @@ def auth_fixture(revoke=204, refresh=400, body=None):
         thread.join()
 
 
+def loopback_dns(host, port, *args, **kwargs):
+    return [(2, 1, 6, "", ("127.0.0.1", port or 80))]
+
+
 def synthetic_session():
     return {
         "access_token": "fixture-access",
@@ -428,6 +506,15 @@ if __name__ == "__main__":
             "retained-session": ("if session_retained is not True:", "if False:"),
             "both-origins": ("if not expected.issubset(observed):", "if False:"),
             "staging-origin": ("if not value:", "if False:"),
+            "local-name": ('host == "localhost" or', 'host.startswith("localhost") or'),
+            "loopback-resolution": (
+                '        raise ValueError("local origin did not resolve exclusively to loopback")',
+                "        pass",
+            ),
+            "plain-text": (
+                "    plain_origin_text(url)\n    parsed",
+                "    parsed",
+            ),
             "android-tls": (
                 'if flow.get("status") is not None or flow.get("tls_error") is not True:',
                 "if False:",

@@ -100,9 +100,27 @@ def origin(url):
     return parsed.scheme, parsed.hostname.lower(), port
 
 
+def plain_origin_text(url):
+    """Refuse text the URL parser would silently repair or drop.
+
+    urlsplit removes tab/CR/LF and ignores an empty `?`/`#`, so a validated
+    parse can differ from the raw string; nothing raw is ever returned.
+    """
+    if (
+        not isinstance(url, str)
+        or not url.isascii()
+        or any(ch.isspace() or not ch.isprintable() for ch in url)
+        or any(ch in url for ch in "?#\\")
+    ):
+        raise ValueError("origin has whitespace, control or reserved characters")
+
+
 def local_origin(url):
+    """The normalized loopback origin `scheme://host[:port]`, rebuilt from
+    the parsed parts (never the raw input)."""
+    plain_origin_text(url)
     parsed = urllib.parse.urlsplit(url)
-    _scheme, host, port = origin(url)
+    scheme, host, _port = origin(url)
     if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("expected an origin without path/query/fragment")
     local_name = host == "localhost" or host.endswith(".localhost")
@@ -112,12 +130,15 @@ def local_origin(url):
         local_ip = False
     if not local_name and not local_ip:
         raise ValueError("only loopback/local .localhost origins are admitted")
-    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = socket.getaddrinfo(host, _port, type=socket.SOCK_STREAM)
     if not addresses or not all(
         ipaddress.ip_address(a[4][0]).is_loopback for a in addresses
     ):
         raise ValueError("local origin did not resolve exclusively to loopback")
-    return url.rstrip("/")
+    netloc = f"[{host}]" if ":" in host else host
+    if parsed.port is not None:
+        netloc += f":{parsed.port}"
+    return f"{scheme}://{netloc}"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -235,9 +256,9 @@ def d7_audit(platform, flows, origins, session_retained):
 
 
 def staging_origin(environ=None):
-    """The required local staging origin, without a trailing slash."""
+    """The required local staging origin, normalized by local_origin. No
+    trimming: a value with whitespace or a control character is refused."""
     value = (os.environ if environ is None else environ).get(STAGING_ORIGIN_ENV, "")
-    value = value.strip().rstrip("/")
     if not value:
         raise StagingOriginMissing()
     return local_origin(value)

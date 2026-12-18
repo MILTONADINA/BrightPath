@@ -189,7 +189,7 @@ export async function updateGuardianStudentLink(
       });
     }
     return tx.student_guardians.update({
-      where: { id: linkId },
+      where: { id: current.id, tenant_id: tenantId },
       data: { ...updateData, updated_at: new Date() },
     });
   });

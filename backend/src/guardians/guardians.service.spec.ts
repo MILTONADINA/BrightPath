@@ -729,7 +729,9 @@ describe('GuardiansService', () => {
         TENANT_WIDE,
       );
       expect(mockPrismaService.student_guardians.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'link-1' } }),
+        expect.objectContaining({
+          where: { id: 'link-1', tenant_id: 'tenant-1' },
+        }),
       );
     });
 

@@ -143,7 +143,7 @@ describe('updateGuardianStudentLink', () => {
       data: { is_primary_contact: false },
     });
     expect(inner.student_guardians.update).toHaveBeenCalledWith({
-      where: { id: 'link-1' },
+      where: { id: 'link-1', tenant_id: TENANT },
       data: expect.objectContaining({
         is_primary_contact: true,
         relationship: 'father',

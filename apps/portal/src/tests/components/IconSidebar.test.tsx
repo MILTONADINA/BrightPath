@@ -37,4 +37,17 @@ describe('IconSidebar', () => {
     fireEvent.click(screen.getByLabelText('Logout'));
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
   });
+
+  it('renders both Materials links without a duplicate React key when teacher and student routes are allowed', () => {
+    mocks.allowed = new Set(['/teacher/materials', '/student/materials']);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderAt('/dashboard');
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/teacher/materials', '/student/materials']);
+      const keyWarnings = consoleError.mock.calls.filter((args) => String(args[0]).includes('same key'));
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });

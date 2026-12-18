@@ -164,7 +164,6 @@
     "TENANCY-001|backend/src/university/university-department-delete.helper.ts|academic_programs.count|where:department_id",
     "TENANCY-001|backend/src/university/university-department-delete.helper.ts|university_courses.count|where:department_id",
     "TENANCY-001|backend/src/university/university-faculty-delete.helper.ts|academic_departments.findFirst|where:faculty_id",
-    "TENANCY-001|backend/src/university/university-research-reminders.service.ts|research_reminders.update|where:id",
     "TENANCY-001|backend/src/users/users-locale-preferences.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/users/users-notification-preferences.service.ts|notification_preferences.findUnique|where:user_id",
     "TENANCY-001|backend/src/users/users-notification-preferences.service.ts|notification_preferences.upsert|where:user_id",

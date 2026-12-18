@@ -27,4 +27,11 @@ describe('TextField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Phone is required');
     expect(screen.queryByText('Include the country code')).not.toBeInTheDocument();
   });
+
+  it('exposes required to assistive technology, not only as a visual asterisk', () => {
+    const { rerender } = render(<TextField id="email" label="Email" required />);
+    expect(screen.getByLabelText(/Email/)).toHaveAttribute('aria-required', 'true');
+    rerender(<TextField id="email" label="Email" />);
+    expect(screen.getByLabelText(/Email/)).not.toHaveAttribute('aria-required', 'true');
+  });
 });

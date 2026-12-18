@@ -27,10 +27,6 @@ describe('OwnerOrganizationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('throws ForbiddenException when tenant context is missing', async () => {
     await expect(
       service.updateOrganization(orgId, '', { name: 'X' }),

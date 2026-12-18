@@ -111,10 +111,6 @@ describe('OwnerService', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('forwards a school provisioning lookup to the schools service', async () => {
     const schools = (
       service as unknown as {

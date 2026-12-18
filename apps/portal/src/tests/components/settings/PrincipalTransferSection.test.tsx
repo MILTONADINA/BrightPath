@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,7 +24,9 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, disabled, type }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; type?: 'submit' | 'button' }) => (
+    <button onClick={onClick} disabled={disabled} type={type ?? 'button'}>{children}</button>
+  ),
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -44,7 +46,25 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/confirmation-dialog', () => ({
-  ConfirmationDialog: ({ children, ...props }: any) => <div data-testid="confirmationdialog" {...props}>{children}</div>
+  ConfirmationDialog: ({ open, title, onConfirm }: { open: boolean; title: string; onConfirm: () => void }) =>
+    open ? (
+      <div data-testid="confirmationdialog">
+        {title}
+        <button onClick={onConfirm}>Confirm cancel</button>
+      </div>
+    ) : null,
+}));
+
+const pt = vi.hoisted(() => ({
+  current: { data: null as null | Record<string, unknown>, isLoading: false },
+  create: vi.fn(),
+  cancel: vi.fn(),
+}));
+vi.mock('@/hooks/usePrincipalTransfer', () => ({
+  useCurrentTransferRequest: () => pt.current,
+  useCreateTransferRequest: () => ({ mutate: pt.create, isPending: false }),
+  useCancelTransferRequest: () => ({ mutateAsync: pt.cancel, isPending: false }),
+  transferCreationAvailable: false,
 }));
 
 import { PrincipalTransferSection } from '@/components/settings/PrincipalTransferSection';
@@ -55,8 +75,43 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrincipalTransferSection', () => {
-  it('renders PrincipalTransferSection without crashing', () => {
-    const { container } = wrap(<PrincipalTransferSection />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    pt.current = { data: null, isLoading: false };
+    pt.create.mockReset();
+    pt.cancel.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('shows only a progress indicator while the current request loads', () => {
+    pt.current = { data: null, isLoading: true };
+    const { getByRole, queryByText } = wrap(<PrincipalTransferSection />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText('Principal Transfer')).toBeNull();
+  });
+
+  it('offers the request form with submission disabled because creation is not available here', () => {
+    const { getByText, getByRole } = wrap(<PrincipalTransferSection />);
+    expect(getByText('Principal Transfer')).toBeInTheDocument();
+    expect(getByText('New Principal Email *')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Submit Request' })).toBeDisabled();
+    expect(pt.create).not.toHaveBeenCalled();
+  });
+
+  it('shows a pending request and cancels it only after confirmation', async () => {
+    pt.current = {
+      isLoading: false,
+      data: { id: 'req-1', status: 'pending', created_at: '2026-03-01T10:00:00Z', reason: 'Retiring', to_principal: { email: 'new.head@school.ke' } },
+    };
+    const { getByText, getByRole, queryByText } = wrap(<PrincipalTransferSection />);
+    expect(getByText('Pending Approval')).toBeInTheDocument();
+    expect(getByText('new.head@school.ke')).toBeInTheDocument();
+    expect(getByText('Retiring')).toBeInTheDocument();
+    expect(queryByText('New Principal Email *')).toBeNull();
+
+    fireEvent.click(getByRole('button', { name: 'Cancel Request' }));
+    expect(getByText('Cancel Principal Transfer Request')).toBeInTheDocument();
+    expect(pt.cancel).not.toHaveBeenCalled();
+
+    fireEvent.click(getByRole('button', { name: 'Confirm cancel' }));
+    await waitFor(() => expect(pt.cancel).toHaveBeenCalledWith('req-1'));
   });
 });

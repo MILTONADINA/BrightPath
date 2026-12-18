@@ -26,10 +26,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentPerformanceChart', () => {
-  it('renders without crashing', () => {
-    fetchStudentPerformanceChartData.mockResolvedValue([]);
-    const { container } = wrap(<StudentPerformanceChart />);
-    expect(container).toBeTruthy();
+  it('fetches the unfiltered chart data and states when there is none', async () => {
+    fetchStudentPerformanceChartData.mockReset().mockResolvedValue([]);
+    wrap(<StudentPerformanceChart />);
+    expect(await screen.findByText('No performance data available')).toBeInTheDocument();
+    expect(fetchStudentPerformanceChartData).toHaveBeenCalledTimes(1);
+    expect(fetchStudentPerformanceChartData).toHaveBeenCalledWith();
+    expect(screen.queryByText('Student performance unavailable')).not.toBeInTheDocument();
   });
 
   it('shows a failure instead of an empty performance chart', async () => {

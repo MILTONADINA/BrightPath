@@ -112,18 +112,32 @@ describe('SubjectCombinationDialog', () => {
     };
   });
 
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
-      <SubjectCombinationDialog open={false} onOpenChange={vi.fn()} streamTypes={streamTypes} />
+  it('offers every concrete stream (not the "All Streams" filter) and the catalog subjects', () => {
+    const { getAllByTestId, getByText, getByLabelText, queryByText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Create Subject Combination')).toBeInTheDocument();
+    expect(getAllByTestId('selectitem').map((item) => item.textContent)).toEqual(['Sciences', 'Arts']);
+    expect(queryByText('All Streams')).toBeNull();
+    expect(getByLabelText('Physics')).not.toBeChecked();
+    expect(getByLabelText('Chemistry')).toBeInTheDocument();
+    expect(getByLabelText('Biology')).toBeInTheDocument();
   });
 
-  it('renders with empty streamTypes', () => {
-    const { container } = wrap(
+  it('offers no stream options when no stream types are configured', () => {
+    const { queryAllByTestId, getByText } = wrap(
       <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={[]} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Stream Type')).toBeInTheDocument();
+    expect(queryAllByTestId('selectitem')).toHaveLength(0);
+  });
+
+  it('tells the user to add subjects when the catalog is empty', () => {
+    subjectRead.current = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    const { getByText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
+    );
+    expect(getByText('No subjects available — add subjects to the catalog first.')).toBeInTheDocument();
   });
 
   it('inputs are controlled — typing updates the field value', () => {

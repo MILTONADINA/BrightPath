@@ -26,9 +26,16 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MobileFormGrid', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MobileFormGrid><div>field</div></MobileFormGrid>);
-    expect(container).toBeTruthy();
+  it('lays its children out in a CSS grid with a single column when cols=1', () => {
+    wrap(
+      <MobileFormGrid cols={1} data-testid="grid">
+        <div>Single column</div>
+      </MobileFormGrid>
+    );
+    const grid = screen.getByTestId('grid');
+    expect(grid).toHaveTextContent('Single column');
+    expect(getComputedStyle(grid).display).toBe('grid');
+    expect(getComputedStyle(grid).gridTemplateColumns).toBe('1fr');
   });
 
   it('renders children', () => {
@@ -42,55 +49,33 @@ describe('MobileFormGrid', () => {
     expect(screen.getByTestId('field-2')).toBeTruthy();
   });
 
-  it('renders with default cols=2', () => {
-    const { container } = wrap(
-      <MobileFormGrid>
+  it.each([
+    [undefined, '1fr 1fr'],
+    [3 as const, '1fr 1fr 1fr'],
+    [4 as const, '1fr 1fr 1fr 1fr'],
+  ])('cols=%s stacks to one column on phones and widens to %s on large screens', (cols, wide) => {
+    wrap(
+      <MobileFormGrid cols={cols} data-testid="grid">
         <div>A</div>
-        <div>B</div>
       </MobileFormGrid>
     );
-    expect(container).toBeTruthy();
+    const css = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .map((rule) => rule.cssText)
+      .join('\n');
+    const grid = screen.getByTestId('grid');
+    expect(getComputedStyle(grid).display).toBe('grid');
+    expect(css).toContain('grid-template-columns: 1fr;');
+    expect(css).toContain(`grid-template-columns: ${wide};`);
   });
 
-  it('renders with cols=1', () => {
-    const { container } = wrap(
-      <MobileFormGrid cols={1}>
-        <div>Single column</div>
-      </MobileFormGrid>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with cols=3', () => {
-    const { container } = wrap(
-      <MobileFormGrid cols={3}>
-        <div>A</div>
-        <div>B</div>
-        <div>C</div>
-      </MobileFormGrid>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with cols=4', () => {
-    const { container } = wrap(
-      <MobileFormGrid cols={4}>
-        <div>A</div>
-        <div>B</div>
-        <div>C</div>
-        <div>D</div>
-      </MobileFormGrid>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('accepts className prop', () => {
-    const { container } = wrap(
-      <MobileFormGrid className="my-grid">
+  it('applies the className prop to the grid element', () => {
+    wrap(
+      <MobileFormGrid className="my-grid" data-testid="grid">
         <div>content</div>
       </MobileFormGrid>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('grid')).toHaveClass('my-grid');
   });
 
   it('passes extra HTML attributes', () => {

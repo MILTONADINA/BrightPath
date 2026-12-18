@@ -78,18 +78,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateAssignmentSidebar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <CreateAssignmentSidebar
-        form={makeForm()}
-        isEditMode={false}
-        isSaving={false}
-        onCancel={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Create Assignment text when not in edit mode', () => {
     const { getByText } = wrap(
       <CreateAssignmentSidebar

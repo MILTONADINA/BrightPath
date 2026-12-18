@@ -69,13 +69,6 @@ const mockNapLogs = [
 ];
 
 describe('NapLogSection', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <NapLogSection napLogs={[]} napForm={mockNapForm} setNapForm={vi.fn()} onLogNap={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Today\'s Naps heading', () => {
     const { getByText } = wrap(
       <NapLogSection napLogs={[]} napForm={mockNapForm} setNapForm={vi.fn()} onLogNap={vi.fn()} />

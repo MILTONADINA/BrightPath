@@ -35,13 +35,14 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Dialog', () => {
-  it('renders without crashing (closed)', () => {
-    const { container } = wrap(
+  it('renders no dialog or content while closed', () => {
+    wrap(
       <Dialog open={false} onOpenChange={vi.fn()}>
         <DialogContent><DialogTitle>Hello</DialogTitle></DialogContent>
       </Dialog>
     );
-    expect(container).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Hello')).toBeNull();
   });
 
   it('shows content when open=true', () => {
@@ -89,13 +90,21 @@ describe('DialogContent', () => {
     expect(screen.getByTestId('inner')).toBeTruthy();
   });
 
-  it('accepts maxWidth prop', () => {
-    const { container } = wrap(
+  it('sizes the dialog paper by the maxWidth prop (default sm)', () => {
+    const { unmount } = wrap(
       <Dialog open={true}>
         <DialogContent maxWidth="md"><DialogTitle>MD Dialog</DialogTitle></DialogContent>
       </Dialog>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('dialog')).toHaveClass('MuiDialog-paperWidthMd');
+    unmount();
+
+    wrap(
+      <Dialog open={true}>
+        <DialogContent><DialogTitle>SM Dialog</DialogTitle></DialogContent>
+      </Dialog>
+    );
+    expect(screen.getByRole('dialog')).toHaveClass('MuiDialog-paperWidthSm');
   });
 });
 

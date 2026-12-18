@@ -62,9 +62,12 @@ describe('AppHeader', () => {
     vi.mocked(fetchUnreadCount).mockReset().mockResolvedValue(0);
   });
 
-  it('renders AppHeader without crashing', () => {
-    const { container } = wrap(<AppHeader />);
-    expect(container).toBeTruthy();
+  it('caps a large unread count at 9+ on the notifications button', async () => {
+    vi.mocked(fetchUnreadCount).mockResolvedValue(12);
+    wrap(<AppHeader />);
+    const trigger = screen.getByRole('button', { name: 'Open notifications' });
+    await waitFor(() => expect(trigger).toHaveTextContent('9+'));
+    expect(fetchUnreadCount).toHaveBeenCalledTimes(1);
   });
 
   it('renders an unavailable retry state instead of the same state as a real zero count', async () => {

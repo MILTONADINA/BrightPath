@@ -21,8 +21,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UpdateNotification', () => {
-  it('renders UpdateNotification without crashing', () => {
-    const { container } = wrap(<UpdateNotification />);
-    expect(container).toBeTruthy();
+  it('is a disabled no-op that renders nothing and offers no update prompt', () => {
+    const { container, queryByRole } = wrap(<UpdateNotification />);
+    expect(container).toBeEmptyDOMElement();
+    expect(queryByRole('button')).toBeNull();
+    expect(queryByRole('alert')).toBeNull();
   });
 });

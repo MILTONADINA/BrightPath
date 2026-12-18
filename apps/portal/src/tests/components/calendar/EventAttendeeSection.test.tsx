@@ -51,16 +51,6 @@ const mockClasses = [
 ];
 
 describe('EventAttendeeSection', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <EventAttendeeSection
-        attendeeSettings={defaultSettings}
-        onAttendeeSettingsChange={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Who Should Receive Reminders heading', () => {
     const { getByText } = wrap(
       <EventAttendeeSection

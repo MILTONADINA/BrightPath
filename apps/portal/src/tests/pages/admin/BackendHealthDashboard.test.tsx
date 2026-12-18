@@ -51,11 +51,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BackendHealthDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BackendHealthDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders page header', () => {
     wrap(<BackendHealthDashboard />);
     expect(screen.getByTestId('page-header')).toBeTruthy();

@@ -238,11 +238,6 @@ describe('ProcurementDashboard', () => {
     expect(queryByText('No suppliers registered')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ProcurementDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<ProcurementDashboard />);
     expect(getByText('Procurement Dashboard')).toBeTruthy();

@@ -60,9 +60,9 @@ describe('AuditLogViewer', () => {
     const [actionFilter, entityFilter] = screen.getAllByRole('combobox');
     fireEvent.mouseDown(actionFilter);
     fireEvent.click(await screen.findByRole('option', { name: 'Delete' }));
-    await waitFor(() => expect(hook.calls.at(-1)).toEqual({ action: 'delete', entity_type: undefined }));
+    await waitFor(() => expect(hook.calls[hook.calls.length - 1]).toEqual({ action: 'delete', entity_type: undefined }));
     fireEvent.mouseDown(entityFilter);
     fireEvent.click(await screen.findByRole('option', { name: 'Invoice' }));
-    await waitFor(() => expect(hook.calls.at(-1)).toEqual({ action: 'delete', entity_type: 'invoice' }));
+    await waitFor(() => expect(hook.calls[hook.calls.length - 1]).toEqual({ action: 'delete', entity_type: 'invoice' }));
   });
 });

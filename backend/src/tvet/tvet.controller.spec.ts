@@ -207,10 +207,6 @@ describe('TvetController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== COMPETENCY UNITS ==========
   describe('createCompetencyUnit', () => {
     it('should call service with tenant_id merged', () => {

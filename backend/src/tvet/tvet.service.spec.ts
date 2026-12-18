@@ -158,10 +158,6 @@ describe('TvetService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // FR-014 / FR-009 (feature-91): legacy in-place unit and assessment writes
   // are refused before any domain read or write, whatever the caller.
   const UNIT_REFUSED = {

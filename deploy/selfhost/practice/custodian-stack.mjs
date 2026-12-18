@@ -56,6 +56,14 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
     if (match) binding = match[1];
   });
   if (result !== 0 || !granted || !present(binding)) refuse();
+  // Runbook step 10: a repeat of the same protected CLI must refuse (generic
+  // HOSTED_BOOTSTRAP_REFUSED, exit 1) and write nothing. Its refusal is atomic,
+  // so the grant/binding/audit counts the lifecycle readback shows stay unchanged.
+  const repeated = [];
+  const again = await bootstrap(['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
+    '--database-url-env', 'DATABASE_URL', '--secret-env', 'BP_BOOTSTRAP_CONFIRMATION',
+    '--reason', 'fresh practice first operator repeat must refuse'], grantEnv, line => { repeated.push(line); });
+  if (again !== 1 || repeated.length !== 1 || repeated[0] !== 'HOSTED_BOOTSTRAP_REFUSED') refuse();
   const browser = { Origin: env.BFF_PORTAL_ORIGIN,
     'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
   const login = await t.http('http://127.0.0.1:3000/api/v1/auth/web-session/login', {
@@ -64,9 +72,10 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   if (!login.ok) refuse();
   const cookie = login.headers.getSetCookie().find(c => c.startsWith('__Host-bp_session='))?.split(';')[0];
   if (!present(cookie)) refuse();
-  // The web-session factor reference is the grant's bound binding id. No release
-  // image serves GET /auth/web-session/mfa/factors (it has no release-catalogue
-  // entry, so the build removes the route); the driver's first step-up checks
-  // this reference against the account's active bindings and fails closed.
+  // The web-session factor reference is the grant's bound binding id. The driver
+  // never reads GET /auth/web-session/mfa/factors (catalogued since batch 79 as
+  // auth.bff.web_session_mfa_factors, but not in the operator's PUBLICATION
+  // profile); its first step-up checks this reference against the account's
+  // active bindings and fails closed.
   return { EMAIL, PASSWORD, SUBJECT, FACTOR_REF: binding, TOTP_KEY };
 }

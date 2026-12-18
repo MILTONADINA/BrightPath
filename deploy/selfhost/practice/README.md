@@ -126,8 +126,11 @@ Use two terminals. Commands are in order, with no credential values:
    command can report 0 after a refusal.
 
    The runner must print
-   PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed
-   then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
+   PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed,
+   then PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED
+   (runbook step 10: the custodian calls the protected bootstrap a second time and
+   refuses the whole preparation unless that repeat answers exactly the generic
+   refusal), then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
    Leave it waiting; no inputs are persisted for a second invocation.
 
 2. Terminal B, a fresh production-mode boot from the compose file. The later job

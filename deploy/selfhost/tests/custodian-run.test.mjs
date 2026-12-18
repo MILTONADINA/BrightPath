@@ -8,7 +8,7 @@ import { createOperator } from '../practice/custodian-stack.mjs';
 import { runFirstSchoolSmoke } from '../practice/rehearsal.mjs';
 import { publicationDriver } from '../practice/publication-driver.mjs';
 
-function fixture({ refused = '', missing = '' } = {}) {
+function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
   const events = [], spawns = [], outputs = [], sensitive = [];
   const env = { DATABASE_URL: 'postgres://test:test@db/postgres', SUPABASE_SERVICE_ROLE_KEY: 'test-key-1',
     BFF_PORTAL_ORIGIN: 'https://practice.example' };
@@ -34,7 +34,18 @@ function fixture({ refused = '', missing = '' } = {}) {
     return { ok: path !== refused, headers: { getSetCookie: () => missing === 'cookie' ? [] : ['__Host-bp_session=test-cookie-1; Secure'] },
       json: async () => path === missing ? {} : json };
   };
+  let bootstrapped = false;
   const bootstrap = async (argv, grantEnv, out) => {
+    // Stateful, as the protected CLI is: once granted, a repeat answers the generic refusal on the
+    // wrapper's single out/err stream and writes nothing. `repeat` plants a non-refusing repeat.
+    if (bootstrapped) {
+      events.push('grant-repeat');
+      if (repeat === 'grants') { out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-2'); return 0; }
+      if (repeat === 'silent') return 1;
+      if (repeat === 'other') { out('HOSTED_BOOTSTRAP_REFUSED'); out('extra'); return 1; }
+      out('HOSTED_BOOTSTRAP_REFUSED');
+      return 1;
+    }
     events.push('grant');
     sensitive.push(grantEnv.BP_BOOTSTRAP_CONFIRMATION);
     assert.ok(grantEnv.NODE_ENV === 'production' && grantEnv.BRIGHTPATH_BOOTSTRAP_DATABASE_HOST === 'db');
@@ -42,6 +53,7 @@ function fixture({ refused = '', missing = '' } = {}) {
     if (refused === 'grant') return 1;
     out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-1');
     if (missing !== 'grant') out('HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=binding-1');
+    bootstrapped = true;
     return 0;
   };
   const transport = {
@@ -194,7 +206,7 @@ test('INV-SEC-266 runner scope matches constants read from frozen rehearsal sour
 test('INV-SEC-266 account factor verification grant binding login boot driver order and exactly five env names', async () => {
   const f = fixture();
   assert.equal(await run(f), 0);
-  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'login', 'ready', 'driver']);
+  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'grant-repeat', 'login', 'ready', 'driver']);
   // No release image serves the factor-list route: the reference is the grant's bound binding.
   assert.equal(f.spawns[1].options.env.BP_PRACTICE_OPERATOR_FACTOR_REF, 'binding-1');
   const actual = Object.keys(f.spawns[1].options.env).filter(n => n !== 'PATH');
@@ -293,6 +305,26 @@ test('INV-SEC-266 every path the publication driver can request survives the ser
     '/api/v1/intents/a%3Ab', '/api/v1/intents/token:abc', `/api/v1/intents/sha256:${hex.slice(1)}`,
     `/api/v1/intents/sha256:${hex.toUpperCase()}`, `/api/v1/intents/x-sha256:${hex}`, '/api/v1//intents', '/api/v1/'])
     assert.deepEqual(evidenceLines(`PRACTICE_HTTP method=GET path=${path} status=200 code=none`, []), [], path);
+});
+
+test('runbook step 10: the custodian repeats the protected bootstrap and requires its generic refusal (D11)', async () => {
+  const f = fixture();
+  assert.equal(await run(f), 0);
+  assert.equal(f.events.filter(e => e === 'grant').length, 1);
+  assert.equal(f.events.filter(e => e === 'grant-repeat').length, 1);
+  const at = f.outputs.indexOf('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED');
+  assert.equal(at, f.outputs.indexOf('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed') + 1);
+  assert.ok(f.outputs.every(line => safe(line, f)));
+  // A repeat that grants, answers silently or adds any other line refuses before the driver.
+  for (const repeat of ['grants', 'silent', 'other']) {
+    const bad = fixture({ repeat });
+    assert.equal(await run(bad), 1, repeat);
+    assert.equal(bad.events.includes('driver'), false);
+    assert.deepEqual(bad.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
+  }
+  // The in-stack wrapper forwards the CLI's refusal stream: without it the refusal is unobservable.
+  const source = fs.readFileSync(new URL('../practice/custodian-run.mjs', import.meta.url), 'utf8');
+  assert.match(source, /runHostedBootstrap\(argv,\{env,out,err:out,/);
 });
 
 test('INV-SEC-266 frozen grant source rewrite refuses when a target is not exactly once', async () => {

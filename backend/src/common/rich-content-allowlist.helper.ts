@@ -1,5 +1,6 @@
 import {
   decodeCharacterReferences,
+  escapeAngleBrackets,
   escapeMarkupText,
   neutralizeReferences,
   removeTagOpeners,
@@ -11,13 +12,15 @@ import {
  * surface survive, and they survive bare, with every attribute removed. Any other
  * tag is removed, and its text is kept. Character references are decoded
  * before any analysis (SEC-132, INV-SEC-271), so an encoded scheme or tag is
- * seen as what a renderer would make of it. On markup surfaces every remaining
- * "&", "<", ">" and quote becomes an entity, so no unknown fragment can
- * reassemble into a live tag, reference or scheme, even after a renderer
- * decodes the output once or twice. Bump the version whenever the allowlist or
- * the rules change.
+ * seen as what a renderer would make of it. Output is encoded exactly once,
+ * for its sink: email (the only HTML sink) turns every remaining "&", "<", ">"
+ * and quote into an entity; in-app text, shown as plain text, encodes only "<"
+ * and ">", and keeps "&" and quotes as typed, because no "&" left in it starts
+ * a reference; SMS is plain text. No fragment can reassemble into a live tag,
+ * reference or scheme, even after a renderer decodes the output once or twice.
+ * Bump the version whenever the allowlist or the rules change.
  */
-export const RICH_CONTENT_SANITIZER_VERSION = 4;
+export const RICH_CONTENT_SANITIZER_VERSION = 5;
 
 export type RichContentSurface = 'in_app' | 'email' | 'sms';
 
@@ -38,6 +41,13 @@ const ALLOWED_TAGS: Record<RichContentSurface, ReadonlySet<string>> = {
   in_app: FORMATTING_TAGS,
   email: FORMATTING_TAGS,
   sms: new Set<string>(),
+};
+
+/** Encoded exactly once, for the sink that shows the surface. */
+const OUTPUT_ENCODING: Record<RichContentSurface, (text: string) => string> = {
+  in_app: escapeAngleBrackets,
+  email: escapeMarkupText,
+  sms: (text) => text,
 };
 
 const MAX_RICH_CONTENT_CHARS = 10000;
@@ -239,7 +249,7 @@ function sanitizeAllowlisted(
     return `\u0001${kept.length - 1}\u0002`;
   });
   text = settleJoins(text, surface === 'sms');
-  if (surface !== 'sms') text = escapeMarkupText(text);
+  text = OUTPUT_ENCODING[surface](text);
   text = text.replace(
     /\cA(\d+)\cB/g,
     (_m, index: string) => kept[Number(index)],

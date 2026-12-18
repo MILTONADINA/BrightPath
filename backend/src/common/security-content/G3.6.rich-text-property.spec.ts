@@ -177,11 +177,21 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
           expect(
             surface === 'sms' ? out : out.replace(ALLOWED_BARE, ''),
           ).not.toMatch(/[<>]/);
-          // Markup output is entity-encoded, so a trailing "&..." would be
+          // Email output is entity-encoded, so a trailing "&..." would be
           // half an entity. SMS output is plain text, where "&" is a literal
           // character: there the decoded-reference property holds instead.
+          // In-app text keeps "&" as typed and encodes only "<" and ">", so
+          // the cut must not leave half of "&lt;" or "&gt;" (a renderer reads
+          // a bare "&lt" as "<") and no other reference may be present.
           if (surface === 'sms') expect(out).not.toMatch(/&#?[a-z0-9]*;$/i);
-          else expect(out).not.toMatch(/&#?[a-z0-9]*$/i);
+          else if (surface === 'email')
+            expect(out).not.toMatch(/&#?[a-z0-9]*$/i);
+          else {
+            expect(out).not.toMatch(/&(?:l|lt|g|gt)$/);
+            expect(withoutBracketEntities(out)).toBe(
+              rendererDecode(withoutBracketEntities(out)),
+            );
+          }
           expect(sanitizeRichContent(out, surface)).toBe(out);
         }
       }
@@ -311,6 +321,10 @@ function rendererDecode(text: string): string {
     },
   );
 }
+
+/** In-app text with its two bracket entities blanked (never joined). */
+const withoutBracketEntities = (text: string): string =>
+  text.replace(/&[lg]t;/g, ' ');
 
 /** As a URL parser sees text: tab, LF and CR removed. */
 const urlView = (text: string): string => text.replace(/[\t\n\r]/g, '');
@@ -449,19 +463,24 @@ describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', (
     },
   );
 
-  it.each([['in_app'], ['email']] as const)(
-    '%s: every "&", "<", ">" and quote outside a bare allowlisted tag is escaped',
-    (surface) => {
-      expect(
-        firstViolationOf(ENTITY_INPUTS, surface, (out) => {
-          const bare = out.replace(ALLOWED_BARE, '');
-          return (
-            /["'<>]/.test(bare) || /&(?!(?:amp|lt|gt|quot|#39);)/.test(bare)
-          );
-        }),
-      ).toBeNull();
-    },
-  );
+  it('email (the HTML sink): every "&", "<", ">" and quote outside a bare allowlisted tag is escaped', () => {
+    expect(
+      firstViolationOf(ENTITY_INPUTS, 'email', (out) => {
+        const bare = out.replace(ALLOWED_BARE, '');
+        return /["'<>]/.test(bare) || /&(?!(?:amp|lt|gt|quot|#39);)/.test(bare);
+      }),
+    ).toBeNull();
+  });
+
+  it('in_app (plain-text sinks): only "<" and ">" are encoded, and no other reference is left for a renderer to decode', () => {
+    expect(
+      firstViolationOf(ENTITY_INPUTS, 'in_app', (out) => {
+        const bare = out.replace(ALLOWED_BARE, '');
+        const text = withoutBracketEntities(bare);
+        return /[<>]/.test(bare) || rendererDecode(text) !== text;
+      }),
+    ).toBeNull();
+  });
 
   it('sms: plain text output carries no reference a renderer would decode', () => {
     expect(
@@ -482,10 +501,13 @@ describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', (
     expect(unstable).toEqual([]);
   });
 
-  it('ordinary text keeps its meaning: references decode once and are re-encoded', () => {
+  it('ordinary text keeps its meaning: references decode once and are re-encoded for the sink', () => {
+    expect(sanitizeRichContent('Fees &amp; levies R&D 5 &lt; 6', 'email')).toBe(
+      'Fees &amp; levies R&amp;D 5 &lt; 6',
+    );
     expect(
       sanitizeRichContent('Fees &amp; levies R&D 5 &lt; 6', 'in_app'),
-    ).toBe('Fees &amp; levies R&amp;D 5 &lt; 6');
+    ).toBe('Fees & levies R&D 5 &lt; 6');
     expect(sanitizeRichContent('Fees &amp; levies R&D 5 &lt; 6', 'sms')).toBe(
       'Fees & levies R&D 5  6',
     );
@@ -493,7 +515,8 @@ describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', (
       '<b>O&#39;Brien</b>',
     );
     // Legacy names decode as a prefix, as a renderer reads them.
-    expect(sanitizeRichContent('&ltp&gtHi &ampc', 'in_app')).toBe(
+    expect(sanitizeRichContent('&ltp&gtHi &ampc', 'in_app')).toBe('<p>Hi &c');
+    expect(sanitizeRichContent('&ltp&gtHi &ampc', 'email')).toBe(
       '<p>Hi &amp;c',
     );
   });
@@ -548,6 +571,68 @@ describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', (
         }
       }
     }
+  });
+});
+
+/**
+ * Ordinary text a parent or teacher types. Each surface encodes it exactly
+ * once, for the sink that shows it, so what the reader sees is what was
+ * typed: email is decoded once by the HTML client; in-app clients show text
+ * as is, with only "<" and ">" encoded; SMS is plain text.
+ */
+const ORDINARY_TEXT: readonly string[] = [
+  'L\'élève a 5 < 7 & c\'est "ok"',
+  'O\'Brien & Sons \u2014 "Fees" due 5/12',
+  "Tom's mum said: \"it's > 3 o'clock\"",
+  'R&D, Q&A, AT&T: 50% off',
+  "Mwalimu's note\nLine two \u{1F600}",
+  'a < b > c && d',
+];
+const showInApp = (out: string): string =>
+  out.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+describe('G3.6 markup sanitizer: ordinary text round-trips on every surface (escaped exactly once)', () => {
+  it.each(ORDINARY_TEXT.map((t) => [t]))('in_app shows %j as typed', (text) => {
+    const out = sanitizeRichContent(text, 'in_app');
+    expect(showInApp(out)).toBe(text);
+    expect(out).not.toMatch(/&(?:amp|quot|#39|apos);/);
+    expect(sanitizeStoredRichContent(text)).toBe(out);
+    expect(sanitizeRichContent(out, 'in_app')).toBe(out);
+  });
+
+  it.each(ORDINARY_TEXT.map((t) => [t]))(
+    'email shows %j as typed after one HTML decode',
+    (text) => {
+      const out = sanitizeRichContent(text, 'email');
+      expect(rendererDecode(out)).toBe(text);
+      expect(out).not.toMatch(/&amp;(?:amp|lt|gt|quot|#39);/);
+      expect(sanitizeRichContent(out, 'email')).toBe(out);
+    },
+  );
+
+  it.each(ORDINARY_TEXT.filter((t) => !/[<>]/.test(t)).map((t) => [t]))(
+    'sms shows %j as typed',
+    (text) => {
+      const out = sanitizeRichContent(text, 'sms');
+      expect(out).toBe(text);
+      expect(sanitizeRichContent(out, 'sms')).toBe(out);
+    },
+  );
+
+  it('the exact strings a reader sees (apostrophes, quotes and "&" are never entities in-app)', () => {
+    const text = 'L\'élève a 5 < 7 & c\'est "ok"';
+    expect(sanitizeRichContent(text, 'in_app')).toBe(
+      'L\'élève a 5 &lt; 7 & c\'est "ok"',
+    );
+    expect(sanitizeRichContent(text, 'email')).toBe(
+      'L&#39;élève a 5 &lt; 7 &amp; c&#39;est &quot;ok&quot;',
+    );
+    expect(sanitizeRichContent(text, 'sms')).toBe(
+      'L\'élève a 5  7 & c\'est "ok"',
+    );
+    expect(sanitizeRichContent("<b>O'Brien</b> & co", 'in_app')).toBe(
+      "<b>O'Brien</b> & co",
+    );
   });
 });
 

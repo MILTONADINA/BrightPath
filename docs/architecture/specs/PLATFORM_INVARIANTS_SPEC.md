@@ -19181,9 +19181,14 @@ Control characters are removed again after decoding, so a decoded reference
 cannot forge an internal placeholder. A tab, LF or CR inside a scheme word does
 not hide the scheme. A reference, a tag opener (`<` followed by a letter, `/`,
 `!` or `?`) or a scheme that later removal joins together MUST be removed in
-the same bounded fixed-point loop, failing closed by a cut. On markup surfaces
-(in-app, email) every `&`, `<`, `>`, `"` and `'` outside a bare allowlisted tag
-MUST be emitted as an entity; SMS output MUST carry no reference at all. For
+the same bounded fixed-point loop, failing closed by a cut. Output MUST be
+encoded exactly once, for the sink that shows it: on email (the HTML sink) every
+`&`, `<`, `>`, `"` and `'` outside a bare allowlisted tag MUST be emitted as an
+entity; in-app output (shown as plain text) MUST encode `<` and `>` outside a
+bare allowlisted tag, MUST keep `&`, `"` and `'` as typed and MUST carry no
+other reference a renderer would decode; SMS output MUST carry no reference at
+all. Ordinary text MUST round-trip: what each sink shows equals what was typed
+(in-app after its two bracket entities). For
 every input and surface, the output after zero, one and two rounds of renderer
 decoding MUST contain no active scheme (tab/LF/CR ignored) and no markup opener
 other than a bare allowlisted tag. Every pass MUST be linear in the input
@@ -19191,7 +19196,9 @@ length.
 
 **Falsified by:** an input whose output, decoded once or twice by a renderer,
 carries an active scheme or a markup opener outside the allowlist; an unescaped
-`&`, angle bracket or quote on a markup surface; a reference in SMS output; or
+`&`, angle bracket or quote on email; an unescaped angle bracket, an entity for
+`&` or a quote, or any other decodable reference in in-app output; ordinary text
+shown differently from how it was typed; a reference in SMS output; or
 an input of 100,000+ characters that takes longer than the shared budget.
 
 **Why:** SEC-132 (2026-12-17): `&` was not escaped and references were not
@@ -19206,8 +19213,9 @@ output safe for any future renderer.
 (the "character references" suite: 8000 seeded inputs mixing tag splitting,
 decimal/hex/padded/no-semicolon/mixed-case references, tab/LF/CR inside scheme
 words and nested encodings, checked against an independent WHATWG-rule
-renderer model; escaping, SMS-reference, idempotence and meaning anchors;
-seven 100k-character reference floods within 750 ms per surface).
+renderer model; per-sink escaping, SMS-reference, idempotence and meaning
+anchors; the "ordinary text round-trips" suite with the exact rendered string
+per surface; seven 100k-character reference floods within 750 ms per surface).
 
 ### INV-SEC-272 — A hand-rolled markup or scheme stripper MUST be the hardened helper or a reviewed non-stripper
 

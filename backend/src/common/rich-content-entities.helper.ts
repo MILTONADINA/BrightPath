@@ -178,7 +178,21 @@ export function removeTagOpeners(text: string): string {
   return text.replace(TAG_OPENER, '');
 }
 
-/** Output encoding for markup surfaces: `&` first, so nothing is re-encoded. */
+/**
+ * Output encoding for in-app text, which every client shows as plain text
+ * (portal text nodes, Flutter Text): only the angle brackets the in-app
+ * contract has always encoded. By this point no `&` starts a reference and no
+ * `<` opens markup (neutralizeReferences, removeTagOpeners), so `&`, `"` and
+ * `'` stay as typed: an apostrophe is never shown as `&#39;`.
+ */
+export function escapeAngleBrackets(text: string): string {
+  return text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Output encoding for the HTML sink (the email relay): `&` first, so nothing
+ * is re-encoded. Applied exactly once, at that sink's sanitizer call.
+ */
 export function escapeMarkupText(text: string): string {
   return text
     .replace(/&/g, '&amp;')

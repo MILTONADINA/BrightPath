@@ -18936,7 +18936,10 @@ signed three-operation baseline.
 `backend/src/auth/web-ceremonies/gotrue-ceremony-provider.subject.spec.ts`,
 `backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
 `backend/src/release-authority/adr007-preprincipal-ids-census.spec.ts` and the
-catalogue/whole-chain census checks, plus
+catalogue/whole-chain census checks,
+`deploy/selfhost/tests/setup-grant-contract.test.mjs` (gate [71]: no seed, proof,
+e2e or portal source client accepts after setup unless the server-derived
+tenantless guard asks for it), plus
 gate [17]'s required migration-lineage regression through
 `scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
 owner signatures or production activation.

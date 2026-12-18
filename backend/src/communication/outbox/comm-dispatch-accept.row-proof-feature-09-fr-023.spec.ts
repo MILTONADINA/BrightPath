@@ -168,7 +168,7 @@ const GRANT_ALL: CommCapabilityGrantSource = {
   isGranted: async () => true,
 };
 
-describe('feature 09 FR-023 BP-COMMS-PROVIDER-CHANNEL-001 BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 register row proof', () => {
+describe('feature 09 FR-023 NOT_PROVEN (acceptance half over a mocked Prisma only; lease/CAS dispatch, real PostgreSQL and separate-process worker-death evidence not run, see fr-023-gate-recheck.spec.ts) BP-COMMS-PROVIDER-CHANNEL-001 BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 register row proof', () => {
   beforeEach(() => {
     jest.mocked(lockActiveSmsBudget).mockResolvedValue(POLICY);
     jest.mocked(assertReservationFits).mockResolvedValue(undefined);

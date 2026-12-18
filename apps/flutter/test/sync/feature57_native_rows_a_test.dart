@@ -3,7 +3,11 @@
 // Real code under lib/ is exercised: the Drift store on an in-memory or
 // file-backed NativeDatabase, the preload repository, lease custody, dataset
 // labelling, retained-report custody, the receipt-transfer checkpoint and the
-// typed intent store. Only the HTTP boundary and the wall clock are faked.
+// typed intent store. Faked: the HTTP boundary, the wall clock and, in the
+// intent tests, the at-rest intent sealer (`FakeSealer`). Production has only
+// `RefusingIntentSealer` until the native custody ADR is approved, so the
+// FR-007 test, which seals successfully, is titled NOT_PROVEN; FR-006 uses the
+// fake only behind a disabled release gate that refuses before any seal.
 import 'dart:io';
 
 import 'package:brightpath/core/api/file_transfer_capability.dart';
@@ -758,7 +762,7 @@ void main() {
   });
 
   test(
-      '$_intentReq FR-007: a supported mutation is retained atomically with a '
+      '$_intentReq FR-007 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the test fakes it; see feature57_native_custody_prerequisite_test.dart): a supported mutation is retained atomically with a '
       'stable intent id and scope before the UI may say queued, keeps that '
       'identity across restart, and a transport request id never becomes its '
       'identity', () async {

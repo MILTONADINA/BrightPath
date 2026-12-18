@@ -12,6 +12,8 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
  * ADR-007 envelope is not signed, so NO operation is admitted. Rights and
  * safeguarding rows are additionally list B / not listed (LB-08-RIGHTS-MANUAL,
  * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
+ * In a release-restricted runtime `admitted` is not consulted: the signed
+ * ADR-007 manifest decides (INV-AUTHZ-190, LocalePolicyAdmissionGuard).
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 

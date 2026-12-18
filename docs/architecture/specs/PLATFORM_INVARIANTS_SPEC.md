@@ -19328,3 +19328,51 @@ tenant's offers.
 
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
+
+### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
+
+**Applies to:** every controller-, guard- or helper-level release check that
+runs after `ReleaseAdmissionGuard` on a route whose operation a signed profile
+manifest enables.
+
+**Normative:** In a release-restricted runtime (`isReleaseRestrictedRuntime`)
+the signed ADR-007 manifest is the only admission authority. For an operation
+the signed manifest enables, a route-level release check MUST take its
+admission term from the single runtime decision (`releaseTermAdmits` /
+`manifestAdmitsRoute` in
+`backend/src/release-authority/runtime-operation-admission.helper.ts`): the
+operation is admitted only when the ADR-007 decision attached to the request
+names that request's own compiled route. A per-feature list (the staging
+`RELEASE_ADMISSION_SET`, a static `admitted` flag or a static admitted set)
+MUST NOT be consulted there: it can neither enable an operation the manifest
+does not admit nor veto one it does, and signed staging cell overrides do not
+apply. A staging admission list applies only to the staging boot-policy schema
+(`bp.boot-policy.staging.v1`) in an explicit development/test runtime. In a
+release-restricted runtime a PENDING global-acceptance cell of the operation's
+register row remains a separate deny-only term; this clause never discharges
+one. Deny-by-default is unchanged: an absent decision, or one naming another
+route, refuses with the check's existing code.
+
+**Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
+profile enables being refused with `RELEASE.OPERATION.DISABLED` or
+`RELEASE_AUTHORITY_UNAVAILABLE` by a route guard while its register cells are
+held open; such an operation refused with its cells as committed without the
+cell term itself reporting a PENDING cell; a route-level release check
+admitting without the ADR-007 decision for its own route; or a staging
+admission set changing a restricted-runtime decision.
+
+**Why:** A production-mode rehearsal at c3de3d9e88 (2026-12-17) took the signed
+PUBLICATION profile to ENABLED and the platform administrator invitation still
+answered 404 `RELEASE.OPERATION.DISABLED`: its gate consulted the staging
+admission list, which a restricted runtime never loads. The level-structure and
+assessment-definition routes were vetoed the same way by static lists. The
+production-mode census (INV-AUTHZ-167) overrides route guards, so it reported
+these operations as admitted. Checks that still read a static or staging list
+serve only operations no current profile enables (employment, backup,
+invitation reissue and accept, recovery assist, contact change, learner
+relationships, account rows); converting them is required before a profile
+enables them, and the class test only sees route guards, not service-level
+checks.
+
+**Enforced by:** `backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts`
+and `backend/src/release-authority/runtime-operation-admission.helper.spec.ts`.

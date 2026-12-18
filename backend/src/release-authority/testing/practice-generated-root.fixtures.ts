@@ -18,6 +18,7 @@ import * as receipt from '../boot-installation-receipt.helper';
 import * as verifier from '../boot-policy-verifier.helper';
 import * as v2 from '../boot-policy-v2.helper';
 import * as v3 from '../boot-policy-v3.helper';
+import * as v4 from '../boot-policy-v4.helper';
 import * as controlDocument from '../release-authority-control-document.helper';
 import * as ownerReceipt from '../owner-receipt.helper';
 import * as identity from '../build-artifact-identity.helper';
@@ -124,8 +125,10 @@ export interface GeneratedPractice {
 export function generatePractice(
   instance = 'practice-staging-1129',
   environment = 'practice-local-staging',
-  bootPolicyV2: boolean | 'v3' = false,
+  bootPolicyV2: boolean | 'v3' | 'v4' = false,
   contractSet = false,
+  /** The generator's `--omit` list; the default keeps the historical fixture. */
+  omit: readonly string[] = ['publication.grade.history.read'],
 ): GeneratedPractice {
   const fixture = spawnSync(
     process.execPath,
@@ -147,12 +150,17 @@ console.log(fixtureArtifact({}).root);`,
       environment,
       tenant: TENANT,
       school: SCHOOL,
-      version: bootPolicyV2 === 'v3' ? 3 : 1,
+      version: bootPolicyV2 === 'v4' ? 4 : bootPolicyV2 === 'v3' ? 3 : 1,
       ...(bootPolicyV2
-        ? { 'boot-policy': bootPolicyV2 === 'v3' ? 'v3' : 'v2' }
+        ? {
+            'boot-policy':
+              bootPolicyV2 === 'v3' || bootPolicyV2 === 'v4'
+                ? bootPolicyV2
+                : 'v2',
+          }
         : {}),
       ...(contractSet ? { 'profile-contract-set': 'publication-school' } : {}),
-      omit: ['publication.grade.history.read'],
+      omit: [...omit],
       artifactRoot: fixture.stdout.trim(),
       responseProofScript: join(SCRIPTS, 'pre-principal-response-proof.mjs'),
     },
@@ -162,6 +170,7 @@ console.log(fixtureArtifact({}).root);`,
       verifier,
       v2,
       v3,
+      v4,
       controlDocument,
       ownerReceipt,
       receipt,

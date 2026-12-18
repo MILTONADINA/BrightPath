@@ -19187,8 +19187,15 @@ encoded exactly once, for the sink that shows it: on email (the HTML sink) every
 entity; in-app output (shown as plain text) MUST encode `<` and `>` outside a
 bare allowlisted tag, MUST keep `&`, `"` and `'` as typed and MUST carry no
 other reference a renderer would decode; SMS output MUST carry no reference at
-all. Ordinary text MUST round-trip: what each sink shows equals what was typed
-(in-app after its two bracket entities). For
+all. Ordinary text MUST round-trip outside the designed exceptions: what each
+sink's real client shows equals what was typed (email after one HTML decode;
+in-app and SMS clients decode nothing). The designed exceptions, each pinned to
+the exact string each reader sees, are: in-app shows `<` and `>` as `&lt;` and
+`&gt;` (the stricter outcome, kept until the CTO decides between raw brackets
+in-app and a decode of exactly those two entities in the portal and Flutter
+renderers); SMS removes `<` and `>`; a tag-like `<...>` span is removed; a
+scheme word with its colon (`data:`) is removed; an unknown named reference
+(`&T;`) is removed; a typed reference is decoded (`&amp;` reads `&`). For
 every input and surface, the output after zero, one and two rounds of renderer
 decoding MUST contain no active scheme (tab/LF/CR ignored) and no markup opener
 other than a bare allowlisted tag. Every pass MUST be linear in the input
@@ -19198,7 +19205,9 @@ length.
 carries an active scheme or a markup opener outside the allowlist; an unescaped
 `&`, angle bracket or quote on email; an unescaped angle bracket, an entity for
 `&` or a quote, or any other decodable reference in in-app output; ordinary text
-shown differently from how it was typed; a reference in SMS output; or
+outside the designed exceptions shown by its real client differently from how
+it was typed; a designed exception whose reader-visible string is not the
+pinned one; a reference in SMS output; or
 an input of 100,000+ characters that takes longer than the shared budget.
 
 **Why:** SEC-132 (2026-12-17): `&` was not escaped and references were not
@@ -19215,7 +19224,9 @@ decimal/hex/padded/no-semicolon/mixed-case references, tab/LF/CR inside scheme
 words and nested encodings, checked against an independent WHATWG-rule
 renderer model; per-sink escaping, SMS-reference, idempotence and meaning
 anchors; the "ordinary text round-trips" suite with the exact rendered string
-per surface; seven 100k-character reference floods within 750 ms per surface).
+per surface, modelling the real clients (in-app shows the stored string); the
+"designed exceptions" suite pinning each exception's reader-visible string per
+surface; seven 100k-character reference floods within 750 ms per surface).
 
 ### INV-SEC-272 — A hand-rolled markup or scheme stripper MUST be the hardened helper or a reviewed non-stripper
 

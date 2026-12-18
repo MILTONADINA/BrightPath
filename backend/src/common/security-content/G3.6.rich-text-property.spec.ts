@@ -577,8 +577,12 @@ describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', (
 /**
  * Ordinary text a parent or teacher types. Each surface encodes it exactly
  * once, for the sink that shows it, so what the reader sees is what was
- * typed: email is decoded once by the HTML client; in-app clients show text
- * as is, with only "<" and ">" encoded; SMS is plain text.
+ * typed: email is decoded once by the HTML client; in-app clients show the
+ * stored text as is (portal CommunicationCenter.tsx renders
+ * `{message.content}`, Flutter message_bubble.dart renders
+ * `Text(message.content)`; neither decodes a reference); SMS is plain text.
+ * Angle brackets are a designed exception on in-app and SMS (INV-SEC-271),
+ * pinned exactly in the "designed exceptions" test below.
  */
 const ORDINARY_TEXT: readonly string[] = [
   'L\'élève a 5 < 7 & c\'est "ok"',
@@ -588,11 +592,17 @@ const ORDINARY_TEXT: readonly string[] = [
   "Mwalimu's note\nLine two \u{1F600}",
   'a < b > c && d',
 ];
-const showInApp = (out: string): string =>
-  out.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+/** The real in-app clients: they show the stored string, decoding nothing. */
+const showInApp = (out: string): string => out;
+const NO_BRACKETS = ORDINARY_TEXT.filter((t) => !/[<>]/.test(t));
 
 describe('G3.6 markup sanitizer: ordinary text round-trips on every surface (escaped exactly once)', () => {
-  it.each(ORDINARY_TEXT.map((t) => [t]))('in_app shows %j as typed', (text) => {
+  it('the corpus keeps both bracket-free and bracketed ordinary text', () => {
+    expect(NO_BRACKETS.length).toBeGreaterThanOrEqual(3);
+    expect(ORDINARY_TEXT.length - NO_BRACKETS.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(NO_BRACKETS.map((t) => [t]))('in_app shows %j as typed', (text) => {
     const out = sanitizeRichContent(text, 'in_app');
     expect(showInApp(out)).toBe(text);
     expect(out).not.toMatch(/&(?:amp|quot|#39|apos);/);
@@ -610,14 +620,11 @@ describe('G3.6 markup sanitizer: ordinary text round-trips on every surface (esc
     },
   );
 
-  it.each(ORDINARY_TEXT.filter((t) => !/[<>]/.test(t)).map((t) => [t]))(
-    'sms shows %j as typed',
-    (text) => {
-      const out = sanitizeRichContent(text, 'sms');
-      expect(out).toBe(text);
-      expect(sanitizeRichContent(out, 'sms')).toBe(out);
-    },
-  );
+  it.each(NO_BRACKETS.map((t) => [t]))('sms shows %j as typed', (text) => {
+    const out = sanitizeRichContent(text, 'sms');
+    expect(out).toBe(text);
+    expect(sanitizeRichContent(out, 'sms')).toBe(out);
+  });
 
   it('the exact strings a reader sees (apostrophes, quotes and "&" are never entities in-app)', () => {
     const text = 'L\'élève a 5 < 7 & c\'est "ok"';
@@ -633,6 +640,78 @@ describe('G3.6 markup sanitizer: ordinary text round-trips on every surface (esc
     expect(sanitizeRichContent("<b>O'Brien</b> & co", 'in_app')).toBe(
       "<b>O'Brien</b> & co",
     );
+  });
+});
+
+/**
+ * INV-SEC-271 designed exceptions: the exact string each reader sees (in-app
+ * and SMS clients decode nothing; email is decoded once). These are NOT
+ * round-trips. The in-app bracket rows keep the stricter outcome pending the
+ * CTO decision (emit raw brackets in-app, or decode exactly &lt;/&gt; in the
+ * portal and Flutter renderers); change them only with that decision.
+ */
+const DESIGNED_EXCEPTIONS: ReadonlyArray<
+  readonly [string, { in_app: string; email: string; sms: string }]
+> = [
+  // angle brackets: entities in-app, removed on SMS
+  ['5 < 7', { in_app: '5 &lt; 7', email: '5 &lt; 7', sms: '5  7' }],
+  [
+    "Mr. O'Neil -> 4B",
+    {
+      in_app: "Mr. O'Neil -&gt; 4B",
+      email: 'Mr. O&#39;Neil -&gt; 4B',
+      sms: "Mr. O'Neil - 4B",
+    },
+  ],
+  [
+    'Score >= 50 <- pass',
+    {
+      in_app: 'Score &gt;= 50 &lt;- pass',
+      email: 'Score &gt;= 50 &lt;- pass',
+      sms: 'Score = 50 - pass',
+    },
+  ],
+  // a tag-like <...> span is removed
+  ['If x<y and y>z', { in_app: 'If xz', email: 'If xz', sms: 'If xz' }],
+  // a scheme word is removed
+  [
+    'note: data: is due',
+    { in_app: 'note:  is due', email: 'note:  is due', sms: 'note:  is due' },
+  ],
+  // an unknown named reference is removed
+  [
+    'AT&T; Johnson',
+    { in_app: 'AT Johnson', email: 'AT Johnson', sms: 'AT Johnson' },
+  ],
+  ['C&A;D', { in_app: 'CD', email: 'CD', sms: 'CD' }],
+  // a typed reference is decoded
+  [
+    'Use &amp; for "and"',
+    {
+      in_app: 'Use & for "and"',
+      email: 'Use &amp; for &quot;and&quot;',
+      sms: 'Use & for "and"',
+    },
+  ],
+];
+
+describe('G3.6 markup sanitizer: INV-SEC-271 designed exceptions are exactly what the reader sees', () => {
+  it.each(DESIGNED_EXCEPTIONS.map(([t, v]) => [t, v] as const))(
+    '%j',
+    (text, want) => {
+      expect(showInApp(sanitizeRichContent(text, 'in_app'))).toBe(want.in_app);
+      expect(rendererDecode(sanitizeRichContent(text, 'email'))).toBe(
+        rendererDecode(want.email),
+      );
+      expect(sanitizeRichContent(text, 'email')).toBe(want.email);
+      expect(sanitizeRichContent(text, 'sms')).toBe(want.sms);
+    },
+  );
+
+  it('every bracketed ordinary text is NOT shown as typed in-app (the open decision stays visible)', () => {
+    for (const text of ORDINARY_TEXT.filter((t) => /[<>]/.test(t))) {
+      expect(showInApp(sanitizeRichContent(text, 'in_app'))).not.toBe(text);
+    }
   });
 });
 

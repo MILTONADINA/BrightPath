@@ -12309,7 +12309,9 @@ longer carries a DS-0002 exception. Gate `[65]` runs
 `scripts/ci/install-playwright-chromium.test.mjs`, which refuses any
 `sudo`, `apt-get`, `--with-deps` or `install-deps` step in a job routed to the
 local runners (label, `vars.BP_LINUX_RUNNER` or matrix) and pins the runner
-image's Chromium OS dependencies to the locked Playwright version.
+image's Chromium OS dependencies to the locked Playwright version; workflows
+install Chromium only through `scripts/ci/install-playwright-chromium.sh`,
+which fails when a non-root job's headless shell has a missing library.
 The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py

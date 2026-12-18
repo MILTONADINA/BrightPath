@@ -58,8 +58,7 @@ One commit, 11 files, +584/-39. Every hunk read. No controller, DTO, guard, oper
 The branch adds no clause id or gate number, so it has no collisions.
 
 ## Not run in this environment
-- Backend typecheck: the shared serial tsc job was OOM-killed under concurrent load (/tmp/claude-0/tsc/draft-889.log last line `exit=134`,
-  BASE `exit=137`). There is no typecheck receipt; ts-jest is transpile-only.
+- Backend typecheck (coordinator re-run, serial, alone on the host, `NODE_OPTIONS=--max-old-space-size=11000 ./node_modules/.bin/tsc --noEmit -p tsconfig.json`): branch `exit=0`, BASE `exit=0`, 0 `error TS`. At the RULES heap of 6656 MB it is OOM-killed on BASE too.
 - Canonical docker verification (no Docker daemon). There is no OpenAPI check because no controller or DTO changed.
 - Anomaly (LESSONS): at BASE, `cd backend && npm ci --workspaces=false --include-workspace-root=false` fails with `Missing: chokidar@4.0.3 from lock
   file` (backend/package-lock.json is out of sync). Deps were installed with root `pnpm install --frozen-lockfile` (exit 0) instead. The RULES.md install

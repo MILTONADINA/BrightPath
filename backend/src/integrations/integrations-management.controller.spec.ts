@@ -162,10 +162,6 @@ describe('IntegrationsManagementController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('list', () => {
     it('lists tenant integrations scoped by tenant', async () => {
       prisma.integration_settings.findMany.mockResolvedValue([

@@ -244,10 +244,6 @@ describe('IntegrationsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('constructor', () => {
     it('delegates encryption to the canonical EncryptionService', async () => {
       (mockPrismaService as any).integration_settings = {

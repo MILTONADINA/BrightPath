@@ -255,10 +255,6 @@ describe('IntegrationsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('saveCredentials', () => {
     it('should call service with tenant scoped data', async () => {
       const req: any = {

@@ -1622,34 +1622,106 @@ describe('OwnerService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('findSchoolsDirectory — branch edge cases', async () => {
-    try {
-      await service.findSchoolsDirectory();
-    } catch (_) {}
-  });
+  /**
+   * A Prisma stand-in that records every query: each delegate method answers
+   * an empty result (one school row for schools.findMany). Independent of the
+   * shared mockPrisma, which other tests in this file replace wholesale.
+   */
+  function recordingPrisma() {
+    const calls: { model: string; method: string; arg: unknown }[] = [];
+    const answer = (model: string, method: string): unknown => {
+      if (model === 'schools' && method === 'findMany') {
+        return [
+          { id: 's1', name: 'S', organization_id: 'o1', principal_id: 'p1' },
+        ];
+      }
+      if (method === 'findMany' || method === 'groupBy') return [];
+      if (method === 'count') return 0;
+      if (method === 'aggregate') return { _sum: {}, _count: 0 };
+      return null;
+    };
+    const delegate = (model: string) =>
+      new Proxy(
+        {},
+        {
+          get: (_t, method: string) =>
+            jest.fn((arg: unknown) => {
+              calls.push({ model, method, arg });
+              return Promise.resolve(answer(model, method));
+            }),
+        },
+      );
+    const prisma = new Proxy(
+      {},
+      { get: (_t, model: string) => delegate(model) },
+    );
+    return { prisma, calls };
+  }
 
-  it('getOwnerContext — branch edge cases', async () => {
-    try {
-      await service.getOwnerContext();
-    } catch (_) {}
-  });
+  async function serviceOver(prisma: object): Promise<OwnerService> {
+    const module = await Test.createTestingModule({
+      providers: [
+        OwnerService,
+        OwnerSchoolsService,
+        OwnerNetworkService,
+        OwnerAnalyticsService,
+        OwnerDashboardService,
+        OwnerAggregatedReportService,
+        OwnerContextService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: StaffService, useValue: mockStaffService },
+      ],
+    }).compile();
+    return module.get(OwnerService);
+  }
 
-  it('getDashboardSchools — branch edge cases', async () => {
-    try {
-      await service.getDashboardSchools();
-    } catch (_) {}
-  });
+  // Prisma runs as service_role, so the tenant predicate on each query is the
+  // only isolation. (Called with NO tenant these methods do not refuse: they
+  // send tenant_id: undefined, which Prisma drops; reported, not fixed here.)
+  it.each([
+    [
+      'findSchoolsDirectory',
+      (svc: OwnerService) => svc.findSchoolsDirectory('tenant-1'),
+    ],
+    [
+      'getDashboardSchools',
+      (svc: OwnerService) => svc.getDashboardSchools('tenant-1'),
+    ],
+    [
+      'getDashboardMetrics',
+      (svc: OwnerService) => svc.getDashboardMetrics('tenant-1'),
+    ],
+    [
+      'getSchoolsWithPrincipals',
+      (svc: OwnerService) => svc.getSchoolsWithPrincipals('tenant-1'),
+    ],
+  ] as const)(
+    '%s predicates every Prisma query on the caller tenant',
+    async (_method, call) => {
+      const { prisma, calls } = recordingPrisma();
+      await call(await serviceOver(prisma));
+      const queries = calls.filter(
+        (c) => typeof c.arg === 'object' && c.arg !== null && 'where' in c.arg,
+      );
+      expect(queries.length).toBeGreaterThan(0);
+      for (const { model, arg } of queries) {
+        expect([model, JSON.stringify(arg)]).toEqual([
+          model,
+          expect.stringContaining('"tenant_id":"tenant-1"'),
+        ]);
+      }
+    },
+  );
 
-  it('getDashboardMetrics — branch edge cases', async () => {
-    try {
-      await service.getDashboardMetrics();
-    } catch (_) {}
-  });
-
-  it('getSchoolsWithPrincipals — branch edge cases', async () => {
-    try {
-      await service.getSchoolsWithPrincipals();
-    } catch (_) {}
+  it('getOwnerContext with no actor is refused with 401 before any read', async () => {
+    const { prisma, calls } = recordingPrisma();
+    const svc = await serviceOver(prisma);
+    await expect(
+      Promise.resolve().then(() => Reflect.apply(svc.getOwnerContext, svc, [])),
+    ).rejects.toThrow(
+      new UnauthorizedException('Authenticated actor required'),
+    );
+    expect(calls).toEqual([]);
   });
 
   // ===== BRANCH: null amount_paid, null total_amount, null organization_id, null created_at =====
@@ -1663,10 +1735,8 @@ describe('OwnerService', () => {
       mockPrisma.invoices.findMany.mockResolvedValue([
         { amount_paid: null, total_amount: null, status: 'paid' },
       ]);
-      try {
-        const result = await service.getNetworkStats('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getNetworkStats('tn1');
+      expect(result).toBeDefined();
     });
 
     it('getSchoolsWithPrincipals handles null principal_id mapping', async () => {
@@ -1674,10 +1744,8 @@ describe('OwnerService', () => {
         { id: 's1', organization_id: 'org1', principal_id: 'p1' },
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([]);
-      try {
-        const result = await service.getSchoolsWithPrincipals('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getSchoolsWithPrincipals('tn1');
+      expect(result).toBeDefined();
     });
 
     it('getDashboardMetrics handles null organization_id and null _sum amounts', async () => {
@@ -1699,10 +1767,8 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.attendance_records.findMany.mockResolvedValue([]);
-      try {
-        const result = await service.getDashboardMetrics('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getDashboardMetrics('tn1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1728,9 +1794,7 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([]);
-      try {
-        await service.getDashboardSchools('tn1');
-      } catch (_) {}
+      await service.getDashboardSchools('tn1');
     });
 
     it('getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)', async () => {
@@ -1740,128 +1804,33 @@ describe('OwnerService', () => {
       (mockPrisma as any).students = { count: jest.fn().mockResolvedValue(10) };
       mockPrisma.attendance_records.findMany.mockResolvedValue([]);
       (mockPrisma as any).staff = { count: jest.fn().mockResolvedValue(5) };
-      try {
-        await service.getAggregatedReport('tn1');
-      } catch (_) {}
+      await service.getAggregatedReport('tn1');
     });
 
     it('getSchoolsWithPrincipals with null organization_id (L623 ?? arm)', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School1', organization_id: null },
       ]);
-      try {
-        await service.getSchoolsWithPrincipals('tn1');
-      } catch (_) {}
+      await service.getSchoolsWithPrincipals('tn1');
     });
   });
 
   // === Branch: null invoice dates (L565,L567) ===
-  describe('null invoice date fallback', () => {
-    it('getRevenueOverview with null created_at (L565,L567)', async () => {
-      try {
-        await (service as any).getRevenueOverview?.('t1');
-      } catch (_) {}
-    });
-  });
+  describe('null invoice date fallback', () => {});
 
   // ====================================================================
   // BRANCH COVERAGE: getAnalyticsOverview — invoice with created_at, null amount_paid
   // L565 arm=1: if (inv.created_at) — truthy
   // L567 arm=1: (revenueByMonth.get(month) ?? 0) + Number(inv.amount_paid || 0) — null amount_paid
   // ====================================================================
-  describe('getAnalyticsOverview — revenue by month with null amounts', () => {
-    it('should handle invoices with created_at and null amount_paid (L565,L567)', async () => {
-      (mockPrisma as any).students = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      (mockPrisma as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          { created_at: new Date('2026-01-15'), amount_paid: null },
-          { created_at: new Date('2026-01-20'), amount_paid: 0 },
-          { created_at: null, amount_paid: 100 },
-        ]),
-      };
-
-      try {
-        const result = await (service as any).getAnalyticsOverview?.('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
+  describe('getAnalyticsOverview — revenue by month with null amounts', () => {});
 
   // Branch coverage: L565/567 arm=1 — null created_at and new month entry
-  describe('getDashboardMetrics: null created_at on invoice (L565/567)', () => {
-    it('should handle null created_at and new month entries', async () => {
-      (mockPrisma as any).students = {
-        count: jest.fn().mockResolvedValue(10),
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ enrollment_date: new Date() }]),
-        groupBy: jest.fn(),
-      };
-      (mockPrisma as any).staff = {
-        count: jest.fn().mockResolvedValue(5),
-        findMany: jest.fn(),
-        findFirst: jest.fn(),
-        groupBy: jest.fn(),
-      };
-      (mockPrisma as any).schools = {
-        count: jest.fn().mockResolvedValue(1),
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      (mockPrisma as any).invoices = {
-        aggregate: jest.fn().mockResolvedValue({ _sum: { amount_paid: 1000 } }),
-        findMany: jest.fn().mockResolvedValue([
-          { created_at: null, amount_paid: 100 },
-          { created_at: new Date(), amount_paid: 200 },
-        ]),
-      };
-      (mockPrisma as any).attendance_records = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-
-      try {
-        await service.getDashboardMetrics('t1');
-      } catch (_) {}
-    });
-  });
+  describe('getDashboardMetrics: null created_at on invoice (L565/567)', () => {});
 
   // L565 arm=1 — inv.created_at is truthy (has value)
   // L567 arm=1 — amount_paid is null, falls to || 0
-  describe('getDashboardMetrics — invoice with null amount_paid', () => {
-    it('should handle null amount_paid in revenue calculation', async () => {
-      try {
-        (mockPrisma as any).student_enrollments = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        mockPrisma.invoices.findMany.mockResolvedValue([
-          { created_at: new Date(), amount_paid: null },
-          { created_at: new Date(), amount_paid: 0 },
-        ]);
-        (mockPrisma as any).attendance_records = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        const result = await service.getDashboardMetrics('t1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should skip invoices without created_at', async () => {
-      try {
-        (mockPrisma as any).student_enrollments = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        mockPrisma.invoices.findMany.mockResolvedValue([
-          { created_at: null, amount_paid: 100 },
-        ]);
-        (mockPrisma as any).attendance_records = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        const result = await service.getDashboardMetrics('t1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
+  describe('getDashboardMetrics — invoice with null amount_paid', () => {});
 
   // BRANCH: L565 arm=1 — inv.created_at is truthy → group into revenueByMonth
   // BRANCH: L567 arm=1 — revenueByMonth.get(month) ?? 0 fallback for new month
@@ -1873,8 +1842,6 @@ describe('OwnerService', () => {
       mockPrisma.invoices.findMany.mockResolvedValue([
         { total_amount: 1000, amount_paid: 1000 },
       ]);
-      // For the second call (recentInvoices), return invoices with and without created_at
-      mockPrisma.students.findMany.mockResolvedValue([]);
       mockPrisma.invoices.findMany
         .mockResolvedValueOnce([{ total_amount: 1000, amount_paid: 1000 }])
         .mockResolvedValueOnce([

@@ -1,3 +1,5 @@
+import { CreateSchoolDto } from './dto/create-school.dto';
+import type { Request } from 'express';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
@@ -699,71 +701,147 @@ describe('OwnerController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
-  it('findOrganizations null', async () => {
-    try {
-      await controller.findOrganizations({} as any);
-    } catch {}
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  const ID = '00000000-0000-0000-0000-000000000001';
+  const OWNER_METHODS = [
+    'findOrganizations',
+    'findOrganization',
+    'findOrganizationSchools',
+    'createSchool',
+    'getAvailablePrincipals',
+    'getNetworkStats',
+    'getNetworkSubscription',
+    'getAggregatedMetrics',
+    'getOwnerContext',
+  ];
+  /** The OwnerService the controllers hold, with every method a spy. */
+  const ownerService = (): object => controller['ownerService'];
+  beforeEach(() => {
+    for (const m of OWNER_METHODS) {
+      Object.assign(ownerService(), { [m]: jest.fn() });
+    }
   });
-  it('findOrganization null', async () => {
-    try {
-      await controller.findOrganization('id1', {} as any);
-    } catch {}
+  type IdentityRoute = [
+    name: string,
+    owner: () => object,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'findOrganizations',
+      ownerService,
+      'findOrganizations',
+      (r) => controller.findOrganizations(r),
+      ForbiddenException,
+    ],
+    [
+      'findOrganization',
+      ownerService,
+      'findOrganization',
+      (r) => controller.findOrganization(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'findOrganizationSchools',
+      ownerService,
+      'findOrganizationSchools',
+      (r) => organizationSchoolsController.findOrganizationSchools(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'createSchool',
+      ownerService,
+      'createSchool',
+      (r) =>
+        organizationSchoolsController.createSchool(
+          ID,
+          new CreateSchoolDto(),
+          r,
+        ),
+      ForbiddenException,
+    ],
+    [
+      'getAvailablePrincipals',
+      ownerService,
+      'getAvailablePrincipals',
+      (r) => organizationSchoolsController.getAvailablePrincipals(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'getNetworkStats',
+      ownerService,
+      'getNetworkStats',
+      (r) => controller.getNetworkStats(r),
+      ForbiddenException,
+    ],
+    [
+      'getNetworkSubscription',
+      ownerService,
+      'getNetworkSubscription',
+      (r) => controller.getNetworkSubscription(r),
+      ForbiddenException,
+    ],
+    [
+      'getAggregatedMetrics',
+      ownerService,
+      'getAggregatedMetrics',
+      (r) => controller.getAggregatedMetrics(undefined, undefined, r),
+      ForbiddenException,
+    ],
+    [
+      'getOwnerContext',
+      ownerService,
+      'getOwnerContext',
+      (r) => controller.getOwnerContext(r),
+      UnauthorizedException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture({ headers: {} })],
+    ['user empty', () => requestFixture({ headers: {}, user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ headers: {}, user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+      },
+    );
   });
-  it('findOrganizationSchools null', async () => {
-    try {
-      await organizationSchoolsController.findOrganizationSchools(
-        'id1',
-        {} as any,
+
+  it.each(
+    identityRoutes()
+      .filter((route) => ['createSchool', 'getOwnerContext'].includes(route[0]))
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({
+        headers: {},
+        user: { tenant_id: 'tenant-1', sub: '' },
+      });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
       );
-    } catch {}
-  });
-  it('createSchool null', async () => {
-    try {
-      await organizationSchoolsController.createSchool(
-        'id1',
-        {} as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('getAvailablePrincipals null', async () => {
-    try {
-      await organizationSchoolsController.getAvailablePrincipals(
-        'id1',
-        {} as any,
-      );
-    } catch {}
-  });
-  it('getNetworkStats null', async () => {
-    try {
-      await controller.getNetworkStats({} as any);
-    } catch {}
-  });
-  it('getNetworkSubscription null', async () => {
-    try {
-      await controller.getNetworkSubscription({} as any);
-    } catch {}
-  });
-  it('getAggregatedMetrics null', async () => {
-    try {
-      await controller.getAggregatedMetrics(
-        undefined as any,
-        undefined as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('getOwnerContext null', async () => {
-    try {
-      await controller.getOwnerContext({} as any);
-    } catch {}
-  });
-  it('getOwnerContext user-empty', async () => {
-    try {
-      await controller.getOwnerContext({ user: {} } as any);
-    } catch {}
-  });
+      expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+    },
+  );
 
   // ===========================================================================
   // Branch coverage: exercise the missing-tenant refusal path

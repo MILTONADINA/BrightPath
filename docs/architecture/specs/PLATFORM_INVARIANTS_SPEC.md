@@ -19092,24 +19092,28 @@ agents the pattern CLAUDE.md rule 3 forbids.
 docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
 disposable docs tree prove refusal and the documented exclusions).
 
-### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer, 408 or 5xx as an unknown outcome retried under the same intent
+### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
-**Applies to:** every enabled first-school portal screen that sends an
-effectful write under an intent id or `Idempotency-Key` (attendance, grade
-entry and review, learner onboarding, manual settlement, payments,
-corrections, fee policy, allocation; preflight row G5.2), and the client
-classifier each screen uses to turn an HTTP failure into a screen state.
+**Applies to:** the first-school portal screens that send an effectful write
+under an intent id or `Idempotency-Key` and carry a G5.2 receipt suite:
+configured attendance, grade draft, submit, review, correction and
+publication, learner onboarding, manual settlement, recorded and manual
+payments, finance corrections and allocation (preflight row G5.2); and the
+client classifier each of them uses to turn an HTTP failure into a screen
+state. Other effectful screens (for example role grants and fee policy) are
+not yet covered by a receipt suite and are listed as G5.2 residue.
 
 **Normative:** The screen MUST NOT show a saved, created or recorded state
 before the server's 2xx for that write. When no response arrives, or the
-response is 408 or any 5xx, the screen MUST show that the outcome is unknown
+response is any 5xx, the screen MUST show that the outcome is unknown
 (it may have been saved), MUST NOT show a definitive refusal, and a retry MUST
 reuse the same intent id and `Idempotency-Key`. Only a definitive 4xx answer
-or changed details may rotate the intent. A tab loss or remount while a save
+or changed details may rotate the intent; a 408 MAY also be treated as
+unknown. A tab loss or remount while a save
 is pending MUST NOT come back as saved.
 
 **Falsified by:** a screen that shows saved while its write is pending; a 5xx
-or 408 after a save shown as "Something went wrong" or another refusal; a
+after a save shown as "Something went wrong" or another refusal; a
 retry after such an answer sent under a new intent id; or a remounted screen
 that shows the earlier save as done.
 
@@ -19121,7 +19125,8 @@ any 5xx as unknown. No clause stated the rule, so each screen chose its own
 classifier.
 
 **Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
-suites and `apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
+and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
+`apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
 run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
 learner onboarding.

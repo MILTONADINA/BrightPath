@@ -559,12 +559,16 @@ describe('CommunicationController', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('getMessages — user absent', async () => {
-    try {
-      await Promise.resolve(
-        messagesReadController.getMessages({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('getMessages — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          messagesReadController.getMessages,
+          messagesReadController,
+          [{}, {}],
+        ),
+      ForbiddenException,
+    );
   });
 
   it('sendMessage — user absent — refused with ForbiddenException before any service call', async () => {
@@ -574,43 +578,64 @@ describe('CommunicationController', () => {
     );
   });
 
-  it('getMessage — user absent', async () => {
-    try {
-      await Promise.resolve(
-        messagesReadController.getMessage(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
+  it('getMessage — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          messagesReadController.getMessage,
+          messagesReadController,
+          [{}, '00000000-0000-0000-0000-000000000001'],
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+    );
   });
 
-  it('getAnnouncements — user absent', async () => {
-    try {
-      await Promise.resolve(
-        announcementsController.getAnnouncements({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('getAnnouncements — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          announcementsController.getAnnouncements,
+          announcementsController,
+          [{}, {}],
+        ),
+      ForbiddenException,
+    );
   });
 
-  it('getNotifications — user absent', async () => {
-    try {
-      await Promise.resolve(broadcastsController.getNotifications({} as any));
-    } catch (_) {}
+  it('getNotifications — user absent — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.getNotifications,
+          broadcastsController,
+          [{}],
+        ),
+      UnauthorizedException,
+    );
   });
 
-  it('sendBroadcast — user absent', async () => {
-    try {
-      await Promise.resolve(
-        broadcastsController.sendBroadcast({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('sendBroadcast — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.sendBroadcast,
+          broadcastsController,
+          [{}, {}],
+        ),
+      ForbiddenException,
+    );
   });
 
-  it('getBroadcasts — user absent', async () => {
-    try {
-      await Promise.resolve(broadcastsController.getBroadcasts({} as any));
-    } catch (_) {}
+  it('getBroadcasts — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.getBroadcasts,
+          broadcastsController,
+          [{}],
+        ),
+      ForbiddenException,
+    );
   });
 
   const serviceMockBags = (): Record<string, object> => ({

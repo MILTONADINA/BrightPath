@@ -370,14 +370,15 @@ describe('StudentsController', () => {
     );
   });
 
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        lifecycle.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('remove — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(lifecycle.remove, lifecycle, [
+          '00000000-0000-0000-0000-000000000001',
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      ForbiddenException,
+    );
   });
 
   const serviceMockBags = (): Record<string, object> => ({

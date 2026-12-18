@@ -52,6 +52,7 @@ describe('FinanceIdempotencyService', () => {
     expect(await service.check(U, { key: 'k1' })).toEqual({ executed: false });
     expect(prisma.idempotency_keys.findUnique.mock.calls[0][0].where).toEqual({
       key: 'finance:tenant-1:k1',
+      tenant_id: 'tenant-1',
     });
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.idempotency_keys.create).toHaveBeenCalledWith(

@@ -75,7 +75,7 @@ export default function TenantDirectory() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Tenants</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.length || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.filter((t) => t.active !== false).length || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

@@ -68,6 +68,13 @@ describe('SecurityEventsList', () => {
     expect(screen.getByText('Info')).toBeInTheDocument();
   });
 
+  it('shows a backend high-severity event as Warning, not Info', () => {
+    hook.events = [{ id: 'e-high', event_type: 'privilege_change', severity: 'high', description: 'Role escalated', created_at }];
+    render(<SecurityEventsList />);
+    expect(screen.getByText('Warning')).toBeInTheDocument();
+    expect(screen.queryByText('Info')).toBeNull();
+  });
+
   it('resolves exactly the event whose Resolve button is pressed', () => {
     hook.events = [critical, low];
     render(<SecurityEventsList />);

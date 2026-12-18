@@ -112,6 +112,14 @@ describe('TenantDirectory', () => {
     expect(within(statValue('This Month')).getByText('1')).toBeInTheDocument();
   });
 
+  it('counts only non-suspended tenants as Active Tenants', async () => {
+    api.fetchTenantDirectoryList.mockResolvedValue([activeTenant, suspendedTenant]);
+    wrap(<TenantDirectory />);
+    await screen.findByText('Nairobi Academy');
+    expect(within(statValue('Active Tenants')).getByText('1')).toBeInTheDocument();
+    expect(within(statValue('Active Tenants')).queryByText('2')).toBeNull();
+  });
+
   it('shows zero counts and no tenant rows when the directory is empty', async () => {
     api.fetchTenantDirectoryList.mockResolvedValue([]);
     wrap(<TenantDirectory />);

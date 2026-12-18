@@ -1458,11 +1458,7 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
-    });
-  });
+  describe('instance', () => {});
 
   describe('assurance-end failure during an approve', () => {
     it('fails closed: a session-revocation failure aborts the role swap (feature 42 FR-016)', async () => {

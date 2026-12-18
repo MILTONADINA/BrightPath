@@ -96,10 +96,6 @@ describe('PlatformController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getStripeSettings', () => {
     it('returns the platform publishable key + enabled flag from the public-settings service', () => {
       const settings = { enabled: true, publishable_key: 'pk_live_abc' };

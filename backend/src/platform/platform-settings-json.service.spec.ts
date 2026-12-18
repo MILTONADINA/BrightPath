@@ -48,10 +48,6 @@ describe('PlatformSettingsJsonService', () => {
     transactionSystemCreate.mockResolvedValue({});
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getValue', () => {
     it('returns the stored value scoped to the tenant_id+key composite', async () => {
       prisma.tenant_admin_settings.findUnique.mockResolvedValue({

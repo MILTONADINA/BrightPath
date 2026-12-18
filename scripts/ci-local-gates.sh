@@ -2453,6 +2453,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
+    deploy/selfhost/tests/seed-platform-grantee.test.mjs) ;; # INV-AUTHZ-174 tenant-less platform fixture, floor below
     deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
     deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup grants; no client expects accept success after setup, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
@@ -2478,6 +2479,8 @@ node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' 
 node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'platform grantee is separate and tenant-less (INV-AUTHZ-174)' deploy/selfhost/tests/seed-platform-grantee.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
 [ $? -ne 0 ] && fail=1

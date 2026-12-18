@@ -1,0 +1,107 @@
+# V1 preflight checklist classification at batch 79 head (2026-12-17)
+
+Scope: `docs/architecture/PREFLIGHT_CHECKLIST.md` (58 rows) for the
+FIRST_SCHOOL_PORTAL_V1 profile. Source: branch `feature/b80-release-receipts-20261217`,
+based on batch 79 head `c3de3d9e88`. Starting point: the 58-row re-measure
+`docs/evidence/preflight-v1-rows-20261208.json` (MET 0, PARTIAL 39, NOT MET 18,
+NOT APPLICABLE 1), with each row's evidence path re-checked at this head (all 58
+exist) and the gate registrations it cites read from `scripts/ci-local-gates.sh`.
+No row is marked done on the strength of prose; this file changes no checklist row.
+
+## Classes
+
+- **PROVEN-LOCALLY**: the whole row is proven by registered gates/tests at this head.
+- **PROVABLE-LOCALLY-NOW**: some part of the row can be proven on this Mac now (a test,
+  script, local Docker/self-host run or an independent reviewer's receipt), without an
+  owner act or a real host first. Other closers the row also needs are listed.
+- **NEEDS-REAL-HOST**: what remains can only be shown on a real deployment.
+- **OWNER-ONLY**: the next step is an owner decision, signature, purchase or attended
+  device run; engineering follows it.
+
+Rule for rows with several gaps: the class is the first actionable blocker, in the order
+local work, then real host, then owner. A PROVABLE-LOCALLY-NOW row is not closable by
+local work alone when its last column names an owner or host closer.
+
+## Totals
+
+PROVEN-LOCALLY 0 | PROVABLE-LOCALLY-NOW 34 | NEEDS-REAL-HOST 5 | OWNER-ONLY 19 | total 58
+
+G7.6 is counted under OWNER-ONLY. It carries a recorded NOT APPLICABLE for the portal
+profile, but ADR-012 Amendment A2 (owner-signed 2026-12-13) puts Flutter in the v1 launch,
+which is the reopen condition the 12-08 record names.
+
+Newly proven on this branch: 0 whole rows. Gate [41] now runs
+`scripts/k14-reconciliation-freshness.test.mjs` (INV-VERIFY-174). This closes one sub-gap
+of G1.3: the K14 reconciliation outputs at this head gave `CHECK DRIFT` and are now
+regenerated, and any later drift fails the gate. G1.3 stays OWNER-ONLY because of its 126
+PENDING cells.
+
+## Rows
+
+| Row | Line | Checklist row (short) | 12-08 status | Class | Evidence at this head | What is missing, or why | Also needs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G0.1 | 20 | Repository, worktree, branch, HEAD, staged/unstaged/untracked inputs and applicable instructions captured | PARTIAL | OWNER-ONLY | `scripts/candidate-input-inventory.mjs` (tool exists) | No release candidate is selected, so there is no candidate input inventory to retain. Selecting the candidate artifact set is OWNER-ARTIFACT-001. | ENG runs the inventory at the selected commit |
+| G0.2 | 22 | Artifact set, environment, tenant/cohort, release profile and host/provider boundary named | NOT MET | OWNER-ONLY | `docs/product/owner-decisions/LB-28-HOSTING.md` (OPEN) | Host, topology and artifact set are undecided (LB-28, LB-04, OWNER-ARTIFACT-001). | ENG reconciles the profile to the choice |
+| G0.3 | 25 | Verified build, test, generation, migration and deployment commands recorded from configuration | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/package.json`; gates [17], [26], [28] are configured | Gate [17] real-PostgreSQL migration replay and the canonical backend receipt (`node scripts/canonical-backend-verification.mjs run`/`check`) at the candidate tree are not retained; both run on local Docker. | HOST: deployment command rehearsal on the chosen host |
+| G0.4 | 27 | Existing engineer changes distinguished from this change | PARTIAL | OWNER-ONLY | `scripts/candidate-input-inventory.mjs:101` | Same as G0.1: no selected candidate to diff against. | ENG |
+| G0.5 | 28 | Facts, assumptions, risks, decisions and authority separated without fabricated approvals | PARTIAL | OWNER-ONLY | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` DRAFT | PROFILE-R2 unsigned; `sign-owner-receipt.py PROFILE-R2 show` at d0bb65bc07: pins current, section 8 lists 8 open items. | ENG/REVIEW for section 8 items 1-6 |
+| G1.1 | 34 | Approved actor/outcome, start, completion, measurable falsification and prohibited harm | NOT MET | OWNER-ONLY | PROFILE-R2 DRAFT | Signed exact outcome/AC packet with thresholds. | REVIEW semantic receipt |
+| G1.2 | 37 | Independently atomic material requirements and ACs; no family release switches | PARTIAL | PROVABLE-LOCALLY-NOW | `FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` (CHECK OK after this branch's regeneration) | No per-AC activation/evidence validator over the register that rejects a family label used as a release switch. | OWNER approval of the register |
+| G1.3 | 39 | Complete requirement × profile × global-AC applicability, no omitted/PENDING rows | NOT MET | OWNER-ONLY | `reconcile.py --check` now CHECK OK and gated (this branch, INV-VERIFY-174) | 126 reconciled PENDING cells need owner dispositions (APPLIES, or N/A with a signed receipt). | ENG evidence per APPLIES cell |
+| G1.4 | 41 | Exhaustive Blueprint reconciliation and independent requirement evidence chains | NOT MET | PROVABLE-LOCALLY-NOW | `docs/architecture/BLUEPRINT_RECONCILIATION.md:5` (`independent_review` null) | An independent span-bound semantic review receipt (reviewer work, not a test). | none |
+| G1.5 | 44 | Stale/contradictory agent, API, security, UX, native and operational examples superseded | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/release/G1_5_SUPERSEDED_EXAMPLES.md`; `docs/release/g1_5_stale_examples_check.py` (run by no gate) | Agent/UX/native/ops examples not independently reviewed; stale-example fixtures not extended. | OWNER host choice for Vercel-naming examples |
+| G1.6 | 46 | Current glossary, actor/capability/scope and separation-of-duty decisions | PARTIAL | PROVABLE-LOCALLY-NOW | `ERRATA-2026-11-25.md:18`; `backend/src/common/separation-of-duty.census.spec.ts` | Issuer-versus-approver separation-of-duty scenarios for the current capability/scope matrix. | OWNER signs PROFILE-R2 vocabulary |
+| G1.7 | 48 | New evidence challenges specification before green code/tests | PARTIAL | PROVABLE-LOCALLY-NOW | `ERRATA-2026-11-25.md:18` (delta 'Not reviewed') | Independent review record of the BLUEPRINT_RECONCILIATION.json delta (reviewer work). | OWNER signature (R2) |
+| G2.1 | 53 | Total stable operation-type and atomic requirement/AC mappings; separate identifier namespaces | PARTIAL | PROVABLE-LOCALLY-NOW | `node scripts/check-release-catalogue.mjs` in gate [6]; 157 catalogue entries | Remaining unclassified operations/unmapped bindings classified with atomic AC mappings, plus graph review. | REVIEW |
+| G2.2 | 57 | Production build rejects missing/duplicate/orphan operations and emits hashed catalogue | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g2-2-catalogue-build-receipt-20261203.md` | Clean-candidate build receipt retention wired into merge evidence, with stale/dirty-output rejection. | OWNER candidate selection |
+| G2.3 | 59 | Approved ADR-007 signing/quorum/promotion/revocation owner choices | PARTIAL | OWNER-ONLY | `ADR-007-SIGNED-RELEASE-AUTHORITY.md:3` (Proposed); amendments 4/5 signed by the owner | Root/online key custody, promotion and revocation ceremonies; ADR-007 status change. | none |
+| G2.4 | 61 | Valid manifest binds artifacts, catalogue, scope, dependencies, evidence, compatibility and recovery | NOT MET | OWNER-ONLY | PROFILE-R2 DRAFT | Signed candidate manifest needs PROFILE-R2 signature and owner keys. | ENG manifest builder and negative tests |
+| G2.5 | 64 | Explicit public/pre-auth and small mutation-proven TCB, no tenant effects | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g2-5-part4c-20261130.md` | HTTP no-ordinary-tenant-effect proofs for every public/pre-auth/meta-control route (provider callbacks, token-bound acceptance). | OWNER approves the public enumeration |
+| G2.6 | 67 | Suspension/revocation blocks new effects with separate least-privilege reconciliation | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts` (fakes) | Concurrent real-PostgreSQL restriction-versus-effect proof and the reconciliation-readability proof (local Docker). | none |
+| G3.1 | 73 | Same-origin BFF cookie/CSRF, no browser provider token; approved native path; mixed credentials denied | PARTIAL | PROVABLE-LOCALLY-NOW | `apps/portal/src/integrations/supabase/client.ts:90` (generated, `persistSession: true`) | Production-mode portal sign-in/refresh/logout/MFA plus cookie/CSRF/mixed-credential negatives against a running artifact (local production-mode stack); generator change for the legacy client. | HOST: real domain/provider run |
+| G3.2 | 76 | Provider-owned identity/MFA; no parallel password/TOTP/backup authority | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts` | Enrolled-factor rehearsal receipt against the auth provider of the local stack. | OWNER-DEVICE if an attended authenticator is required |
+| G3.3 | 78 | Current server principal/capability and exact tenant/school/resource/relationship/purpose authorization | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-3-revocation-a-20261202.md` | Positive/negative and revocation-between-requests scenarios for every enabled operation (24 catalogue entries added since 12-08). | none |
+| G3.4 | 80 | Explicit service-role scope and independently reviewed non-tenant classes; independent RLS | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-4-real-postgres-20261208.md` | Service-role query-class census beyond the 200-table diagnostic and real-PG non-bypass denial outside it. | REVIEW of non-tenant classes |
+| G3.5 | 85 | Durable operation-specific shared-NAT-safe abuse controls, safe storage uncertainty | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-5-shared-nat-20261202.md` | LB-34 rush/stuffing harness against a local release-restricted stack; multi-connection storage-uncertainty refusal. | OWNER approves the abuse budget (`approved: false`) |
+| G3.6 | 87 | Context-specific validation, reviewed rich-text sanitizer, opaque provider bytes preserved | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts` | Reviewed sanitizer or parser-differential tests for the two hand-rolled sanitizers. | OWNER decision on V1 rich text |
+| G3.7 | 89 | Real Vercel response security headers; approved HSTS ownership/lifecycle scope | NOT MET | NEEDS-REAL-HOST | `LB-28-HOSTING.md:7` | Header capture at the real response boundary and HSTS scope need the selected host and an owned domain. | OWNER host + domain purchase |
+| G3.8 | 92 | Fail-closed TLS and approved optional mobile trust/privacy/recovery behavior | PARTIAL | NEEDS-REAL-HOST | `docs/architecture/specs/SECURITY_SPEC.md:18` | Invalid-certificate/hostname rejection against the selected deployment. | OWNER host |
+| G3.9 | 95 | Jurisdiction, child/custody, retention/hold, rights, incident and subprocessor decisions | NOT MET | OWNER-ONLY | `docs/ops/LAUNCH_PACKET.md:55` | Counsel-approved legal/data-class matrix, notices, retention/hold, agreements. | ENG wires them into the profile |
+| G4.1 | 100 | Validated DTO/Swagger coverage and fresh OpenAPI/TypeScript/Dart clients | PARTIAL | PROVABLE-LOCALLY-NOW | `controller-dto-swagger-coverage.exceptions.json`; openapi-freshness gate | OpenAPI-generated TypeScript client freshness check; DTO/Swagger DEBT ledger burn-down. | OWNER decision on a generated TS client |
+| G4.2 | 102 | Declared bounded list semantics and tied/mutable/concurrent/scope/tamper tests | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/p1-audit-canonical-cursor.md` | Census of every V1 list with declared semantics and tied/mutable/concurrent/scope/tamper tests. | none |
+| G4.3 | 105 | Durable PostgreSQL idempotency preserves all outcomes across retries/concurrency/instances | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md` | Multi-session real-PG run of the Idempotency-Key interceptor and every domain intent table. | spec decision on verbatim replay of rejected outcomes |
+| G4.4 | 108 | Exact money, row currencies, conserved headroom and factual correlated reconciliation | PARTIAL | PROVABLE-LOCALLY-NOW | `ledger-headroom.postgres.integration.spec.ts` (r124 runner) | Real-PG reversal-lock, currency-refusal and ambiguous provider reconciliation proofs. | spec decision on `net_settled` |
+| G4.5 | 111 | Reserve/transfer/confirm/quarantine/scan/USABLE/authorized-attach uploads; no client business SDK | PARTIAL | OWNER-ONLY | `PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3` (draft) | Owner signs the file exclusion. | HOST: live bucket/public-URL probes |
+| G4.6 | 115 | Separate public/private/generated/read policies and honest signed-URL exposure | PARTIAL | OWNER-ONLY | same exclusion draft | Owner signs the exclusions and any signed-URL exposure acceptance. | HOST: disabled read-path probes on the target |
+| G4.7 | 119 | Ordered append-only migrations with scope/RLS/compatibility/backfill/recovery and real PG evidence | PARTIAL | PROVABLE-LOCALLY-NOW | `scripts/check-migration-replay.sh` (gate [60]), gate [17] | Gate [17] real-PG replay/compatibility/backfill evidence per migration class (local Docker). | none |
+| G5.1 | 125 | Complete interaction state matrix for every enabled screen | NOT MET | PROVABLE-LOCALLY-NOW | `apps/portal/src/routes/release-profile-routes.ts` | Derived enabled-screen census with every state dispositioned, plus normal/adverse/recovery scenarios. | OWNER approves N/A cells |
+| G5.2 | 129 | Saved only with server receipt; honest local-only loss/RPO/revocation boundary | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/p1-preflight-remeasure.md:97`; grades/finance ack proofs | Acknowledgement, lost-response and remount-loss cases on the remaining enabled screens. | none |
+| G5.3 | 131 | Journey/surface-specific offline support; no generic queues/private-URL/provider replay | PARTIAL | PROVABLE-LOCALLY-NOW | `apps/portal/e2e/pwa-disabled.spec.ts` | Production-PWA browser purge/no-business-cache run and per-journey offline evidence (local production build). | none |
+| G5.4 | 134 | Unmarked configured attendance sessions, deliberate bulk, roster drift and append-only correction | PARTIAL | OWNER-ONLY | `backend/src/attendance/G5.4.attendance-version-history.spec.ts` | Signed attendance/bulk school policy (LB-07) and a 50-learner measurement on representative Android hardware. | OWNER-DEVICE |
+| G5.5 | 137 | Current-capability/profile/resource navigation and deep links cannot publish candidates | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g5-5-projection-revocation-20261203.md` | Runtime profile/grant revocation against a built artifact; installed old-client policy. | OWNER keys for signed projection |
+| G5.6 | 139 | WCAG 2.2 AA, targets/scaling/focus/assistive input/RTL/motion/alternatives in all states | NOT MET | OWNER-ONLY | `g56-configured-session-mark.a11y.test.tsx` (axe fixtures) | Attended screen-reader, 200% scaling, RTL, reduced-motion and keyboard passes on a device for every enabled screen (after G5.1). | ENG jest-axe per enabled screen |
+| G5.7 | 142 | Measured profile device/network/time/error/data/memory/battery budgets | NOT MET | OWNER-ONLY | `OWNER_DECISIONS_2026-11-07.md:62` | Owner-approved budgets, then a measured run on a representative low-end Android phone and network. | OWNER-DEVICE |
+| G5.8 | 145 | Logout/switch/revocation protected cache and unsynced-intent custody/recovery | PARTIAL | PROVABLE-LOCALLY-NOW | `apps/portal/src/lib/web-session/local-private-state.ts:153` | Unsaved-input loss disclosure on every enabled journey screen and a real-browser run. | OWNER decides `APPROVED_CUSTODY_POLICY` |
+| G6.1 | 150 | Canonical exact-tree battery, types/lint/tests/scans/production builds pass | NOT MET | PROVABLE-LOCALLY-NOW | `scripts/canonical-backend-verification.mjs` | Canonical Docker backend battery plus full-surface build/security receipts on the exact tree (local Docker). | candidate selection |
+| G6.2 | 153 | Every controlling check authoritative and revert-fail/restore-pass proven | PARTIAL | PROVABLE-LOCALLY-NOW | `scripts/check-gate-mutation-proofs.mjs` | Per-control revert-fail/restore-pass inventory for the controls without one. | none |
+| G6.3 | 155 | Two tenants/sibling schools, concurrency/retry/failures/migrations/old clients/recovery exercised | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/common/tenancy/G6.3.two-tenant-service-paths.spec.ts` | Remaining grade writes and concurrency/retry/migration/old-client/recovery axes. | none |
+| G6.4 | 158 | No hidden weak/skipped tests, suppressions, baseline growth, placeholders or debug credentials | PARTIAL | PROVABLE-LOCALLY-NOW | gates [34b] and the vacuous-test ratchets | Admitted weak tests (assertion-free blocks, vacuous tests) replaced; independent check of skip/suppression controls. | none |
+| G6.5 | 161 | Controlled dependencies/build inputs; retained required SBOM/provenance/artifact digests | PARTIAL | OWNER-ONLY | `docs/evidence/p1-clean-build-retention.md` | Decision on a pnpm-aware pinned SBOM generator (O-80-6) and the selected candidate. | ENG retains SBOM/provenance |
+| G6.6 | 163 | Independent review of complete diff and untracked/deleted files | NOT MET | OWNER-ONLY | `MASTERPIECE_WORKFLOW.md:137` | Needs a selected candidate; then an independent reviewer's receipt over the full diff. | REVIEW |
+| G7.1 | 167 | Verified ADR-002 Vercel plan/function/cron limits and disposable-instance safety | NOT MET | NEEDS-REAL-HOST | `LB-28-HOSTING.md:7` | Plan/function/cron limits of an unprovisioned host project cannot be verified locally. | OWNER host choice and purchase |
+| G7.2 | 169 | Select exact tested applicable surface/native/migration artifacts, not aliases | NOT MET | OWNER-ONLY | `OWNER-ARTIFACT-001.md:7` (OPEN) | Owner selects the exact artifact identities. | ENG |
+| G7.3 | 171 | Staging rehearsal of config/secrets/migrations/backup/restore/suspension/rollback/recovery | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json` (`realArtifact: false`) | Local real-artifact drill with migration replay and a defined smoke E2E (self-host stack). | HOST: selected-target rehearsal; OWNER RTO/RPO |
+| G7.4 | 173 | Approved critical SLO/capacity/signals/dashboards/alerts/owners/RTO/RPO/runbooks | NOT MET | OWNER-ONLY | `OWNER-OPS-001.md:7` (OPEN) | Approved SLO/RTO/RPO, on-call owners, LB-26 telemetry. | HOST measurement |
+| G7.5 | 175 | Canary/abort thresholds and observed synthetic/user outcomes through risk window | NOT MET | NEEDS-REAL-HOST | `OWNER-OPS-001.md:7` | Canary/abort observation needs a promoted deployment. | OWNER rollout plan |
+| G7.6 | 177 | Native signing/distribution/channel/update/stranded-intent recovery | NOT APPLICABLE | OWNER-ONLY | `OWNER_DECISIONS_2026-11-07.md:47` (N/A for the portal profile) | Recorded N/A for FIRST_SCHOOL_PORTAL_V1. ADR-012 Amendment A2 (owner-signed 2026-12-13) puts Flutter in the v1 launch, which is this row's reopen trigger: store signing, channels and distribution are owner accounts. | ENG/DEVICE for the native profile |
+| G7.7 | 179 | Production completion only with promoted-deployment live evidence; external acts remain not-live | NOT MET | NEEDS-REAL-HOST | `scripts/masterpiece/state.json` (2 FIXED_NOT_LIVE) | Promoted deployment, live receipts and the two production migrations. | OWNER deploy/migrate acts |
+| G8.1 | 185 | No unresolved finding/spec gap/unexplained limitation in mutable loop | NOT MET | PROVABLE-LOCALLY-NOW | `scripts/masterpiece/state.json` (168 CLOSED, 17 REFUTED, 11 HYPOTHESIS, 10 BINDING, 8 FIXED) | Adjudicate the 10 BINDING and 11 HYPOTHESIS entries through the loop. | OWNER for the 2 FIXED_NOT_LIVE production migrations |
+| G8.2 | 187 | Exact-commit stopping condition, closed revert-proven tests and fresh Tier A | PARTIAL | PROVABLE-LOCALLY-NOW | `MASTERPIECE_WORKFLOW.md:295` | Fresh Tier A / CODE-CONVERGED receipt and revert proofs for CLOSED entries without one. | none |
+| G8.3 | 192 | Changed facts/source/control/evidence invalidate anchor and restart earliest affected phase | PARTIAL | PROVABLE-LOCALLY-NOW | `scripts/masterpiece/test_anchor_invalidation.py` | Bind invalidation to the ledger/receipt lifecycle on a real candidate (earliest-phase restart). | none |
+
+## Not done here
+
+Rows that need Docker (G0.3, G2.6, G4.3, G4.4, G4.7, G6.1, G7.3), a browser (G3.1, G5.3,
+G5.8) or an independent reviewer (G1.4, G1.7) were not run in this job: the brief excluded
+Docker and staging. Their next proving step is named in the table and, in more detail, in
+the 12-08 JSON `next_action` fields.

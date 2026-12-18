@@ -47,7 +47,6 @@
     "TENANCY-001|backend/src/counseling/welfare-records.service.ts|welfare_records.update|where:id",
     "TENANCY-001|backend/src/files/file-confirmation.helper.ts|file_upload_intents.updateMany|where:id,consumed_at,expires_at",
     "TENANCY-001|backend/src/files/files-storage-gc.helper.ts|file_records.delete|where:id",
-    "TENANCY-001|backend/src/files/usage/files-cleanup.helper.ts|file_cleanup_attempts.updateMany|where:id,claim_token,outcome",
     "TENANCY-001|backend/src/finance/canonical-gateway-settings.helper.ts|payment_gateway_settings.updateMany|where:id,updated_at",
     "TENANCY-001|backend/src/finance/credit-note-apply.helper.ts|user_roles.findFirst|where:user_id,role",
     "TENANCY-001|backend/src/finance/finance-idempotency.service.ts|idempotency_keys.findUnique|where:key",

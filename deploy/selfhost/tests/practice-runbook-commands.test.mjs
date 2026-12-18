@@ -21,7 +21,7 @@ function appendixDockerRuns(source) {
   const runs = [];
   for (const m of source.matchAll(/cmd\(\s*([^,]+),\s*'docker',\s*\[([\s\S]*?)\]\)/g)) {
     // String and template elements, and the bare pinned variables (`project`, `run`, `repo`) as templates.
-    const items = [...m[2].matchAll(/'([^'\\]*)'|`([^`]*)`|(?<=^|[\s,\[])(project|run|repo)(?=\s*,)/gm)]
+    const items = [...m[2].matchAll(/'([^'\\]*)'|`([^`]*)`|(?<=^|[\s,[])(project|run|repo)(?=\s*,)/gm)]
       .map((x) => x[1] ?? x[2] ?? `\${${x[3]}}`);
     if (items[0] === 'run') runs.push({ label: m[1].trim(), items });
   }

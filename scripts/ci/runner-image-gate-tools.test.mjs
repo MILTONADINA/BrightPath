@@ -287,7 +287,7 @@ test('a new preflight tool, a removed image tool or a moved pin is refused (host
 test('image hygiene refuses an owner-keeping tar, an unchecked download and a root final USER', () => {
   const df = readFileSync(DOCKERFILE, 'utf8');
   assert.match(imageHygieneProblems(df.replace('tar --no-same-owner -xzf /tmp/trivy', 'tar -xzf /tmp/trivy')).join('\n'), /keeps the archive's owner/);
-  assert.match(imageHygieneProblems(df.replace(/echo "\$\{tv_sha\}  \/tmp\/trivy\.tar\.gz" \| sha256sum -c - \\\n\s*&& /, '')).join('\n'), /without a SHA-256 check: \/tmp\/trivy/);
+  assert.match(imageHygieneProblems(df.replace(/echo "\$\{tv_sha\} {2}\/tmp\/trivy\.tar\.gz" \| sha256sum -c - \\\n\s*&& /, '')).join('\n'), /without a SHA-256 check: \/tmp\/trivy/);
   assert.match(imageHygieneProblems(df.replace(/\n {8}amd64\) tv_arch=64bit; tv_sha=[0-9a-f]{64} ;; \\/, '')).join('\n'), /per-architecture checksums/);
   assert.match(imageHygieneProblems(df.replace(/USER 1001:121\s*$/, 'USER root\n')).join('\n'), /final USER/);
 });

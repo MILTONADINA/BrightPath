@@ -11,8 +11,17 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { LEARNER_MEMBERSHIP_OPERATION_ROWS } from '../learner-membership/learner-membership-operations';
-import { STATIC_SET_EXCEPTIONS } from './manifest-admission-census.inv-authz-190.spec';
+import { LEGACY_PROGRESSION_ROUTES } from '../enrollments/legacy-progression-release.guard';
+import {
+  STATIC_SET_EXCEPTIONS,
+  staticSetReads,
+} from './manifest-admission-census.inv-authz-190.spec';
 import { STATIC_SET_DEBT_COVERAGE } from './static-set-debt-coverage.spec-helper';
+import {
+  debtSymbols,
+  guardedRoutes,
+  type GuardedRoute,
+} from './static-set-debt-routes.spec-helper';
 
 const SRC = join(__dirname, '..');
 // Verbatim repository input (the backend-only canonical mount).
@@ -79,6 +88,34 @@ const DECORATOR_VOCABULARY: Record<string, string> = {
   'security-ops/security-operations-incidents.helper.ts::ENABLED_PRIVACY_INCIDENT_OPERATIONS':
     'PrivacyIncidentOperation',
 };
+
+/**
+ * Entries that gate no route (verdict finding 1): an offline claim list, a
+ * provider authority list and the native offline envelope (proven by the
+ * last test below). Every other entry must derive at least one guarded route.
+ */
+const NOT_A_ROUTE_GATE = new Set([
+  'alumni-outcomes/alumni-journey-claims.helper.ts::ADMITTED_ALUMNI_OFFLINE_OPERATIONS',
+  'common/capabilities/institution-model-authority.capabilities.ts::ADMITTED_MERCHANT_PROVIDER_OPERATIONS',
+  'sync/native-offline-journeys.helper.ts::NATIVE_OFFLINE_ADMITTED_OPERATIONS',
+]);
+
+/** Routes each debt set guards, derived from the sources (not declared). */
+function derivedRoutes(): Map<string, GuardedRoute[]> {
+  const reads = staticSetReads();
+  const out = new Map<string, GuardedRoute[]>();
+  for (const key of Object.keys(STATIC_SET_DEBT_COVERAGE)) {
+    const set = key.slice(key.indexOf('::') + 2);
+    const readers = (reads.get(key) ?? []).map((at) => at.split(':')[0]);
+    const decorator = DECORATOR_VOCABULARY[key];
+    const symbols = new Set([
+      ...debtSymbols(set, readers),
+      ...(decorator === undefined ? [] : [decorator]),
+    ]);
+    out.set(key, guardedRoutes(symbols));
+  }
+  return out;
+}
 
 describe('INV-AUTHZ-357 debt list: no covered operation is enabled in the first-school profile', () => {
   const A = listA();
@@ -159,6 +196,85 @@ describe('INV-AUTHZ-357 debt list: no covered operation is enabled in the first-
       }
     }
     expect(hits).toEqual([]);
+  });
+
+  describe('derived from the sources: where each debt guard actually sits', () => {
+    const routes = derivedRoutes();
+    const byBinding = new Map<string, string[]>();
+    for (const e of RELEASE_CATALOGUE_ENTRIES)
+      byBinding.set(e.binding, [
+        ...(byBinding.get(e.binding) ?? []),
+        e.catalogue_operation_id,
+      ]);
+    const rowOf = new Map(
+      RELEASE_CATALOGUE_ENTRIES.map((e) => [
+        e.catalogue_operation_id,
+        e.requirement_id,
+      ]),
+    );
+
+    it('every route gate derives its routes, each with a literal binding', () => {
+      for (const [key, found] of routes) {
+        expect({ key, gatesRoutes: found.length > 0 }).toEqual({
+          key,
+          gatesRoutes: !NOT_A_ROUTE_GATE.has(key),
+        });
+        expect({
+          key,
+          unresolved: found.filter((r) => r.binding === null).map((r) => r.at),
+        }).toEqual({ key, unresolved: [] });
+      }
+    });
+
+    it('no derived debt-guarded route is a list A catalogue operation', () => {
+      const hits = [...routes].flatMap(([key, found]) =>
+        found.flatMap((r) =>
+          (byBinding.get(r.binding ?? '') ?? [])
+            .filter((op) => A.has(rowOf.get(op) ?? ''))
+            .map((op) => `${key} on ${r.at} -> ${op} (${rowOf.get(op)})`),
+        ),
+      );
+      expect(hits).toEqual([]);
+    });
+
+    it('the declared catalogue field equals the derived catalogue operations', () => {
+      for (const [key, found] of routes) {
+        const derived = [
+          ...new Set(
+            found.flatMap((r) => byBinding.get(r.binding ?? '') ?? []),
+          ),
+        ].sort();
+        expect({ key, catalogue: derived }).toEqual({
+          key,
+          catalogue: [...STATIC_SET_DEBT_COVERAGE[key].catalogue].sort(),
+        });
+      }
+    });
+
+    it('the legacy progression route table (global guard) holds no list A operation', () => {
+      const bindings = LEGACY_PROGRESSION_ROUTES.map(
+        ({ method, suffix }) => `${method} /api/v1${suffix}`,
+      );
+      // Three of the table's handlers also carry the route guard, so the scan
+      // above sees them; transfer and complete are guarded only by the global
+      // LegacyMembershipTransitionGuard through this table, so this test is
+      // what covers them (the decorator scan cannot).
+      const learner = new Set(
+        routes
+          .get(
+            'learner-membership/learner-membership-operations.ts::ENABLED_LEARNER_MEMBERSHIP_OPERATIONS',
+          )!
+          .map((r) => r.binding),
+      );
+      expect(bindings.filter((b) => !learner.has(b))).toEqual([
+        'POST /api/v1/enrollments/:id/transfer',
+        'POST /api/v1/enrollments/:id/complete',
+      ]);
+      const hits = bindings.flatMap((b) =>
+        (byBinding.get(b) ?? []).filter((op) => A.has(rowOf.get(op) ?? '')),
+      );
+      expect(hits).toEqual([]);
+    });
   });
 
   it('the native offline envelope route has no catalogue operation', () => {

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -261,6 +262,7 @@ const f60Dto = (over: Record<string, unknown> = {}) =>
 function f60Intake(existing: unknown = null) {
   const created: Record<string, any> = {};
   const tx = {
+    ...auditFactsFake(),
     behavior_incidents: {
       create: jest.fn(async (a: any) => {
         created.incident = a.data;
@@ -286,6 +288,7 @@ function f60Intake(existing: unknown = null) {
     },
   };
   const prisma = {
+    ...auditFactsFake(),
     students: {
       findFirst: jest.fn(async () => ({
         id: F60_STUDENT,
@@ -309,6 +312,7 @@ function f60Intake(existing: unknown = null) {
 function f60MeasureService() {
   const created: Record<string, any> = {};
   const prisma = {
+    ...auditFactsFake(),
     behavior_incidents: {
       findFirst: jest.fn(async () => ({ student_id: F60_STUDENT })),
     },
@@ -514,6 +518,7 @@ describe('BP-BLUEPRINT-0742-001', () => {
     // policy version: rushing an undeclared-conflict investigator is refused.
     const conflictRow: { conflict_declared: boolean } | null = null;
     const assignPrisma = {
+      ...auditFactsFake(),
       behavior_incidents: {
         findFirst: jest.fn(async () => ({
           id: 'incident-1',

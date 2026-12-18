@@ -630,7 +630,7 @@ describe('NotificationService', () => {
       await service.markAsRead('notif-1', 'user-1', 't1');
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'notif-1' },
+        where: { id: 'notif-1', recipient_id: 'user-1', tenant_id: 't1' },
         data: { status: 'read' },
       });
     });
@@ -718,7 +718,7 @@ describe('NotificationService', () => {
       await service.deleteNotification('notif-1', 'user-1', 't1');
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'notif-1' },
+        where: { id: 'notif-1', recipient_id: 'user-1', tenant_id: 't1' },
         data: { deleted_at: expect.any(Date) },
       });
     });

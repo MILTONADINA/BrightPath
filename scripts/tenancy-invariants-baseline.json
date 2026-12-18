@@ -109,8 +109,6 @@
     "TENANCY-001|backend/src/misc/misc-sms-templates.service.ts|sms_templates.update|where:id",
     "TENANCY-001|backend/src/misc/misc-staff-assignment-write.helper.ts|class_sections.update|where:id",
     "TENANCY-001|backend/src/notifications/notification-delivery.service.ts|notifications.update|where:id",
-    "TENANCY-001|backend/src/notifications/notification-records.service.ts|notifications.update|where:id",
-    "TENANCY-001|backend/src/notifications/notification-records.service.ts|notifications.update|where:id",
     "TENANCY-001|backend/src/notifications/notifications-system.service.ts|notifications.update|where:id",
     "TENANCY-001|backend/src/notifications/report-card-email.service.ts|report_card_email_log.update|where:id",
     "TENANCY-001|backend/src/notifications/report-card-email.service.ts|report_card_email_log.update|where:id",

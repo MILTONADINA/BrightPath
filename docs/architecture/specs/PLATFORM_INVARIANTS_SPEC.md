@@ -19061,7 +19061,11 @@ brief commit `1033ef052` as a need when a shallow clone lacks it.
 historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
 `docs/release/` and any `ADR/` folder, and files whose first 15 lines declare
 themselves superseded, historical, retired or archived
-(`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
+(`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5); and every
+`*.md` file outside `docs/` (agent instructions such as `AGENTS.md`, `CLAUDE.md`
+and `.claude/agents/`, and app, backend, native and package documents), except
+vendored, generated and nested-worktree folders (`node_modules`, `worktrees`,
+`build`, `dist` and the other names in the checker's `PRUNE`).
 
 **Normative:** A line showing a direct client Supabase business call
 (`supabase.from(`, `.rpc(`, `.channel(`, `.storage(`, `.functions.invoke(`), a
@@ -19079,8 +19083,10 @@ ran in no gate, so a new copy-paste example could reappear unnoticed and teach
 agents the pattern CLAUDE.md rule 3 forbids.
 
 **Enforced by:** gate [41] runs `scripts/g1-5-stale-examples.test.mjs` (the real
-docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
-disposable docs tree prove refusal and the documented exclusions).
+tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
+disposable tree prove refusal and the documented exclusions; each pattern
+alternative is refused on its own; agent, native and backend Markdown outside
+`docs/` is refused, and vendored and nested-worktree copies are not scanned).
 
 ### INV-VERIFY-181 — The V1 AC register MUST be fresh and its non-atomic rows MUST NOT grow
 

@@ -63,3 +63,49 @@ test('the documented exclusions (bound/canonical folders, historical banner) pas
   assert.equal(out.status, 0, out.stdout);
   assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 0');
 });
+
+// Every pattern alternative is refused on its own, so dropping one from PAT fails here.
+const STALE_KINDS = {
+  'supabase.from': "await supabase.from('fees').select('*');",
+  'supabase.rpc': "await supabase.rpc('approve_grade', { id });",
+  'supabase.channel': "supabase.channel('messages').on('postgres_changes', cb);",
+  'supabase.storage': "supabase.storage('docs').upload(path, file);",
+  'supabase.functions.invoke': "await supabase.functions.invoke('send-sms', { body });",
+  'tenant header': 'The service reads tenant_id from header X-Tenant-Id.',
+  'role authority': 'Protect the route with RolesGuard + @Roles(ADMIN).',
+  'retired data path': 'Pages fetch data with hooks + `@/lib/api` directly.',
+  'students literal': 'const q = client.from("students").select();',
+};
+
+for (const [kind, example] of Object.entries(STALE_KINDS)) {
+  test(`an unmarked ${kind} example is refused`, (t) => {
+    const out = run(docsTree(t, { 'docs/guides/g.md': ['# Guide', example, ''].join('\n') }));
+    assert.equal(out.status, 1, out.stdout);
+    assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
+  });
+}
+
+test('agent, native and backend Markdown outside docs/ is scanned', (t) => {
+  const dir = docsTree(t, {
+    'AGENTS.md': ['# Agents', STALE, ''].join('\n'),
+    '.claude/agents/worker.md': ['# Worker', STALE, ''].join('\n'),
+    'apps/flutter/README.md': ['# Native', STALE, ''].join('\n'),
+    'backend/docs/api.md': ['# API', STALE, ''].join('\n'),
+  });
+  const out = run(dir);
+  assert.equal(out.status, 1, out.stdout);
+  for (const path of ['AGENTS.md:2', '.claude/agents/worker.md:2', 'apps/flutter/README.md:2', 'backend/docs/api.md:2']) {
+    assert.match(out.stdout, new RegExp(`^${path.replace(/\./g, '\\.')}: `, 'm'));
+  }
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 4');
+});
+
+test('vendored and nested-worktree Markdown is not scanned', (t) => {
+  const dir = docsTree(t, {
+    'node_modules/pkg/README.md': ['# Pkg', STALE, ''].join('\n'),
+    '.claude/worktrees/agent-x/AGENTS.md': ['# Copy', STALE, ''].join('\n'),
+  });
+  const out = run(dir);
+  assert.equal(out.status, 0, out.stdout);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 0');
+});

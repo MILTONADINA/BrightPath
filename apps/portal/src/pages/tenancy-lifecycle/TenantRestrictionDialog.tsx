@@ -26,7 +26,7 @@ import {
   literalMatches,
   localInputToIso,
   newIntentId,
-  refusalMessage,
+  saveFailureMessage,
 } from './lifecycle-screen-shared';
 
 export type RestrictionMode = 'restrict' | 'lift';
@@ -119,7 +119,7 @@ export default function TenantRestrictionDialog({
       onDone(response.data);
     } catch (err) {
       // Input is preserved so the same intent can be retried.
-      setError(refusalMessage(err));
+      setError(saveFailureMessage(err));
     } finally {
       setSaving(false);
     }

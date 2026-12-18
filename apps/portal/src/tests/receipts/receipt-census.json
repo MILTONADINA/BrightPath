@@ -683,46 +683,50 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/tenancy-lifecycle/SchoolMoveDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/StaffTransferForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/TenantRestrictionDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/organization/SchoolArchiveDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/organization/SchoolCreateDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/organization/SchoolRenameDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tenancy/g52-school-rename-receipt.test.tsx"
+      ]
     },
     "pages/tenancy-lifecycle/organization/organization-screen-shared.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tenancy/g52-school-rename-receipt.test.tsx"
+      ]
     },
     "pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/OfferApprovalDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/TenantCancellationDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tenancy-lifecycle/platform/TrialStartDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
     "pages/tertiary/admissions/DecisionForm.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

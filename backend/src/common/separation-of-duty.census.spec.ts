@@ -61,9 +61,29 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 
-/** Feature 89's author/publisher restriction is policy-dependent, not approved. */
+/**
+ * Feature 89's author/publisher restriction is policy-dependent, not approved:
+ * "the editor may be barred from publishing their own draft if the policy says
+ * so" (features/feature-89-tertiary-timetable.md:165). The school's timetable
+ * policy is an LB-07 school value, and `timetable_policy_versions` has no field
+ * that could carry the bar (G1.6 decision record, 2026-12-18).
+ */
 const TIMETABLE_PRINCIPAL_GAP =
   'CAPABILITY_SEPARATION_ONLY; NOT_PROVEN distinct-principal separation: no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities';
+
+/**
+ * Timetable entries whose duty text names no second actor: three reads and the
+ * withdrawal. Feature 89 places the only principal restriction between the
+ * draft editor and the publisher (feature-89:165); withdrawal is a "separate
+ * capability and effect; cannot publish" (feature-89:167). Decided by the
+ * documents in docs/evidence/g1-6-decisions-20261218.md.
+ */
+const TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS = [
+  'timetable.draft.read',
+  'timetable.version.exceptions_read',
+  'timetable.version.student_projection_read',
+  'timetable.version.withdraw',
+] as const;
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
@@ -129,14 +149,7 @@ const FINDINGS: readonly FindingRow[] = [
     note: 'FINDING no catalogued operation approves a collection policy; the rule names an approver that does not exist (src/finance-adjustments/finance-policies.controller.ts:73 is the only collection-policy route)',
   },
   { id: 'timetable.draft.create', note: TIMETABLE_PRINCIPAL_GAP },
-  { id: 'timetable.draft.read', note: TIMETABLE_PRINCIPAL_GAP },
-  { id: 'timetable.version.exceptions_read', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.draft.publish', note: TIMETABLE_PRINCIPAL_GAP },
-  {
-    id: 'timetable.version.student_projection_read',
-    note: TIMETABLE_PRINCIPAL_GAP,
-  },
-  { id: 'timetable.version.withdraw', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.version.exception_record', note: TIMETABLE_PRINCIPAL_GAP },
 ];
 
@@ -269,6 +282,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.utilization.read',
+  ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
 ];
@@ -347,11 +361,7 @@ describe('PREFLIGHT G1.6 separation-of-duty census', () => {
     expect(unproved.map((row) => row.id).sort()).toEqual(
       [
         'timetable.draft.create',
-        'timetable.draft.read',
-        'timetable.version.exceptions_read',
         'timetable.draft.publish',
-        'timetable.version.student_projection_read',
-        'timetable.version.withdraw',
         'timetable.version.exception_record',
       ].sort(),
     );
@@ -362,6 +372,29 @@ describe('PREFLIGHT G1.6 separation-of-duty census', () => {
         'no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities',
       );
     }
+  });
+
+  it('keeps a timetable entry single-actor only while its duty text names no second actor', () => {
+    const texts = TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS.map((id) => [
+      id,
+      dutyById.get(id) ?? '',
+    ]);
+    // A read is read-only; withdrawal only refuses to publish. A text that
+    // starts to name a second actor (approver, reviewer, distinct) reopens it.
+    expect(
+      texts.filter(
+        ([, text]) =>
+          !(text.startsWith('read-only') || text.includes('cannot publish')) ||
+          /approv|review|distinct|differ|same principal/i.test(text),
+      ),
+    ).toEqual([]);
+    expect(
+      FINDINGS.filter((row) =>
+        (TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS as readonly string[]).includes(
+          row.id,
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('prints the open findings without failing on them', () => {

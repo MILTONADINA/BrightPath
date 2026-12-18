@@ -16,3 +16,9 @@ Hard rules, no exceptions:
 - Self-improving: for every anomaly you hit, fix the instance, name or fix the tool cause (file:line), add the earliest check for the whole class proven both ways, and list it under LESSONS as: anomaly | instance fix | tool cause | class check | proof.
 
 Report (your final message, at most 60 lines): the first line in the format your task file gives; DELIVER branch head SHA; what changed; commands with last lines; mutation proofs; what you could not run in the cloud environment; decisions you need from the CTO; LESSONS.
+
+Added 2026-12-18 00:55 CST:
+
+- Report file: besides your final message, commit your report (the same text, at most 60 lines) as `docs/evidence/cloud-reports/<your DELIVER branch name without the feature/ prefix>.md` on your DELIVER branch, first line = the first line your task asks for. The coordinator reads that file, not your session.
+- Never send a push notification, message, email or comment to anyone. The coordinator reports to the owner.
+- A register cell, receipt or profile that the documents mark OWNER-ONLY is never changed by you: prepare the evidence and the exact owner step, and say so on your first line.

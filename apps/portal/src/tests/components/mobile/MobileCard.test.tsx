@@ -20,4 +20,13 @@ describe('MobileCard', () => {
     fireEvent.keyDown(card, { key: 'Enter' });
     expect(onClick).toHaveBeenCalledTimes(2);
   });
+
+  it('is a focusable button only when it has an onClick', () => {
+    const { rerender } = render(<MobileCard title="Attendance"><span>92%</span></MobileCard>);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(document.querySelector('[tabindex="0"]')).toBeNull();
+    rerender(<MobileCard title="Attendance" onClick={vi.fn()}><span>92%</span></MobileCard>);
+    expect(screen.getByRole('button')).toHaveAttribute('tabindex', '0');
+  });
 });
+

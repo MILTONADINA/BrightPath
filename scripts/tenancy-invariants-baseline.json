@@ -157,7 +157,6 @@
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,OR",
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,status",
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,status",
-    "TENANCY-001|backend/src/sync/sync-upsert.runners.ts|grades.update|where:id",
     "TENANCY-001|backend/src/timetable/timetable-activation.service.ts|timetables.update|where:id",
     "TENANCY-001|backend/src/transport/transport-stats.helper.ts|route_stops.count|where:transport_routes",
     "TENANCY-001|backend/src/tvet/tvet-equipment.service.ts|tvet_equipment.update|where:id",

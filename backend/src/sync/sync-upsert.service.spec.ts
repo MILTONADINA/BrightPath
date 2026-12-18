@@ -1312,7 +1312,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
     expect(tx.grades.update).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledWith({
-      where: { id: 'natural-key-tombstone' },
+      where: { id: 'natural-key-tombstone', tenant_id: 'tenant-1' },
       data: expect.objectContaining({
         marks_obtained: 91,
         letter_grade: 'A',

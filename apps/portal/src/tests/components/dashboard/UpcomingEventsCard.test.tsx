@@ -88,4 +88,23 @@ describe('UpcomingEventsCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View All Events' }));
     expect(h.navigate).toHaveBeenLastCalledWith('/calendar');
   });
+
+  it('counts calendar days: an event tomorrow reads "Tomorrow" even under 24 hours away', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2030, 2, 9, 18, 0, 0));
+      h.state = {
+        data: [event({}), event({ id: 'e3', title: 'Sports day', event_type: 'event', start_date: '2030-03-11' })],
+        isLoading: false,
+        error: null,
+      };
+      render(<UpcomingEventsCard />);
+      expect(screen.getByRole('button', { name: /Mid-term exams/ })).toHaveTextContent('Tomorrow');
+      expect(screen.getByRole('button', { name: /Mid-term exams/ })).not.toHaveTextContent('Today');
+      expect(screen.getByRole('button', { name: /Sports day/ })).toHaveTextContent('in 2 days');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+

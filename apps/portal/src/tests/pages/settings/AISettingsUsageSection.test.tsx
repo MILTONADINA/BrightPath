@@ -47,4 +47,12 @@ describe('AISettingsUsageSection', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(/Approaching limit/)).toBeNull();
   });
+
+  it('shows a zero limit as "current / 0", never as unlimited, and renders no stray 0', () => {
+    const { container } = render(<AISettingsUsageSection usageSummary={[{ featureKey: 'ai_grading', current: 0, limit: 0, percentUsed: 0 }]} />);
+    expect(screen.getByText('0 / 0')).toBeInTheDocument();
+    expect(screen.queryByText(/\u221e/)).toBeNull();
+    expect(rowOf('ai_grading')).toHaveTextContent(/^ai_grading0 \/ 0$/);
+    expect(container.querySelectorAll('[role="progressbar"]')).toHaveLength(0);
+  });
 });

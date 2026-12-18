@@ -1,7 +1,7 @@
 // INV-SEC-067, gate [77]: the workspace dev-dependency audit step.
-// CI's security-audit job runs `pnpm audit --audit-level=critical` over ALL
-// dependencies, while the local production audit cannot see a dev-only
-// advisory (vite 7.3.7, GHSA-p4f5-76q4-ffq7, reached CI first). This test runs
+// The local production audit cannot see a dev-only advisory (vite 7.3.7,
+// GHSA-p4f5-76q4-ffq7, reached CI first), so this step audits ALL dependencies
+// at HIGH (stricter than CI's `pnpm audit --audit-level=critical`). This test runs
 // the gate's OWN shell text (the BEGIN/END block of scripts/ci-local-gates.sh)
 // against a stub `pnpm` that prints a planted report, so a later edit that
 // re-adds --prod, lowers the threshold or appends `|| true` turns it red.
@@ -88,8 +88,14 @@ test('a clean full audit passes the gate', () => {
   assert.match(r.out, /supply-chain-exceptions: PASS/);
 });
 
-test('the step gates at CRITICAL: a HIGH-only dev report passes', () => {
-  const r = runBlock({ stdout: JSON.stringify(report(advisory('GHSA-high-0001', 'high', 'extract-zip'))), status: 1 });
+test('the step gates at HIGH: a planted dev-only HIGH advisory fails the gate', () => {
+  const r = runBlock({ stdout: JSON.stringify(report(advisory('GHSA-7pqw-9j4j-h8q3', 'high', 'extract-zip'))), status: 1 });
+  assert.match(r.stdout, /GATE_FAIL=1/, r.out);
+  assert.match(r.out, /FINDING_ABOVE_THRESHOLD pnpm-audit:GHSA-7pqw-9j4j-h8q3/);
+});
+
+test('the threshold stays at HIGH: a MODERATE-only dev report passes', () => {
+  const r = runBlock({ stdout: JSON.stringify(report(advisory('GHSA-moderate-0001', 'moderate', 'minimatch'))), status: 1 });
   assert.match(r.stdout, /GATE_FAIL=0/, r.out);
 });
 
@@ -106,7 +112,7 @@ test('the step audits every dependency, not only production', () => {
   assert.equal(r.args, 'audit --json');
 });
 
-test('the block sits in gate [77], at CRITICAL, with no concealed success', () => {
+test('the block sits in gate [77], at HIGH, with no concealed success', () => {
   const block = gateBlock();
   const s77 = GATES.indexOf('hr; echo "[77]');
   const s78 = GATES.indexOf('hr; echo "[78]');
@@ -114,6 +120,7 @@ test('the block sits in gate [77], at CRITICAL, with no concealed success', () =
   assert.ok(s77 >= 0 && s77 < at && at < s78, 'dev-dependency audit must live inside gate [77]');
   assert.doesNotMatch(block, /\|\|\s*true/);
   assert.doesNotMatch(block, /pnpm audit[^\n]*--prod/);
-  assert.match(block, /--threshold CRITICAL/);
+  assert.match(block, /--threshold HIGH/);
+  assert.doesNotMatch(block, /--threshold CRITICAL/);
   assert.match(block, /fail=1/);
 });

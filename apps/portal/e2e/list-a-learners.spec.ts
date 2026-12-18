@@ -9,7 +9,6 @@ import { declareAcademicSetupJourneys } from './list-a-academic';
 import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
 import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
 import { expectPlatformGrantBackendDenied } from './list-a-role-backend';
-import { sessionOf } from './list-p3-bff';
 import {
   ROSTER_CREATION_CASES,
   ROSTER_CLASS_NOT_SAVED_NOTICE,
@@ -51,6 +50,7 @@ import {
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
 const ENROLMENT = listAFixture('E2E_WITHDRAW_ENROLMENT_ID');
+const PLATFORM_GRANTEE = listAFixture('E2E_PLATFORM_GRANTEE_ID');
 const RUN = Date.now().toString(36).toUpperCase();
 
 declareListAJourney('roster batch', ['admin'], { E2E_ROSTER_PERIOD: PERIOD }, () =>
@@ -162,13 +162,13 @@ declareAcademicSetupJourneys();
 
 // List A role boundary for the school administrator (moved from list-a-role-boundaries.spec.ts): this file
 // already signs the administrator in, so the boundary adds no sign-in to the login budget (harness.check.ts).
-declareListAJourney('role boundary school administrator', ['admin', 'teacher'], {}, () =>
+declareListAJourney('role boundary school administrator', ['admin', 'teacher'], { E2E_PLATFORM_GRANTEE_ID: PLATFORM_GRANTEE }, () =>
   test.describe('list A role boundaries: school administrator', () => {
     test('BP-GRANT-ISSUE-001 (platform scope; backend refusal assertions added; staging NOT_PROVEN): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
       adminPage: page,
       teacherPage,
     }) => {
-      await expectPlatformGrantBackendDenied(page, teacherPage, (await sessionOf(teacherPage)).userId);
+      await expectPlatformGrantBackendDenied(page, teacherPage, PLATFORM_GRANTEE);
       await expectRouteDenied(page, '/platform-admin/platform-grants', /platform access/i);
     });
   })

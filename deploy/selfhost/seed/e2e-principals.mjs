@@ -218,8 +218,8 @@ function writeCredentials(entries) {
 //   E2E_GRADE_CORRECT_LEARNER_ID /        the two lowest student ids on that assessment's roster (enrolled learners of
 //   E2E_GRADE_WITHDRAW_LEARNER_ID         class 7B, the backend's grade-target roster rule), one each
 //   E2E_SESSION_TARGET_NAME               the seeded teacher's profile name (13, 3), the staff lookup's display_name
-//   E2E_PLATFORM_GRANTEE_ID               the grant-less synthetic grantee (13, 7) of e2e-principals.sql, active and
-//                                         holding no live PLATFORM grant (never the operator)
+//   E2E_PLATFORM_GRANTEE_ID               the dedicated tenant-less synthetic account (13, 11) created by
+//                                         platform-grantee.sql, active with no live grant or role label
 //   E2E_STATEMENT_ADMISSION_NUMBER        the lowest admission number of a still-enrolled learner of the school
 //                                         (never learner 60, whom the withdrawal journey withdraws) holding an issued,
 //                                         owing invoice; the invoices come only from the preparer's obligation batch
@@ -272,7 +272,7 @@ WITH ids AS (
                '5e1f0015-0000-4000-8000-00000000000b', '5e1f0015-0000-4000-8000-000000000008',
                '5e1f0015-0000-4000-8000-00000000000a', '5e1f0015-0000-4000-8000-00000000000c']::uuid[] AS assessment_ids,
          '5e1f000d-0000-4000-8000-000000000003'::uuid AS teacher_id,
-         '5e1f000d-0000-4000-8000-000000000007'::uuid AS grantee_id
+         '5e1f000d-0000-4000-8000-00000000000b'::uuid AS grantee_id
 ),
 grade_assessment AS (
   SELECT a.id, a.name, a.class_section_id AS class_id FROM ids JOIN public.assessments a
@@ -326,8 +326,12 @@ SELECT 'E2E_SESSION_TARGET_NAME=' || p.full_name FROM ids JOIN public.profiles p
  AND p.archived_at IS NULL
 UNION ALL
 SELECT 'E2E_PLATFORM_GRANTEE_ID=' || p.id FROM ids JOIN public.profiles p
-  ON p.id = ids.grantee_id AND p.tenant_id = ids.t AND p.status = 'active' AND p.archived_at IS NULL
- WHERE NOT EXISTS (SELECT 1 FROM public.access_grants g
+  ON p.id = ids.grantee_id AND p.tenant_id IS NULL AND p.school_id IS NULL AND p.organization_id IS NULL
+ AND p.status = 'active' AND p.archived_at IS NULL
+ WHERE NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = p.id)
+ AND NOT EXISTS (SELECT 1 FROM public.access_grants g
+                  WHERE g.principal_id = p.id AND g.scope_kind <> 'PLATFORM')
+ AND NOT EXISTS (SELECT 1 FROM public.access_grants g
                     WHERE g.principal_id = p.id AND g.scope_kind = 'PLATFORM' AND g.status = 'ACTIVE'
                       AND (g.effective_to IS NULL OR g.effective_to > now())
                       -- A PLATFORM grant is revoked by a platform_grant_revocations fact and its row is never
@@ -414,6 +418,14 @@ function writeFixtures(container) {
   writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`), ...projectLine].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
   renameSync(tmp, FIXTURES);
   return entries.map(([key]) => key);
+}
+
+/** Step 1b, also on resume: seed.sh's synthetic operator account pattern,
+ * without bootstrap or any grant (CTO 2026-12-18). Insert-only SQL never
+ * rehomes an existing school account or exports a sign-in credential. */
+function seedPlatformGrantee(container) {
+  psql(container, readFileSync(join(SELFHOST, 'seed', 'platform-grantee.sql'), 'utf8'));
+  log('step 1b: dedicated tenant-less platform grantee account seeded without authority; eligible public id is recorded as E2E_PLATFORM_GRANTEE_ID');
 }
 
 // ---- database (exec into the db container, as lib-db.sh does) ----------------------------------------------
@@ -1003,6 +1015,7 @@ if (process.env.BP_SEED_RESUME === 'grants' || completedSeed) {
   if (liveAdminGrants(container) !== 1) fail('resume needs the step-up principal to hold exactly one live school_administrator grant');
   if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
   psql(container, readP7Sql(join(SELFHOST, 'seed'))); // idempotent, credential-free: safe on a stack seeded before P7
+  seedPlatformGrantee(container);
   const fixtureKeys = writeFixtures(container);
   const stepup = await signIn(email, password);
   await challengeEnrolled(stepup, secret);
@@ -1031,6 +1044,7 @@ ${readFileSync(SQL_FILE, 'utf8')}`,
 );
 psql(container, readP7Sql(join(SELFHOST, 'seed')));
 log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message; conduct case and hearing, library copy, transport route and trip, asset, stock item) written');
+seedPlatformGrantee(container);
 log('synthetic grantee, P3 guardian/payer/learner accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');

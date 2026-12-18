@@ -19,8 +19,11 @@ import type { Page } from '@playwright/test';
  *
  *   E2E_OPS_SIGNAL_JOURNEY     a journey id with an APPROVED operations signal
  *                              inventory (the read answers 404 otherwise)
- *   E2E_PLATFORM_GRANTEE_ID    an existing, active synthetic profile (never the
- *                              operator) holding no platform operator grant
+ *   E2E_PLATFORM_GRANTEE_ID    the dedicated tenant-less synthetic profile
+ *                              from seed step 1b (never the school grantee or
+ *                              operator), holding no live grant or role label.
+ *                              INV-AUTHZ-174 refuses a tenant-bound recipient
+ *                              with ACCESS.GRANT.NOT_FOUND.
  */
 const JOURNEY = listAFixture('E2E_OPS_SIGNAL_JOURNEY');
 const GRANTEE = listAFixture('E2E_PLATFORM_GRANTEE_ID');
@@ -69,7 +72,11 @@ declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRA
       const form = page.getByRole('form', { name: 'Grant platform access' });
       await form.getByLabel('Recipient profile ID').fill(GRANTEE);
       await form.getByLabel('Grant reason (optional)').fill(`E2E platform grant ${RUN}`);
+      const submission = page.waitForRequest(
+        (request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/access/role-grants/platform')
+      );
       await form.getByRole('button', { name: 'Grant platform access' }).click();
+      expect((await submission).postDataJSON()).toMatchObject({ principal_id: GRANTEE });
       await completeStepUp(page, 'operator', PLATFORM_PURPOSE, { refuseFirst: true });
 
       const notice = page.getByRole('alert').filter({ hasText: GRANT_NOTICE });

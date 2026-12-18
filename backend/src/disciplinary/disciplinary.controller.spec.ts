@@ -35,7 +35,51 @@ import {
   CreateCounselingSessionDto,
   CreateSanctionDto,
   UpdateIncidentDto,
+  CompleteSanctionDto,
+  RecordHearingOutcomeDto,
 } from './dto/disciplinary.dto';
+import { ConductCaseListController } from './conduct/conduct-case-list.controller';
+import { ConductCaseListService } from './conduct/conduct-case-list.service';
+import { ConductWitnessStatementController } from './conduct/conduct-witness-statement.controller';
+import { ConductWitnessStatementService } from './conduct/conduct-witness-statement.service';
+import { ConductKeysetQueryDto } from './dto/conduct-case-list.dto';
+import { ConductAppealController } from './conduct/conduct-appeal.controller';
+import { ConductAppealService } from './conduct/conduct-appeal.service';
+import { ConductAppealDecisionService } from './conduct/conduct-appeal-decision.service';
+import {
+  ConductFileAppealDto,
+  DecideAppealDto,
+} from './dto/conduct-appeal.dto';
+import { ConductHearingReceiptController } from './conduct/conduct-hearing-receipt.controller';
+import { ConductHearingReceiptService } from './conduct/conduct-hearing-receipt.service';
+import { ConductAllegationDecisionController } from './conduct/conduct-allegation-decision.controller';
+import { ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
+import { ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
+import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
+import { CreateHearingReceiptDto } from './dto/conduct-hearing-receipt.dto';
+import { RecordAllegationDecisionDto } from './dto/conduct-allegation-decision.dto';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { ConductIntakeController } from './conduct/conduct-intake.controller';
+import { ConductIntakeService } from './conduct/conduct-intake.service';
+import { ConductInvestigationController } from './conduct/conduct-investigation.controller';
+import { ConductInvestigationService } from './conduct/conduct-investigation.service';
+import { ConductProtectiveMeasureController } from './conduct/conduct-protective-measure.controller';
+import { ConductProtectiveMeasureService } from './conduct/conduct-protective-measure.service';
+import {
+  ACTOR as D4_ACTOR,
+  ConductShapeDb,
+  conductWorld as d4ConductWorld,
+  INCIDENT as D4_INCIDENT,
+  SCHOOL as D4_SCHOOL,
+  seedClearConflictCheck as d4SeedClearConflictCheck,
+  seedConductPolicy as d4SeedConductPolicy,
+  shapeUuid as d4Uuid,
+  STUDENT as D4_STUDENT,
+  TENANT as D4_TENANT,
+} from './conduct/conduct-shape-db.spec-helper';
+import { CreateConductAllegationDto } from './dto/conduct-allegation.dto';
+import { AssignInvestigatorDto } from './dto/conduct-investigation.dto';
+import { CreateProtectiveMeasureDto } from './dto/conduct-protective-measure.dto';
 
 describe('DisciplinaryController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -2139,5 +2183,1192 @@ describe('DisciplinaryController', () => {
         ),
       );
     } catch (_) {}
+  });
+});
+
+/**
+ * Feature 60 PRODUCT-D4: joined journeys. Each body runs through the global
+ * BrightPathValidationPipe, the real conduct controller and the real service,
+ * against the in-memory ConductShapeDb (conduct-shape-db.spec-helper.ts).
+ */
+const d4Pipe = new BrightPathValidationPipe();
+const d4Body = <T>(metatype: new () => T, raw: object): Promise<T> =>
+  d4Pipe.transform(raw, { type: 'body', metatype }) as Promise<T>;
+const d4Req = (sub: string = D4_ACTOR, tenant = D4_TENANT) =>
+  ({ user: { tenant_id: tenant, sub } }) as never;
+const d4AllowAllBudget = { check: async () => ({ allowed: true }) };
+
+const d4IntakeRaw = (n: number, over: Record<string, unknown> = {}) => ({
+  intent_id: d4Uuid(n),
+  student_id: D4_STUDENT,
+  incident_type: 'fighting',
+  severity: 'major',
+  narrative: 'Learner pushed a peer during the break.',
+  occurred_at: '2026-11-09T13:15:00+02:00',
+  reported_at: '2026-11-09T15:00:00Z',
+  school_time_zone: 'Africa/Nairobi',
+  vocabulary_version: 'vocab-2026.1',
+  policy_version: 'conduct-policy-7',
+  reporter_contact_permitted: true,
+  immediate_danger: false,
+  ...over,
+});
+
+function d4IntakeController(db: ConductShapeDb) {
+  const client = db.client();
+  return new ConductIntakeController(
+    new ConductIntakeService(client),
+    client,
+    d4AllowAllBudget as never,
+  );
+}
+
+describe('BP-BLUEPRINT-0734-001', () => {
+  it('BP-BLUEPRINT-0734-AC-001: Intake leaves the learner status at allegation', async () => {
+    const db = d4ConductWorld();
+    const controller = d4IntakeController(db);
+    const before = db.rows('behavior_incidents').length;
+
+    const dto = await d4Body(CreateConductAllegationDto, d4IntakeRaw(1));
+    const result = await controller.recordAllegation(dto, d4Req(), {} as never);
+
+    // Then the learner-facing status is "allegation".
+    expect(result.learner_status).toBe('allegation');
+    expect(result.replayed).toBe(false);
+    const [stored] = db.rows('conduct_allegations');
+    expect(stored.learner_status).toBe('allegation');
+    const incident = db.rows('behavior_incidents')[before];
+    expect(incident.status).toBe('allegation');
+    // And no guilt, sanction or broad disclosure is implied by intake.
+    expect(db.rows('disciplinary_sanctions')).toHaveLength(0);
+    expect(db.rows('conduct_allegation_decisions')).toHaveLength(0);
+    for (const forbidden of ['finding', 'sanction', 'guilt', 'decision']) {
+      expect(stored).not.toHaveProperty(forbidden);
+      expect(incident).not.toHaveProperty(forbidden);
+    }
+    expect(Object.keys(result).sort()).toEqual([
+      'allegation_id',
+      'learner_status',
+      'manual_response_required',
+      'replayed',
+      'triage_status',
+    ]);
+    expect(JSON.stringify(result)).not.toContain('pushed a peer');
+    // A client cannot smuggle a finding or status in through the body.
+    await expect(
+      d4Body(CreateConductAllegationDto, {
+        ...d4IntakeRaw(2),
+        learner_status: 'responsible',
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe('BP-BLUEPRINT-0742-001', () => {
+  it('BP-BLUEPRINT-0742-AC-001: Replayed reports yield one intake and triage precedes investigation', async () => {
+    const db = d4ConductWorld();
+    d4SeedConductPolicy(db);
+    const investigator = d4Uuid(70);
+    db.seed('profiles', {
+      id: investigator,
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      status: 'active',
+    });
+    const investigations = new ConductInvestigationController(
+      new ConductInvestigationService(db.client()),
+    );
+    const assignBody = () =>
+      d4Body(AssignInvestigatorDto, {
+        intent_id: d4Uuid(71),
+        investigator_user_id: investigator,
+      });
+
+    // The investigator is rushed onto the case before any triage exists.
+    await expect(
+      investigations.assign(D4_INCIDENT, await assignBody(), d4Req()),
+    ).rejects.toMatchObject({
+      code: 'CONDUCT.INVESTIGATION.TRIAGE_REQUIRED',
+    });
+
+    // The report is submitted with an intent identity and replayed.
+    const intake = d4IntakeController(db);
+    const raw = d4IntakeRaw(5, { immediate_danger: true });
+    const first = await intake.recordAllegation(
+      await d4Body(CreateConductAllegationDto, raw),
+      d4Req(),
+      {} as never,
+    );
+    const replay = await intake.recordAllegation(
+      await d4Body(CreateConductAllegationDto, raw),
+      d4Req(),
+      {} as never,
+    );
+    // Then one intake and minimum safety triage exist.
+    expect(replay).toEqual({ ...first, replayed: true });
+    expect(db.rows('conduct_allegations')).toHaveLength(1);
+    expect(first.triage_status).toBe('emergency_escalation');
+    // Manual/emergency escalation is available and the status stays allegation.
+    expect(first.manual_response_required).toBe(true);
+    expect(first.learner_status).toBe('allegation');
+    // A different body under the same intent is a conflict, not a second intake.
+    await expect(
+      intake.recordAllegation(
+        await d4Body(CreateConductAllegationDto, {
+          ...raw,
+          narrative: 'Different narrative',
+        }),
+        d4Req(),
+        {} as never,
+      ),
+    ).rejects.toThrow('intent_id was already used');
+    expect(db.rows('conduct_allegations')).toHaveLength(1);
+
+    // Triage now exists but the investigator's conflict is undeclared.
+    const allegation = db.rows('conduct_allegations')[0];
+    allegation.behavior_incident_id = D4_INCIDENT;
+    await expect(
+      investigations.assign(D4_INCIDENT, await assignBody(), d4Req()),
+    ).rejects.toMatchObject({
+      response: { code: 'CONFLICT_UNDECLARED' },
+    });
+    expect(db.rows('conduct_investigations')).toHaveLength(0);
+
+    // A current conflict-checked assignment bound to the policy version.
+    const policy = db.rows('conduct_policy_versions')[0];
+    d4SeedClearConflictCheck(db, investigator, 'investigator');
+    const assigned = await investigations.assign(
+      D4_INCIDENT,
+      await assignBody(),
+      d4Req(),
+    );
+    expect(assigned.replayed).toBe(false);
+    const [row] = db.rows('conduct_investigations');
+    expect(row).toMatchObject({
+      investigator_user_id: investigator,
+      policy_version_id: policy.id,
+      organization_id: D4_SCHOOL,
+    });
+    // The allegation status is untouched by the emergency path.
+    expect(db.rows('conduct_allegations')[0].learner_status).toBe('allegation');
+  });
+});
+
+const d4Hours = (base: number, h: number) =>
+  new Date(base + h * 3600_000).toISOString();
+
+describe('BP-BLUEPRINT-0735-001', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('BP-BLUEPRINT-0735-AC-001: An emergency measure expires or escalates and is never a sanction', async () => {
+    const t0 = Date.parse('2026-11-10T08:00:00Z');
+    jest.useFakeTimers({ now: t0, doNotFake: ['nextTick', 'setImmediate'] });
+    const db = d4ConductWorld();
+    db.seed('conduct_safety_assignments', {
+      tenant_id: D4_TENANT,
+      user_id: D4_ACTOR,
+      organization_id: D4_SCHOOL,
+      capability: 'conduct_safety_authority',
+      revoked_at: null,
+    });
+    const controller = new ConductProtectiveMeasureController(
+      new ConductProtectiveMeasureService(db.client()),
+    );
+    const raw = {
+      intent_id: d4Uuid(80),
+      action: 'supervised_contact',
+      reason_code: 'safety_interim',
+      review_by: d4Hours(t0, 24),
+      expires_at: d4Hours(t0, 48),
+    };
+
+    // A measure without an expiry is refused at the boundary.
+    const { expires_at: _omit, ...noExpiry } = raw;
+    await expect(
+      d4Body(CreateProtectiveMeasureDto, noExpiry),
+    ).rejects.toThrow();
+    // A punitive action cannot be recorded as a protective measure.
+    await expect(
+      d4Body(CreateProtectiveMeasureDto, { ...raw, action: 'suspension' }),
+    ).rejects.toThrow();
+
+    const created = await controller.record(
+      D4_INCIDENT,
+      await d4Body(CreateProtectiveMeasureDto, raw),
+      d4Req(),
+    );
+    // Then it has an expiry and a review-by time.
+    expect(created).toMatchObject({
+      status: 'active',
+      safety_authority_id: D4_ACTOR,
+      review_by: raw.review_by,
+      expires_at: raw.expires_at,
+    });
+    expect(await controller.escalations(d4Req())).toEqual([]);
+
+    // Overdue for review: it escalates for independent review.
+    jest.setSystemTime(t0 + 30 * 3600_000);
+    const overdue = await controller.escalations(d4Req());
+    expect(overdue.map((m) => [m.id, m.status])).toEqual([
+      [created.id, 'review_overdue'],
+    ]);
+    // Past the expiry it still escalates, now as expired.
+    jest.setSystemTime(t0 + 50 * 3600_000);
+    const expired = await controller.escalations(d4Req());
+    expect(expired.map((m) => [m.id, m.status])).toEqual([
+      [created.id, 'expired'],
+    ]);
+    // And it cannot appear as a finding or sanction.
+    expect(db.rows('conduct_protective_measures')).toHaveLength(1);
+    expect(db.rows('disciplinary_sanctions')).toHaveLength(0);
+    expect(db.rows('conduct_allegation_decisions')).toHaveLength(0);
+    expect(db.rows('disciplinary_actions')).toHaveLength(0);
+  });
+});
+
+// ---- US-60.4 hearing journeys: receipts, per-allegation decisions, finalize.
+const D4_HEARING = d4Uuid(90);
+const D4_ALLEGATION = d4Uuid(91);
+const D4_HEARING_DAY = '2026-11-12';
+
+function d4HearingWorld() {
+  const db = d4ConductWorld();
+  d4SeedConductPolicy(db);
+  db.seed('disciplinary_hearings', {
+    id: D4_HEARING,
+    tenant_id: D4_TENANT,
+    incident_id: D4_INCIDENT,
+    hearing_date: new Date(`${D4_HEARING_DAY}T00:00:00Z`),
+    is_final: false,
+    decision: null,
+  });
+  db.seed('conduct_allegations', {
+    id: D4_ALLEGATION,
+    tenant_id: D4_TENANT,
+    organization_id: D4_SCHOOL,
+    behavior_incident_id: D4_INCIDENT,
+    student_id: D4_STUDENT,
+    learner_status: 'allegation',
+    triage_status: 'screened',
+  });
+  const client = db.client();
+  const receipts = new ConductHearingReceiptController(
+    new ConductHearingReceiptService(client),
+  );
+  const decisions = new ConductAllegationDecisionController(
+    new ConductAllegationDecisionService(
+      client,
+      new ConductPolicyVersionService(client),
+    ),
+  );
+  const hearings = new DisciplinaryHearingsController(
+    new DisciplinaryService(
+      {} as never,
+      new DisciplinaryHearingsService(client),
+      {} as never,
+      {} as never,
+    ),
+  );
+  let n = 100;
+  const receipt = async (raw: Record<string, unknown>) =>
+    receipts.recordReceipt(
+      D4_HEARING,
+      await d4Body(CreateHearingReceiptDto, { intent_id: d4Uuid(n++), ...raw }),
+      d4Req(),
+    );
+  const decide = async (raw: Record<string, unknown>) =>
+    decisions.recordAllegationDecision(
+      D4_HEARING,
+      await d4Body(RecordAllegationDecisionDto, {
+        intent_id: d4Uuid(n++),
+        allegation_id: D4_ALLEGATION,
+        ...raw,
+      }),
+      d4Req(),
+    );
+  const finalize = async (raw: Record<string, unknown> = {}) =>
+    hearings.recordHearingOutcome(
+      D4_HEARING,
+      await d4Body(RecordHearingOutcomeDto, {
+        decision: 'substantiated',
+        notes: 'Reasoned per-allegation findings recorded',
+        ...raw,
+      }),
+      d4Req(),
+    );
+  const hearingRow = () => db.rows('disciplinary_hearings')[0];
+  return { db, receipt, decide, finalize, hearingRow };
+}
+
+const d4Notice = {
+  receipt_kind: 'notice_delivered',
+  accessible: true,
+  delivered_on: '2026-11-10',
+};
+const d4Present = (party_role: string) => ({
+  receipt_kind: 'participant_present',
+  party_role,
+});
+const d4Gate = (code: string) => ({ response: { code } });
+
+describe('BP-BLUEPRINT-0739-001', () => {
+  it('BP-BLUEPRINT-0739-AC-001: A hearing cannot be finalized by inferring waiver', async () => {
+    const w = d4HearingWorld();
+
+    // Conflicted panel: the decision maker declared a conflict on this case.
+    w.db.seed('conduct_conflict_checks', {
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      behavior_incident_id: D4_INCIDENT,
+      person_user_id: D4_ACTOR,
+      role: 'decision_maker',
+      conflict_declared: true,
+      checked_at: new Date('2026-11-01T00:00:00Z'),
+    });
+    await w.receipt(d4Notice);
+    await w.receipt(d4Present('advocate'));
+    // Absent learner with nothing recorded: absence is not a waiver.
+    await expect(w.finalize()).rejects.toMatchObject(d4Gate('NOTICE_MISSING'));
+    // Missing accommodation.
+    await w.receipt({ receipt_kind: 'accommodation_required' });
+    await w.receipt({
+      receipt_kind: 'absence_recorded',
+      party_role: 'learner',
+    });
+    await expect(w.finalize()).rejects.toMatchObject(
+      d4Gate('ACCOMMODATION_MISSING'),
+    );
+    await w.receipt({ receipt_kind: 'accommodation_provided' });
+    // Receipts now bind, but no reasoned finding exists and the conflicted
+    // decision maker cannot make one.
+    await expect(
+      w.decide({
+        decision: 'substantiated',
+        reasons: 'Two witnesses agree',
+        proof_standard_met: true,
+      }),
+    ).rejects.toMatchObject(d4Gate('CONFLICT_DECLARED'));
+    await expect(w.finalize()).rejects.toThrow();
+    expect(w.hearingRow().is_final).toBe(false);
+
+    // An impartial current decision maker applies the proof standard per
+    // allegation with reasons and dissent.
+    d4SeedClearConflictCheck(w.db, D4_ACTOR, 'decision_maker').checked_at =
+      new Date('2026-11-11T00:00:00Z');
+    await w.decide({
+      decision: 'substantiated',
+      reasons: 'Two witnesses agree',
+      proof_standard_met: true,
+      dissent: 'One member found the video inconclusive',
+    });
+    const [decision] = w.db.rows('conduct_hearing_allegation_decisions');
+    expect(decision).toMatchObject({
+      hearing_id: D4_HEARING,
+      allegation_id: D4_ALLEGATION,
+      reasons: 'Two witnesses agree',
+      dissent: 'One member found the video inconclusive',
+      decided_by: D4_ACTOR,
+      policy_version_id: w.db.rows('conduct_policy_versions')[0].id,
+    });
+    const finalized = await w.finalize();
+    expect(finalized).toMatchObject({ is_final: true });
+    // Notice, accommodation and participation receipts are bound to the hearing.
+    expect(
+      w.db
+        .rows('conduct_hearing_receipts')
+        .map((r) => [r.hearing_id, r.receipt_kind, r.party_role ?? null]),
+    ).toEqual([
+      [D4_HEARING, 'notice_delivered', null],
+      [D4_HEARING, 'participant_present', 'advocate'],
+      [D4_HEARING, 'accommodation_required', null],
+      [D4_HEARING, 'absence_recorded', 'learner'],
+      [D4_HEARING, 'accommodation_provided', null],
+    ]);
+  });
+});
+
+describe('BP-BLUEPRINT-0743-001', () => {
+  it('BP-BLUEPRINT-0743-AC-001: A finding is refused without notice or an advocate', async () => {
+    // Accessible notice has not been given (inaccessible, then late).
+    const noNotice = d4HearingWorld();
+    await noNotice.receipt({ ...d4Notice, accessible: false });
+    await noNotice.receipt(d4Present('learner'));
+    await noNotice.receipt(d4Present('advocate'));
+    await expect(noNotice.finalize()).rejects.toMatchObject(
+      d4Gate('NOTICE_MISSING'),
+    );
+    await noNotice.receipt({ ...d4Notice, delivered_on: '2026-11-13' });
+    await expect(noNotice.finalize()).rejects.toMatchObject(
+      d4Gate('NOTICE_MISSING'),
+    );
+    expect(noNotice.hearingRow().is_final).toBe(false);
+
+    // The authorized advocate is unavailable.
+    const noAdvocate = d4HearingWorld();
+    await noAdvocate.receipt(d4Notice);
+    await noAdvocate.receipt(d4Present('learner'));
+    await noAdvocate.receipt({
+      receipt_kind: 'absence_recorded',
+      party_role: 'advocate',
+    });
+    await expect(noAdvocate.finalize()).rejects.toMatchObject(
+      d4Gate('ADVOCATE_UNAVAILABLE'),
+    );
+    expect(noAdvocate.hearingRow()).toMatchObject({
+      is_final: false,
+      decision: null,
+    });
+
+    // Once the fair-process condition is evidenced, finalization proceeds.
+    await noAdvocate.receipt(d4Present('advocate'));
+    d4SeedClearConflictCheck(noAdvocate.db, D4_ACTOR, 'decision_maker');
+    await noAdvocate.decide({
+      decision: 'substantiated',
+      reasons: 'Admitted at hearing',
+      proof_standard_met: true,
+    });
+    await expect(noAdvocate.finalize()).resolves.toMatchObject({
+      is_final: true,
+    });
+  });
+});
+
+describe('BP-BLUEPRINT-0743-FINDING-001', () => {
+  it('BP-BLUEPRINT-0743-FINDING-AC-001: A fully evidenced fair process yields a reasoned decision', async () => {
+    const evidenced = d4HearingWorld();
+    await evidenced.receipt(d4Notice);
+    await evidenced.receipt(d4Present('learner'));
+    await evidenced.receipt(d4Present('advocate'));
+    d4SeedClearConflictCheck(evidenced.db, D4_ACTOR, 'decision_maker');
+    await evidenced.decide({
+      decision: 'substantiated',
+      reasons: 'Video and two witnesses agree on the shove',
+      proof_standard_met: true,
+    });
+    const decided = await evidenced.finalize();
+    // The evidenced fixture gets a reasoned decision.
+    expect(decided).toMatchObject({
+      is_final: true,
+      decision: 'substantiated',
+    });
+    expect(evidenced.db.rows('conduct_hearing_allegation_decisions')).toEqual([
+      expect.objectContaining({
+        decision: 'substantiated',
+        reasons: 'Video and two witnesses agree on the shove',
+        proof_standard_met: true,
+      }),
+    ]);
+
+    // Conflicted decision maker: no guilt can be recorded.
+    const conflicted = d4HearingWorld();
+    await conflicted.receipt(d4Notice);
+    await conflicted.receipt(d4Present('learner'));
+    await conflicted.receipt(d4Present('advocate'));
+    await expect(
+      conflicted.decide({
+        decision: 'substantiated',
+        reasons: 'x',
+        proof_standard_met: true,
+      }),
+    ).rejects.toMatchObject(d4Gate('CONFLICT_UNDECLARED'));
+    // Unsupported allegation: substantiated without the proof standard met.
+    d4SeedClearConflictCheck(conflicted.db, D4_ACTOR, 'decision_maker');
+    await expect(
+      conflicted.decide({
+        decision: 'substantiated',
+        reasons: 'Only rumour',
+        proof_standard_met: false,
+      }),
+    ).rejects.toMatchObject(d4Gate('PROOF_NOT_MET'));
+    expect(conflicted.db.rows('conduct_hearing_allegation_decisions')).toEqual(
+      [],
+    );
+    await expect(conflicted.finalize()).rejects.toThrow();
+    expect(conflicted.hearingRow().is_final).toBe(false);
+
+    // Missing notice or advocate: no guilt either.
+    const unfair = d4HearingWorld();
+    await expect(unfair.finalize()).rejects.toMatchObject(
+      d4Gate('NOTICE_MISSING'),
+    );
+
+    // An allegation is dismissed: a reasoned record, no guilt, no sanction.
+    d4SeedClearConflictCheck(conflicted.db, D4_ACTOR, 'decision_maker');
+    await conflicted.decide({
+      decision: 'dismissed',
+      reasons: 'Account not corroborated',
+      proof_standard_met: false,
+    });
+    await conflicted.finalize({ decision: 'dismissed' });
+    expect(conflicted.db.rows('conduct_hearing_allegation_decisions')).toEqual([
+      expect.objectContaining({
+        decision: 'dismissed',
+        reasons: 'Account not corroborated',
+      }),
+    ]);
+    expect(conflicted.db.rows('disciplinary_sanctions')).toHaveLength(0);
+    // Audit history is retained and the allegation record is untouched.
+    expect(
+      conflicted.db
+        .rows('audit_logs')
+        .map((a) => a.action)
+        .filter((a) => a === 'conduct.allegation.decided'),
+    ).toHaveLength(1);
+    expect(conflicted.db.rows('conduct_allegations')[0].learner_status).toBe(
+      'allegation',
+    );
+  });
+});
+
+// ---- US-60.5 outcome approval and execution through the sanctions routes.
+/**
+ * ConductShapeDb models neither relation filters/selects nor `findUnique` and
+ * `count`. This patch resolves the to-one relations the discipline services
+ * filter and select through (`students`, `behavior_incidents`,
+ * `disciplinary_hearings`) from the rows' foreign keys, so a cross-school
+ * predicate really filters and a nested `select` really projects.
+ */
+type D4Row = Record<string, unknown>;
+const D4_RELATIONS: Record<string, string[]> = {
+  students: ['student_id'],
+  behavior_incidents: ['incident_id', 'behavior_incident_id'],
+  disciplinary_hearings: ['hearing_id'],
+};
+
+function d4Related(db: ConductShapeDb, row: D4Row, relation: string) {
+  const fk = D4_RELATIONS[relation].find((f) => row[f] !== undefined);
+  return fk ? db.rows(relation).find((r) => r.id === row[fk]) : undefined;
+}
+
+function d4CondHolds(db: ConductShapeDb, row: D4Row, where: object): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    if (key === 'AND')
+      return (cond as object[]).every((w) => d4CondHolds(db, row, w));
+    if (key === 'OR')
+      return (cond as object[]).some((w) => d4CondHolds(db, row, w));
+    if (key in D4_RELATIONS && cond && typeof cond === 'object') {
+      if (!D4_RELATIONS[key].some((f) => row[f] !== undefined)) return true;
+      const target = d4Related(db, row, key);
+      return target !== undefined && d4CondHolds(db, target, cond);
+    }
+    const value = row[key];
+    if (cond === null) return value === null || value === undefined;
+    if (cond instanceof Date || typeof cond !== 'object') {
+      const v = value instanceof Date ? value.getTime() : value;
+      return v === (cond instanceof Date ? cond.getTime() : cond);
+    }
+    const c = cond as Record<string, unknown>;
+    if ('in' in c) return (c.in as unknown[]).includes(value);
+    if ('not' in c && typeof c.not !== 'object') return value !== c.not;
+    return true; // range and relation-list filters: left to ConductShapeDb
+  });
+}
+
+function d4WithRelations(db: ConductShapeDb): ConductShapeDb {
+  type Delegate = Record<string, (a?: never) => Promise<unknown>>;
+  const self = db as unknown as { delegate: (table: string) => Delegate };
+  const base = self.delegate.bind(db);
+  self.delegate = (table: string) => {
+    const d = base(table);
+    const attach = (row: D4Row) => {
+      const out = { ...row };
+      for (const rel of Object.keys(D4_RELATIONS)) {
+        const target = d4Related(db, row, rel);
+        if (target) out[rel] = { ...target };
+      }
+      return out;
+    };
+    const findMany = async (a: { where?: object } = {}) =>
+      ((await d.findMany(a as never)) as D4Row[])
+        .filter((r) => d4CondHolds(db, r, a.where ?? {}))
+        .map(attach);
+    const findFirst = async (a: { where?: object } = {}) =>
+      (await findMany(a))[0] ?? null;
+    return {
+      ...d,
+      findMany,
+      findFirst,
+      findUnique: findFirst,
+      count: async (a: { where?: object } = {}) => (await findMany(a)).length,
+      updateMany: async (a: { where?: object; data: D4Row }) => {
+        const ids = (await findMany({ where: a.where })).map((r) => r.id);
+        return d.updateMany({
+          where: { id: { in: ids } },
+          data: a.data,
+        } as never);
+      },
+    } as Delegate;
+  };
+  return db;
+}
+
+const D4_APPROVER = d4Uuid(200);
+const D4_DECIDER = d4Uuid(201);
+
+function d4ExecutionWorld() {
+  const w = d4HearingWorld();
+  d4WithRelations(w.db);
+  w.db.seed('tenants', { id: D4_TENANT, timezone: 'Africa/Nairobi' });
+  Object.assign(w.hearingRow(), { is_final: true, decision: 'substantiated' });
+  w.db.seed('conduct_hearing_allegation_decisions', {
+    tenant_id: D4_TENANT,
+    hearing_id: D4_HEARING,
+    allegation_id: D4_ALLEGATION,
+    decision: 'substantiated',
+    reasons: 'Two witnesses agree',
+    decided_by: D4_DECIDER,
+  });
+  w.db.seed('profiles', {
+    id: D4_APPROVER,
+    tenant_id: D4_TENANT,
+    organization_id: D4_SCHOOL,
+    status: 'active',
+  });
+  d4SeedClearConflictCheck(w.db, D4_ACTOR, 'executor');
+  const sanctions = new DisciplinarySanctionsController(
+    new DisciplinaryService(
+      {} as never,
+      new DisciplinaryHearingsService(w.db.client()),
+      {} as never,
+      {} as never,
+    ),
+  );
+  const approve = async (raw: Record<string, unknown> = {}) =>
+    sanctions.createSanction(
+      await d4Body(CreateSanctionDto, {
+        incident_id: D4_INCIDENT,
+        student_id: D4_STUDENT,
+        hearing_id: D4_HEARING,
+        sanction_type: 'warning',
+        start_date: '2026-11-20',
+        duration_days: 1,
+        conditions: 'Written apology',
+        approval_reference: 'approval-7',
+        approver_user_id: D4_APPROVER,
+        ...raw,
+      }),
+      d4Req(),
+    );
+  const execute = async (id: string, sub: string = D4_ACTOR) =>
+    sanctions.completeSanction(
+      id,
+      await d4Body(CompleteSanctionDto, { notes: 'Executed' }),
+      d4Req(sub),
+    );
+  const sanctionRows = () => w.db.rows('disciplinary_sanctions');
+  return { ...w, approve, execute, sanctionRows };
+}
+
+describe('BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001', () => {
+  it('BP-BLUEPRINT-0743-OUTCOME-EXECUTE-AC-001: Execution applies only the approved outcome of a current valid finding', async () => {
+    // Valid case: fair-process finding and a separate, cleared executor.
+    const valid = d4ExecutionWorld();
+    const approved = (await valid.approve()) as { id: string };
+    // No sanction policy is invented: an unlisted type is refused.
+    await expect(
+      valid.approve({ sanction_type: 'suspension' }),
+    ).rejects.toMatchObject(d4Gate('OUTCOME_NOT_PERMITTED'));
+    const done = await valid.execute(approved.id);
+    expect(done).toMatchObject({
+      id: approved.id,
+      status: 'completed',
+      sanction_type: 'warning',
+      conditions: 'Written apology',
+      approval_reference: 'approval-7',
+      approved_by: D4_APPROVER,
+      imposed_by: D4_ACTOR,
+    });
+    expect(valid.sanctionRows()).toHaveLength(1);
+
+    // Missing permission: the executor holds no conflict-cleared assignment.
+    const noPermission = d4ExecutionWorld();
+    const p = (await noPermission.approve()) as { id: string };
+    noPermission.db.tables.conduct_conflict_checks = [];
+    await expect(noPermission.execute(p.id)).rejects.toMatchObject(
+      d4Gate('CONFLICT_UNDECLARED'),
+    );
+    expect(noPermission.sanctionRows()[0].status).not.toBe('completed');
+
+    // Active stay: an appeal on the finding is undecided.
+    const stayed = d4ExecutionWorld();
+    const s = (await stayed.approve()) as { id: string };
+    stayed.db.seed('conduct_appeals', {
+      tenant_id: D4_TENANT,
+      hearing_id: D4_HEARING,
+    });
+    await expect(stayed.execute(s.id)).rejects.toMatchObject(
+      d4Gate('STAY_ACTIVE'),
+    );
+    expect(stayed.sanctionRows()[0].status).not.toBe('completed');
+
+    // Overturned finding.
+    const overturned = d4ExecutionWorld();
+    const o = (await overturned.approve()) as { id: string };
+    const appeal = overturned.db.seed('conduct_appeals', {
+      tenant_id: D4_TENANT,
+      hearing_id: D4_HEARING,
+    });
+    overturned.db.seed('conduct_appeal_decisions', {
+      tenant_id: D4_TENANT,
+      appeal_id: appeal.id,
+      outcome: 'overturned',
+    });
+    await expect(overturned.execute(o.id)).rejects.toMatchObject(
+      d4Gate('FINDING_OVERTURNED'),
+    );
+    expect(overturned.sanctionRows()[0].status).not.toBe('completed');
+
+    // Protected-rights conflict: an unanswered safeguarding escalation.
+    const rights = d4ExecutionWorld();
+    const r = (await rights.approve()) as { id: string };
+    rights.db.seed('conduct_allegations', {
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      behavior_incident_id: D4_INCIDENT,
+      triage_status: 'emergency_escalation',
+      learner_status: 'allegation',
+    });
+    await expect(rights.execute(r.id)).rejects.toMatchObject(
+      d4Gate('RIGHTS_CONFLICT'),
+    );
+    expect(rights.sanctionRows()[0].status).not.toBe('completed');
+
+    // Every denied case left no completion audit; history is retained.
+    for (const world of [noPermission, stayed, overturned, rights]) {
+      expect(
+        world.db
+          .rows('audit_logs')
+          .filter((a) => a.action === 'discipline.sanction.completed'),
+      ).toHaveLength(0);
+      expect(
+        world.db.rows('conduct_hearing_allegation_decisions'),
+      ).toHaveLength(1);
+    }
+  });
+});
+
+// ---- US-60.6 appeal and correction through the appeal routes.
+const D4_REVIEWER = d4Uuid(210);
+
+describe('BP-BLUEPRINT-0743-APPEAL-001', () => {
+  it('BP-BLUEPRINT-0743-APPEAL-AC-001: An overturned finding corrects projections without changing protected history', async () => {
+    const w = d4ExecutionWorld();
+    Object.assign(w.hearingRow(), {
+      finalized_at: new Date(Date.now() - 2 * 86_400_000),
+      updated_at: new Date(),
+      presided_by: d4Uuid(211),
+    });
+    const sanction = (await w.approve()) as { id: string };
+    w.db.seed('organizations', { id: D4_SCHOOL, tenant_id: D4_TENANT });
+    w.db.seed('user_roles', {
+      user_id: D4_REVIEWER,
+      tenant_id: D4_TENANT,
+      role: 'principal',
+      organization_id: D4_SCHOOL,
+    });
+    const client = w.db.client();
+    const appeals = new ConductAppealController(
+      new ConductAppealService(client, new ConductPolicyVersionService(client)),
+      new ConductAppealDecisionService(client),
+      new ConductPolicyVersionService(client),
+    );
+    const file = async (n: number, raw: Record<string, unknown>) =>
+      appeals.fileAppeal(
+        D4_HEARING,
+        await d4Body(ConductFileAppealDto, { intent_id: d4Uuid(n), ...raw }),
+        d4Req(),
+      );
+    const decide = async (n: number, appealId: string) =>
+      appeals.decideAppeal(
+        appealId,
+        await d4Body(DecideAppealDto, {
+          intent_id: d4Uuid(n),
+          outcome: 'overturned',
+          reasons: 'New video evidence contradicts the account',
+        }),
+        d4Req(D4_REVIEWER),
+      );
+
+    // The channel is unavailable: refused without an approved exception...
+    await expect(file(220, { channel_available: false })).rejects.toMatchObject(
+      d4Gate('CHANNEL_UNAVAILABLE'),
+    );
+    expect(w.db.rows('conduct_appeals')).toHaveLength(0);
+    // ...and the approved outage exception applies.
+    const filed = (await file(221, {
+      channel_available: false,
+      channel_exception_id: 'outage-exception-3',
+    })) as { id: string };
+    expect(w.db.rows('conduct_appeals')).toHaveLength(1);
+
+    // A stale reviewer (no longer a current user of the tenant) is denied.
+    d4SeedClearConflictCheck(w.db, D4_REVIEWER, 'appeal_reviewer');
+    await expect(decide(222, filed.id)).rejects.toMatchObject(
+      d4Gate('REVIEWER_CONFLICT'),
+    );
+    w.db.seed('public_users', { id: D4_REVIEWER, tenant_id: D4_TENANT });
+    // A conflicted reviewer is denied.
+    w.db.seed('conduct_conflict_checks', {
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      behavior_incident_id: D4_INCIDENT,
+      person_user_id: D4_REVIEWER,
+      role: 'appeal_reviewer',
+      conflict_declared: true,
+      checked_at: new Date('2026-03-01T00:00:00Z'),
+    });
+    await expect(decide(223, filed.id)).rejects.toMatchObject(
+      d4Gate('REVIEWER_CONFLICT'),
+    );
+    expect(w.db.rows('conduct_appeal_decisions')).toHaveLength(0);
+
+    // A current, cleared reviewer overturns the finding.
+    d4SeedClearConflictCheck(w.db, D4_REVIEWER, 'appeal_reviewer').checked_at =
+      new Date('2026-04-01T00:00:00Z');
+    await decide(224, filed.id);
+    const projection = await appeals.appealProjection(filed.id, d4Req());
+    // The learner projection reflects the corrected decision...
+    expect(projection).toMatchObject({
+      decided: true,
+      findingStatus: 'overturned',
+      correctedByAppealId: filed.id,
+      historyDecisionIds: [D4_HEARING, filed.id],
+    });
+    // ...the separately authorized service outcome cannot run on it...
+    await expect(w.execute(sanction.id)).rejects.toMatchObject(
+      d4Gate('FINDING_OVERTURNED'),
+    );
+    // ...and lawful and protected history is not changed implicitly.
+    expect(w.hearingRow()).toMatchObject({
+      is_final: true,
+      decision: 'substantiated',
+    });
+    expect(w.db.rows('conduct_hearing_allegation_decisions')).toEqual([
+      expect.objectContaining({ decision: 'substantiated' }),
+    ]);
+    expect(w.sanctionRows()).toEqual([
+      expect.objectContaining({ id: sanction.id, sanction_type: 'warning' }),
+    ]);
+    expect(w.sanctionRows()[0].status).not.toBe('completed');
+  });
+});
+
+// ---- US-60.7 conduct policy versions, rights and no automation.
+function d4AppealController(db: ConductShapeDb) {
+  const client = db.client();
+  return new ConductAppealController(
+    new ConductAppealService(client, new ConductPolicyVersionService(client)),
+    new ConductAppealDecisionService(client),
+    new ConductPolicyVersionService(client),
+  );
+}
+
+describe('BP-BLUEPRINT-0744-001', () => {
+  it('BP-BLUEPRINT-0744-AC-001: Expired or incomplete conduct policy refuses only the dependent decision', async () => {
+    const w = d4ExecutionWorld();
+    Object.assign(w.hearingRow(), {
+      finalized_at: new Date(Date.now() - 86_400_000),
+      presided_by: d4Uuid(211),
+    });
+    w.db.seed('organizations', { id: D4_SCHOOL, tenant_id: D4_TENANT });
+    // A conduct policy past its effective approval.
+    const expired = w.db.rows('conduct_policy_versions')[0];
+    expired.effective_until = new Date('2026-06-01T00:00:00Z');
+    await expect(w.approve()).rejects.toMatchObject({
+      response: {
+        code: 'POLICY_MISSING',
+        message: expect.stringContaining('allowedOutcomeTypes'),
+      },
+    });
+    expect(w.sanctionRows()).toHaveLength(0);
+
+    // The next version names its outcomes but lacks the proof standard and
+    // the appeal window.
+    w.db.seed('conduct_policy_versions', {
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      jurisdiction: 'KE',
+      effective_from: new Date('2026-07-01T00:00:00Z'),
+      effective_until: null,
+      appeal_window_days: null,
+      proof_standard: null,
+      aggregate_min_cell_size: 2,
+      allowed_outcome_types: ['warning'],
+    });
+    // An outcome decision relying on the exact current rule proceeds.
+    await expect(w.approve()).resolves.toMatchObject({
+      sanction_type: 'warning',
+    });
+    // A decision relying on the missing appeal window refuses and names it.
+    const appeals = d4AppealController(w.db);
+    await expect(
+      appeals.fileAppeal(
+        D4_HEARING,
+        await d4Body(ConductFileAppealDto, {
+          intent_id: d4Uuid(230),
+          channel_available: true,
+        }),
+        d4Req(),
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'POLICY_MISSING',
+        message: expect.stringContaining('appeal window'),
+      },
+    });
+    expect(w.db.rows('conduct_appeals')).toHaveLength(0);
+    // A decision relying on the missing proof standard refuses and names it.
+    const second = d4Uuid(96);
+    w.db.seed('disciplinary_hearings', {
+      id: second,
+      tenant_id: D4_TENANT,
+      incident_id: D4_INCIDENT,
+      hearing_date: new Date('2026-11-20T00:00:00Z'),
+      is_final: false,
+    });
+    d4SeedClearConflictCheck(w.db, D4_ACTOR, 'decision_maker');
+    const client = w.db.client();
+    const decisions = new ConductAllegationDecisionController(
+      new ConductAllegationDecisionService(
+        client,
+        new ConductPolicyVersionService(client),
+      ),
+    );
+    await expect(
+      decisions.recordAllegationDecision(
+        second,
+        await d4Body(RecordAllegationDecisionDto, {
+          intent_id: d4Uuid(231),
+          allegation_id: D4_ALLEGATION,
+          decision: 'substantiated',
+          reasons: 'Admitted',
+          proof_standard_met: true,
+        }),
+        d4Req(),
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'POLICY_MISSING',
+        message: expect.stringContaining('proof standard'),
+      },
+    });
+    // No example or automatic sanction is applied: only the one approved.
+    expect(w.sanctionRows()).toEqual([
+      expect.objectContaining({
+        sanction_type: 'warning',
+        approval_reference: 'approval-7',
+      }),
+    ]);
+    expect(w.db.rows('conduct_hearing_allegation_decisions')).toHaveLength(1);
+  });
+});
+
+describe('BP-BLUEPRINT-0746-001', () => {
+  it('BP-BLUEPRINT-0746-AC-001: Local custom cannot bypass rights or force restorative practice', async () => {
+    const w = d4HearingWorld();
+    await w.receipt(d4Notice);
+    await w.receipt(d4Present('learner'));
+    await w.receipt(d4Present('advocate'));
+    d4SeedClearConflictCheck(w.db, D4_ACTOR, 'decision_maker');
+    await w.decide({
+      decision: 'substantiated',
+      reasons: 'Admitted',
+      proof_standard_met: true,
+    });
+    // Safeguarding escalation recorded at intake and no safety response:
+    // finalizing under local custom would bypass it.
+    w.db.rows('conduct_allegations')[0].triage_status = 'emergency_escalation';
+    const bypass = { code: 'CONDUCT.RIGHTS.LOCAL_CUSTOM_BYPASS' };
+    await expect(w.finalize()).rejects.toMatchObject(bypass);
+    // With the safety response recorded, but no current competent policy
+    // (only local custom), the advocacy right is still protected.
+    w.db.seed('conduct_protective_measures', {
+      tenant_id: D4_TENANT,
+      organization_id: D4_SCHOOL,
+      behavior_incident_id: D4_INCIDENT,
+    });
+    const policy = w.db.rows('conduct_policy_versions')[0];
+    policy.effective_until = new Date('2026-06-01T00:00:00Z');
+    await expect(w.finalize()).rejects.toMatchObject(bypass);
+    expect(w.hearingRow().is_final).toBe(false);
+
+    // A learner asked to join a restorative process: it cannot be imposed.
+    policy.effective_until = null;
+    const coerced = { code: 'CONDUCT.RESTORATIVE.COERCED' };
+    await expect(
+      w.finalize({ sanctionRecommended: 'Restorative circle with the peer' }),
+    ).rejects.toMatchObject(coerced);
+    await expect(
+      w.finalize({ decision: 'restorative_conference' }),
+    ).rejects.toMatchObject(coerced);
+    expect(w.hearingRow().is_final).toBe(false);
+
+    // Current competent policy governs: the rights are honoured, it proceeds.
+    await expect(w.finalize()).resolves.toMatchObject({ is_final: true });
+    // A restorative sanction is refused before any write (non-retaliatory:
+    // no punitive record can stand in for a declined restorative offer).
+    const x = d4ExecutionWorld();
+    x.db.rows('conduct_policy_versions')[0].allowed_outcome_types = [
+      'warning',
+      'restorative_meeting',
+    ];
+    await expect(
+      x.approve({ sanction_type: 'restorative_meeting' }),
+    ).rejects.toMatchObject(coerced);
+    expect(x.sanctionRows()).toHaveLength(0);
+  });
+});
+
+// ---- US-60.3 partitioned access through the case-list and witness routes.
+const D4_CASE = d4Uuid(300);
+
+function d4PartitionPrisma(
+  roles: { role: string; organization_id: string | null }[],
+  grants: { partition: string; expires_at: Date | null }[],
+) {
+  return {
+    user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+    conduct_purpose_grants: {
+      findMany: jest.fn().mockResolvedValue(
+        grants.map((g) => ({
+          ...g,
+          principal_id: D4_ACTOR,
+          tenant_id: D4_TENANT,
+          organization_id: D4_SCHOOL,
+        })),
+      ),
+    },
+    behavior_incidents: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: D4_CASE,
+          created_at: new Date('2026-11-01T08:00:00Z'),
+          students: { organization_id: D4_SCHOOL },
+          conduct_allegations: [
+            {
+              id: d4Uuid(301),
+              learner_status: 'allegation',
+              reported_at_instant: new Date('2026-11-01T08:00:00Z'),
+            },
+          ],
+        },
+      ]),
+      findFirst: jest.fn().mockResolvedValue({
+        id: D4_CASE,
+        witnesses: 'Witness A saw the push',
+        students: { organization_id: D4_SCHOOL },
+      }),
+    },
+    disciplinary_hearings: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: d4Uuid(302),
+          created_at: new Date('2026-11-05T08:00:00Z'),
+          hearing_date: new Date('2026-11-12T00:00:00Z'),
+          witness_statements: { a: 'statement' },
+        },
+      ]),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+function d4PartitionRoutes(prisma: object) {
+  const client = prisma as never;
+  return {
+    cases: new ConductCaseListController(new ConductCaseListService(client)),
+    witnesses: new ConductWitnessStatementController(
+      new ConductWitnessStatementService(client),
+    ),
+  };
+}
+
+const d4Query = (raw: object = {}) =>
+  d4Pipe.transform(raw, {
+    type: 'query',
+    metatype: ConductKeysetQueryDto,
+  }) as Promise<ConductKeysetQueryDto>;
+
+describe('BP-BLUEPRINT-0741-001', () => {
+  it('BP-BLUEPRINT-0741-AC-001: School-admin and guardian roles do not see every partition', async () => {
+    // A tenant-wide school administrator without purpose grants sees nothing.
+    const admin = d4PartitionRoutes(
+      d4PartitionPrisma([{ role: 'admin', organization_id: null }], []),
+    );
+    await expect(
+      admin.cases.listCases(await d4Query({ limit: '25' }), d4Req()),
+    ).resolves.toEqual({ items: [], next_cursor: null });
+
+    // A guardian, even holding a grant row, is not a discipline reader.
+    const guardianPrisma = d4PartitionPrisma(
+      [{ role: 'parent', organization_id: D4_SCHOOL }],
+      [{ partition: 'allegation', expires_at: null }],
+    );
+    const guardian = d4PartitionRoutes(guardianPrisma);
+    await expect(
+      guardian.cases.listCases(await d4Query(), d4Req()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(guardianPrisma.behavior_incidents.findMany).not.toHaveBeenCalled();
+
+    // A school administrator with only the allegation grant (and an expired
+    // witness grant) gets exactly the granted partition.
+    const partialPrisma = d4PartitionPrisma(
+      [{ role: 'admin', organization_id: D4_SCHOOL }],
+      [
+        { partition: 'allegation', expires_at: null },
+        { partition: 'witness', expires_at: new Date('2026-01-01T00:00:00Z') },
+      ],
+    );
+    const partial = d4PartitionRoutes(partialPrisma);
+    const page = await partial.cases.listCases(await d4Query(), d4Req());
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).toMatchObject({
+      incident_id: D4_CASE,
+      learner_status: 'allegation',
+      granted_partitions: ['allegation'],
+      withheld_partitions: [
+        'witness',
+        'protected_evidence',
+        'safeguarding',
+        'appeal',
+        'outcome',
+      ],
+    });
+    expect(JSON.stringify(page)).not.toMatch(/Witness A|statement/);
+    // Protected witnesses require their exact current purpose grant.
+    await expect(
+      partial.witnesses.listWitnessStatements(
+        D4_CASE,
+        await d4Query(),
+        d4Req(),
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PURPOSE_NOT_GRANTED',
+        capability: 'conduct_purpose_witness',
+      },
+    });
+    expect(partialPrisma.disciplinary_hearings.findMany).not.toHaveBeenCalled();
+
+    // With the exact current witness grant, that partition is returned.
+    const grantedPrisma = d4PartitionPrisma(
+      [{ role: 'admin', organization_id: D4_SCHOOL }],
+      [{ partition: 'witness', expires_at: null }],
+    );
+    const granted = d4PartitionRoutes(grantedPrisma);
+    const statements = await granted.witnesses.listWitnessStatements(
+      D4_CASE,
+      await d4Query(),
+      d4Req(),
+    );
+    expect(statements.items).toEqual([
+      expect.objectContaining({ statements: { a: 'statement' } }),
+    ]);
+    const [row] = (await granted.cases.listCases(await d4Query(), d4Req()))
+      .items;
+    expect(row.granted_partitions).toEqual(['witness']);
+    expect(row.withheld_partitions).toEqual(
+      expect.arrayContaining(['safeguarding', 'appeal', 'protected_evidence']),
+    );
   });
 });

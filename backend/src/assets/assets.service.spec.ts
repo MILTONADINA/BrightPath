@@ -19,6 +19,17 @@ import { hashAssetRef } from './asset-model-signals.helper';
 import { isAssetClassEnabled } from './asset-class-enablement.helper';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { AssetApprovalDeclarationDto } from './dto/asset-policy-versions.dto';
+import { ErrorCode as AsjErrorCode } from '../common/errors/error-codes';
+import * as asjCtx from './journeys/asj-context.helper';
+import * as asjFx from './journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyHandoverService } from './journeys/asj-handover.service';
+import { AssetJourneyTransitionsService } from './journeys/asj-transitions.service';
+import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
+import { AssetJourneyClassActivationService } from './journeys/asj-class-activation.service';
+import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
+import { scanIdentityHint } from './journeys/asj-class-activation.helper';
+import type { AssetJourneyClassActivationDto } from './journeys/dto/asj-reports.dto';
+import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
 
 // FR-003: a category with a complete, in-window policy and an enabled class.
 const COMPLETE_CATEGORY = {
@@ -2199,4 +2210,872 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
   expect(
     models.asset_class_approval_declarations.findFirst,
   ).not.toHaveBeenCalled();
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) D3 service cases ----------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+
+describe('BP-BLUEPRINT-0758-001', () => {
+  asjUseScope();
+
+  it('BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset', async () => {
+    const prisma = asjFx.makeFakePrisma();
+    const RECIPIENT = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
+    const NEXT_HOLDER = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2';
+    const where = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+    const assets = memTable(prisma.assets, [
+      {
+        ...where,
+        id: asjFx.ASSET,
+        custody_version: 7,
+        status: 'in_use',
+        assigned_to: null,
+      },
+    ]);
+    const ACTIVE = ['RESERVED', 'HANDED_OVER', 'ACKNOWLEDGED'];
+    // The partial unique index: one active reservation per asset.
+    const reservations = memTable(
+      prisma.asset_reservations,
+      [],
+      (data, rows) => {
+        if (
+          rows.some(
+            (r) => r.asset_id === data.asset_id && ACTIVE.includes(r.state),
+          )
+        )
+          throw Object.assign(new Error('unique'), { code: 'P2002' });
+      },
+    );
+    const handovers = memTable(prisma.asset_handovers);
+    const acks = memTable(prisma.asset_handover_acks);
+    const transitions = memTable(prisma.asset_assignment_transitions);
+    memTable(prisma.maintenance_out_of_service);
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: asjFx.TENANT });
+    prisma.staff.findFirst.mockImplementation(
+      async ({ where: w }: { where: JRow }) => ({ id: `staff-${w.user_id}` }),
+    );
+    const handover = new AssetJourneyHandoverService(asjDb(prisma));
+    const transition = new AssetJourneyTransitionsService(asjDb(prisma));
+    const org = asjFx.SCHOOL;
+
+    // Two staff assign the asset at the same moment on base custody version 7.
+    const raced = await Promise.allSettled([
+      handover.reserve(asjFx.ACTOR, asjFx.ASSET, {
+        organizationId: org,
+        intent_id: asjFx.INTENT,
+        recipientId: RECIPIENT,
+        baseCustodyVersion: 7,
+      }),
+      handover.reserve(asjFx.OTHER_ACTOR, asjFx.ASSET, {
+        organizationId: org,
+        intent_id: asjFx.INTENT_2,
+        recipientId: RECIPIENT,
+        baseCustodyVersion: 7,
+      }),
+    ]);
+    const won = raced.filter((r) => r.status === 'fulfilled');
+    const lost = raced.filter(
+      (r): r is PromiseRejectedResult => r.status === 'rejected',
+    );
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect(lost[0].reason).toMatchObject({
+      code: AsjErrorCode.ASSET_STALE_CUSTODY,
+    });
+    expect(reservations).toHaveLength(1);
+    const reservation = reservations[0];
+    expect(reservation).toMatchObject({
+      base_custody_version: 7,
+      state: 'RESERVED',
+    });
+
+    // Handover; the creator's lost response is retried with the same handover id.
+    const HANDOVER = 'ffffffff-ffff-4fff-8fff-fffffffffff1';
+    const created = await handover.createHandover(asjFx.ACTOR, {
+      organizationId: org,
+      handoverId: HANDOVER,
+      reservationId: reservation.id,
+    });
+    const retried = await handover.createHandover(asjFx.ACTOR, {
+      organizationId: org,
+      handoverId: HANDOVER,
+      reservationId: reservation.id,
+    });
+    expect(retried).toBe(created);
+    expect(handovers).toHaveLength(1);
+
+    // The receiver acknowledges, loses the response and retries.
+    const ack = await handover.acknowledge(RECIPIENT, HANDOVER, {
+      organizationId: org,
+      intent_id: asjFx.INTENT,
+    });
+    const ackRetry = await handover.acknowledge(RECIPIENT, HANDOVER, {
+      organizationId: org,
+      intent_id: asjFx.INTENT_2,
+    });
+    expect(ackRetry).toEqual(ack);
+    expect(acks).toHaveLength(1);
+    expect(assets[0]).toMatchObject({
+      custody_version: 8,
+      assigned_to: `staff-${RECIPIENT}`,
+    });
+    expect(handovers[0].state).toBe('ACKNOWLEDGED');
+
+    const move = (
+      kind: 'REVOKE' | 'LOST' | 'RETURN' | 'REASSIGN',
+      base: number,
+      n: number,
+      toHolderId?: string,
+    ) =>
+      transition.transition(asjFx.ACTOR, asjFx.ASSET, {
+        organizationId: org,
+        intent_id: `bbbbbbbb-0000-4000-8000-00000000000${n}`,
+        kind,
+        baseCustodyVersion: base,
+        reason: `${kind.toLowerCase()} test`,
+        ...(toHolderId ? { toHolderId } : {}),
+      });
+    // A stale revocation appends CONFLICT and changes nothing.
+    expect(await move('REVOKE', 7, 1)).toMatchObject({ outcome: 'CONFLICT' });
+    expect(assets[0].custody_version).toBe(8);
+    // Reassignment applies, releases the old holder and opens a new reservation.
+    expect(await move('REASSIGN', 8, 2, NEXT_HOLDER)).toMatchObject({
+      outcome: 'APPLIED',
+      from_holder_id: RECIPIENT,
+      to_holder_id: NEXT_HOLDER,
+    });
+    expect(assets[0]).toMatchObject({ custody_version: 9, assigned_to: null });
+    // Revoking while the new holder has not acknowledged is PENDING.
+    expect(await move('REVOKE', 9, 3)).toMatchObject({ outcome: 'PENDING' });
+    expect(assets[0].custody_version).toBe(9);
+    // The new holder receives it, then it is reported lost; a stale return conflicts.
+    const second = reservations.find((r) => r.state === 'RESERVED')!;
+    const HANDOVER_2 = 'ffffffff-ffff-4fff-8fff-fffffffffff2';
+    await handover.createHandover(asjFx.ACTOR, {
+      organizationId: org,
+      handoverId: HANDOVER_2,
+      reservationId: second.id,
+    });
+    await handover.acknowledge(NEXT_HOLDER, HANDOVER_2, {
+      organizationId: org,
+      intent_id: asjFx.INTENT,
+    });
+    expect(assets[0].custody_version).toBe(10);
+    expect(await move('LOST', 10, 4)).toMatchObject({ outcome: 'APPLIED' });
+    expect(assets[0]).toMatchObject({ custody_version: 11, status: 'lost' });
+    expect(await move('RETURN', 10, 5)).toMatchObject({ outcome: 'CONFLICT' });
+
+    // Every transition is an attributable appended row.
+    expect(transitions.map((t) => [t.kind, t.outcome])).toEqual([
+      ['REVOKE', 'CONFLICT'],
+      ['REASSIGN', 'APPLIED'],
+      ['REVOKE', 'PENDING'],
+      ['LOST', 'APPLIED'],
+      ['RETURN', 'CONFLICT'],
+    ]);
+    expect(transitions.every((t) => t.actor_id === asjFx.ACTOR)).toBe(true);
+    // One asset, never a second allocation; at most one active reservation.
+    expect(assets).toHaveLength(1);
+    const touched = prisma.assets.updateMany.mock.calls.map(
+      ([a]: [{ where: JRow }]) => a.where.id,
+    );
+    expect(new Set(touched)).toEqual(new Set([asjFx.ASSET]));
+    expect(reservations.filter((r) => ACTIVE.includes(r.state))).toHaveLength(
+      0,
+    );
+  });
+});
+
+const ASJ_ACTIVATED = {
+  device_network: 'lan',
+  part_lead_time_days: 3,
+  maintenance_lead_time_days: 5,
+  power_environment: 'grid',
+  scanner_available: true,
+  local_unit: 'pc',
+  local_currency: 'KES',
+  procurement_accounting_ref: 'proc-1',
+  specialist_safety_ref: 'safety-1',
+};
+const ASJ_WHERE = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+/** Disposal world: one asset (custody v4) in an activated class, empty journey tables. */
+function asjDisposalWorld(asset: JRow = {}) {
+  const prisma = asjFx.makeFakePrisma();
+  const tables = {
+    assets: memTable(prisma.assets, [
+      {
+        ...ASJ_WHERE,
+        id: asjFx.ASSET,
+        asset_category_id: 'cat-1',
+        custody_version: 4,
+        status: 'in_use',
+        assigned_to: null,
+        ...asset,
+      },
+    ]),
+    disposals: memTable(prisma.asset_disposals),
+    approvals: memTable(prisma.asset_disposal_approvals),
+    evidence: memTable(prisma.asset_disposal_evidence),
+    corrections: memTable(prisma.asset_disposal_corrections),
+    reservations: memTable(prisma.asset_reservations),
+  };
+  memTable(prisma.maintenance_out_of_service);
+  memTable(prisma.asset_class_activation_inputs, [
+    { ...ASJ_WHERE, asset_category_id: 'cat-1', version: 1, ...ASJ_ACTIVATED },
+  ]);
+  return {
+    prisma,
+    tables,
+    disposals: new AssetJourneyDisposalService(asjDb(prisma)),
+    corrections: new AssetJourneyDisposalCorrectionsService(asjDb(prisma)),
+    handover: new AssetJourneyHandoverService(asjDb(prisma)),
+  };
+}
+
+/** A completed disposal by `method`, requested by ACTOR and approved by OTHER_ACTOR. */
+async function asjDisposed(
+  world: ReturnType<typeof asjDisposalWorld>,
+  method: 'TRANSFER' | 'SALE' | 'DONATION' | 'DESTRUCTION',
+) {
+  const org = asjFx.SCHOOL;
+  const disposal = await world.disposals.request(asjFx.ACTOR, {
+    organizationId: org,
+    intent_id: asjIntent(1),
+    assetId: asjFx.ASSET,
+    method,
+    reason: 'end of life',
+    review: { valuation: true, data: true, safety: true },
+    baseCustodyVersion: 4,
+  });
+  if (!disposal) throw new Error('disposal missing');
+  await world.disposals.approve(asjFx.OTHER_ACTOR, disposal.id, {
+    organizationId: org,
+    intent_id: asjIntent(2),
+    decision: 'APPROVE',
+  });
+  await world.disposals.complete(asjFx.ACTOR, disposal.id, {
+    organizationId: org,
+    intent_id: asjIntent(3),
+    evidenceKind: method,
+    evidenceRef: `evidence-${method}`,
+    accountingRef: 'acc-disposal-1',
+  });
+  return disposal;
+}
+
+describe('BP-BLUEPRINT-0760-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+
+  it('BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history', async () => {
+    const world = asjDisposalWorld();
+    const { tables } = world;
+    // Without the valuation/data/safety review nothing is written.
+    await expect(
+      world.disposals.request(asjFx.ACTOR, {
+        organizationId: org,
+        intent_id: asjIntent(9),
+        assetId: asjFx.ASSET,
+        method: 'DESTRUCTION',
+        reason: 'broken',
+        review: { valuation: true, data: false, safety: true },
+        baseCustodyVersion: 4,
+      }),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_REVIEW_MISSING,
+    });
+    expect(tables.disposals).toHaveLength(0);
+
+    const disposal = await world.disposals.request(asjFx.ACTOR, {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetId: asjFx.ASSET,
+      method: 'DESTRUCTION',
+      reason: 'broken beyond repair',
+      review: { valuation: true, data: true, safety: true },
+      baseCustodyVersion: 4,
+    });
+    if (!disposal) throw new Error('disposal missing');
+    expect(disposal).toMatchObject({
+      state: 'REVIEWED',
+      requested_by: asjFx.ACTOR,
+    });
+    const evidence = {
+      organizationId: org,
+      intent_id: asjIntent(3),
+      evidenceKind: 'DESTRUCTION' as const,
+      evidenceRef: 'destruction-cert-1',
+      accountingRef: 'acc-disposal-1',
+    };
+    // Missing approval denies the effect: the asset is untouched.
+    await expect(
+      world.disposals.complete(asjFx.ACTOR, disposal.id, evidence),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+    // The requester cannot approve their own disposal.
+    await expect(
+      world.disposals.approve(asjFx.ACTOR, disposal.id, {
+        organizationId: org,
+        intent_id: asjIntent(2),
+        decision: 'APPROVE',
+      }),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_SEPARATION_OF_DUTIES });
+    expect(tables.assets[0]).toMatchObject({
+      status: 'in_use',
+      custody_version: 4,
+    });
+    expect(tables.evidence).toHaveLength(0);
+    expect(tables.disposals).toHaveLength(1);
+
+    // Independent approval, then the evidence and the accounting reconciliation.
+    const approval = await world.disposals.approve(
+      asjFx.OTHER_ACTOR,
+      disposal.id,
+      {
+        organizationId: org,
+        intent_id: asjIntent(2),
+        decision: 'APPROVE',
+      },
+    );
+    expect(approval).toMatchObject({
+      approver_id: asjFx.OTHER_ACTOR,
+      requested_by: asjFx.ACTOR,
+      decision: 'APPROVE',
+    });
+    const done = await world.disposals.complete(
+      asjFx.ACTOR,
+      disposal.id,
+      evidence,
+    );
+    expect(done).toMatchObject({
+      evidence_kind: 'DESTRUCTION',
+      evidence_ref: 'destruction-cert-1',
+      accounting_ref: 'acc-disposal-1',
+    });
+    expect(tables.disposals[0].state).toBe('DISPOSED');
+    expect(tables.assets[0]).toMatchObject({
+      status: 'disposed',
+      custody_version: 5,
+    });
+
+    // Destruction cannot be undone into fictitious available stock.
+    await expect(
+      world.corrections.reverse(asjFx.ACTOR, disposal.id, {
+        organizationId: org,
+        intent_id: asjIntent(4),
+        custodyRecoverable: true,
+        custodyVerificationRef: 'count-1',
+        accountingRef: 'acc-reverse',
+        reason: 'undo',
+      }),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+    });
+    await expect(
+      world.handover.reserve(asjFx.ACTOR, asjFx.ASSET, {
+        organizationId: org,
+        intent_id: asjIntent(5),
+        recipientId: asjFx.OTHER_ACTOR,
+        baseCustodyVersion: 5,
+      }),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+    expect(tables.assets[0].status).toBe('disposed');
+    expect(tables.corrections).toHaveLength(0);
+    expect(tables.reservations).toHaveLength(0);
+    // History is retained: nothing was deleted.
+    for (const model of [
+      'asset_disposals',
+      'asset_disposal_approvals',
+      'asset_disposal_evidence',
+    ] as const) {
+      expect(world.prisma[model].delete).not.toHaveBeenCalled();
+      expect(world.prisma[model].deleteMany).not.toHaveBeenCalled();
+    }
+    expect(tables.approvals).toHaveLength(1);
+    expect(tables.evidence).toHaveLength(1);
+  });
+
+  it('BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable', async () => {
+    const world = asjDisposalWorld();
+    const { tables, prisma } = world;
+    const disposal = await asjDisposed(world, 'TRANSFER');
+    if (!disposal) throw new Error('disposal missing');
+    expect(tables.assets[0]).toMatchObject({
+      status: 'disposed',
+      custody_version: 5,
+    });
+    const original = JSON.parse(
+      JSON.stringify({
+        disposal: tables.disposals[0],
+        approval: tables.approvals[0],
+        evidence: tables.evidence[0],
+      }),
+    );
+    const createsBefore = {
+      disposals: prisma.asset_disposals.create.mock.calls.length,
+      approvals: prisma.asset_disposal_approvals.create.mock.calls.length,
+      evidence: prisma.asset_disposal_evidence.create.mock.calls.length,
+    };
+    const reversal = {
+      organizationId: org,
+      intent_id: asjIntent(6),
+      custodyRecoverable: true,
+      custodyVerificationRef: 'verified-count-7',
+      accountingRef: 'acc-reversal-1',
+      reason: 'disposed the wrong tag',
+    };
+    // Unverified custody: refused and nothing appended.
+    await expect(
+      world.corrections.reverse(asjFx.ACTOR, disposal.id, {
+        ...reversal,
+        intent_id: asjIntent(7),
+        custodyVerificationRef: ' ',
+      }),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+    });
+    expect(tables.corrections).toHaveLength(0);
+    expect(tables.assets[0].status).toBe('disposed');
+
+    const row = await world.corrections.reverse(
+      asjFx.ACTOR,
+      disposal.id,
+      reversal,
+    );
+    // Only the authorized reversal with its accounting correction is appended.
+    expect(row).toMatchObject({
+      kind: 'REVERSAL',
+      disposal_id: disposal.id,
+      accounting_ref: 'acc-reversal-1',
+      actor_id: asjFx.ACTOR,
+    });
+    expect(tables.corrections).toHaveLength(1);
+    expect(tables.disposals[0].state).toBe('REVERSED');
+    expect(tables.assets[0]).toMatchObject({
+      status: 'in_use',
+      custody_version: 6,
+    });
+    expect({
+      disposals: prisma.asset_disposals.create.mock.calls.length,
+      approvals: prisma.asset_disposal_approvals.create.mock.calls.length,
+      evidence: prisma.asset_disposal_evidence.create.mock.calls.length,
+    }).toEqual(createsBefore);
+    // Every original fact is preserved.
+    const {
+      state: _s,
+      version: _v,
+      updated_at: _u,
+      ...facts
+    } = original.disposal;
+    expect(tables.disposals[0]).toMatchObject(facts);
+    expect(JSON.parse(JSON.stringify(tables.approvals[0]))).toEqual(
+      original.approval,
+    );
+    expect(JSON.parse(JSON.stringify(tables.evidence[0]))).toEqual(
+      original.evidence,
+    );
+    expect(prisma.asset_disposals.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.asset_disposal_evidence.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only', async () => {
+    for (const method of ['DESTRUCTION', 'SALE'] as const) {
+      const world = asjDisposalWorld();
+      const { tables, prisma } = world;
+      const disposal = await asjDisposed(world, method);
+      if (!disposal) throw new Error('disposal missing');
+      const assetWrites = prisma.assets.updateMany.mock.calls.length;
+      // A value without its currency is not a correction.
+      await expect(
+        world.corrections.correct(asjFx.ACTOR, disposal.id, {
+          organizationId: org,
+          intent_id: asjIntent(8),
+          valueAmount: '120.00',
+          accountingRef: 'acc-fix',
+          reason: 'wrong value',
+        }),
+      ).rejects.toMatchObject({ code: AsjErrorCode.VALIDATION_FIELD_REQUIRED });
+      const correction = await world.corrections.correct(
+        asjFx.ACTOR,
+        disposal.id,
+        {
+          organizationId: org,
+          intent_id: asjIntent(9),
+          classification: 'DONATION',
+          valueAmount: '120.00',
+          valueCurrency: 'KES',
+          accountingRef: 'acc-fix-1',
+          reason: 'wrong classification and value',
+        },
+      );
+      if (!correction) throw new Error('correction missing');
+      expect(correction).toMatchObject({
+        kind: 'FORWARD',
+        disposal_id: disposal.id,
+        classification: 'DONATION',
+        value_currency: 'KES',
+        accounting_ref: 'acc-fix-1',
+        actor_id: asjFx.ACTOR,
+      });
+      expect(String(correction.value_amount)).toBe('120');
+      // A reversal without the factual preconditions is refused, even if claimed recoverable.
+      await expect(
+        world.corrections.reverse(asjFx.ACTOR, disposal.id, {
+          organizationId: org,
+          intent_id: asjIntent(10),
+          custodyRecoverable: true,
+          custodyVerificationRef: 'claimed',
+          accountingRef: 'acc-reverse',
+          reason: 'bring it back',
+        }),
+      ).rejects.toMatchObject({
+        code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+      });
+      // Still physically disposed and unavailable; no fabricated return.
+      expect(tables.assets[0]).toMatchObject({
+        status: 'disposed',
+        custody_version: 5,
+      });
+      expect(prisma.assets.updateMany.mock.calls.length).toBe(assetWrites);
+      expect(tables.disposals[0].state).toBe('DISPOSED');
+      expect(tables.corrections.map((c) => c.kind)).toEqual(['FORWARD']);
+      expect(tables.reservations).toHaveLength(0);
+      await expect(
+        world.handover.reserve(asjFx.ACTOR, asjFx.ASSET, {
+          organizationId: org,
+          intent_id: asjIntent(11),
+          recipientId: asjFx.OTHER_ACTOR,
+          baseCustodyVersion: 5,
+        }),
+      ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+    }
+  });
+});
+
+describe('BP-BLUEPRINT-0763-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+
+  it('BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody', async () => {
+    const world = asjDisposalWorld({ barcode: 'BC-77', location: 'Store A' });
+    const { prisma, tables } = world;
+    // Replace the activated class with an empty one: the class awaits activation.
+    const inputs = memTable(prisma.asset_class_activation_inputs);
+    prisma.asset_class_activation_inputs.findFirst.mockImplementation(
+      async ({ where: w }: { where: JRow }) =>
+        [...inputs]
+          .filter((r) => jMatches(r, w))
+          .sort((a, b) => b.version - a.version)[0] ?? null,
+    );
+    memTable(prisma.asset_categories, [
+      { id: 'cat-1', tenant_id: asjFx.TENANT },
+    ]);
+    const classes = new AssetJourneyClassActivationService(asjDb(prisma));
+    // Scanners exist, but device/network, lead times, power, currency,
+    // procurement/accounting and safety inputs are not supplied.
+    await classes.record(asjFx.ACTOR, {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetCategoryId: 'cat-1',
+      scannerAvailable: true,
+      localUnit: 'pc',
+    } as unknown as AssetJourneyClassActivationDto);
+    expect(inputs).toHaveLength(1);
+
+    // The dependent operation (disposal completion) is blocked, naming the inputs.
+    tables.disposals.push({
+      ...ASJ_WHERE,
+      id: 'disp-1',
+      asset_id: asjFx.ASSET,
+      method: 'TRANSFER',
+      state: 'APPROVED',
+      requested_by: asjFx.OTHER_ACTOR,
+      base_custody_version: 4,
+      version: 2,
+    });
+    const blocked = world.disposals.complete(asjFx.ACTOR, 'disp-1', {
+      organizationId: org,
+      intent_id: asjIntent(2),
+      evidenceKind: 'TRANSFER',
+      evidenceRef: 'transfer-note',
+      accountingRef: 'acc-1',
+    });
+    await expect(blocked).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_CLASS_INPUTS_MISSING,
+    });
+    const missing = await blocked.catch(
+      (e: { response?: { details?: { missing?: string[] } } }) =>
+        e.response?.details?.missing,
+    );
+    expect(missing).toEqual([
+      'device_network',
+      'part_lead_time_days',
+      'maintenance_lead_time_days',
+      'power_environment',
+      'local_currency',
+      'procurement_accounting_ref',
+      'specialist_safety_ref',
+    ]);
+    expect(tables.assets[0]).toMatchObject({
+      status: 'in_use',
+      custody_version: 4,
+    });
+
+    // A barcode scanned at an unverified location is an identity hint only.
+    const scans = new AssetJourneyScanIntentsService(asjDb(prisma));
+    const scanIntents = memTable(prisma.asset_scan_intents);
+    const scanResults = memTable(prisma.asset_scan_results);
+    const item = (n: number) => ({
+      schemaVersion: 1,
+      principalId: asjFx.ACTOR,
+      deviceId: 'device-1',
+      deviceSequence: n,
+      identityHint: 'BC-77',
+      baseVersion: 4,
+      quantity: '1',
+      unit: 'pc',
+      capturedAt: '2026-11-10T08:00:00Z',
+    });
+    const before = await scans.ingest(asjFx.ACTOR, {
+      organizationId: org,
+      items: [item(1)],
+    });
+    expect(before.results[0]).toMatchObject({
+      result: 'CONFLICT',
+      reason: 'CLASS_INPUTS_MISSING',
+    });
+    // Even with every input supplied, an applied scan moves no custody.
+    await classes.record(asjFx.ACTOR, {
+      organizationId: org,
+      intent_id: asjIntent(3),
+      assetCategoryId: 'cat-1',
+      deviceNetwork: 'lan',
+      partLeadTimeDays: 3,
+      maintenanceLeadTimeDays: 5,
+      powerEnvironment: 'grid',
+      scannerAvailable: true,
+      localUnit: 'pc',
+      localCurrency: 'KES',
+      procurementAccountingRef: 'proc-1',
+      specialistSafetyRef: 'safety-1',
+    } as AssetJourneyClassActivationDto);
+    expect(inputs.map((r) => r.version)).toEqual([1, 2]);
+    const after = await scans.ingest(asjFx.ACTOR, {
+      organizationId: org,
+      items: [item(2)],
+    });
+    expect(after.results[0]).toMatchObject({ result: 'APPLIED' });
+    expect(scanIntents.map((r) => r.identity_hint)).toEqual(['BC-77', 'BC-77']);
+    expect(scanResults.map((r) => r.result)).toEqual(['CONFLICT', 'APPLIED']);
+    expect(
+      scanIdentityHint({
+        barcode: ' BC-77 ',
+        scannedAt: new Date('2026-11-10T08:00:00Z'),
+        locationVerified: false,
+      }),
+    ).toEqual({
+      identityHint: 'BC-77',
+      observedAt: new Date('2026-11-10T08:00:00Z'),
+      custodyEffect: 'NONE',
+    });
+    // Custody, holder and location are unchanged: only counts, variance
+    // review and an attributable handover move custody.
+    expect(tables.assets[0]).toMatchObject({
+      custody_version: 4,
+      assigned_to: null,
+      location: 'Store A',
+      status: 'in_use',
+    });
+    expect(asjFx.writesTo(prisma, 'assets')).toBe(0);
+    expect(asjFx.writesTo(prisma, 'asset_reservations')).toBe(0);
+    expect(asjFx.writesTo(prisma, 'asset_handovers')).toBe(0);
+  });
+});
+
+describe('BP-BLUEPRINT-0765-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+
+  it('BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority', async () => {
+    const world = asjDisposalWorld({ barcode: 'BC-9' });
+    const { prisma, tables } = world;
+    // (device, sequence) is unique per tenant, as in the database.
+    const intents = memTable(prisma.asset_scan_intents, [], (data, rows) => {
+      if (
+        rows.some(
+          (r) =>
+            r.device_id === data.device_id &&
+            r.device_sequence === data.device_sequence,
+        )
+      )
+        throw Object.assign(new Error('unique'), { code: 'P2002' });
+    });
+    const results = memTable(prisma.asset_scan_results);
+    const scans = new AssetJourneyScanIntentsService(asjDb(prisma));
+    // Captured offline at base custody version 4.
+    const captured = {
+      schemaVersion: 1,
+      principalId: asjFx.ACTOR,
+      deviceId: 'device-7',
+      deviceSequence: 41,
+      assetId: asjFx.ASSET,
+      identityHint: 'BC-9',
+      baseVersion: 4,
+      quantity: '1',
+      unit: 'pc',
+      capturedAt: '2026-11-10T08:00:00Z',
+    };
+    // Custody then changes through an attributable handover elsewhere.
+    tables.assets[0].custody_version = 5;
+    tables.assets[0].assigned_to = 'staff-other';
+
+    const replay = () =>
+      scans.ingest(asjFx.ACTOR, { organizationId: org, items: [captured] });
+    const first = await replay();
+    expect(first.results).toEqual([
+      {
+        result: 'STALE_CUSTODY',
+        reason: null,
+        currentVersion: 5,
+        deviceSequence: 41,
+      },
+    ]);
+    // The same scan replayed again (lost or indeterminate receipt) reconciles
+    // against the original intent instead of applying anything.
+    const second = await replay();
+    expect(second.results).toEqual([
+      { result: 'DUPLICATE', reason: null, deviceSequence: 41 },
+    ]);
+    expect(intents).toHaveLength(1);
+    expect(intents[0]).toMatchObject({
+      ...ASJ_WHERE,
+      principal_id: asjFx.ACTOR,
+      device_id: 'device-7',
+      device_sequence: BigInt(41),
+      asset_id: asjFx.ASSET,
+      base_version: 4,
+      unit: 'pc',
+    });
+    expect(results.map((r) => r.result)).toEqual(['STALE_CUSTODY']);
+    // The same device sequence carrying a different payload is a conflict.
+    const altered = await scans.ingest(asjFx.ACTOR, {
+      organizationId: org,
+      items: [{ ...captured, quantity: '3' }],
+    });
+    expect(altered.results[0]).toMatchObject({
+      result: 'CONFLICT',
+      reason: 'SEQUENCE_REUSED',
+    });
+    // A switched user's queued scan binds to its principal, not the caller.
+    const switched = await scans.ingest(asjFx.ACTOR, {
+      organizationId: org,
+      items: [
+        { ...captured, deviceSequence: 42, principalId: asjFx.OTHER_ACTOR },
+      ],
+    });
+    expect(switched.results[0]).toMatchObject({
+      result: 'CONFLICT',
+      reason: 'PRINCIPAL_MISMATCH',
+    });
+    // Only the bounded, allowlisted typed intent is accepted: no secret, no tenant.
+    await expect(
+      scans.ingest(asjFx.ACTOR, {
+        organizationId: org,
+        items: [{ ...captured, deviceSequence: 43, token: 'secret' } as never],
+      }),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_SCAN_PAYLOAD_FORBIDDEN,
+    });
+    await expect(
+      scans.ingest(asjFx.ACTOR, {
+        organizationId: org,
+        items: Array.from({ length: 101 }, (_, i) => ({
+          ...captured,
+          deviceSequence: 100 + i,
+        })),
+      }),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_SCAN_BATCH_TOO_LARGE });
+    expect(intents).toHaveLength(1);
+
+    // No scan ever became ownership, custody or stock authority.
+    expect(tables.assets[0]).toMatchObject({
+      custody_version: 5,
+      assigned_to: 'staff-other',
+      status: 'in_use',
+    });
+    for (const model of [
+      'assets',
+      'asset_reservations',
+      'asset_handovers',
+      'asset_assignment_transitions',
+      'asset_receipts',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+  });
 });

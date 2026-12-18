@@ -1,5 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import { ErrorCode } from '../common/errors/error-codes';
+import { CounselingActor } from './counseling-actor';
+import { CounselingCapabilityService } from './counseling-capability.service';
+import { CounselingCaseNotesService } from './counseling-case-notes.service';
+import { CounselingReferralsService } from './counseling-referrals.service';
+import { CreateReferralDto, ReferralStatusDto } from './dto/referral.dto';
 import { Prisma } from '@prisma/client';
 import { WelfareRecordsService } from './welfare-records.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -241,5 +252,194 @@ describe('WelfareRecordsService', () => {
         service.updateStatus(TENANT, 'w-x', { status: WelfareStatus.OPEN }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
+  });
+});
+
+describe('counseling server primitives', () => {
+  const TENANT_R = '10000000-0000-4000-8000-00000000d311';
+  const SCHOOL_R = '20000000-0000-4000-8000-00000000d311';
+  const CASE_R = '60000000-0000-4000-8000-00000000d311';
+  const LEARNER_L = '50000000-0000-4000-8000-00000000d311';
+  const TEACHER_T = '30000000-0000-4000-8000-00000000d3a3';
+  const INTENT_R = '70000000-0000-4000-8000-00000000d311';
+  const PROFESSIONAL_NOTE = 'Professional note: disclosed family illness';
+
+  type Row = Record<string, unknown>;
+  const teacher: CounselingActor = { tenantId: TENANT_R, actorId: TEACHER_T };
+
+  /**
+   * Teacher T's school, behind a recorder of every table the referral path
+   * touches. Learner L's attendance and grades trend downward and health and
+   * finance rows exist, so any read of them would be visible.
+   */
+  function referralWorld() {
+    const referrals: Row[] = [];
+    const touched = new Set<string>();
+    const unrelated = {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    };
+    const tables: Record<string, unknown> = {
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL_R }),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-t' }) },
+      student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'enrolment-1' }),
+      },
+      counseling_referrals: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(
+            referrals.find(
+              (row) =>
+                row.intent_id === where.intent_id &&
+                row.referrer_principal_id === where.referrer_principal_id,
+            ) ?? null,
+          ),
+        ),
+        findMany: jest.fn(() => Promise.resolve([...referrals])),
+        create: jest.fn(({ data }: { data: Row }) => {
+          const row = {
+            id: `referral-${referrals.length + 1}`,
+            status: 'submitted',
+            status_at: new Date('2026-11-12T08:00:00.000Z'),
+            created_at: new Date('2026-11-12T08:00:00.000Z'),
+            ...data,
+          };
+          referrals.push(row);
+          return Promise.resolve(row);
+        }),
+      },
+      attendance_records: unrelated,
+      grades: unrelated,
+      health_records: unrelated,
+      fee_invoices: unrelated,
+    };
+    const db: Record<string, unknown> = new Proxy(tables, {
+      get(target, prop) {
+        if (prop === '$transaction') {
+          return (cb: (tx: unknown) => unknown) => cb(db);
+        }
+        if (typeof prop === 'string' && prop !== 'then') touched.add(prop);
+        return target[prop as string];
+      },
+    });
+    const audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
+    const capability = {
+      has: jest.fn(
+        (_tenant: string, _school: string, _actor: string, id: string) =>
+          Promise.resolve(id === 'counseling.referral.create'),
+      ),
+    } as unknown as CounselingCapabilityService;
+    return {
+      referrals,
+      touched,
+      unrelated,
+      service: new CounselingReferralsService(
+        db as unknown as PrismaService,
+        audit as unknown as AuditService,
+        capability,
+      ),
+      /** The professional note partition of the case opened from it. */
+      notes: new CounselingCaseNotesService(
+        {
+          counseling_cases: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ id: CASE_R, organization_id: SCHOOL_R }),
+          },
+          counseling_case_assignments: { findFirst: jest.fn() },
+          counseling_case_note_versions: {
+            findMany: jest.fn().mockResolvedValue([
+              {
+                id: 'note-1',
+                version: 1,
+                body_encrypted: PROFESSIONAL_NOTE,
+              },
+            ]),
+          },
+        } as never,
+        { decrypt: (text: string) => text } as never,
+        audit as unknown as AuditService,
+        capability,
+      ),
+    };
+  }
+
+  const referral = (over: Partial<CreateReferralDto> = {}) =>
+    ({
+      learner_id: LEARNER_L,
+      category_code: 'wellbeing',
+      reason_short: 'Marks and attendance dropping',
+      intent_id: INTENT_R,
+      ...over,
+    }) as CreateReferralDto;
+
+  function expectStatusOnly(projection: ReferralStatusDto): void {
+    expect(Object.keys(projection).sort()).toEqual([
+      'id',
+      'status',
+      'status_at',
+    ]);
+    const text = JSON.stringify(projection);
+    for (const leak of [
+      LEARNER_L,
+      CASE_R,
+      'Marks and attendance',
+      'wellbeing',
+      'risk',
+      'grade',
+      'health',
+      'finance',
+      PROFESSIONAL_NOTE,
+    ]) {
+      expect(text).not.toContain(leak);
+    }
+  }
+
+  it('BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated', async () => {
+    const w = referralWorld();
+
+    // Teacher T submits the same referral twice with one intent_id.
+    const first = await w.service.createReferral(teacher, referral());
+    const second = await w.service.createReferral(teacher, referral());
+    expect(w.referrals).toHaveLength(1);
+    expect(second).toEqual(first);
+    expectStatusOnly(first);
+    // The status is the submitted state, never a derived risk class.
+    expect(first.status).toBe('submitted');
+
+    const mine = await w.service.listMine(teacher, { limit: 25 });
+    expect(mine.items).toHaveLength(1);
+    mine.items.forEach(expectStatusOnly);
+
+    // No attendance, grade, health or finance row was ever read.
+    expect([...w.touched].sort()).toEqual([
+      'counseling_referrals',
+      'staff',
+      'student_enrollments',
+      'students',
+    ]);
+    expect(w.unrelated.findFirst).not.toHaveBeenCalled();
+    expect(w.unrelated.findMany).not.toHaveBeenCalled();
+
+    // The professional notes of the case stay behind the non-revealing 404.
+    const refused = await w.notes
+      .listNotes(teacher, CASE_R, { limit: 25 })
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(refused).toBeInstanceOf(HttpException);
+    expect((refused as HttpException).getStatus()).toBe(404);
+    expect((refused as HttpException).getResponse()).toMatchObject({
+      code: ErrorCode.COUNSELING_CASE_NOT_FOUND,
+    });
+    expect(
+      JSON.stringify((refused as HttpException).getResponse()),
+    ).not.toContain(PROFESSIONAL_NOTE);
   });
 });

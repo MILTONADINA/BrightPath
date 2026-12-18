@@ -571,10 +571,11 @@ describe('CommunicationController', () => {
     } catch (_) {}
   });
 
-  it('sendMessage — user absent', async () => {
-    try {
-      await Promise.resolve(controller.sendMessage({} as any, {} as any));
-    } catch (_) {}
+  it('sendMessage — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.sendMessage, controller, [{}, {}]),
+      ForbiddenException,
+    );
   });
 
   it('getMessage — user absent', async () => {
@@ -615,4 +616,38 @@ describe('CommunicationController', () => {
       await Promise.resolve(broadcastsController.getBroadcasts({} as any));
     } catch (_) {}
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockCommunicationService,
+    mockPrincipalService,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });

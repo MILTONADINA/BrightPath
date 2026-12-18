@@ -230,37 +230,80 @@ describe('SmsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('sendSms — user absent', async () => {
-    try {
-      await Promise.resolve(controller.sendSms({} as any, {} as any));
-    } catch (_) {}
+  it("sendSms — user absent — forwards exactly refuseRouteDirectSend with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () => Reflect.apply(controller.sendSms, controller, [{}, {}]),
+      [{ method: 'mockSmsService.refuseRouteDirectSend', args: [[]] }],
+      true,
+    );
   });
 
-  it('sendSms — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.sendSms(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  it("sendSms — falsy tenant/sub — forwards exactly refuseRouteDirectSend with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.sendSms, controller, [
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      [{ method: 'mockSmsService.refuseRouteDirectSend', args: [[]] }],
+      true,
+    );
   });
 
-  it('sendBulkSms — user absent', async () => {
-    try {
-      await Promise.resolve(controller.sendBulkSms({} as any, {} as any));
-    } catch (_) {}
+  it("sendBulkSms — user absent — forwards exactly sendBulkSms with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () => Reflect.apply(controller.sendBulkSms, controller, [{}, {}]),
+      [{ method: 'mockSmsService.sendBulkSms', args: [[]] }],
+      true,
+    );
   });
 
-  it('sendBulkSms — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.sendBulkSms(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  it("sendBulkSms — falsy tenant/sub — forwards exactly sendBulkSms with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.sendBulkSms, controller, [
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      [{ method: 'mockSmsService.sendBulkSms', args: [[]] }],
+      true,
+    );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({ mockSmsService });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
+  async function expectDelegatesExactly(
+    call: () => unknown,
+    expected: { method: string; args: unknown[][] }[],
+    passthrough: boolean,
+  ): Promise<void> {
+    const sentinel = { sentinel: 'service-result' };
+    const mocks = new Map(allServiceMocks());
+    mocks.forEach((m) => m.mockClear());
+    for (const e of expected)
+      mocks.get(e.method)?.mockReturnValueOnce(sentinel);
+    const result = await Promise.resolve().then(call);
+    expect(calledServiceMocks()).toEqual(expected);
+    if (passthrough) expect(result).toBe(sentinel);
+  }
 });

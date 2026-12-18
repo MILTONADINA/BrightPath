@@ -238,22 +238,51 @@ exists fails. A privileged job can never use it.
   linux-arm64 build.
 
 The jobs assume what the hosted image preinstalls, so the macOS runner host must
-provide: Google Chrome (lighthouse and `check-preview.mjs`), an Android SDK with
+provide: Node.js 24.21.0 (with its bundled npm and `npx`) first on the `PATH` of the
+runner service, the exact version every workflow's `setup-node` step pins, checked
+with `node --version` printing `v24.21.0` from that service environment;
+Google Chrome (lighthouse and `check-preview.mjs`), an Android SDK with
 `ANDROID_HOME` set in the runner service environment (flutter-ci; the job has no
-SDK setup step), Xcode command-line tools, and `curl`. The jobs pin `TZ: UTC` where
+SDK setup step), Xcode command-line tools, and `curl`. Node is not optional:
+`flutter-ci#analyze-and-test` has no `setup-node` step and runs
+`bash scripts/mobile-dart-sdk.sh --check` (`npx --yes`) and `node --test` on the
+host's Node, and `ci-comprehensive#test` and `performance#lighthouse` run
+`pnpm/action-setup` before `setup-node`, whose installer crashed on an old Node
+(see Image above). The Linux image pins this Node; nothing pins it on the Mac. The jobs pin `TZ: UTC` where
 results can depend on the zone (vitest, flutter tests). `lighthouse` serves the
 preview on fixed port 4173, so two lighthouse runs on one Mac at once collide; its
 scores are measured on a shared, loaded host rather than a clean VM. Sixteen
 vitest shards at 7-9 GB each compete with everything else on the Mac for memory.
+One native runner takes one job at a time, so the 16 shards (each with a 60-minute
+timeout) and the other two jobs queue behind each other: the required checks of a
+PR finish only after the whole queue drains, and every concurrent PR waits behind
+it. Register enough runners, or accept that wall-clock time, before setting the
+variable.
 
 The macOS runner is not provisioned by this repository and its isolation is not
-proven here; `docs/security/agent-runner-permissions.json` declares no macOS runner
-and needs an independently reviewed entry. The Linux security model below (no host share, ephemeral container)
-does not apply to a native runner: a job runs as a user on the Mac itself. Before
-setting the variable, the operator must record, for that runner: that a job cannot
-read `~/.ssh`, `~/.config/gh`, `.env` files or other users' checkouts (a read
-test that prints no contents), its work directory, and a canary run of each job
-above on it. Then:
+proven here; `docs/security/agent-runner-permissions.json` declares no macOS runner.
+The Linux security model below (no host share, ephemeral container) does not apply
+to a native runner: a job runs as a user on the Mac itself, with no container.
+
+The threat is third-party code, not only the PR author. Every same-repository pull
+request runs these jobs, including the `dependabot/*` PRs that
+`.github/dependabot.yml` opens for the npm, pub and GitHub Actions ecosystems. Those
+jobs run `pnpm install` (pnpm 9 runs dependency lifecycle scripts; the repository
+sets no `ignore-scripts` or `onlyBuiltDependencies`), `flutter pub get`, and
+`npx --yes`, so a new or compromised dependency version executes its own code
+natively on the Mac. Before setting the variable, all of the following are required:
+
+1. A dedicated non-admin macOS account that runs only the runner service: not in
+   the `admin` group, no sudo rule, no login-keychain secrets, no SSH keys, no `gh`
+   or cloud CLI credentials, no other checkouts and no other users' files readable.
+2. An independently reviewed macOS runner entry in
+   `docs/security/agent-runner-permissions.json` that names that account, its work
+   directory and the jobs above. The reviewer is not the operator.
+3. A recorded read test from a job on that runner showing it cannot read
+   `~/.ssh`, `~/.config/gh`, `.env` files or other users' checkouts (it prints no
+   contents), and a canary run of each job above on it.
+
+Without all three the route stays unset. Then:
 
     gh variable set BP_MACOS_RUNNER --repo MILTONADINA/BrightPath --body '["self-hosted","macos-local"]'
 

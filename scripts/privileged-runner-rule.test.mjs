@@ -596,3 +596,47 @@ test('macOS route and hosted exemptions are disjoint and every entry carries a r
   }
   for (const key of MACOS_ROUTED_JOBS.keys()) assert.ok(!HOSTED_EXEMPTIONS.has(key), key);
 });
+
+// The macOS route runs natively on a Mac with no image, so the runbook is the only place its host
+// prerequisites and its threat model are pinned (b80 verdict hosted-jobs findings 1-2, 2026-12-18).
+const macSection = () => {
+  const doc = readFileSync('docs/ops/LOCAL_ACTIONS_RUNNER.md', 'utf8');
+  const start = doc.indexOf('## Switching: `BP_MACOS_RUNNER`');
+  const end = doc.indexOf('\n## ', start + 1);
+  assert.ok(start !== -1 && end > start, 'macOS route section missing');
+  return doc.slice(start, end).replace(/\s+/g, ' ');
+};
+
+test('runbook: the macOS host must provide the exact Node the routed workflows pin', () => {
+  const pins = new Set();
+  for (const key of MACOS_ROUTED_JOBS.keys()) {
+    const src = readFileSync(key.split('#')[0], 'utf8');
+    for (const m of src.matchAll(/^\s*node-version:\s*['"]?([0-9]+\.[0-9]+\.[0-9]+)['"]?\s*$/gm)) pins.add(m[1]);
+  }
+  assert.equal(pins.size, 1, `routed workflows pin one Node version: ${[...pins]}`);
+  const [pin] = pins;
+  const section = macSection();
+  assert.ok(section.includes(`Node.js ${pin}`), `runbook macOS prerequisites must name Node.js ${pin}`);
+  assert.ok(section.includes(`\`v${pin}\``), 'runbook must give the node --version check');
+  for (const key of MACOS_ROUTED_JOBS.keys()) {
+    const [file, job] = key.split('#');
+    assert.ok(section.includes(`${file.split('/').pop().replace(/\.yml$/, '')}#${job}`), `runbook names ${key}`);
+  }
+});
+
+test('runbook: the macOS route names the dependency-PR threat and its preconditions', () => {
+  const section = macSection();
+  const ecosystems = [...readFileSync('.github/dependabot.yml', 'utf8').matchAll(/package-ecosystem:\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ecosystems.length >= 3);
+  for (const e of new Set(ecosystems)) {
+    assert.ok(section.includes(e === 'github-actions' ? 'GitHub Actions' : e), `threat names the ${e} ecosystem`);
+  }
+  for (const phrase of [
+    '`dependabot/*`', 'lifecycle scripts', '`npx --yes`', '`flutter pub get`',
+    'dedicated non-admin macOS account', 'no login-keychain secrets', 'no other checkouts',
+    'independently reviewed macOS runner entry', '`docs/security/agent-runner-permissions.json`',
+    'Without all three the route stays unset',
+  ]) assert.ok(section.includes(phrase), `runbook macOS section must state: ${phrase}`);
+  assert.ok(section.indexOf('Without all three') < section.indexOf('gh variable set BP_MACOS_RUNNER'),
+    'preconditions come before the command that sets the variable');
+});

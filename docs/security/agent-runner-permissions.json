@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "24c61719cbb662b42435e253f309a0e1b5cfa96a",
+  "sourceCommit": "6a87a28495c123f14c853c1c1805b015a18a3088",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
-      "sha256": "adb7eb2026080beff68ada3d905de70e8ee5e17fa4201ed216895e9251f714c8"
+      "sha256": "5f70703772e1df5da997a2fe52ad9f1ab29981126feb493b5501789136f2314a"
     },
     {
       "path": "scripts/canonical-backend-verification.mjs",

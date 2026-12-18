@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const PROOFS = [
-  ['scripts/check-governance-bootstrap-source.test.mjs', 29],
-  ['scripts/check-pr-spec-contract.test.mjs', 99],
-  ['scripts/branch-governance-maintenance.test.mjs', 10],
+  ['scripts/check-governance-bootstrap-source.test.mjs', 34],
+  ['scripts/check-pr-spec-contract.test.mjs', 105],
+  ['scripts/branch-governance-maintenance.test.mjs', 25],
 ];
 const GRAPH_PROOF = 'scripts/test-branch-graph-recurrence.py';
 const GRAPH_CASES = [

@@ -40,10 +40,6 @@ describe('AppVersionController', () => {
     controller = module.get<AppVersionController>(AppVersionController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   describe('versionCheck — proper invocation', () => {

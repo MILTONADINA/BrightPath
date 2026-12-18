@@ -11,10 +11,14 @@
       "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
     },
     "components/boarding/custody/custody-request.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/boarding/g52-custody-observation-receipt.test.tsx"
+      ]
     },
     "components/boarding/custody/use-attempt-intent.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/boarding/g52-custody-observation-receipt.test.tsx"
+      ]
     },
     "components/communication-safety/hooks.ts": {
       "suites": [

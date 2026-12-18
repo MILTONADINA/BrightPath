@@ -19,7 +19,9 @@ describe('INV-CONTRACT-023 employment transition responses match their published
   function world() {
     const db = new StaffMemoryDb();
     db.seed('organizations', { id: ORG, tenant_id: TENANT });
-    const staff = seedStaff(db);
+    // No login account: the FR-008 fence preflight has nothing to check, and
+    // this row is about response shapes (the fence is proven in feature-16-*).
+    const staff = seedStaff(db, { user_id: null });
     const policies = new EmploymentPolicyService(db.client());
     const publish = (policy_kind: 'resignation' | 'death_closure') =>
       policies.publish(

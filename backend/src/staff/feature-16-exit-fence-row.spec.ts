@@ -80,7 +80,10 @@ async function build(rows: StaffRow[]) {
       return row ? { user_id: row.user_id } : null;
     },
   );
-  const prisma = { staff: { findFirst } };
+  const prisma = {
+    staff: { findFirst },
+    hr_exit_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+  };
   const supabase = { auth: { admin: {} } };
   const exitService = { schedule: jest.fn() };
   const mod = await Test.createTestingModule({

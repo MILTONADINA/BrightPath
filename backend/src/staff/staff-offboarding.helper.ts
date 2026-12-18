@@ -168,8 +168,8 @@ export async function scheduleStaffExit(
  * resolves to the employment it was first bound to, which must belong to this
  * same staff row (otherwise the intent names a different request).
  */
-async function resolveExitEmployment(
-  prisma: PrismaService,
+export async function resolveExitEmployment(
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   scope: ActorOrganizationScope,
   staff: { id: string; organization_id: string },

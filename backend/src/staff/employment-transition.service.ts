@@ -18,15 +18,17 @@ import {
   toIsoDate,
 } from './employment-transition.rules';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
-import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
+import {
+  assertExitFenceable,
+  EmploymentExitFenceTrigger,
+} from './employment-exit-fence.helper';
 import { loadBoundContractTerms } from './employment-transition-contract.helper';
 
 /**
- * feature-16 US-16.5: attributable employment exit transitions. Each call writes
- * one append-only fact, the dated HR column for that exit type, and a
- * value-free audit row in the same serializable transaction (FR-023). A
- * recorded exit then drives the offboarding fence (FR-008); a replayed intent
- * re-drives it, so an interrupted fence resumes on retry.
+ * feature-16 US-16.5: one append-only fact, the dated HR column and a value-free
+ * audit row in one serializable transaction (FR-023), refused first when the
+ * fence would refuse (FR-008 preflight). The recorded exit then drives the
+ * fence; a replayed intent returns the stored fact and re-drives it.
  */
 @Injectable()
 export class EmploymentTransitionService {
@@ -68,8 +70,7 @@ export class EmploymentTransitionService {
       }
       throw error;
     }
-    // FR-008 (CTO ruling 2026-12-18): a recorded exit fences every access of
-    // the leaver. A fence refusal propagates; the client never sees success.
+    // FR-008 (CTO ruling 2026-12-18): fence every access; refusals propagate.
     await this.exitFence.fromTransition({
       tenantId,
       actorUserId,
@@ -100,7 +101,12 @@ export class EmploymentTransitionService {
           staffOrganizationScopeWhere(scope),
         ),
       },
-      select: { id: true, organization_id: true, contract_end_date: true },
+      select: {
+        id: true,
+        organization_id: true,
+        contract_end_date: true,
+        user_id: true,
+      },
     });
     if (!staff) throw new BadRequestException('Staff member not found');
 
@@ -140,6 +146,8 @@ export class EmploymentTransitionService {
           : null,
       policy,
     });
+    const fenceInput = { tenantId, actorUserId, scope, staff };
+    await assertExitFenceable(tx, { ...fenceInput, intentId: dto.intent_id });
 
     const transition = await tx.employment_transitions.create({
       data: {

@@ -10,7 +10,8 @@
 // The scan is lexical, not semantic. A test "reaches the fake" when its body,
 // or a setUp/setUpAll in scope, constructs a non-failing `FakeSealer(` or calls
 // a helper (top-level function, class or variable in the test tree) that does,
-// outside an `expect`/`expectLater` that asserts a throw. It is exempt only
+// outside an `expect`/`expectLater` that asserts a throw. Statements in the
+// body of `main` or an enclosing group, beside the tests, count as in scope. It is exempt only
 // when it authors exclusively inside such throw expectations: then the fake is
 // used to exercise a refusal and never seals. Widget taps or service calls that
 // seal inside lib/ are not refusal paths and are flagged.
@@ -366,10 +367,34 @@ List<FakeSealerCredit> scanFakeSealerCredits(
   final calls = _calls(masked, _testCall);
   final groups = calls.where((c) => c.kind == 'group').toList();
   final setUps = _calls(masked, _setUpCall);
+  // Statements shared by the tests of `main` or a group: its body with every
+  // nested test, group and setUp call blanked (in-scope setUps are added
+  // separately), so `final h = Harness();` beside the tests is seen.
+  String shared(int open, int close) {
+    final chars = masked.substring(open, close).split('');
+    for (final call in [...calls, ...setUps]) {
+      if (call.start >= open && call.close <= close) {
+        for (var i = call.start - open; i < call.close - open; i++) {
+          if (chars[i] != '\n') chars[i] = ' ';
+        }
+      }
+    }
+    return chars.join();
+  }
+
+  final mainHeader = RegExp(r'(?<![\w.])main\s*\([^)]*\)\s*(?:async\s*)?\{')
+      .firstMatch(masked);
+  final mainShared = mainHeader == null
+      ? ''
+      : shared(mainHeader.end - 1, closeOf(masked, mainHeader.end - 1));
   final found = <int, FakeSealerCredit>{};
   for (final test in calls.where((c) => c.kind != 'group')) {
     final ancestors = groups.where((g) => g.contains(test)).toList();
-    final scope = StringBuffer(masked.substring(test.open, test.close));
+    final scope = StringBuffer(masked.substring(test.open, test.close))
+      ..write(mainShared);
+    for (final g in ancestors) {
+      scope.write(shared(g.open, g.close));
+    }
     for (final s in setUps) {
       final container = groups.where((g) => g.contains(s));
       if (container.every((g) => g.contains(test))) {

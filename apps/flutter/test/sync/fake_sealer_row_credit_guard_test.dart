@@ -115,6 +115,13 @@ void main() {
     // Authoring only inside a throw expectation is a refusal path.
     expect(scan(_synthetic(refusalOnly)), isEmpty);
 
+    // A harness built in the group body beside the test is in scope too.
+    final inGroup = _synthetic('    await h.attendance();').replaceFirst(
+      'void main() {',
+      'void main() {\n  final h = Harness();',
+    );
+    expect(scan(inGroup), hasLength(1));
+
     // The same sealing test titled NOT_PROVEN credits nothing.
     const notProven = '@REQ @ROW NOT_PROVEN (sealer faked): synthetic';
     expect(scan(_synthetic(viaHarness, title: notProven)), isEmpty);

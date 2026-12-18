@@ -315,11 +315,24 @@ framing failure is historical, not an expected result on this candidate. If
 generation already published files, it refuses overwrite: allocate a new
 authorized run rather than editing signed artifacts.
 
-The PRACTICE `root` action requests `--boot-policy v4 --serve true`, including
+The PRACTICE `root` action requests `--boot-policy v4 --serve true --socket-dir /tmp/practice-signer`, including
 the change-cohort control operation. It requires the exact image's response
 proof and emits the signed baseline, protected contracts and PUBLICATION
 profile/WIDEN payloads. The named network-disabled practice signer retains its
 original keys only in memory for the post-provision `school` subcommand. Expected:
+`PRACTICE_ROOT_SIGNER_READY private_material=memory_only socket_mode=0600`.
+The socket lives in the container-private mode-0700 `/tmp/practice-signer`,
+never on the macOS `/out` bind mount (Docker Desktop refuses socket chmod there).
+It is created with a restrictive umask, chmodded to 0600 and stat-verified before
+readiness. The root's 0700 check is unchanged. Only after provisioning, execute
+inside that same network-disabled container:
+
+```sh
+docker exec "${project}-practice-signer" node /gen/gen-practice-release-root.mjs school --out /out/root --socket-dir /tmp/practice-signer --tenant "$PROVISIONED_TENANT" --school "$PROVISIONED_SCHOOL"
+```
+
+Expected `PRACTICE_SCHOOL_SIGNED scope=provisioned private_file_reads=none boot_policy=unchanged`.
+The root generation also prints
 `practice release root written: /out/root files=<measured-count>` and
 `REHEARSAL_ROOT_CONFIGURED practice=true activation=false`, exit 0. The
 repository generator runs inside the exact image, network disabled, emits only
@@ -853,7 +866,7 @@ select PUBLICATION by exact scope and SCHOOL/TENANT by kind: no merge, trial or 
 `baseline-contract.json` and the three-only boot baseline remain unchanged.
 
 For practice, generate with `--profile-contract-set publication-school` and
-`--boot-policy v4 --serve true`. The root's original practice keys remain only
+`--boot-policy v4 --serve true --socket-dir /tmp/practice-signer`. The root's original practice keys remain only
 in that signer's memory; keep the named practice signer running until the
 post-provision school signing completes. It reads no external private-key file.
 Generation emits no placeholder SCHOOL profile and no stand-in cohort SQL.
@@ -2378,6 +2391,8 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     'v4',
     '--serve',
     'true',
+    '--socket-dir',
+    '/tmp/practice-signer',
     '--profile-contract-set',
     'publication-school',
     '--artifact-root',

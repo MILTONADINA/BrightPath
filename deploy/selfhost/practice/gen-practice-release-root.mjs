@@ -51,6 +51,7 @@ function parseArgs(argv) {
         'boot-policy',
         'profile-contract-set',
         'serve',
+        'socket-dir',
       ].includes(name)
     )
       out[name] = value;
@@ -71,6 +72,7 @@ function parseArgs(argv) {
   if (out['boot-policy'] !== undefined && !['v2', 'v3', 'v4'].includes(out['boot-policy']))
     refuse('Refusing: --boot-policy must be v2, v3 or v4');
   if (out.serve !== undefined && out.serve !== 'true') refuse('Refusing: --serve must be true');
+  if (out.serve === 'true' && !out['socket-dir']) refuse('PRACTICE_SIGNER_DIRECTORY_REQUIRED');
   return out;
 }
 
@@ -125,12 +127,12 @@ async function main() {
     const input = process.argv.slice(3);
     const options = {};
     for (let i = 0; i < input.length; i += 2) {
-      if (!['--out', '--tenant', '--school'].includes(input[i]) || !input[i + 1] || options[input[i]]) refuse('PRACTICE_SCHOOL_ARGUMENT_REFUSED');
+      if (!['--out', '--tenant', '--school', '--socket-dir'].includes(input[i]) || !input[i + 1] || options[input[i]]) refuse('PRACTICE_SCHOOL_ARGUMENT_REFUSED');
       options[input[i]] = input[i + 1];
     }
-    if (!options['--out'] || !UUID.test(options['--tenant']) || !UUID.test(options['--school'])) refuse('PRACTICE_SCHOOL_SCOPE_INVALID');
+    if (!options['--out'] || !options['--socket-dir'] || !UUID.test(options['--tenant']) || !UUID.test(options['--school'])) refuse('PRACTICE_SCHOOL_SCOPE_INVALID');
     const root = resolve(options['--out']);
-    const files = await requestSchool(root, options['--tenant'], options['--school']);
+    const files = await requestSchool(resolve(options['--socket-dir']), options['--tenant'], options['--school']);
     const output = join(root, 'schools', options['--school']);
     mkdirSync(output, { recursive: true, mode: 0o700 });
     for (const [name, content] of Object.entries(files)) {
@@ -147,7 +149,7 @@ async function main() {
     writeFileSync(join(output, name), content, { mode: 0o444, flag: 'wx' });
   // Public facts only: no key, signature or signed byte is printed.
   for (const line of built.summary) console.log(line);
-  if (args.serve === 'true') serveRoot(output, built);
+  if (args.serve === 'true') serveRoot(output, built, resolve(args['socket-dir']));
 }
 
 try {

@@ -2490,7 +2490,7 @@ node_test_floor 'self-host immutable image pins and source discovery' deploy/sel
 [ $? -ne 0 ] && fail=1
 node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 1
+node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 7
 [ $? -ne 0 ] && fail=1

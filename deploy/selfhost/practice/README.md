@@ -166,11 +166,21 @@ The recorded run: `docs/evidence/p2-production-mode-practice-run-20261127.md`.
 
 The legacy boot/refusal sequence above is not the from-zero product sequence.
 The from-zero root uses `--boot-policy v4 --profile-contract-set
-publication-school --serve true`, without placeholder tenant/school arguments.
+publication-school --serve true --socket-dir /tmp/practice-signer`, without placeholder tenant/school arguments.
 Keep its named, network-disabled `${project}-practice-signer` process alive;
 the original practice keys remain only in its memory. Wait for
-`PRACTICE_ROOT_SIGNER_READY private_material=memory_only` before install-root.
-The private root directory is mode 0700 and the local signer socket mode 0600.
+`PRACTICE_ROOT_SIGNER_READY private_material=memory_only socket_mode=0600` before install-root.
+The private root directory is mode 0700. The socket is created under a separate
+container-private mode-0700 `/tmp/practice-signer`, not the `/out` host share:
+Docker Desktop on macOS refuses chmod on bind-mounted Unix sockets. A restrictive
+umask protects creation; chmod and stat verification prove mode 0600 before ready.
+The directory and socket must belong to the signer uid; the school CLI verifies
+their modes too. Do not mount or publish that directory to another container.
+
+The step-7 root invocation (from an authorized fresh external run folder) is:
+
+    docker run -d --name "${project}-practice-signer" --rm --network none --user root -v "$repo/deploy/selfhost/practice:/gen:ro" -v "$run:/out" -v "$repo/backend/scripts:/scripts:ro" "${project}:candidate" node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance "$project" --environment "practice-${project}" --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs
+
 No private key file is written or read, including on the school subcommand.
 
 Order: preflight -> publication -> provision -> root school signing ->
@@ -182,7 +192,7 @@ The from-zero root emits neither a placeholder SCHOOL profile nor stand-in SQL.
 
 After provisioning, the driver executes inside the original signer container:
 
-    node /gen/gen-practice-release-root.mjs school --out /out/root --tenant <returned-tenant> --school <returned-leaf>
+    docker exec "${project}-practice-signer" node /gen/gen-practice-release-root.mjs school --out /out/root --socket-dir /tmp/practice-signer --tenant <returned-tenant> --school <returned-leaf>
 
 Expected: `PRACTICE_SCHOOL_SIGNED scope=provisioned private_file_reads=none boot_policy=unchanged`.
 Public files are created under `root/schools/<returned-leaf>/`, including the

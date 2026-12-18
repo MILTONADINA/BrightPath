@@ -142,7 +142,7 @@ process.stdout.write(JSON.stringify(out));});`;
       school: async provisioned => {
         if (!provisioned.tenant_id || provisioned.organization_ids?.length !== 1) throw new Error('PRACTICE_PROVISION_SCOPE_MISMATCH');
         const result = spawnSync('docker', ['exec', `${project}-practice-signer`, 'node', '/gen/gen-practice-release-root.mjs',
-          'school', '--out', '/out/root', '--tenant', provisioned.tenant_id, '--school', provisioned.organization_ids[0]], { encoding: 'utf8', timeout: 10000 });
+          'school', '--out', '/out/root', '--socket-dir', '/tmp/practice-signer', '--tenant', provisioned.tenant_id, '--school', provisioned.organization_ids[0]], { encoding: 'utf8', timeout: 10000 });
         if (result.status !== 0) throw new Error('PRACTICE_SCHOOL_SIGNING_FAILED');
         schoolDirectory = join(run, 'root', 'schools', provisioned.organization_ids[0]);
       },

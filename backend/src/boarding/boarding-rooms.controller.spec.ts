@@ -157,27 +157,37 @@ describe('BoardingRoomsController', () => {
   });
 
   describe('null/empty user branch coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of Object.values(mockBoardingService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('createRoom — user absent', async () => {
-      try {
-        await Promise.resolve(controller.createRoom({} as any, {} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createRoom({} as any, {} as any),
+      );
     });
     it('findAllRooms — user absent', async () => {
-      try {
-        await Promise.resolve(controller.findAllRooms({} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllRooms({} as any),
+      );
     });
     it('updateRoom — user absent', async () => {
-      try {
-        await Promise.resolve(
-          controller.updateRoom('r1', {} as any, {} as any),
-        );
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateRoom('r1', {} as any, {} as any),
+      );
     });
     it('deleteRoom — user absent', async () => {
-      try {
-        await Promise.resolve(controller.deleteRoom('r1', {} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteRoom('r1', {} as any),
+      );
     });
   });
 });

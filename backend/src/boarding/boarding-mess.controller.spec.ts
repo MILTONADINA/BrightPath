@@ -49,6 +49,18 @@ describe('BoardingMessController', () => {
     expect(controller).toBeDefined();
   });
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of Object.values(mockBoardingService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   describe('createMessBill', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { hostel_allocation_id: 'ha1', amount: 5000 } as any;
@@ -89,10 +101,10 @@ describe('BoardingMessController', () => {
       );
     });
 
-    it('createMessBill null user', () => {
-      try {
-        controller.createMessBill({} as any, {} as any);
-      } catch {}
+    it('createMessBill null user', async () => {
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createMessBill({} as any, {} as any),
+      );
     });
   });
 
@@ -170,10 +182,10 @@ describe('BoardingMessController', () => {
       );
     });
 
-    it('getStats null user', () => {
-      try {
-        controller.getStats({} as any);
-      } catch {}
+    it('getStats null user', async () => {
+      await expectRefusedWithoutServiceCall(() =>
+        controller.getStats({} as any),
+      );
     });
   });
 });

@@ -89,10 +89,6 @@ describe('PrePrimaryService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should throw if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({

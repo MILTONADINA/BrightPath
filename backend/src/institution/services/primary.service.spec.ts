@@ -59,10 +59,6 @@ describe('PrimaryService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('findAllModules scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
@@ -717,12 +713,6 @@ describe('PrimaryService', () => {
         service.updateProgress(userId, { module_id: 'm1', score: 60 }),
       ).rejects.toThrow('Student record not found');
       expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
     });
   });
 

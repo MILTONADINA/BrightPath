@@ -53,10 +53,6 @@ describe('JssClubMembershipService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('joinClub', () => {
     it('throws ForbiddenException without a tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({

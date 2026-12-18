@@ -178,10 +178,6 @@ describe('InstitutionController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== Pre-Primary ==========
   describe('getPrePrimaryAssessments', () => {
     it('should call service with user sub and optional studentId', () => {

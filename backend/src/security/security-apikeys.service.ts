@@ -75,7 +75,7 @@ export class SecurityApiKeysService {
     });
     if (!existing) throw new NotFoundException('API key not found');
     await this.prisma.api_keys.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { is_active: false },
     });
     return { success: true };

@@ -26,6 +26,15 @@ describe('INV-SEC-250 navigation refresh scheduling never grants authority or re
     expect(browserStore.getItem('pendingRefresh')).toBeNull();
   });
 
+  // '9999999999999999' above is not a safe integer, so it never reaches the 30 s cap; these do.
+  it.each([30_001, Number.MAX_SAFE_INTEGER])('a safe-integer hint beyond the 30 s cap (+%s ms) cannot delay a genuine denial', async (ahead) => {
+    browserStore.setItem('pendingRefresh', String(Math.min(Date.now() + ahead, Number.MAX_SAFE_INTEGER)));
+    const read = vi.fn(async () => response(401));
+    expect((await readStatusAfterNavigation(read)).status).toBe(401);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(browserStore.getItem('pendingRefresh')).toBeNull();
+  });
+
   it('a genuine denial with no hint is immediate', async () => {
     const read = vi.fn(async () => response(401));
     expect((await readStatusAfterNavigation(read)).status).toBe(401);

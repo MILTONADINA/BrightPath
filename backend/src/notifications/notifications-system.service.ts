@@ -135,7 +135,7 @@ export class NotificationsSystemService {
       return NotificationsSystemService.map(existing);
     }
     const updated = await this.prisma.notifications.update({
-      where: { id },
+      where: { id, tenant_id: tenantId, recipient_id: userId },
       data: { read_at: new Date() },
       select: SELECT,
     });

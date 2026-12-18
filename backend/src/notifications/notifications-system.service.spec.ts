@@ -173,7 +173,7 @@ describe('NotificationsSystemService', () => {
       );
       expect(prisma.notifications.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'n-1' },
+          where: { id: 'n-1', tenant_id: 't-1', recipient_id: 'u-1' },
           data: { read_at: expect.any(Date) },
         }),
       );

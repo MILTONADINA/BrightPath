@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { custodianRun, scope, evidenceLines } from '../practice/custodian-run.mjs';
 import { createOperator } from '../practice/custodian-stack.mjs';
 import { runFirstSchoolSmoke } from '../practice/rehearsal.mjs';
+import { publicationDriver } from '../practice/publication-driver.mjs';
 
 function fixture({ refused = '', missing = '' } = {}) {
   const events = [], spawns = [], outputs = [], sensitive = [];
@@ -246,6 +248,51 @@ test('INV-SEC-266 driver evidence withholds a code field that is not an error-co
     line('withheld'), line('withheld'), line('withheld'), line('withheld'), line('withheld'),
   ]);
   assert.deepEqual(evidenceLines(line('SECRET_VALUE_7'), ['SECRET_VALUE_7']), []);
+});
+
+test('INV-SEC-266 every path the publication driver can request survives the served-request ledger (D5)', async () => {
+  // Record the exact paths the real driver requests, with its own readable intent generator, and log them
+  // the way the rehearsal client does. None may be dropped: the intent read-back GETs carry `sha256:<hex>`.
+  const paths = [], states = new Map();
+  let pending = false;
+  const membership = JSON.stringify([{ school_id: 'school-1', tenant_id: 'tenant-1' }]);
+  const digest = text => `sha256:${createHash('sha256').update(text).digest('hex')}`;
+  const documents = {
+    'publication-profile.signed.json': { body: { cohort: null } },
+    'baseline-profile.json': { body: { cohort: null } },
+    'artifact-manifest.json': { body: {} },
+    'school-profile.signed.json': { body: { scope: { kind: 'SCHOOL', tenant_id: 'tenant-1', leaf_school_id: 'school-1' }, cohort: { cohort_id: 'school-1', revision: 1 } } },
+    'school-cohort-change.signed.json': { body: { target_key: 'target-1', cohort_id: 'school-1', expected_revision: 0, new_revision: 1,
+      membership_digest: digest(membership) } },
+    'school-membership.json': membership,
+  };
+  const operator = { write: () => ({}), request: async (method, path, { body } = {}) => {
+    assert.ok(pending);
+    pending = false;
+    paths.push([method, path]);
+    if (method === 'GET') return { status: 200, json: { state: states.get(path.split('/').pop()) } };
+    if (body?.intent_id) states.set(body.intent_id, body.to ?? (path.endsWith('admit-artifact') ? 'ADMITTED' : 'DISABLED'));
+    if (path.endsWith('/provision')) return { status: 201, json: { tenant_id: 'tenant-1', organization_ids: ['school-1'] } };
+    return { status: body.to ? 200 : 201, json: { state: body.to } };
+  } };
+  const driver = publicationDriver({ operator, actor: 'actor-1',
+    document: name => typeof documents[name] === 'string' ? documents[name] : JSON.stringify(documents[name]),
+    bind: async (kind, body) => kind === 'manifest-identity' ? { target_key: 'target-1', manifest_digest: 'd' } : { idempotency_key: body.intent_id, evidence_digest: 'e' },
+    elevate: async () => { pending = true; } });
+  await driver.admitArtifact();
+  await driver.publication();
+  await driver.provision({ intent_id: 'intent-1' });
+  await driver.cohort({ tenant_id: 'tenant-1', organization_ids: ['school-1'] });
+  assert.ok(paths.some(([m, p]) => m === 'GET' && /\/intents\/sha256:[0-9a-f]{64}$/.test(p)), 'driver reads intents back');
+  const logged = paths.map(([m, p]) => `PRACTICE_HTTP method=${m} path=${p} status=200 code=none`);
+  assert.deepEqual(evidenceLines(logged.join('\n'), []), logged);
+  // Still refused: a query string, a fragment, an encoded byte, a colon outside a whole intent segment,
+  // a short or upper-case digest, and an empty segment.
+  const hex = 'a'.repeat(64);
+  for (const path of [`/api/v1/release-authority/intents/sha256:${hex}?token=x`, `/api/v1/intents/sha256:${hex}#x`,
+    '/api/v1/intents/a%3Ab', '/api/v1/intents/token:abc', `/api/v1/intents/sha256:${hex.slice(1)}`,
+    `/api/v1/intents/sha256:${hex.toUpperCase()}`, `/api/v1/intents/x-sha256:${hex}`, '/api/v1//intents', '/api/v1/'])
+    assert.deepEqual(evidenceLines(`PRACTICE_HTTP method=GET path=${path} status=200 code=none`, []), [], path);
 });
 
 test('INV-SEC-266 frozen grant source rewrite refuses when a target is not exactly once', async () => {

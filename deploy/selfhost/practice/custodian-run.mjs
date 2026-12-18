@@ -10,10 +10,13 @@ const refused = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
 // Rewrite a frozen source only when the exact target occurs once; otherwise refuse.
 const once = (source, before, after) => (source.split(before).length === 2 ? source.replace(before, after) : refused());
 // The frozen driver's three evidence shapes. Paths carry route segments and record ids only (no query string).
+// A segment is a route word or record id, or a whole readable intent id `sha256:<64 lowercase hex>` (the
+// driver's intent read-back path); a colon anywhere else, a `?`, `#`, `%` or `=` never matches.
 // The code field is forwarded only in an error-code shape (none, or UPPER_SNAKE segments joined by dots, at most
 // 64 characters); any other value, such as a numeric one-time code, is replaced by `withheld`. A line that still
 // contains any operator input is dropped.
-const served = /^PRACTICE_HTTP method=(GET|POST|PUT|PATCH|DELETE) path=(\/api\/v1\/[A-Za-z0-9/_-]+) status=(\d{3}) code=(\S*)$/;
+const segment = '(?:[A-Za-z0-9_-]+|sha256:[0-9a-f]{64})';
+const served = new RegExp(`^PRACTICE_HTTP method=(GET|POST|PUT|PATCH|DELETE) path=(/api/v1/${segment}(?:/${segment})*) status=(\\d{3}) code=(\\S*)$`);
 const errorCode = /^(?:none|[A-Z][A-Z0-9_]*(?:\.[A-Z][A-Z0-9_]*)*)$/;
 const fixedLines = new Set([
   'FIRST_SCHOOL_SMOKE_MISSING',

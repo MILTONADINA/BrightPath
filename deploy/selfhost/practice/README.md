@@ -153,7 +153,9 @@ Use two terminals. Commands are in order, with no credential values:
    never forwarded. Of the driver's stdout only its three fixed evidence shapes
    pass through, before the status check, so a refused step still shows the
    served request that failed: `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
-   (query-free path), `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
+   (query-free path; a segment is a route word, a record id or a whole readable
+   intent id `sha256:<64 hex>`, so the intent read-backs stay in the ledger),
+   `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
    a matching line that contains any operator input is dropped. The canonical
    hosted success messages are checked inside the stack, not printed with their
    IDs. The forwarded PRACTICE_HTTP lines are the served-request ledger for the

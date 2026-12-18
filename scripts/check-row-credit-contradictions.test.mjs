@@ -331,6 +331,116 @@ test('an UNRESOLVED title fails unless held by surface, file, source and count; 
   assert.equal(run(reasonless, join(reasonless, 'r.json')).status, 1);
 });
 
+const PAIR_FILES = {
+  'backend/src/b/credit.spec.ts': itLine(CREDIT_TITLE),
+  'backend/src/b/honest.spec.ts': itLine(NP_TITLE),
+};
+const UNHELD = /0 reviewed, 1 unreviewed\), 1 stale reviewed entries/;
+
+test('a reviewed pair is held by both files, its row label and its row key: any other value un-holds it', (t) => {
+  const check = (files, entry, why) => {
+    const root = fixtureRoot(t, { ...files, 'r.json': held([entry]) });
+    const { status, out } = run(root, join(root, 'r.json'));
+    assert.equal(status, 1, why);
+    assert.match(out, UNHELD, why);
+  };
+  const ok = fixtureRoot(t, { ...PAIR_FILES, 'r.json': held([REVIEWED_PAIR]) });
+  assert.equal(run(ok, join(ok, 'r.json')).status, 0, 'the exact pair is held');
+  check(
+    {
+      'backend/src/b/moved.spec.ts': itLine(CREDIT_TITLE),
+      'backend/src/b/honest.spec.ts': itLine(NP_TITLE),
+    },
+    REVIEWED_PAIR,
+    'the held crediting title moved to another file'
+  );
+  check(
+    {
+      'backend/src/b/credit.spec.ts': itLine(CREDIT_TITLE),
+      'backend/src/b/moved-np.spec.ts': itLine(NP_TITLE),
+    },
+    REVIEWED_PAIR,
+    'the held NOT_PROVEN title moved to another file'
+  );
+  check(PAIR_FILES, { ...REVIEWED_PAIR, row_label: 'FR-017' }, 'another row label');
+  check(PAIR_FILES, { ...REVIEWED_PAIR, row_key: 'id:BP-OTHER-001' }, 'another row key');
+});
+
+test('an UNRESOLVED hold is held by its surface and its file: another surface or a moved title un-holds it', (t) => {
+  const src = "it(t('BP-ACCOUNT-STATUS-001 FR-016 credited'), () => {});\n";
+  const hold = {
+    surface: 'backend',
+    file: 'backend/src/u/u.spec.ts',
+    source: 't ( "BP-ACCOUNT-STATUS-001 FR-016 credited" )',
+    count: 1,
+    reason: 'a runtime-built title held for review in this fixture only, not a real exception',
+  };
+  const ok = fixtureRoot(t, { 'backend/src/u/u.spec.ts': src, 'r.json': held([], [hold]) });
+  assert.equal(run(ok, join(ok, 'r.json')).status, 0, 'the exact hold is held');
+  const UNHELD_TITLE = /1 unresolved titles \(0 reviewed, 1 unreviewed, 1 stale\)/;
+  const surface = fixtureRoot(t, {
+    'backend/src/u/u.spec.ts': src,
+    'r.json': held([], [{ ...hold, surface: 'portal' }]),
+  });
+  const s = run(surface, join(surface, 'r.json'));
+  assert.equal(s.status, 1, 'another surface');
+  assert.match(s.out, UNHELD_TITLE);
+  const moved = fixtureRoot(t, { 'backend/src/u/moved.spec.ts': src, 'r.json': held([], [hold]) });
+  const m = run(moved, join(moved, 'r.json'));
+  assert.equal(m.status, 1, 'the held title moved to another file');
+  assert.match(m.out, UNHELD_TITLE);
+  assert.match(m.out, /UNRESOLVED UNREVIEWED backend backend\/src\/u\/moved\.spec\.ts:1 /);
+});
+
+test('the reviewed file is validated: count, known fields, one entry per identity, objects only', (t) => {
+  const { count: _count, ...noCount } = REVIEWED_PAIR;
+  const hold = {
+    surface: 'backend',
+    file: 'backend/src/u/u.spec.ts',
+    source: 't ( "x" )',
+    count: 1,
+    reason: 'a runtime-built title held for review in this fixture only, not a real exception',
+  };
+  const { count: _holdCount, ...holdNoCount } = hold;
+  const cases = [
+    [[noCount], [], /reviewed entry 0: count must be a positive integer/],
+    [[{ ...REVIEWED_PAIR, count: 0 }], [], /reviewed entry 0: count must be a positive integer/],
+    [[{ ...REVIEWED_PAIR, count: '1' }], [], /reviewed entry 0: count must be a positive integer/],
+    [[{ ...REVIEWED_PAIR, count: 1.5 }], [], /reviewed entry 0: count must be a positive integer/],
+    [
+      [REVIEWED_PAIR],
+      [holdNoCount],
+      /reviewed unresolved title 0: count must be a positive integer/,
+    ],
+    [[{ ...REVIEWED_PAIR, reson: 'x' }], [], /reviewed entry 0: unknown field reson/],
+    [
+      [REVIEWED_PAIR],
+      [{ ...hold, lines: [1] }],
+      /reviewed unresolved title 0: unknown field lines/,
+    ],
+    [[REVIEWED_PAIR, REVIEWED_PAIR], [], /reviewed entry 1: duplicates reviewed entry 0/],
+    [
+      [REVIEWED_PAIR],
+      [hold, hold],
+      /reviewed unresolved title 1: duplicates reviewed unresolved title 0/,
+    ],
+    [[REVIEWED_PAIR, null], [], /reviewed entry 1: not an object/],
+    [[REVIEWED_PAIR], ['x'], /reviewed unresolved title 0: not an object/],
+  ];
+  for (const [entries, unresolved, error] of cases) {
+    const root = fixtureRoot(t, { ...PAIR_FILES, 'r.json': held(entries, unresolved) });
+    const { status, out } = run(root, join(root, 'r.json'));
+    assert.equal(status, 1, String(error));
+    assert.match(out, error);
+  }
+  // `lines` is the one informational field a reviewed pair may carry.
+  const lines = fixtureRoot(t, {
+    ...PAIR_FILES,
+    'r.json': held([{ ...REVIEWED_PAIR, lines: [[1, 1]] }]),
+  });
+  assert.equal(run(lines, join(lines, 'r.json')).status, 0);
+});
+
 test('an empty walk fails closed', (t) => {
   const root = fixtureRoot(t, EMPTY);
   const { status, out } = run(root);

@@ -617,11 +617,36 @@ const ENTRY_FIELDS = [
   'reason',
 ];
 const UNRESOLVED_FIELDS = ['surface', 'file', 'source', 'reason'];
+// Fields an entry may carry besides its required strings: `count` (required,
+// validated below) and the informational `lines` of a reviewed pair.
+const OPTIONAL_FIELDS = {
+  'reviewed entry': ['count', 'lines'],
+  'reviewed unresolved title': ['count'],
+};
 
+/**
+ * Every entry must carry only known fields (a misspelt field would otherwise be
+ * silently ignored), and no two entries may hold the same identity: one
+ * identity is one entry whose `count` says how many live items it holds.
+ */
 function checkFields(list, fields, what, errors) {
+  const known = new Set([...fields, ...OPTIONAL_FIELDS[what]]);
+  const identities = new Map();
   list.forEach((e, i) => {
+    if (e === null || typeof e !== 'object' || Array.isArray(e)) {
+      errors.push(`${what} ${i}: not an object`);
+      return;
+    }
+    for (const f of Object.keys(e))
+      if (!known.has(f)) errors.push(`${what} ${i}: unknown field ${f}`);
     for (const f of fields)
       if (typeof e[f] !== 'string' || !e[f].trim()) errors.push(`${what} ${i}: missing ${f}`);
+    const id = JSON.stringify(fields.filter((f) => f !== 'reason').map((f) => e[f]));
+    if (identities.has(id))
+      errors.push(
+        `${what} ${i}: duplicates ${what} ${identities.get(id)}; raise its count instead`
+      );
+    else identities.set(id, i);
     if (typeof e.reason === 'string' && e.reason.trim().length < 40)
       errors.push(`${what} ${i}: reason too short`);
     if (!Number.isInteger(e.count) || e.count < 1)
@@ -645,7 +670,8 @@ export function loadReviewed(path) {
   if (!Array.isArray(doc.unresolved)) errors.push('reviewed file has no unresolved array');
   checkFields(entries, ENTRY_FIELDS, 'reviewed entry', errors);
   checkFields(unresolved, UNRESOLVED_FIELDS, 'reviewed unresolved title', errors);
-  return { entries, unresolved, errors };
+  const objects = (list) => list.filter((e) => e !== null && typeof e === 'object');
+  return { entries: objects(entries), unresolved: objects(unresolved), errors };
 }
 
 const entryMatches = (e, c) =>

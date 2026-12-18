@@ -19347,13 +19347,18 @@ exact surface, file, source expression and occurrence count. A reviewed contradi
 names ONE test title pair (both files, the exact crediting and NOT_PROVEN titles), the
 row key, an occurrence count and a written reason: any other title in the same files,
 or one more test with the same title pair, is unreviewed. A reviewed entry is an error
-once it matches fewer live items than its count.
+once it matches fewer live items than its count. Every reviewed entry is an object with
+only the known fields and a positive integer count, and no two entries hold the same
+identity (one identity is one entry whose count says how many items it holds).
 
 **Falsified by:** a `describe` naming `feature 03 FR-009` whose inner `it` says
 `FR-009 NOT_PROVEN`; a file crediting `BP-ACCOUNT-STATUS-001 FR-016` while a sibling
 file says `BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN`; a reviewed entry kept after its
 contradiction was fixed; a new crediting title added to a file pair that already
-holds a reviewed entry passing; a runtime-built title (`it(t('... FR-016 credited'))`)
+holds a reviewed entry passing; a reviewed entry still holding its pair after either
+title moved to another file or after its row label or key changed; an UNRESOLVED hold
+still holding after the title moved file or surface; a reviewed entry with no count, a
+misspelt field or a duplicate passing; a runtime-built title (`it(t('... FR-016 credited'))`)
 passing unreviewed; or two features' FR-012 rows reported as one row.
 
 **Why:** an audit found rows credited by one title while another title on the same
@@ -19363,5 +19368,6 @@ nothing prevented the class from returning.
 **Enforced by:** `scripts/check-row-credit-contradictions.mjs` (with
 `scripts/row-credit-contradictions.reviewed.json`) and
 `scripts/check-row-credit-contradictions.test.mjs` (planted rule (a), rule (b),
-different-feature, unresolved-title and stale-entry fixtures, plus the rule (a)
+different-feature, unresolved-title, stale-entry, per-field holding and reviewed-file
+validation fixtures, plus the rule (a)
 removal proof), both run by gate [44] of `scripts/ci-local-gates.sh`.

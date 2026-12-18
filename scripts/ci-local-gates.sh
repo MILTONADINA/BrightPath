@@ -2018,7 +2018,7 @@ echo "     INV-VERIFY-201: a requirement row is never both credited and NOT_PROV
 echo "     surface. A crediting test title (row label plus requirement id or feature number)"
 echo "     may not enclose, sit inside, or coexist with a NOT_PROVEN title for the same row"
 echo "     key; a reviewed exception is one title pair with a count, and an UNRESOLVED title fails unless held."
-node_test_floor 'row-credit contradiction fixtures and rule (a) removal proof' scripts/check-row-credit-contradictions.test.mjs 12
+node_test_floor 'row-credit contradiction fixtures and rule (a) removal proof' scripts/check-row-credit-contradictions.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node scripts/check-row-credit-contradictions.mjs
 [ $? -ne 0 ] && fail=1

@@ -1,12 +1,9 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertUserNotificationPreferencesDto } from './dto/user-notification-preferences.dto';
 import { mergeProfileConsents } from './users-consent-merge.helper';
+import { upsertTenantBoundChannelPreferences } from './notification-preferences-tenant-bind.helper';
 
 /**
  * Self-service notification + consent preferences for the authenticated user.
@@ -114,51 +111,14 @@ export class UsersNotificationPreferencesService {
           create: createData,
         });
       } else {
-        // Inspect only rows that are either already owned by this tenant or
-        // legacy NULL rows.  A foreign-tenant row is intentionally invisible;
-        // attempting a create then yields a conflict without exposing it.
-        const existing = await tx.notification_preferences.findFirst({
-          where: {
-            user_id: userId,
-            OR: [{ tenant_id: tenantId }, { tenant_id: null }],
-          },
+        // A foreign-tenant row stays invisible; a create then conflicts
+        // without exposing it (INV-TENANCY-001).
+        prefs = await upsertTenantBoundChannelPreferences(tx, {
+          userId,
+          tenantId,
+          update: channelUpdate,
+          create: createData,
         });
-        if (existing && existing.tenant_id === tenantId) {
-          prefs = await tx.notification_preferences.update({
-            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
-            data: channelUpdate,
-          });
-        } else if (existing && existing.tenant_id == null) {
-          const claimed = await tx.notification_preferences.updateMany({
-            where: { id: existing.id, user_id: userId, tenant_id: null },
-            data: { tenant_id: tenantId },
-          });
-          if (claimed.count !== 1) {
-            throw new ForbiddenException(
-              'Notification preferences could not be tenant-bound',
-            );
-          }
-          prefs = await tx.notification_preferences.update({
-            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
-            data: channelUpdate,
-          });
-        } else {
-          try {
-            prefs = await tx.notification_preferences.create({
-              data: createData,
-            });
-          } catch (error) {
-            if (
-              error instanceof Prisma.PrismaClientKnownRequestError &&
-              error.code === 'P2002'
-            ) {
-              throw new ForbiddenException(
-                'Notification preferences are out of scope',
-              );
-            }
-            throw error;
-          }
-        }
       }
 
       if (Object.keys(consentPatch).length > 0) {

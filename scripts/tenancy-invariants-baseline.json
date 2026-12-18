@@ -123,8 +123,6 @@
     "TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at",
     "TENANCY-001|backend/src/onboarding/onboarding-validation.service.ts|onboarding_state.findMany|where:user_id",
     "TENANCY-001|backend/src/organization/organization-init.steps.ts|organizations.update|where:id",
-    "TENANCY-001|backend/src/parents/parents-profile.service.ts|notification_preferences.findFirst|where:user_id",
-    "TENANCY-001|backend/src/parents/parents-profile.service.ts|notification_preferences.upsert|where:user_id",
     "TENANCY-001|backend/src/platform/platform-bulk.service.ts|profiles.findMany|where:id,email",
     "TENANCY-001|backend/src/platform/platform-hod-audit.service.ts|user_roles.findFirst|where:user_id,role",
     "TENANCY-001|backend/src/platform/platform-settings-json.service.ts|system_settings.update|where:id",

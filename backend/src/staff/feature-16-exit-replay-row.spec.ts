@@ -30,6 +30,7 @@ const STAFF = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
 const LEAVER = '77777777-7777-4777-8777-777777777777';
 const INTENT = '66666666-6666-4666-8666-666666666666';
+const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
 const scope = { tenantWide: true, organizationIds: [] };
 const NOW_1 = new Date('2026-12-18T09:00:00.000Z');
 const NOW_2 = new Date('2026-12-18T09:00:05.000Z');
@@ -197,5 +198,32 @@ describe('feature 16 exit replay row (FR-008, idempotent retry)', () => {
       w.trigger.fromTransition(input({ transitionType: 'retirement' }), NOW_2),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(w.exits).toHaveLength(1);
+  });
+
+  it('feature 16 FR-008: another tenant\'s exit with the same intent id and reason never supplies this tenant\'s replayed instant', async () => {
+    const w = world();
+    // `@@unique([tenant_id, intent_id])` is per tenant: a foreign row may share
+    // the client-chosen intent id. Its later instant must not delay this fence.
+    w.exits.push({
+      id: 'foreign-exit',
+      tenant_id: OTHER_TENANT,
+      intent_id: INTENT,
+      reason: 'employment_transition.resignation',
+      effective_at: new Date('2026-12-18T23:00:00.000Z'),
+      state: 'scheduled',
+    });
+    const first = await w.trigger.fromTransition(input(), NOW_1);
+    const retry = await w.trigger.fromTransition(input(), NOW_2);
+    expect(first).toMatchObject({
+      state: 'effected',
+      fenced: true,
+      effective_at: NOW_1.toISOString(),
+    });
+    expect(retry).toEqual(first);
+    expect(w.exits.filter((r) => r.tenant_id === TENANT)).toHaveLength(1);
+    expect(w.exits.find((r) => r.id === 'foreign-exit')).toMatchObject({
+      tenant_id: OTHER_TENANT,
+      state: 'scheduled',
+    });
   });
 });

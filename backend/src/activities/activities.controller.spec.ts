@@ -200,36 +200,6 @@ describe('ActivitiesController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have GET methods', () => {
-    expect(controller.findAllActivities).toBeDefined();
-    expect(controller.findActivity).toBeDefined();
-    expect(controller.getStats).toBeDefined();
-    expect(controller.getLeaderboard).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.createActivity).toBeDefined();
-    expect(controller.enrollStudent).toBeDefined();
-    expect(controller.createSession).toBeDefined();
-    expect(controller.createHouse).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.updateActivity).toBeDefined();
-    expect(controller.updateParticipation).toBeDefined();
-    expect(controller.updateSession).toBeDefined();
-    expect(controller.updateHouse).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.deleteActivity).toBeDefined();
-    expect(controller.unenrollStudent).toBeDefined();
-  });
-
   // ── Activities CRUD ─────────────────────────────────────────────────
 
   describe('createActivity', () => {

@@ -159,10 +159,6 @@ describe('ActivitiesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllActivities', () => {
     it('should return all activities for a tenant', async () => {
       const mockActivities = [

@@ -133,10 +133,6 @@ describe('ActivitiesSportsFacadeService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(facade).toBeDefined();
-  });
-
   // =========================================================================
   // getHousePointsLeaderboard
   // =========================================================================

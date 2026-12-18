@@ -301,58 +301,139 @@ describe('AssetsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getCategories — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCategories({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getCategories — falsy tenant/sub — forwards exactly getCategories with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getCategories, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      [{ method: 'mockAssetsService.getCategories', args: [['']] }],
+      true,
+    );
   });
 
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("findOne — falsy tenant/sub — forwards exactly findOne with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.findOne, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      [
+        {
+          method: 'mockAssetsService.findOne',
+          args: [['00000000-0000-0000-0000-000000000001', '']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("remove — falsy tenant/sub — forwards exactly remove with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.remove, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      [
+        {
+          method: 'mockAssetsService.remove',
+          args: [['00000000-0000-0000-0000-000000000001', '']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getStats — falsy tenant/sub — forwards exactly getStats with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      [{ method: 'mockAssetsService.getStats', args: [['']] }],
+      true,
+    );
   });
 
   // Branch coverage: L102/103 arm=0 — page and limit params provided
   describe('listAssets branch: page and limit provided', () => {
-    it('should use provided page and limit values', async () => {
-      try {
-        await controller.findAll(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          '2',
-          '50',
-        );
-      } catch (_) {}
+    it("should use provided page and limit values — forwards exactly findAll with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.findAll, controller, [
+            { user: { sub: 'u1', tenant_id: 't1' } },
+            '2',
+            '50',
+          ]),
+        [
+          {
+            method: 'mockAssetsService.findAll',
+            args: [
+              [
+                {
+                  userId: 'u1',
+                  categoryId: undefined,
+                  status: undefined,
+                  assignedTo: undefined,
+                  search: expect.anything(),
+                  page: 1,
+                  limit: 20,
+                },
+              ],
+            ],
+          },
+        ],
+        false,
+      );
     });
   });
+
+  const serviceMockBags = (): Record<string, object> => ({ mockAssetsService });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
+  async function expectDelegatesExactly(
+    call: () => unknown,
+    expected: { method: string; args: unknown[][] }[],
+    passthrough: boolean,
+  ): Promise<void> {
+    const sentinel = { sentinel: 'service-result' };
+    const mocks = new Map(allServiceMocks());
+    mocks.forEach((m) => m.mockClear());
+    for (const e of expected)
+      mocks.get(e.method)?.mockReturnValueOnce(sentinel);
+    const result = await Promise.resolve().then(call);
+    expect(calledServiceMocks()).toEqual(expected);
+    if (passthrough) expect(result).toBe(sentinel);
+  }
 });
 
 // ===================================================================

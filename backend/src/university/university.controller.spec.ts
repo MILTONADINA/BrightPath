@@ -1188,805 +1188,1085 @@ describe('UniversityController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getVCStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getVCStats({} as any));
-    } catch (_) {}
+  it('getVCStats — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getVCStats, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getVCStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getVCStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getVCStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getVCStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getFaculties — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getFaculties({} as any));
-    } catch (_) {}
+  it('getFaculties — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getFaculties, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getFaculties — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFaculties({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getFaculties — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getFaculties, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getFacultyById — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFacultyById(
-          {} as any,
+  it('getFacultyById — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getFacultyById, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getFacultyById — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFacultyById(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('getFacultyById — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getFacultyById, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('createFaculty — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createFaculty({} as any, {} as any));
-    } catch (_) {}
+  it('createFaculty — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.createFaculty, controller, [{}, {}]),
+      ForbiddenException,
+    );
   });
 
-  it('createFaculty — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createFaculty(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('createFaculty — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.createFaculty, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('updateFaculty — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateFaculty(
-          {} as any,
+  it('updateFaculty — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.updateFaculty, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('updateFaculty — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateFaculty(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('updateFaculty — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.updateFaculty, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('deleteFaculty — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteFaculty(
-          {} as any,
+  it('deleteFaculty — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.deleteFaculty, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('deleteFaculty — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteFaculty(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('deleteFaculty — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.deleteFaculty, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getPotentialDeans — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPotentialDeans({} as any));
-    } catch (_) {}
+  it('getPotentialDeans — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getPotentialDeans, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getPotentialDeans — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPotentialDeans({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getPotentialDeans — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getPotentialDeans, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDepartments — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDepartments({} as any));
-    } catch (_) {}
+  it('getDepartments — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDepartments, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDepartments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDepartments({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDepartments — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDepartments, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDepartmentById — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDepartmentById(
-          {} as any,
+  it('getDepartmentById — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDepartmentById, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDepartmentById — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDepartmentById(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('getDepartmentById — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDepartmentById, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('createDepartment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createDepartment({} as any, {} as any));
-    } catch (_) {}
+  it('createDepartment — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.createDepartment, controller, [{}, {}]),
+      ForbiddenException,
+    );
   });
 
-  it('createDepartment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createDepartment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('createDepartment — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.createDepartment, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('updateDepartment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateDepartment(
-          {} as any,
+  it('updateDepartment — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.updateDepartment, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('updateDepartment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateDepartment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('updateDepartment — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.updateDepartment, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('deleteDepartment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteDepartment(
-          {} as any,
+  it('deleteDepartment — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.deleteDepartment, controller, [
+          {},
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('deleteDepartment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteDepartment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it('deleteDepartment — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.deleteDepartment, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getFacultiesSimple — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getFacultiesSimple({} as any));
-    } catch (_) {}
+  it('getFacultiesSimple — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getFacultiesSimple, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getFacultiesSimple — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFacultiesSimple({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getFacultiesSimple — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getFacultiesSimple, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getVCAnnouncements — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getVCAnnouncements({} as any));
-    } catch (_) {}
+  it('getVCAnnouncements — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getVCAnnouncements, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getVCAnnouncements — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getVCAnnouncements({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getVCAnnouncements — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getVCAnnouncements, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeanStats({} as any));
-    } catch (_) {}
+  it('getDeanStats — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeanStats, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeanStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeanStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeanStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanDepartments — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeanDepartments({} as any));
-    } catch (_) {}
+  it('getDeanDepartments — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeanDepartments, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanDepartments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeanDepartments({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeanDepartments — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeanDepartments, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanCourseSections — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeanCourseSections({} as any));
-    } catch (_) {}
+  it('getDeanCourseSections — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeanCourseSections, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeanCourseSections — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeanCourseSections({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeanCourseSections — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeanCourseSections, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getLecturerStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getLecturerStats({} as any));
-    } catch (_) {}
+  it('getLecturerStats — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getLecturerStats, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getLecturerStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLecturerStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getLecturerStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getLecturerStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getLecturerCourses — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getLecturerCourses({} as any));
-    } catch (_) {}
+  it('getLecturerCourses — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getLecturerCourses, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getLecturerCourses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLecturerCourses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getLecturerCourses — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getLecturerCourses, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getRegistrarStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getRegistrarStats({} as any));
-    } catch (_) {}
+  it('getRegistrarStats — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getRegistrarStats, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getRegistrarStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getRegistrarStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getRegistrarStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getRegistrarStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getRecentStudents — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getRecentStudents({} as any));
-    } catch (_) {}
+  it('getRecentStudents — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getRecentStudents, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getRecentStudents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getRecentStudents({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getRecentStudents — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getRecentStudents, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getTranscriptRequests — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getTranscriptRequests({} as any));
-    } catch (_) {}
+  it('getTranscriptRequests — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getTranscriptRequests, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getTranscriptRequests — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTranscriptRequests({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getTranscriptRequests — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getTranscriptRequests, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDVCStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDVCStats({} as any));
-    } catch (_) {}
+  it('getDVCStats — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDVCStats, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDVCStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDVCStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDVCStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDVCStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDVCFaculties — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDVCFaculties({} as any));
-    } catch (_) {}
+  it('getDVCFaculties — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDVCFaculties, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getDVCFaculties — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDVCFaculties({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDVCFaculties — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDVCFaculties, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getResearchProjects — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getResearchProjects({} as any));
-    } catch (_) {}
+  it('getResearchProjects — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getResearchProjects, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getResearchProjects — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getResearchProjects({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getResearchProjects — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getResearchProjects, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getThesisSubmissions — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getThesisSubmissions({} as any));
-    } catch (_) {}
+  it('getThesisSubmissions — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getThesisSubmissions, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getThesisSubmissions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getThesisSubmissions({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getThesisSubmissions — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getThesisSubmissions, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeptChairStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeptChairStats({} as any));
-    } catch (_) {}
+  it('getDeptChairStats — user absent — crashes with TypeError before any service call (guards own the refusal)', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeptChairStats, controller, [{}]),
+      TypeError,
+    );
   });
 
-  it('getDeptChairStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeptChairStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeptChairStats — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeptChairStats, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeptCourses — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeptCourses({} as any));
-    } catch (_) {}
+  it('getDeptCourses — user absent — crashes with TypeError before any service call (guards own the refusal)', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeptCourses, controller, [{}]),
+      TypeError,
+    );
   });
 
-  it('getDeptCourses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeptCourses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeptCourses — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeptCourses, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('getDeptStaff — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getDeptStaff({} as any));
-    } catch (_) {}
+  it('getDeptStaff — user absent — crashes with TypeError before any service call (guards own the refusal)', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getDeptStaff, controller, [{}]),
+      TypeError,
+    );
   });
 
-  it('getDeptStaff — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDeptStaff({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getDeptStaff — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getDeptStaff, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
   // ========== NULL USER BRANCH COVERAGE ==========
   describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
-    it('getVCStats null user', async () => {
-      try {
-        await controller.getVCStats({} as any);
-      } catch {}
+    it('getVCStats null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getVCStats, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getVCStats empty user', async () => {
-      try {
-        await controller.getVCStats({ user: {} } as any);
-      } catch {}
+    it('getVCStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getVCStats, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getFaculties null user', async () => {
-      try {
-        await controller.getFaculties({} as any);
-      } catch {}
+    it('getFaculties null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFaculties, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getFaculties empty user', async () => {
-      try {
-        await controller.getFaculties({ user: {} } as any);
-      } catch {}
+    it('getFaculties empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getFaculties, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getFacultyById null user', async () => {
-      try {
-        await controller.getFacultyById({} as any, 'f1');
-      } catch {}
+    it('getFacultyById null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFacultyById, controller, [{}, 'f1']),
+        ForbiddenException,
+      );
     });
-    it('getFacultyById empty user', async () => {
-      try {
-        await controller.getFacultyById({ user: {} } as any, 'f1');
-      } catch {}
+    it('getFacultyById empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getFacultyById, controller, [
+            { user: {} },
+            'f1',
+          ]),
+        ForbiddenException,
+      );
     });
-    it('createFaculty null user', async () => {
-      try {
-        await controller.createFaculty({} as any, {} as any);
-      } catch {}
+    it('createFaculty null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.createFaculty, controller, [{}, {}]),
+        ForbiddenException,
+      );
     });
-    it('createFaculty empty user', async () => {
-      try {
-        await controller.createFaculty({ user: {} } as any, {} as any);
-      } catch {}
+    it('createFaculty empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createFaculty, controller, [
+            { user: {} },
+            {},
+          ]),
+        ForbiddenException,
+      );
     });
-    it('updateFaculty null user', async () => {
-      try {
-        await controller.updateFaculty({} as any, 'f1', {} as any);
-      } catch {}
+    it('updateFaculty null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateFaculty, controller, [{}, 'f1', {}]),
+        ForbiddenException,
+      );
     });
-    it('updateFaculty empty user', async () => {
-      try {
-        await controller.updateFaculty({ user: {} } as any, 'f1', {} as any);
-      } catch {}
+    it('updateFaculty empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateFaculty, controller, [
+            { user: {} },
+            'f1',
+            {},
+          ]),
+        ForbiddenException,
+      );
     });
-    it('deleteFaculty null user', async () => {
-      try {
-        await controller.deleteFaculty({} as any, 'f1');
-      } catch {}
+    it('deleteFaculty null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.deleteFaculty, controller, [{}, 'f1']),
+        ForbiddenException,
+      );
     });
-    it('deleteFaculty empty user', async () => {
-      try {
-        await controller.deleteFaculty({ user: {} } as any, 'f1');
-      } catch {}
+    it('deleteFaculty empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.deleteFaculty, controller, [
+            { user: {} },
+            'f1',
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getPotentialDeans null user', async () => {
-      try {
-        await controller.getPotentialDeans({} as any);
-      } catch {}
+    it('getPotentialDeans null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getPotentialDeans, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getPotentialDeans empty user', async () => {
-      try {
-        await controller.getPotentialDeans({ user: {} } as any);
-      } catch {}
+    it('getPotentialDeans empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getPotentialDeans, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDepartments null user', async () => {
-      try {
-        await controller.getDepartments({} as any);
-      } catch {}
+    it('getDepartments null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDepartments, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDepartments empty user', async () => {
-      try {
-        await controller.getDepartments({ user: {} } as any);
-      } catch {}
+    it('getDepartments empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDepartments, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getDepartmentById null user', async () => {
-      try {
-        await controller.getDepartmentById({} as any, 'd1');
-      } catch {}
+    it('getDepartmentById null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDepartmentById, controller, [{}, 'd1']),
+        ForbiddenException,
+      );
     });
-    it('getDepartmentById empty user', async () => {
-      try {
-        await controller.getDepartmentById({ user: {} } as any, 'd1');
-      } catch {}
+    it('getDepartmentById empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDepartmentById, controller, [
+            { user: {} },
+            'd1',
+          ]),
+        ForbiddenException,
+      );
     });
-    it('createDepartment null user', async () => {
-      try {
-        await controller.createDepartment({} as any, {} as any);
-      } catch {}
+    it('createDepartment null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.createDepartment, controller, [{}, {}]),
+        ForbiddenException,
+      );
     });
-    it('createDepartment empty user', async () => {
-      try {
-        await controller.createDepartment({ user: {} } as any, {} as any);
-      } catch {}
+    it('createDepartment empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createDepartment, controller, [
+            { user: {} },
+            {},
+          ]),
+        ForbiddenException,
+      );
     });
-    it('updateDepartment null user', async () => {
-      try {
-        await controller.updateDepartment({} as any, 'd1', {} as any);
-      } catch {}
+    it('updateDepartment null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateDepartment, controller, [
+            {},
+            'd1',
+            {},
+          ]),
+        ForbiddenException,
+      );
     });
-    it('updateDepartment empty user', async () => {
-      try {
-        await controller.updateDepartment({ user: {} } as any, 'd1', {} as any);
-      } catch {}
+    it('updateDepartment empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateDepartment, controller, [
+            { user: {} },
+            'd1',
+            {},
+          ]),
+        ForbiddenException,
+      );
     });
-    it('deleteDepartment null user', async () => {
-      try {
-        await controller.deleteDepartment({} as any, 'd1');
-      } catch {}
+    it('deleteDepartment null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.deleteDepartment, controller, [{}, 'd1']),
+        ForbiddenException,
+      );
     });
-    it('deleteDepartment empty user', async () => {
-      try {
-        await controller.deleteDepartment({ user: {} } as any, 'd1');
-      } catch {}
+    it('deleteDepartment empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.deleteDepartment, controller, [
+            { user: {} },
+            'd1',
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getFacultiesSimple null user', async () => {
-      try {
-        await controller.getFacultiesSimple({} as any);
-      } catch {}
+    it('getFacultiesSimple null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFacultiesSimple, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getFacultiesSimple empty user', async () => {
-      try {
-        await controller.getFacultiesSimple({ user: {} } as any);
-      } catch {}
+    it('getFacultiesSimple empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getFacultiesSimple, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getVCAnnouncements null user', async () => {
-      try {
-        await controller.getVCAnnouncements({} as any);
-      } catch {}
+    it('getVCAnnouncements null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getVCAnnouncements, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getVCAnnouncements empty user', async () => {
-      try {
-        await controller.getVCAnnouncements({ user: {} } as any);
-      } catch {}
+    it('getVCAnnouncements empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getVCAnnouncements, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDeanStats null user', async () => {
-      try {
-        await controller.getDeanStats({} as any);
-      } catch {}
+    it('getDeanStats null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeanStats, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDeanStats empty user', async () => {
-      try {
-        await controller.getDeanStats({ user: {} } as any);
-      } catch {}
+    it('getDeanStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeanStats, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getDeanDepartments null user', async () => {
-      try {
-        await controller.getDeanDepartments({} as any);
-      } catch {}
+    it('getDeanDepartments null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeanDepartments, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDeanDepartments empty user', async () => {
-      try {
-        await controller.getDeanDepartments({ user: {} } as any);
-      } catch {}
+    it('getDeanDepartments empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeanDepartments, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDeanCourseSections null user', async () => {
-      try {
-        await controller.getDeanCourseSections({} as any);
-      } catch {}
+    it('getDeanCourseSections null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeanCourseSections, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDeanCourseSections empty user', async () => {
-      try {
-        await controller.getDeanCourseSections({ user: {} } as any);
-      } catch {}
+    it('getDeanCourseSections empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeanCourseSections, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getLecturerStats null user', async () => {
-      try {
-        await controller.getLecturerStats({} as any);
-      } catch {}
+    it('getLecturerStats null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getLecturerStats, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getLecturerStats empty user', async () => {
-      try {
-        await controller.getLecturerStats({ user: {} } as any);
-      } catch {}
+    it('getLecturerStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getLecturerStats, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getLecturerCourses null user', async () => {
-      try {
-        await controller.getLecturerCourses({} as any);
-      } catch {}
+    it('getLecturerCourses null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getLecturerCourses, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getLecturerCourses empty user', async () => {
-      try {
-        await controller.getLecturerCourses({ user: {} } as any);
-      } catch {}
+    it('getLecturerCourses empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getLecturerCourses, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getRegistrarStats null user', async () => {
-      try {
-        await controller.getRegistrarStats({} as any);
-      } catch {}
+    it('getRegistrarStats null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getRegistrarStats, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getRegistrarStats empty user', async () => {
-      try {
-        await controller.getRegistrarStats({ user: {} } as any);
-      } catch {}
+    it('getRegistrarStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getRegistrarStats, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getRecentStudents null user', async () => {
-      try {
-        await controller.getRecentStudents({} as any);
-      } catch {}
+    it('getRecentStudents null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getRecentStudents, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getRecentStudents empty user', async () => {
-      try {
-        await controller.getRecentStudents({ user: {} } as any);
-      } catch {}
+    it('getRecentStudents empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getRecentStudents, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getTranscriptRequests null user', async () => {
-      try {
-        await controller.getTranscriptRequests({} as any);
-      } catch {}
+    it('getTranscriptRequests null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getTranscriptRequests, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getTranscriptRequests empty user', async () => {
-      try {
-        await controller.getTranscriptRequests({ user: {} } as any);
-      } catch {}
+    it('getTranscriptRequests empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getTranscriptRequests, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDVCStats null user', async () => {
-      try {
-        await controller.getDVCStats({} as any);
-      } catch {}
+    it('getDVCStats null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDVCStats, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDVCStats empty user', async () => {
-      try {
-        await controller.getDVCStats({ user: {} } as any);
-      } catch {}
+    it('getDVCStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDVCStats, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getDVCFaculties null user', async () => {
-      try {
-        await controller.getDVCFaculties({} as any);
-      } catch {}
+    it('getDVCFaculties null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDVCFaculties, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getDVCFaculties empty user', async () => {
-      try {
-        await controller.getDVCFaculties({ user: {} } as any);
-      } catch {}
+    it('getDVCFaculties empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDVCFaculties, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getResearchProjects null user', async () => {
-      try {
-        await controller.getResearchProjects({} as any);
-      } catch {}
+    it('getResearchProjects null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getResearchProjects, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getResearchProjects empty user', async () => {
-      try {
-        await controller.getResearchProjects({ user: {} } as any);
-      } catch {}
+    it('getResearchProjects empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getResearchProjects, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getThesisSubmissions null user', async () => {
-      try {
-        await controller.getThesisSubmissions({} as any);
-      } catch {}
+    it('getThesisSubmissions null user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getThesisSubmissions, controller, [{}]),
+        ForbiddenException,
+      );
     });
-    it('getThesisSubmissions empty user', async () => {
-      try {
-        await controller.getThesisSubmissions({ user: {} } as any);
-      } catch {}
+    it('getThesisSubmissions empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getThesisSubmissions, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDeptChairStats null user', async () => {
-      try {
-        await controller.getDeptChairStats({} as any);
-      } catch {}
+    it('getDeptChairStats null user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeptChairStats, controller, [{}]),
+        TypeError,
+      );
     });
-    it('getDeptChairStats empty user', async () => {
-      try {
-        await controller.getDeptChairStats({ user: {} } as any);
-      } catch {}
+    it('getDeptChairStats empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeptChairStats, controller, [
+            { user: {} },
+          ]),
+        ForbiddenException,
+      );
     });
-    it('getDeptCourses null user', async () => {
-      try {
-        await controller.getDeptCourses({} as any);
-      } catch {}
+    it('getDeptCourses null user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeptCourses, controller, [{}]),
+        TypeError,
+      );
     });
-    it('getDeptCourses empty user', async () => {
-      try {
-        await controller.getDeptCourses({ user: {} } as any);
-      } catch {}
+    it('getDeptCourses empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeptCourses, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
-    it('getDeptStaff null user', async () => {
-      try {
-        await controller.getDeptStaff({} as any);
-      } catch {}
+    it('getDeptStaff null user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getDeptStaff, controller, [{}]),
+        TypeError,
+      );
     });
-    it('getDeptStaff empty user', async () => {
-      try {
-        await controller.getDeptStaff({ user: {} } as any);
-      } catch {}
+    it('getDeptStaff empty user — refused with ForbiddenException before any service call', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDeptStaff, controller, [{ user: {} }]),
+        ForbiddenException,
+      );
     });
   });
+
+  const serviceMockBags = (): Record<string, Record<string, jest.Mock>> => ({
+    mockUniversityService,
+  });
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, mocks]) =>
+      Object.entries(mocks).map(([name, m]): [string, jest.Mock] => [
+        bag + '.' + name,
+        m,
+      ]),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+    allServiceMocks().forEach(([, m]) => m.mockReset());
+  }
 });
 
 // Spec: features/feature-62-institution-model.md FR-015 / FR-017,

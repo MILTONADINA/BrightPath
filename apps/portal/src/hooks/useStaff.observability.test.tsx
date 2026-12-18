@@ -25,6 +25,9 @@ describe('useStaffStats truthfulness', () => {
     const { result } = renderHook(() => useStaffStats(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // INV-TENANCY-003: the read is scoped to the signed-in profile's school.
+    expect(getStaffStatistics).toHaveBeenCalledTimes(1);
+    expect(getStaffStatistics).toHaveBeenCalledWith('school-r121');
     expect(result.current.data).toEqual({ totalStaff: 12, teachers: 7, nonTeaching: 5 });
     expect(result.current.data).not.toHaveProperty('support');
     expect(result.current.data).not.toHaveProperty('admin');

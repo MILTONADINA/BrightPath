@@ -31,6 +31,13 @@ describe('bulkEnrollWithAuth', () => {
       'year-1',
     );
 
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk-students', {
+      studentIds: ['student-1', 'student-2'],
+      classSectionId: 'class-1',
+      gradeLevelId: 'grade-1',
+      academicYearId: 'year-1',
+    });
     expect(result).toEqual({
       success: 1,
       failed: 1,

@@ -4,6 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiGet = vi.hoisted(() => vi.fn());
+const auth = vi.hoisted(() => ({ schoolWide: true }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: apiGet } }));
 vi.mock('@/contexts/AuthContext', () => ({
   // The summary query is gated on a school-wide leadership role
@@ -11,7 +12,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   // outage path under test is reached.
   useAuth: () => ({
     profile: { id: 'user-r101', tenant_id: 'tenant-r101' },
-    hasRole: () => true,
+    hasRole: () => auth.schoolWide,
   }),
 }));
 vi.mock('@/lib/production-logger', () => ({
@@ -28,7 +29,10 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('attendance summary outage observability', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.schoolWide = true;
+  });
 
   it('exposes a tagged rejection instead of a successful zero summary', async () => {
     apiGet.mockRejectedValue(new Error('attendance API unavailable R101'));
@@ -56,7 +60,21 @@ describe('attendance summary outage observability', () => {
     const { result } = renderHook(() => useAttendanceSummary(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiGet).toHaveBeenCalledTimes(1);
+    expect(apiGet).toHaveBeenCalledWith('/analytics/attendance/summary');
     expect(result.current.isError).toBe(false);
     expect(result.current.data).toEqual(zero);
+  });
+
+  it('INV-TENANCY-020: a caller without a school-wide attendance role never issues the summary request', async () => {
+    auth.schoolWide = false;
+    apiGet.mockResolvedValue({ data: {} });
+    const { result } = renderHook(() => useAttendanceSummary(), { wrapper });
+
+    // A disabled query stays pending and idle: no data, no error, no request.
+    await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
+    expect(result.current.status).toBe('pending');
+    expect(result.current.data).toBeUndefined();
+    expect(apiGet).not.toHaveBeenCalled();
   });
 });

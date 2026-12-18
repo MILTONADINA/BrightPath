@@ -253,6 +253,12 @@ output edited; not a signature). One bound input changed:
   flag) with exit 2 before reading or writing, so a mistyped flag can no longer overwrite the pinned
   reconciliation outputs (INV-VERIFY-221). Reconciliation logic and output bytes unchanged; +18/-2 lines
 
+The `CHECK OK` in the section 5 table below is the 2026-11-28 result and is NOT current: on this
+checkout `reconcile.py --check` prints `CHECK DRIFT` and exits 1, and the pre-B8 tool (base
+`3cb2ce2e9d`) gives the same result, so the drift predates B8 and follows from the stale inputs named
+next. The pinned outputs were NOT regenerated (`--write` was not run); regenerating them belongs to the
+reviewed rebind of those inputs.
+
 The four other pins this checkout reports as stale (`PRODUCT_SPEC.md`, the register,
 `BLUEPRINT_RECONCILIATION.json`, `release-catalogue.entries.ts`) changed for reasons outside B8
 and are NOT rebound here; they still need their own reviewed rebind.

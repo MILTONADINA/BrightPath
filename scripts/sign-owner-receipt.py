@@ -193,7 +193,7 @@ ITEMS = {
     },
     "PROFILE-R2": {
         "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
-        "pins": {PROFILE_R2: "dd3d4af23b1779a2b2bf599533c5785a1e58a74a0674f77c3251607ccca5ab0c"},
+        "pins": {PROFILE_R2: "0b3d04fb23b09a1e1c2d3ff042008bc13878205ff1308182eefcbca317bbb0ce"},
         "blocked": lambda: (profile_r2_stale((ROOT / PROFILE_R2).read_bytes())
                             + profile_r2_section8((ROOT / PROFILE_R2).read_bytes())),
         "modes": {

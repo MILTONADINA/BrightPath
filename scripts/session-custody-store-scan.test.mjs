@@ -4,8 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import ts from 'typescript';
 
 import {
   APPROVED_NATIVE_ADAPTER,
@@ -20,6 +20,11 @@ import {
 } from './session-custody-store-scan.mjs';
 import { REPO_ROOT } from './session-custody-ts-helper.mjs';
 import { BROWSER_STORE_PROBES } from './p35-browser-store-probes.mjs';
+
+// The backend's own pinned `typescript` (backend/node_modules), as session-custody-ts-helper.mjs
+// loads it: the workflow-guards job installs only backend dependencies, so a bare
+// `import 'typescript'` from scripts/ resolves to the absent root node_modules.
+const ts = createRequire(path.join(REPO_ROOT, 'backend', 'package.json'))('typescript');
 
 const ADAPTER_SOURCE = `class SecureSupabaseLocalStorage extends LocalStorage {
   @override

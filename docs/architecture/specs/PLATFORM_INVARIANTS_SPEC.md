@@ -16304,9 +16304,13 @@ or `node_test_floor` floor MUST be at least 1; the guard does not check that tho
 floors equal each file's real count, and `node --test` registrations carry no floor.
 Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
-registration or disappears MUST be removed from it.
+registration or disappears MUST be removed from it. A file a `run_proof` line in
+`.github/workflows/workflow-guard-tests.yml` executes, and every local module it imports,
+MUST load in that job, which installs only backend dependencies: no static bare package
+import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 
-**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
+import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
@@ -16330,7 +16334,9 @@ exact floors in `.github/workflows/workflow-guard-tests.yml`:
 `scripts/owner-pending-migrations-runbook.test.mjs`, plus
 `scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
 `scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
-installed workspace.
+installed workspace; and `scripts/workflow-guards-dependency-scope.test.mjs` (load-time
+imports of every `workflow-guard-tests.yml` proof; added 2026-12-17 after
+`session-custody-store-scan.test.mjs` failed there with `ERR_MODULE_NOT_FOUND 'typescript'`).
 
 **Limits:** The guard enforces floor equality for itself and positivity for the other
 registered floors; each other file's exact count is held by its own registration and

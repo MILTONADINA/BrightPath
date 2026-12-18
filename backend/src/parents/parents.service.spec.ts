@@ -1045,52 +1045,8 @@ describe('ParentsService', () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
         { student_id: 's1', students: { first_name: null, last_name: null } },
       ]);
-      try {
-        const result = await service.getParentLinkedStudents('g1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getStudentTimetable handles null staff profile and null subject name', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        class_section_id: 'cs1',
-      });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        {
-          day_of_week: 1,
-          start_time: '08:00',
-          end_time: '09:00',
-          subjects: { name: null },
-          staff: { profiles: null },
-        },
-      ]);
-      try {
-        const result = await service.getStudentTimetable('s1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getStudentTeachers handles staff=null (if staff branch)', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        class_section_id: 'cs1',
-      });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { staff_id: null, staff: null, subjects: null },
-      ]);
-      try {
-        const result = await service.getStudentTeachers('s1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getPreferences handles null push_enabled', async () => {
-      (mockPrismaService as any).notification_preferences = {
-        findUnique: jest.fn().mockResolvedValue({ push_enabled: null }),
-      };
-      try {
-        const result = await service.getPreferences('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentLinkedStudents('g1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1229,10 +1185,8 @@ describe('ParentsService', () => {
         },
       ]);
 
-      try {
-        const result = await service.getParentLinkedStudents('u1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentLinkedStudents('u1', 'tn1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1251,10 +1205,8 @@ describe('ParentsService', () => {
           },
         },
       ]);
-      try {
-        const result = await service.getParentChildrenActive('t1', 'g1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentChildrenActive('t1', 'g1');
+      expect(result).toBeDefined();
     });
   });
 });

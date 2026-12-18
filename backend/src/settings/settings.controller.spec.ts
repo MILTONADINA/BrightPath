@@ -309,8 +309,6 @@ describe('SettingsController', () => {
     });
   });
 
-  describe('M-Pesa settings', () => {});
-
   describe('WhatsApp settings', () => {
     it('findWhatsappSettings should call service', () => {
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;

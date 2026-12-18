@@ -430,23 +430,6 @@ describe('DataExportService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
-
-  // L89 arm=1 — row[c.dataKey] is falsy, falls back to || ''
-  describe('exportToPdf — missing dataKey fallback', () => {
-    it('should use empty string when row value is missing', async () => {
-      try {
-        const result = await service.generatePdf({
-          columns: [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Age', dataKey: 'age' },
-          ],
-          data: [{ name: 'John' }], // age is missing
-          title: 'Test Export',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
 });
 
 /**

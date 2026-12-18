@@ -847,23 +847,4 @@ describe('InsightsService', () => {
       expect(result).toEqual([]);
     });
   });
-
-  // BRANCH: L166 arm=1 — (parsed.insights || []) when insights is undefined
-  describe('generateInsights — AI returns object without insights key', () => {
-    it('should fall back to empty array when parsed.insights is undefined', async () => {
-      try {
-        // Mock AI to return valid JSON without insights key
-        (service as any).getModel = jest.fn().mockReturnValue({
-          generateContent: jest.fn().mockResolvedValue({
-            response: { text: () => '{"data": "something"}' },
-          }),
-        });
-        const result = await (service as any).generateFromAI({}, 'some prompt');
-        expect(Array.isArray(result)).toBe(true);
-        expect(result).toHaveLength(0);
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
 });

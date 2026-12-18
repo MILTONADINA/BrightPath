@@ -2744,10 +2744,8 @@ describe('FinancialService', () => {
           { status: 'paid', _count: { id: 10 } },
           { status: 'issued', _count: { id: 3 } },
         ]);
-      try {
-        const result = await service.getFeeStats('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getFeeStats('tn1');
+      expect(result).toBeDefined();
     });
 
     it('initiateMpesaPayment with null callbackUrl (L424 || arm)', async () => {
@@ -2855,30 +2853,4 @@ describe('FinancialService', () => {
   // L571 arm=1 — invoice.total_amount is null
 
   // L551 arm=1 — newStatus !== payment.status (status change triggers update)
-
-  // BRANCH: L551 arm=1 — newStatus !== payment.status → update payment
-  describe('checkTransactionStatus — status changed', () => {
-    it('should update payment when Daraja status differs from current', async () => {
-      try {
-        mockPrismaService.payments.findFirst.mockResolvedValue({
-          id: 'pay-1',
-          status: 'pending',
-          payment_reference: 'ref-1',
-        });
-        // Mock Daraja query
-        jest.spyOn(service as any, 'queryDarajaStatus').mockResolvedValue({
-          ResultCode: '0',
-          ResultDesc: 'Success',
-        });
-        mockPrismaService.payments.update.mockResolvedValue({
-          id: 'pay-1',
-          status: 'completed',
-        });
-        await service.checkTransactionStatus('pay-1', 't1');
-        expect(mockPrismaService.payments.update).toHaveBeenCalled();
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
 });

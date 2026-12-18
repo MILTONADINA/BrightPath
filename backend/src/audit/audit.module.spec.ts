@@ -12,8 +12,6 @@ import {
   passingTrace,
 } from './api-provider-observability.spec-helper';
 
-describe('AuditModule', () => {});
-
 describe('BPB-API-PROVIDER-OBSERVABILITY journey', () => {
   it('BP-BLUEPRINT-0415-AC-001 completion is computed only by the deterministic evaluator and never by a controller response', async () => {
     const controllers: unknown[] =

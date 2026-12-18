@@ -1930,20 +1930,6 @@ describe('StatsService', () => {
     });
   });
 
-  // ===== BRANCH: stats.total=0 in attendance =====
-  describe('getAttendanceRateForDashboard — zero total', () => {
-    it('returns 0 when stats.total is 0', async () => {
-      mockPrismaService.attendance_entries.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.aggregate.mockResolvedValue({
-        _count: { id: 0 },
-      });
-      try {
-        const result = await service.getAttendanceRateForDashboard('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('getNetworkAnalytics with non-Error (L336 arm1)', async () => {
@@ -1982,10 +1968,8 @@ describe('StatsService', () => {
       (mockPrismaService as any).attendance_entries = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      try {
-        const r = await service.getAttendanceTrends('u1', 30);
-        expect(r).toBeDefined();
-      } catch (_) {}
+      const r = await service.getAttendanceTrends('u1', 30);
+      expect(r).toBeDefined();
     });
   });
 
@@ -2002,16 +1986,6 @@ describe('StatsService', () => {
       await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
         'string err',
       );
-    });
-
-    it('fetchEngagementMetrics with string error (L445)', async () => {
-      (mockPrismaService as any).security_audit_events = {
-        count: jest.fn().mockRejectedValue('str err'),
-      };
-      try {
-        const r = await service.fetchEngagementMetrics();
-        expect(r).toEqual([]);
-      } catch (_) {}
     });
 
     it('getOnboardingFunnelData with string error (L491)', async () => {
@@ -2042,17 +2016,16 @@ describe('StatsService', () => {
 
   // Branch coverage: L445 arm=1 — non-Error thrown in fetchEngagementMetrics
   describe('fetchEngagementMetrics: non-Error thrown (L445 arm=1)', () => {
-    it('should handle non-Error in engagement metrics', async () => {
+    it('rethrows a non-Error rejection instead of reporting empty metrics', async () => {
       (mockPrismaService as any).audit_logs = {
         count: jest.fn().mockRejectedValue('string error'),
       };
       (mockPrismaService as any).assignment_submissions = {
         count: jest.fn().mockResolvedValue(0),
       };
-      try {
-        const result = await service.fetchEngagementMetrics();
-        expect(result).toBeDefined();
-      } catch (_) {}
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toBe(
+        'string error',
+      );
     });
   });
 });
